@@ -343,7 +343,7 @@ func docExits() []docExit {
 			{"generator.md", "with a value outside `Choices` ("},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "--select", ""), claims: []docClaim{
-			{"output.md", "given empty it is "},
+			{"output.md", "for one run; empty is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "boxes", "-o", "table"), claims: []docClaim{
 			{"output.md", "`-o table` is refused with "},

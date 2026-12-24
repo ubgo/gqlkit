@@ -1,7 +1,7 @@
 package commandspec
 
 import (
-	"regexp"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -11,45 +11,67 @@ import (
 // (takesNotes): help, describe, llms.txt and shell completion say of
 // --region what they say of the enum argument it fills.
 
-// FilledBy are the arguments of c that the value called name fills itself.
-func (c *Command) FilledBy(name string) []*Arg {
-	var out []*Arg
-	for _, a := range c.Args {
-		if a.Source != nil && a.Source.Value == name {
-			out = append(out, a)
-		}
-	}
-	return out
+// valueUse is what a command has of one value.
+type valueUse struct {
+	filled []*Arg // the arguments it fills itself
+	read   []*Arg // the variables of its lookups that read it (lookupReaders)
 }
 
-// declaredVar is a variable in a document's head: "$region: Region!".
-var declaredVar = regexp.MustCompile(`\$([A-Za-z_]\w*)\s*:\s*(\w+)`)
-
-// lookupReaders are the single values that the lookups of c take from the
-// value called name, as arguments of their variables' types: a text one that a
-// flag reads as a word. A page asks this of every command, so the head is
-// matched, not parsed.
-func (l *List) lookupReaders(c *Command, name string) []*Arg {
-	var docs []string
+// valueUses are the values a command uses, by name, read once for all of them.
+func (c *CommandFacts) valueUses() map[string]*valueUse {
+	if c.uses != nil {
+		return c.uses
+	}
+	c.uses = map[string]*valueUse{}
+	of := func(name string) *valueUse {
+		if c.uses[name] == nil {
+			c.uses[name] = &valueUse{}
+		}
+		return c.uses[name]
+	}
+	if c.Command == nil {
+		return c.uses
+	}
 	for _, a := range c.Args {
-		if a.Source != nil && l.Arguments[a.Source.Resolve] != nil && l.Arguments[a.Source.Resolve].Resolve != nil {
-			docs = append(docs, l.Arguments[a.Source.Resolve].Resolve.Query)
+		if a.Source != nil && a.Source.Value != "" {
+			of(a.Source.Value).filled = append(of(a.Source.Value).filled, a)
 		}
 	}
-	for _, n := range c.Values {
-		if v := l.Values[n]; v != nil && v.Fallback != nil && v.Default == nil {
-			docs = append(docs, v.Fallback.Query)
-		}
+	for _, a := range c.lookupReaders() {
+		of(a.Name).read = append(of(a.Name).read, a)
 	}
+	return c.uses
+}
+
+// FilledBy are the arguments of the command that the value called name fills
+// itself.
+func (c *CommandFacts) FilledBy(name string) []*Arg {
+	if u := c.valueUses()[name]; u != nil {
+		return u.filled
+	}
+	return nil
+}
+
+// lookupReaders are the variables of the command's lookups, each a single
+// value of the name it takes, as arguments of their types: a text one that a
+// flag reads as a word.
+func (c *CommandFacts) lookupReaders() []*Arg {
+	l, seen := c.list, map[string]bool{}
 	var out []*Arg
-	for _, doc := range docs {
-		for _, m := range declaredVar.FindAllStringSubmatch(doc, -1) {
-			if m[1] != name {
+	read := func(doc string) {
+		if seen[doc] {
+			return
+		}
+		seen[doc] = true
+		vars := documentVars(doc)
+		for _, name := range slices.Sorted(maps.Keys(vars)) {
+			if strings.HasPrefix(vars[name].typ, "[") {
 				continue
 			}
-			a := &Arg{Name: name, Type: m[2], Kind: ScalarKind(m[2])}
+			typ := NamedType(vars[name].typ)
+			a := &Arg{Name: name, Type: typ, Kind: ScalarKind(typ)}
 			if a.Kind == "" {
-				if t := l.TypeNamed(m[2]); t != nil {
+				if t := c.typeNamed(typ); t != nil {
 					a.Kind, a.Choices = t.Kind, t.Choices
 				}
 			}
@@ -58,22 +80,41 @@ func (l *List) lookupReaders(c *Command, name string) []*Arg {
 			}
 		}
 	}
+	for _, a := range c.Args {
+		if a.Source != nil && l.Arguments[a.Source.Resolve] != nil && l.Arguments[a.Source.Resolve].Resolve != nil {
+			read(l.Arguments[a.Source.Resolve].Resolve.Query)
+		}
+	}
+	for _, n := range c.Values {
+		if v := l.Values[n]; v != nil && v.Fallback != nil && v.Default == nil {
+			read(v.Fallback.Query)
+		}
+	}
 	return out
+}
+
+// typeNamed is List.TypeNamed, which reads the list once.
+func (c *CommandFacts) typeNamed(name string) *InputField {
+	if c.named == nil {
+		c.named = c.list.TypesNamed()
+	}
+	return c.named(name)
 }
 
 // ScalarKind is how a value of one of GraphQL's own scalars is read, "" for
 // any other type.
-func ScalarKind(typ string) string {
-	return map[string]string{"String": ArgString, "ID": ArgString, "Int": ArgInt, "Float": ArgFloat, "Boolean": ArgBool}[typ]
-}
+func ScalarKind(typ string) string { return scalarKinds[typ] }
 
-// ValueTakes is what the flag of the value called name takes on c, as the
+var scalarKinds = map[string]string{"String": ArgString, "ID": ArgString, "Int": ArgInt, "Float": ArgFloat, "Boolean": ArgBool}
+
+// ValueTakes is what the flag of the value called name takes on a command, as the
 // argument whose flag would take just that; nil where nothing the list knows
 // of reads it (a custom command's Go code may). A text goes to every argument
 // the value fills and to the lookups that read it, so for several it is the
 // narrowest of them, with the Choices all of them take: none, but not nil,
 // where no text fits every argument.
-func ValueTakes(l *List, c *Command, name string) *Arg {
+func ValueTakes(c *CommandFacts, name string) *Arg {
+	l := c.list
 	var filled []*Arg
 	word := true // one word, read by each as it is typed
 	for _, a := range c.FilledBy(name) {
@@ -81,8 +122,8 @@ func ValueTakes(l *List, c *Command, name string) *Arg {
 		word = word && !a.List && !a.File && a.Kind != ArgJSON && a.Kind != ArgObject
 	}
 	if word {
-		if looked := l.lookupReaders(c, name); looked != nil {
-			if t := takenByAll(l, append(slices.Clone(filled), looked...)); !noText(t) {
+		if u := c.valueUses()[name]; u != nil && u.read != nil {
+			if t := takenByAll(l, append(slices.Clone(filled), u.read...)); !noText(t) {
 				if filled != nil {
 					t.Type = takenByAll(l, filled).Type
 				}
@@ -178,10 +219,10 @@ func (l *List) kindsClash(args []*Arg) bool {
 
 // NothingFits reports whether the value called name fills arguments of c that
 // take no text in common: its flag is then always refused.
-func NothingFits(l *List, c *Command, name string) bool { return noText(ValueTakes(l, c, name)) }
+func NothingFits(c *CommandFacts, name string) bool { return noText(ValueTakes(c, name)) }
 
 // FilledNames are the arguments of c that a value fills: "from and to".
-func FilledNames(c *Command, name string) string {
+func FilledNames(c *CommandFacts, name string) string {
 	var names []string
 	for _, a := range c.FilledBy(name) {
 		names = append(names, a.Name)
@@ -203,8 +244,8 @@ func ValueJSONForm(l *List, t *Arg) string {
 
 // ValueTakesNotes are the notes of an argument's own flag on what it takes,
 // for the flag of a value on c.
-func ValueTakesNotes(l *List, c *Command, name string) []string {
-	t := ValueTakes(l, c, name)
+func ValueTakesNotes(c *CommandFacts, name string) []string {
+	l, t := c.list, ValueTakes(c, name)
 	if t == nil {
 		return nil
 	}
@@ -213,25 +254,25 @@ func ValueTakesNotes(l *List, c *Command, name string) []string {
 	}
 	var notes []string
 	for _, a := range c.FilledBy(name) {
-		for _, n := range needsNotes(l, a) {
+		for _, n := range needsNotes(c, a) {
 			if !slices.Contains(notes, n) {
 				notes = append(notes, n)
 			}
 		}
 	}
-	return append(notes, takesNotes(l, t, ValueListForm(l, c, name), ValueJSONForm(l, t), "")...)
+	return append(notes, takesNotes(c, t, ValueListForm(l, c.Command, name), ValueJSONForm(l, t), "")...)
 }
 
-// ShownFlag is the flag of c that help shows for argument a: its own, else
+// ShownFlag is the flag of the command that help shows for argument a: its own, else
 // that of the value that fills it; "" for none.
-func (l *List) ShownFlag(c *Command, a *Arg) string {
+func (c *CommandFacts) ShownFlag(a *Arg) string {
 	switch {
 	case a.Flag != "" && !a.HiddenFlag && a.Secret:
 		return a.Flag + "-stdin"
 	case a.Flag != "" && !a.HiddenFlag:
 		return a.Flag
 	case a.Source != nil:
-		return l.valueFlag(c, a.Source.Value)
+		return c.valueFlag(a.Source.Value)
 	}
 	return ""
 }
@@ -251,12 +292,12 @@ func kindWord(a *Arg) string {
 
 // valueWords is what a value's flag takes on c for llms.txt: its kind but
 // plain text, then its notes.
-func valueWords(l *List, c *Command, name string) string {
-	t := ValueTakes(l, c, name)
+func valueWords(c *CommandFacts, name string) string {
+	t := ValueTakes(c, name)
 	if t == nil {
 		return ""
 	}
-	notes := ValueTakesNotes(l, c, name)
+	notes := ValueTakesNotes(c, name)
 	if kind := kindWord(t); kind != ArgString && kind != "" && !noText(t) {
 		notes = append([]string{kind}, notes...)
 	}
@@ -267,12 +308,18 @@ func valueWords(l *List, c *Command, name string) string {
 // every visible command: llms.txt says them once, with the value.
 func (l *List) sharedWords() map[string]string {
 	out, differs := map[string]string{}, map[string]bool{}
+	types := l.TypesNamed()
 	for _, c := range l.Commands {
+		if c.Hidden {
+			continue
+		}
+		facts := FactsOf(l, c)
+		facts.named = types
 		for _, name := range c.Values {
-			if c.Hidden || l.valueFlag(c, name) == "" || ValueTakes(l, c, name) == nil {
+			if facts.valueFlag(name) == "" || ValueTakes(facts, name) == nil {
 				continue
 			}
-			words := valueWords(l, c, name)
+			words := valueWords(facts, name)
 			if was, seen := out[name]; seen && was != words {
 				differs[name] = true
 			}

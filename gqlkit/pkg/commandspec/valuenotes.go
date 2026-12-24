@@ -16,25 +16,25 @@ import (
 // without its flag only the app's settings (Options.Value) can. orFlags are
 // the flags of the arguments it fills that have one: giving that instead does
 // too.
-func ValueNeeded(l *List, c *Command, name string) (needed bool, orFlags []string) {
-	for _, a := range c.Args {
-		if when, need := SourceNeeded(l, c, a); !need || when != "" || !slices.Contains(l.lacks(a, true), name) {
+func ValueNeeded(c *CommandFacts, name string) (needed bool, orFlags []string) {
+	for _, by := range c.lacking(name) {
+		if !by.needed || by.when != "" {
 			continue
 		}
-		if a.Flag == "" {
+		if by.arg.Flag == "" {
 			return true, nil
 		}
-		needed, orFlags = true, append(orFlags, a.Flag)
+		needed, orFlags = true, append(orFlags, by.arg.Flag)
 	}
 	return needed, orFlags
 }
 
 // ValueRequiredWhen is the optional object that makes c need the value once
 // it is given (as RequiredWhen of the field it fills), "" for none.
-func ValueRequiredWhen(l *List, c *Command, name string) string {
-	for _, a := range c.Args {
-		if when, need := SourceNeeded(l, c, a); need && when != "" && slices.Contains(l.lacks(a, true), name) {
-			return when
+func ValueRequiredWhen(c *CommandFacts, name string) string {
+	for _, by := range c.lacking(name) {
+		if by.needed && by.when != "" {
+			return by.when
 		}
 	}
 	return ""
@@ -42,10 +42,11 @@ func ValueRequiredWhen(l *List, c *Command, name string) string {
 
 // ArgDefaults are the arguments of c that take a hook's default where nothing
 // gives the value, and that default as their flag would give it.
-func ArgDefaults(l *List, c *Command, name string) map[string]any {
+func ArgDefaults(c *CommandFacts, name string) map[string]any {
 	var out map[string]any
-	for _, a := range c.Args {
-		if a.Secret || a.Source == nil || a.sentDefault() == nil || !slices.Contains(l.lacks(a, true), name) {
+	for _, by := range c.lacking(name) {
+		a := by.arg
+		if a.Secret || a.sentDefault() == nil {
 			continue
 		}
 		if out == nil {
@@ -59,16 +60,16 @@ func ArgDefaults(l *List, c *Command, name string) map[string]any {
 // ValueNotes is what a person must know to give a value on c beside its
 // description: what its flag takes (ValueTakesNotes), and what a run without
 // it uses, or that it needs one.
-func ValueNotes(l *List, c *Command, name string) []string {
-	v := l.Values[name]
+func ValueNotes(c *CommandFacts, name string) []string {
+	v := c.list.Values[name]
 	if v == nil {
 		return nil
 	}
-	return append(ValueTakesNotes(l, c, name), leftOutNotes(l, c, v, name)...)
+	return append(ValueTakesNotes(c, name), leftOutNotes(c, v, name)...)
 }
 
 // leftOutNotes say what a run without the value's flag uses.
-func leftOutNotes(l *List, c *Command, v *Value, name string) []string {
+func leftOutNotes(c *CommandFacts, v *Value, name string) []string {
 	if v.Default != nil {
 		return []string{"default " + shownValue(*v.Default)}
 	}
@@ -77,8 +78,8 @@ func leftOutNotes(l *List, c *Command, v *Value, name string) []string {
 	}
 	const app = "unless the app's settings"
 	var notes []string
-	needed, orFlags := ValueNeeded(l, c, name)
-	switch when := ValueRequiredWhen(l, c, name); {
+	needed, orFlags := ValueNeeded(c, name)
+	switch when := ValueRequiredWhen(c, name); {
 	case needed && len(orFlags) > 0:
 		notes = append(notes, "required "+app+" or the flag of what it fills give it")
 	case needed:
@@ -86,7 +87,7 @@ func leftOutNotes(l *List, c *Command, v *Value, name string) []string {
 	case when != "":
 		notes = append(notes, "required when "+when+" is given, "+app+" give it")
 	}
-	defaults := ArgDefaults(l, c, name)
+	defaults := ArgDefaults(c, name)
 	for _, arg := range slices.Sorted(maps.Keys(defaults)) {
 		notes = append(notes, arg+" is "+shownValue(defaults[arg])+" without it")
 	}

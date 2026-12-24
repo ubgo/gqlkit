@@ -107,14 +107,14 @@ func (g *gathered) turnFor(a *commandspec.Arg) (turn, error) {
 	if g.turn == turnTyped {
 		return turnGiven, nil
 	}
-	return g.scope.forArg(a).turnOf(a, g.turn)
+	return g.scope.forArg(a).turnOf(g, a)
 }
 
 // fromBase puts in what the run this call stands in for (base) has for
 // argument a; done is false where it has none, or a lookup found it and has
 // to run again: the call gives a value it reads itself.
 func (g *gathered) fromBase(inv *invocation, c *commandspec.Command, a *commandspec.Arg) (done bool) {
-	x, ok := baseValue(g.base, g.preset, c, a)
+	x, ok := g.baseValue(a)
 	if !ok {
 		return false
 	}
@@ -126,8 +126,8 @@ func (g *gathered) fromBase(inv *invocation, c *commandspec.Command, a *commands
 	}
 	if a.Field == "" {
 		x = output.Clone(x)
-		for _, f := range c.Args { // put back, or looked up again, in its turn
-			if f.Var == a.Var && f.Field != "" && g.base.sourced[f] {
+		for _, f := range g.facts.FieldsOf(a.Var) { // put back, or looked up again, in its turn
+			if g.base.sourced[f] {
 				dropField(x, strings.Split(f.Field, "."))
 			}
 		}
@@ -142,7 +142,7 @@ func (g *gathered) fromBase(inv *invocation, c *commandspec.Command, a *commands
 func (g *gathered) lookedUpAnew(inv *invocation, c *commandspec.Command, a *commandspec.Arg) bool {
 	for name := range inv.values().reach(inv.argReads(a)) {
 		for _, o := range filledBy(c, name) {
-			if _, same := baseValue(g.base, g.preset, c, o); same {
+			if _, same := g.baseValue(o); same {
 				continue // not the call's
 			}
 			_, now, given := g.givesValue(o)

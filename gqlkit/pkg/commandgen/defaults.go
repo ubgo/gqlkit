@@ -16,8 +16,9 @@ import (
 // settleDefault turns a default into plain JSON values. One that is not the
 // schema's was set by a hook and the server does not know it, so the runner
 // sends it, and its text is read here as the argument's flag reads it: help,
-// describe, --dry-run and the request then show one value.
-func (g *generator) settleDefault(c *commandspec.Command, a *commandspec.Arg) error {
+// describe, --dry-run and the request then show one value. inDocument are the
+// defaults of the command's document.
+func (g *generator) settleDefault(inDocument map[string]any, a *commandspec.Arg) error {
 	d, err := plainValue(a.Default)
 	if err != nil {
 		return fmt.Errorf("has no JSON form: %w", err)
@@ -39,7 +40,7 @@ func (g *generator) settleDefault(c *commandspec.Command, a *commandspec.Arg) er
 		}
 	}
 	a.Default = d
-	if def, has := commandspec.DocumentDefault(c.Document, a.Var); has && a.Field == "" && !a.SendDefault && !a.Required {
+	if def, has := inDocument[a.Var]; has && a.Field == "" && !a.SendDefault && !a.Required {
 		own, err := plainValue(def)
 		if err == nil && !reflect.DeepEqual(own, schema) {
 			a.Default = own // a document a hook wrote: the server uses its default

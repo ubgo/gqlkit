@@ -146,52 +146,52 @@ func Fold(name string) string {
 	}, name)
 }
 
-// MaskKeysWhen replaces the value of every object key named in keys, at
-// any depth, for a value whose shape no list describes (--select, api
-// graphql, a Go value a handler prints). keys, and the names in when, are
-// folded (Fold), and match in any case: a Go struct's field Codes holds the
-// answer's codes. when maps a key to the Boolean field beside it: a value
-// whose object has that field false is left as it is, unless a second key
-// of that name says otherwise. lists are the keys, folded, that hold a list
-// of secrets, with how many lists are in one another: such a list keeps its
-// length and its nulls, as at a secret path (.codes[]).
-func MaskKeysWhen(v any, keys map[string]bool, when map[string]string, lists map[string]int, mask string) {
-	replaceKeys(v, true, keys, when, maskItems(lists, mask))
+// NamedSecrets are the secrets of a value whose shape no list describes
+// (--select, api graphql, a Go value a handler prints), by the object key
+// each is under. Every name is folded (Fold) and matches in any case: a Go
+// struct's field Codes holds the answer's codes.
+type NamedSecrets struct {
+	Keys map[string]bool
+	// When maps a key to the Boolean field beside it: a value whose object
+	// has that field false is left as it is, unless a second key of that
+	// name says otherwise.
+	When map[string]string
+	// Lists are the keys that hold a list of secrets, with how many lists
+	// are in one another: such a list keeps its length and its nulls, as at a
+	// secret path (.codes[]).
+	Lists map[string]int
 }
 
-// maskItems masks a key's value, item by item when lists says so.
-func maskItems(lists map[string]int, mask string) func(name string, x any) any {
-	return func(name string, x any) any {
-		var items func(x any, depth int) any
-		items = func(x any, depth int) any {
-			l, ok := x.([]any)
-			if !ok || depth == 0 {
-				return mask
-			}
-			for i, it := range l {
-				if it != nil {
-					l[i] = items(it, depth-1)
-				}
-			}
-			return l
-		}
-		return items(x, lists[name])
-	}
+// MaskKeysWhen masks the value of every key the secrets name, at any depth.
+func MaskKeysWhen(v any, secrets NamedSecrets, mask string) {
+	secrets.replace(v, true, func(any) any { return mask })
 }
 
 // ReplaceKeysWhen replaces what MaskKeysWhen masks by what fn makes of it.
-func ReplaceKeysWhen(v any, keys map[string]bool, when map[string]string, fn func(any) any) {
-	replaceKeys(v, true, keys, when, func(_ string, x any) any { return fn(x) })
-}
+func ReplaceKeysWhen(v any, secrets NamedSecrets, fn func(any) any) { secrets.replace(v, true, fn) }
 
 // MaskAdded is MaskKeysWhen for the marked keys (Object.MarkAdded) and all
 // that is in them, leaving the rest to the secret paths.
-func MaskAdded(v any, keys map[string]bool, when map[string]string, lists map[string]int, mask string) {
-	replaceKeys(v, false, keys, when, maskItems(lists, mask))
+func MaskAdded(v any, secrets NamedSecrets, mask string) {
+	secrets.replace(v, false, func(any) any { return mask })
 }
 
-// replaceKeys replaces by name: every key (all), or the marked ones.
-func replaceKeys(v any, all bool, keys map[string]bool, when map[string]string, fn func(name string, x any) any) {
+// each replaces a secret, or each item of a list of them down to depth.
+func each(x any, depth int, fn func(any) any) any {
+	l, ok := x.([]any)
+	if !ok || depth == 0 {
+		return fn(x)
+	}
+	for i, it := range l {
+		if it != nil {
+			l[i] = each(it, depth-1, fn)
+		}
+	}
+	return l
+}
+
+// replace replaces by name: every key (all), or the marked ones.
+func (s NamedSecrets) replace(v any, all bool, fn func(any) any) {
 	folded := map[string]string{} // an answer repeats a few names many times
 	fold := func(k string) string {
 		f, ok := folded[k]
@@ -224,10 +224,10 @@ func replaceKeys(v any, all bool, keys map[string]bool, when map[string]string, 
 		case *Object:
 			for _, k := range t.Keys {
 				x, name, named := t.Values[k], fold(k), all || t.added[k]
-				if !named || !keys[name] {
+				if !named || !s.Keys[name] {
 					walk(x, named)
-				} else if x != nil && !open(t, when[name]) {
-					t.Values[k] = fn(name, x)
+				} else if x != nil && !open(t, s.When[name]) {
+					t.Values[k] = each(x, s.Lists[name], fn)
 				}
 			}
 		}

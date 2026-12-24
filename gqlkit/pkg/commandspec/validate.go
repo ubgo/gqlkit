@@ -313,10 +313,11 @@ func (ck *checker) command(c *Command) {
 	for _, f := range c.NoFlags {
 		ck.oneOf(key+": NoFlags", f, GlobalFlagValues)
 	}
+	facts := FactsOf(ck.list, c)
 	for _, a := range c.Args {
-		ck.arg(key+": argument "+a.Name, c, a)
+		ck.arg(key+": argument "+a.Name, facts, a)
 		ck.literals(key+": argument "+a.Name, c, a)
-		if w := secretWhole(c, a); w != nil && a.Flag != "" {
+		if w := facts.secretWhole(a); w != nil && a.Flag != "" {
 			ck.bad("%s: argument %s: a field of the secret %s has a flag (--%s), which would put it on the command line; the generator drops it", key, a.Name, w.Name, a.Flag)
 		}
 	}
@@ -482,14 +483,9 @@ func (ck *checker) custom(key string, c *Command) {
 
 // secretWhole is the secret whole-object argument a field argument belongs
 // to, or nil.
-func secretWhole(c *Command, a *Arg) *Arg {
-	if a.Field == "" {
-		return nil
-	}
-	for _, w := range c.Args {
-		if w.Kind == ArgObject && w.Field == "" && w.Var == a.Var && w.Secret {
-			return w
-		}
+func (c *CommandFacts) secretWhole(a *Arg) *Arg {
+	if w := c.object(a.Var).whole; a.Field != "" && w != nil && w.Kind == ArgObject && w.Secret {
+		return w
 	}
 	return nil
 }

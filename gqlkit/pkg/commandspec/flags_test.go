@@ -75,11 +75,11 @@ func TestUsage(t *testing.T) {
 		}
 	}
 	l := &List{Flags: Flags{FileRef: Ptr("%")}}
-	if got := strings.Join(ArgNotes(l, &Arg{Kind: ArgJSON, Required: true}), "; "); got != "required; JSON, %file or -" {
+	if got := strings.Join(ArgNotes(FactsOf(l, nil), &Arg{Kind: ArgJSON, Required: true}), "; "); got != "required; JSON, %file or -" {
 		t.Errorf("notes follow Flags.FileRef: %q", got)
 	}
 	l.Flags.FileRef = Ptr("")
-	if got := strings.Join(ArgNotes(l, &Arg{Kind: ArgJSON}), "; "); got != "JSON, or - for stdin" {
+	if got := strings.Join(ArgNotes(FactsOf(l, nil), &Arg{Kind: ArgJSON}), "; "); got != "JSON, or - for stdin" {
 		t.Errorf("notes without FileRef: %q", got)
 	}
 }

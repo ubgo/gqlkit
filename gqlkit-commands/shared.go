@@ -5,6 +5,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // What the goroutines of one handler share. A Ctx may be used from several
@@ -61,6 +63,46 @@ func (c *callTime) held() (at time.Time, ok bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.at, c.calls > 0
+}
+
+// choiceSets are the choices of the run's arguments, each read once however
+// many words or items are matched against them.
+type choiceSets struct {
+	mu   sync.Mutex
+	sets map[choiceKey]*commandspec.Choices
+	// named reads a type's choices (commandspec.List.TypesNamed).
+	named func(name string) *commandspec.InputField
+}
+
+// choiceKey is what the reading of an argument's choices hangs on: the slice
+// (arguments and fields of one enum share it), the kind and the type; and the
+// time, for the ages among them.
+type choiceKey struct {
+	first     *string
+	count     int
+	kind, typ string
+	now       time.Time
+}
+
+func (s *choiceSets) of(l *commandspec.List, a *commandspec.Arg, now time.Time) *commandspec.Choices {
+	if len(a.Choices) == 0 {
+		return commandspec.ChoicesOf(l, s.named, a, now)
+	}
+	key := choiceKey{first: &a.Choices[0], count: len(a.Choices), kind: a.Kind, typ: commandspec.NamedType(a.Type)}
+	if a.Kind == commandspec.ArgTime || a.Kind == commandspec.ArgDate {
+		key.now = now
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	set := s.sets[key]
+	if set == nil {
+		if s.sets == nil {
+			s.sets = map[choiceKey]*commandspec.Choices{}
+		}
+		set = commandspec.ChoicesOf(l, s.named, a, now)
+		s.sets[key] = set
+	}
+	return set
 }
 
 // docSet is a list of documents, each once.

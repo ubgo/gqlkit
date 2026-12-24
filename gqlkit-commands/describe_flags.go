@@ -22,8 +22,9 @@ func (inv *invocation) describeInput(c *commandspec.Command, cc *cobra.Command) 
 			positional = append(positional, a.Name)
 		}
 	}
+	facts := commandspec.FactsOf(inv.list, c)
 	for _, a := range c.Args {
-		if f := inv.describeArg(c, a, inv.flagMounts[cc]); f != nil {
+		if f := inv.describeArg(facts, a, inv.flagMounts[cc]); f != nil {
 			if a.Positional > 0 && words {
 				// The flag is the second way in: the word at that position.
 				f.Set("positional", a.Positional)
@@ -91,7 +92,7 @@ func describeItems(f *output.Object, a *commandspec.Arg) {
 
 // describeArg is the flag of an argument; nil when no flag gives it. m is
 // the translation flags of the command it is mounted on.
-func (inv *invocation) describeArg(c *commandspec.Command, a *commandspec.Arg, m commandspec.FlagMount) *output.Object {
+func (inv *invocation) describeArg(c *commandspec.CommandFacts, a *commandspec.Arg, m commandspec.FlagMount) *output.Object {
 	if a.Flag == "" && a.Global == "" {
 		return nil
 	}
@@ -116,8 +117,8 @@ func (inv *invocation) describeArg(c *commandspec.Command, a *commandspec.Arg, m
 	f.Set("arg", a.Name)
 	f.Set("type", strings.TrimSuffix(a.Type, "!"))
 	inv.describeKind(f, c, a)
-	inv.describeNeeds(f, a)
-	if w, needed, _ := commandspec.FlagNeeded(inv.list, c, a); needed && w != "" {
+	inv.describeNeeds(f, c, a)
+	if w, needed, _ := commandspec.FlagNeeded(c, a); needed && w != "" {
 		f.Set("requiredWhen", w)
 	}
 	inv.describeTakes(f, a, commandspec.ListForm(inv.list, a), commandspec.JSONForm(inv.list, a))
@@ -136,7 +137,7 @@ func (inv *invocation) describeArg(c *commandspec.Command, a *commandspec.Arg, m
 	case a.Global == commandspec.FlagLimit:
 		// The runner's --limit fills the page size: one flag, the page
 		// size and the stop, with the API argument's own text.
-		f.Set("doc", commandspec.PageSizeHelp(inv.list, c, a))
+		f.Set("doc", commandspec.PageSizeHelp(c, a))
 	case a.Doc != "":
 		f.Set("doc", a.Doc)
 	}
@@ -147,7 +148,7 @@ func (inv *invocation) describeArg(c *commandspec.Command, a *commandspec.Arg, m
 // argDefault where no text of the flag means it. defaultWhen has those that
 // count once an object the field is in is given, and replacedByFields says
 // that any field flag drops the whole object's default.
-func (inv *invocation) describeDefaults(f *output.Object, c *commandspec.Command, a *commandspec.Arg) {
+func (inv *invocation) describeDefaults(f *output.Object, c *commandspec.CommandFacts, a *commandspec.Arg) {
 	set := func(o *output.Object, d commandspec.Default) {
 		switch {
 		case d.None:
@@ -157,7 +158,7 @@ func (inv *invocation) describeDefaults(f *output.Object, c *commandspec.Command
 			o.Set("default", d.Value)
 		}
 	}
-	defaults := commandspec.LeftOut(inv.list, c, a)
+	defaults := commandspec.LeftOut(c, a)
 	if len(defaults) == 0 {
 		return
 	}
@@ -175,7 +176,7 @@ func (inv *invocation) describeDefaults(f *output.Object, c *commandspec.Command
 	if when != nil {
 		f.Set("defaultWhen", when)
 	}
-	if commandspec.ReplacedByFields(inv.list, c, a) {
+	if commandspec.ReplacedByFields(c, a) {
 		f.Set("replacedByFields", true)
 	}
 }
@@ -206,8 +207,8 @@ func (inv *invocation) describeTakes(f *output.Object, a *commandspec.Arg, listF
 // describeValueTakes sets what the flag of the value called name takes on c,
 // with the keys an argument's own flag has; nothing where it has no flag, or
 // fills no argument.
-func (inv *invocation) describeValueTakes(d *output.Object, c *commandspec.Command, name string) {
-	t := commandspec.ValueTakes(inv.list, c, name)
+func (inv *invocation) describeValueTakes(d *output.Object, c *commandspec.CommandFacts, name string) {
+	t := commandspec.ValueTakes(c, name)
 	if t == nil || commandspec.OrDefault(inv.list.Values[name].Flag, "") == "" {
 		return
 	}
@@ -218,21 +219,21 @@ func (inv *invocation) describeValueTakes(d *output.Object, c *commandspec.Comma
 	if c.ValueRepeats(name) {
 		d.Set("list", true)
 	}
-	inv.describeNeeds(d, c.FilledBy(name)...)
-	if commandspec.NothingFits(inv.list, c, name) {
+	inv.describeNeeds(d, c, c.FilledBy(name)...)
+	if commandspec.NothingFits(c, name) {
 		d.Set("choices", []string{}) // no text fits all it fills
 	}
-	inv.describeTakes(d, t, commandspec.ValueListForm(inv.list, c, name), commandspec.ValueJSONForm(inv.list, t))
+	inv.describeTakes(d, t, commandspec.ValueListForm(inv.list, c.Command, name), commandspec.ValueJSONForm(inv.list, t))
 }
 
 // describeNeeds sets the required fields only this flag's JSON gives:
 // needs, those of every call, and needsWhen, those of an optional object
 // with the object they go with.
-func (inv *invocation) describeNeeds(f *output.Object, args ...*commandspec.Arg) {
+func (inv *invocation) describeNeeds(f *output.Object, c *commandspec.CommandFacts, args ...*commandspec.Arg) {
 	var always []string
 	var when []commandspec.Need
 	for _, a := range args { // several where a value fills them
-		for _, n := range commandspec.NeedsOf(inv.list, a) {
+		for _, n := range commandspec.NeedsOf(c, a) {
 			switch {
 			case n.When != "":
 				when = append(when, n)
@@ -252,14 +253,14 @@ func (inv *invocation) describeNeeds(f *output.Object, args ...*commandspec.Arg)
 // describeSends sets what a switch sends when that is not its own value
 // (sends), and how it is given as false where that is a choice
 // (falseForm).
-func (inv *invocation) describeSends(f *output.Object, c *commandspec.Command, a *commandspec.Arg) {
+func (inv *invocation) describeSends(f *output.Object, c *commandspec.CommandFacts, a *commandspec.Arg) {
 	if yes, no, ok := a.Sends(); ok {
 		o := newObject()
 		o.Set("true", yes)
 		o.Set("false", no)
 		f.Set("sends", o)
 	}
-	if form := commandspec.FalseForm(inv.list, c, a); form != "" {
+	if form := commandspec.FalseForm(c, a); form != "" {
 		f.Set("falseForm", form)
 	}
 }
@@ -267,8 +268,8 @@ func (inv *invocation) describeSends(f *output.Object, c *commandspec.Command, a
 // describeKind sets a flag's kind and whether it is required. A secret's
 // --<flag>-stdin is a switch: the value (valueKind) comes on stdin, and a
 // terminal asks for it when the switch is left out.
-func (inv *invocation) describeKind(f *output.Object, c *commandspec.Command, a *commandspec.Arg) {
-	when, needed, _ := commandspec.FlagNeeded(inv.list, c, a)
+func (inv *invocation) describeKind(f *output.Object, c *commandspec.CommandFacts, a *commandspec.Arg) {
+	when, needed, _ := commandspec.FlagNeeded(c, a)
 	needed = needed && when == ""
 	if a.Secret {
 		f.Set("kind", commandspec.ArgBool)

@@ -50,27 +50,29 @@ func (inv *invocation) mask(c *commandspec.Command, data any, byName bool) any {
 	if noPaths(c) {
 		// A handler prints a secret list of an answer it got as the list it
 		// is, item by item, as the Result does.
-		keys, when := inv.namedSecrets(c)
-		output.MaskKeysWhen(data, keys, when, inv.heldLists(), text)
+		named := inv.namedSecrets(c)
+		maps.Copy(named.Lists, inv.heldLists())
+		output.MaskKeysWhen(data, named, text)
 		return data
 	}
 	at := inv.secretsOf(c)
 	data = output.MaskWhen(data, at.paths, at.when, text)
 	if !at.known {
 		// The person's own selection, of a list that says no types.
-		keys, when := inv.namedSecrets(c)
-		output.MaskKeysWhen(data, keys, when, secretLists(c, at.paths), text)
+		named := inv.namedSecrets(c)
+		maps.Copy(named.Lists, secretLists(c, at.paths))
+		output.MaskKeysWhen(data, named, text)
 	}
 	if inv.did.hooked.Load() {
 		// What an after hook added is at no path: by name, that of a secret
 		// field or the key the command's own document gives one.
-		keys, when := inv.secretKeys(inv.list.Secrets.Fields)
+		named := inv.secretKeys(inv.list.Secrets.Fields)
 		for _, p := range at.paths {
-			if key := output.Fold(strings.TrimRight(p[strings.LastIndex(p, ".")+1:], "[]")); key != "" && !keys[key] {
-				keys[key] = true
+			if key := output.Fold(strings.TrimRight(p[strings.LastIndex(p, ".")+1:], "[]")); key != "" {
+				named.Keys[key] = true
 			}
 		}
-		output.MaskAdded(data, keys, when, nil, text)
+		output.MaskAdded(data, named, text)
 	}
 	return data
 }
@@ -130,14 +132,14 @@ func noPaths(c *commandspec.Command) bool {
 // mask by name, beside its secret paths: every secret field's where no
 // path is known, those of its type under a --select whose types are not
 // known, else none.
-func (inv *invocation) namedSecrets(c *commandspec.Command) (map[string]bool, map[string]string) {
+func (inv *invocation) namedSecrets(c *commandspec.Command) output.NamedSecrets {
 	switch {
 	case noPaths(c):
 		return inv.secretKeys(inv.list.Secrets.Fields)
 	case !inv.secretsOf(c).known:
 		return inv.secretKeys(c.SelectSecrets)
 	}
-	return nil, nil
+	return output.NamedSecrets{}
 }
 
 // secretKeys is the answer keys that hold secret fields (List.Secrets
@@ -147,12 +149,18 @@ func (inv *invocation) namedSecrets(c *commandspec.Command) (map[string]bool, ma
 // as secret as value. A condition counts only when it cannot be mistaken:
 // the name is not in Secrets.AlwaysMask, and no alias puts another field
 // under the condition's key.
-func (inv *invocation) secretKeys(fields []string) (map[string]bool, map[string]string) {
-	keys, when := map[string]bool{}, map[string]string{}
+func (inv *invocation) secretKeys(fields []string) output.NamedSecrets {
+	keys, when, lists := map[string]bool{}, map[string]string{}, map[string]int{}
 	for _, f := range fields {
 		_, name, _ := strings.Cut(f, ".")
 		name = output.Fold(name)
 		keys[name] = true
+		if depth, says := listDepth(inv.list, f); says {
+			if was, ok := lists[name]; ok {
+				depth = min(depth, was)
+			}
+			lists[name] = depth
+		}
 		if w := inv.list.Secrets.When[f]; w != "" {
 			when[name] = output.Fold(w)
 		}
@@ -169,11 +177,31 @@ func (inv *invocation) secretKeys(fields []string) (map[string]bool, map[string]
 				w = ""
 			}
 			keys[a.alias], when[a.alias] = true, w
+			if depth, ok := lists[a.name]; ok {
+				if was, ok := lists[a.alias]; ok {
+					depth = min(depth, was)
+				}
+				lists[a.alias] = depth
+			}
 		}
 		aliased[a.alias] = true
 	}
 	maps.DeleteFunc(when, func(_, w string) bool { return aliased[w] })
-	return keys, when
+	return output.NamedSecrets{Keys: keys, When: when, Lists: lists}
+}
+
+// listDepth is how deep a secret field (a List.Secrets entry) keeps its
+// lists: 1 for a list, whose items are masked each, as at a command's secret
+// path, 0 for one value, whatever a custom scalar or an object holds. A
+// built-in scalar says nothing: a list under its name is another field's.
+func listDepth(l *commandspec.List, field string) (depth int, says bool) {
+	typ, name, _ := strings.Cut(field, ".")
+	switch gql := l.Secrets.Types[typ][name].Type; {
+	case strings.HasPrefix(gql, "["):
+		return 1, true
+	default:
+		return 0, commandspec.ScalarKind(bareType(gql)) == ""
+	}
 }
 
 // alias is a field asked for under another key in a document written by

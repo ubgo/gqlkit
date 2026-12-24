@@ -224,14 +224,14 @@ func (p *llmsPage) command(c *Command) {
 // flags and values; m is the command's translation flags.
 func (p *llmsPage) commandFlags(c *Command, m FlagMount) []string {
 	var out []string
-	enums := JSONEnumNotes(p.l, c)
+	enums, facts := JSONEnumNotes(p.l, c), FactsOf(p.l, c)
 	for _, a := range c.Args {
 		if a.Positional > 0 || a.Flag != "" && !a.HiddenFlag {
-			out = append(out, argDoc(p.l, c, a, enums[a]))
+			out = append(out, argDoc(facts, a, enums[a]))
 		}
 		if f, on := m.Get(a.Global); a.Global == FlagLimit && on {
 			// The runner's --limit is this argument: described like describe.
-			out = append(out, fmt.Sprintf("`--%s` %s, %s", f.Name, a.Kind, pageSizeNote(p.l, c, a)+itemText(a.Doc)))
+			out = append(out, fmt.Sprintf("`--%s` %s, %s", f.Name, a.Kind, pageSizeNote(facts, a)+itemText(a.Doc)))
 		}
 	}
 	if f, ok := CommandFormatFlag(p.l, c); ok {
@@ -257,11 +257,11 @@ func (p *llmsPage) commandFlags(c *Command, m FlagMount) []string {
 	for _, v := range c.Values {
 		if val := p.l.Values[v]; val != nil && OrDefault(val.Flag, "") != "" {
 			notes := []string{"value " + v}
-			if words := valueWords(p.l, c, v); words != p.shared[v] {
+			if words := valueWords(facts, v); words != p.shared[v] {
 				notes = appendNotes(notes, words)
 			}
-			notes = append(notes, leftOutNotes(p.l, c, val, v)...)
-			for _, a := range c.FilledBy(v) {
+			notes = append(notes, leftOutNotes(facts, val, v)...)
+			for _, a := range facts.FilledBy(v) {
 				if a.Flag == "" && a.Positional == 0 {
 					notes = append(notes, enums[a]...)
 				}
@@ -560,7 +560,7 @@ func shortSuffix(short string) string {
 
 // argDoc describes one argument: how it is given, its kind and its notes,
 // those on the enums inside its JSON (JSONEnumNotes) last.
-func argDoc(l *List, c *Command, a *Arg, enums []string) string {
+func argDoc(c *CommandFacts, a *Arg, enums []string) string {
 	var s string
 	switch {
 	case a.Positional > 0 && a.Flag != "":
@@ -572,7 +572,7 @@ func argDoc(l *List, c *Command, a *Arg, enums []string) string {
 	default:
 		s = "`--" + a.Flag + "`" + shortSuffix(a.Short)
 	}
-	notes := CommandArgNotes(l, c, a)
+	notes := ArgNotes(c, a)
 	if kind := kindWord(a); kind != "" && !a.Secret { // a secret's note on stdin says it
 		notes = append([]string{kind}, notes...)
 	}

@@ -129,7 +129,7 @@ func (inv *invocation) takesFile(cc *cobra.Command, flag string) bool {
 	}
 	for _, name := range c.Values {
 		if v := inv.list.Values[name]; v != nil && commandspec.OrDefault(v.Flag, "") == flag {
-			t := commandspec.ValueTakes(inv.list, c, name)
+			t := commandspec.ValueTakes(commandspec.FactsOf(inv.list, c), name)
 			return t != nil && fileKind(t)
 		}
 	}

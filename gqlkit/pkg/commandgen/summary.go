@@ -166,12 +166,13 @@ func (g *generator) finishSummary() {
 // and gets no note.
 func neededNotes(l *commandspec.List, c *commandspec.Command) []string {
 	var out []string
+	facts := commandspec.FactsOf(l, c)
 	for _, a := range c.Args {
 		if a.Kind != commandspec.ArgObject || len(a.Needs) == 0 || a.Flag == "" {
 			continue
 		}
 		fields := map[string][]string{} // by the object they go with
-		for _, n := range commandspec.NeedsOf(l, a) {
+		for _, n := range commandspec.NeedsOf(facts, a) {
 			fields[n.When] = append(fields[n.When], a.Name+"."+n.Field)
 		}
 		flag := "--" + a.Flag

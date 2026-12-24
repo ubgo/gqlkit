@@ -521,14 +521,14 @@ func (c *Command) PageSizeArg() *Arg {
 // command's page-size argument (PageSizeArg): one flag, the page size and
 // the stop, with the argument's name, default and own text, in help,
 // describe and llms.txt alike.
-func PageSizeHelp(l *List, c *Command, a *Arg) string {
-	return pageSizeNote(l, c, a) + docSuffix(a.Doc)
+func PageSizeHelp(c *CommandFacts, a *Arg) string {
+	return pageSizeNote(c, a) + docSuffix(a.Doc)
 }
 
 // pageSizeNote is PageSizeHelp without the argument's own text.
-func pageSizeNote(l *List, c *Command, a *Arg) string {
+func pageSizeNote(c *CommandFacts, a *Arg) string {
 	s := "page size and stop: API argument " + a.Name
-	if text := DefaultText(LeftOut(l, c, a)); text != "" {
+	if text := DefaultText(LeftOut(c, a)); text != "" {
 		s += ", " + text
 	}
 	return s

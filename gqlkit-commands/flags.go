@@ -89,7 +89,7 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 		commandspec.FlagLimit: func(n, s string) {
 			help := limitHelp
 			if a := c.PageSizeArg(); a != nil {
-				help = commandspec.PageSizeHelp(inv.list, c, a)
+				help = commandspec.PageSizeHelp(commandspec.FactsOf(inv.list, c), a)
 			}
 			fs.VarP((*itemCount)(&g.limit), n, s, help)
 		},
@@ -175,7 +175,7 @@ func ownFlagClashes(root *cobra.Command, fs *pflag.FlagSet, command string) []st
 }
 
 // valueFlags mounts the flags of the values a command uses.
-func (inv *invocation) valueFlags(fs *pflag.FlagSet, c *commandspec.Command) {
+func (inv *invocation) valueFlags(fs *pflag.FlagSet, c *commandspec.CommandFacts) {
 	for _, name := range c.Values {
 		v := inv.list.Values[name]
 		if v == nil || commandspec.OrDefault(v.Flag, "") == "" || fs.Lookup(*v.Flag) != nil {
@@ -185,12 +185,12 @@ func (inv *invocation) valueFlags(fs *pflag.FlagSet, c *commandspec.Command) {
 		if doc == "" {
 			doc = name
 		}
-		doc = withNotes(doc, commandspec.ValueNotes(inv.list, c, name))
+		doc = withNotes(doc, commandspec.ValueNotes(c, name))
 		if c.ValueRepeats(name) {
 			fs.StringArrayP(*v.Flag, v.Short, nil, doc)
 			continue
 		}
-		if t := commandspec.ValueTakes(inv.list, c, name); t != nil && isNumber(t) {
+		if t := commandspec.ValueTakes(c, name); t != nil && isNumber(t) {
 			fs.VarP(&typedText{kind: t.Kind}, *v.Flag, v.Short, doc)
 			continue
 		}
@@ -227,7 +227,7 @@ func (inv *invocation) customFlags(fs *pflag.FlagSet, c *commandspec.Command) {
 // argFlags mounts the flags of a generated command's arguments. Under a
 // bare group (group), which takes no words, a positional argument's help
 // names only its flag.
-func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command, group bool) {
+func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.CommandFacts, group bool) {
 	for _, a := range c.Args {
 		if a.Flag == "" || fs.Lookup(a.Flag) != nil {
 			continue
@@ -238,10 +238,10 @@ func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command, group
 			flagOnly.Positional, flagOnly.Variadic = 0, false
 			h = &flagOnly
 		}
-		doc := inv.argHelp(c, h)
+		doc := argHelp(c, h)
 		switch {
 		case a.Secret:
-			fs.BoolP(a.Flag+"-stdin", a.Short, false, inv.secretHelp(c, h))
+			fs.BoolP(a.Flag+"-stdin", a.Short, false, secretHelp(c, h))
 			fs.String(a.Flag, "", "")
 			_ = fs.MarkHidden(a.Flag)
 		case a.Switch():
@@ -274,8 +274,8 @@ func isNumber(a *commandspec.Arg) bool {
 }
 
 // argHelp is an argument's description with its notes after it.
-func (inv *invocation) argHelp(c *commandspec.Command, a *commandspec.Arg) string {
-	return withNotes(a.Doc, commandspec.CommandArgNotes(inv.list, c, a))
+func argHelp(c *commandspec.CommandFacts, a *commandspec.Arg) string {
+	return withNotes(a.Doc, commandspec.ArgNotes(c, a))
 }
 
 // withNotes is a flag's description with its notes after it, in brackets.
@@ -297,8 +297,8 @@ func plainUsage(cc *cobra.Command) {
 // secretHelp is the help of a secret's --<flag>-stdin switch: its
 // description, then that it takes no value, when it is required and that
 // it is secret.
-func (inv *invocation) secretHelp(c *commandspec.Command, a *commandspec.Arg) string {
-	notes := strings.Join(append(commandspec.CommandArgNotes(inv.list, c, a), "secret"), "; ")
+func secretHelp(c *commandspec.CommandFacts, a *commandspec.Arg) string {
+	notes := strings.Join(append(commandspec.ArgNotes(c, a), "secret"), "; ")
 	if a.Doc == "" {
 		return "read " + a.Name + " from stdin (" + notes + ")"
 	}

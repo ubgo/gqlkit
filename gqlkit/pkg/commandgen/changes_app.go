@@ -347,7 +347,7 @@ func valueFacts(l *commandspec.List, c *commandspec.Command, name string) flagFa
 	bare := *l
 	bare.Values = maps.Clone(l.Values)
 	bare.Values[name] = &commandspec.Value{}
-	needed, _ := commandspec.ValueNeeded(&bare, c, name)
+	needed, _ := commandspec.ValueNeeded(commandspec.FactsOf(&bare, c), name)
 	switch {
 	case v.Default != nil:
 		f.def = jsonOf(*v.Default)

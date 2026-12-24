@@ -55,9 +55,6 @@ type answerTypes struct {
 	any   map[string]bool
 	// scalars are the types of the number and boolean fields.
 	scalars map[string]string
-	// outputs are List.Outputs: the GraphQL types of the fields, by the
-	// object type and the field's own name.
-	outputs map[string]map[string]string
 }
 
 func answerTypesOf(a *commandspec.AnswerTypes) *answerTypes {
