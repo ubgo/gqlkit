@@ -135,24 +135,34 @@ func (sc *valueScope) findValue(name string, withFallback bool) (rv resolvedValu
 		return rv, tried, nil
 	}
 	if v.Fallback != nil && withFallback {
-		if sc.g.dryRun {
-			sc.cache.list(dryLookup{Fallback: name, Document: sc.shownDocument(v.Fallback.Query, nil)})
-			rv := resolvedValue{v: sc.standIn("fallback:" + name), source: ValueFromFallback, set: true, pending: true}
-			sc.cache.keepValue(name+sc.with(name), rv)
-			return rv, tried, nil
-		}
-		s, ok, err := sc.runFallback(v.Fallback)
-		if err != nil {
-			return resolvedValue{}, tried, err
-		}
-		if ok {
-			rv := resolvedValue{v: s, source: ValueFromFallback, set: true}
-			sc.cache.keepValue(name+sc.with(name), rv)
-			return rv, tried, nil
+		if rv, err := sc.fallbackValue(name, v.Fallback); err != nil || rv.set {
+			return rv, tried, err
 		}
 	}
 	sc.cache.keepValue(name, resolvedValue{})
 	return resolvedValue{}, tried, nil
+}
+
+// fallbackValue looks a value up with its Fallback and keeps what it finds;
+// set is false when the lookup answered nothing. A dry run lists the lookup
+// and gives a stand-in.
+func (sc *valueScope) fallbackValue(name string, f *commandspec.Fallback) (resolvedValue, error) {
+	if err := checkLookupDocument("the Fallback of the value", name, f.Query); err != nil {
+		return resolvedValue{}, err
+	}
+	if sc.g.dryRun {
+		sc.cache.list(dryLookup{Fallback: name, Document: sc.shownDocument(f.Query, nil)})
+		rv := resolvedValue{v: sc.standIn("fallback:" + name), source: ValueFromFallback, set: true, pending: true}
+		sc.cache.keepValue(name+sc.with(name), rv)
+		return rv, nil
+	}
+	s, ok, err := sc.runFallback(f)
+	if err != nil || !ok {
+		return resolvedValue{}, err
+	}
+	rv := resolvedValue{v: s, source: ValueFromFallback, set: true}
+	sc.cache.keepValue(name+sc.with(name), rv)
+	return rv, nil
 }
 
 // appValue asks the app's Options.Value for a value; set is false when it
@@ -281,7 +291,7 @@ func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
 	if data, ok := kept(inv.cache, inv.cache.answers, key); ok {
 		return data, nil
 	}
-	ans, err := inv.send(inv.admitRaw(commandspec.LookupCommand, commandspec.KindQuery, doc, vars))
+	ans, err := inv.send(inv.admitRaw(commandspec.LookupCommand, doc, vars))
 	if err != nil {
 		return nil, err
 	}
@@ -324,6 +334,9 @@ func Query(ctx context.Context, document string, vars map[string]any) (json.RawM
 	q, _ := ctx.Value(queryKey{}).(*queryScope)
 	if q == nil {
 		return nil, internal("Query needs the context the runner gives Options.Value")
+	}
+	if err := checkLookupDocument("commands.Query for the value", q.value, document); err != nil {
+		return nil, err
 	}
 	if q.sc.g.dryRun {
 		q.sc.cache.list(dryLookup{Value: q.value, Document: q.sc.shownDocument(document, nil), Variables: q.sc.shownRaw(document, nonNil(vars))})

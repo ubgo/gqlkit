@@ -38,6 +38,8 @@ type check struct {
 	// try or a `?`: it is a mistake also where a run may never come to it
 	// (wrongArgument).
 	wrong *Reason
+	// tries counts what the whole expression has asked and read (spend).
+	tries *int
 }
 
 // Misses is what the expression makes of in, and why it can never work
@@ -64,6 +66,9 @@ func Misses(text string, in *Value, either bool) (*Value, string) {
 func Reads(text string, in *Value) (out *Value, why *Reason, fails bool) {
 	c := &check{either: true}
 	out = c.expression(text, in)
+	if !c.spend() {
+		return Any, nil, false // too long to be read to its end
+	}
 	if why = cmp.Or(out.fails, c.wrong); why != nil {
 		return out, why, true
 	}
@@ -162,6 +167,9 @@ func (c *check) field(v *Value, name string) *Value {
 			if f.Kind == List {
 				c.lists = append(c.lists, f.Name)
 			}
+			if v.MayNull {
+				return f.orNull()
+			}
 			return f
 		}
 		return &Value{absent: &Reason{Full: c.miss("%s", v.Lacks(name)), Plain: absentPlain, orFails: v.Kind == Unknown}}
@@ -212,12 +220,15 @@ func (c *check) query(q *gojq.Query, in *Value, s scope) *Value {
 	if q == nil {
 		return in
 	}
+	if !c.spend() {
+		return Any
+	}
 	if in.every != nil {
 		return c.forEvery(in, func(c *check, v *Value) *Value { return c.query(q, v, s) })
 	}
 	out := c.read(q, in, s)
 	switch {
-	case in.fails != nil:
+	case in.fails != nil || in.Kind == None:
 		return in
 	case in.null():
 		return overNull(q, in, out)
@@ -240,7 +251,7 @@ func (c *check) took(part *check) {
 func (c *check) forEvery(v *Value, read func(*check, *Value) *Value) *Value {
 	var outs []*Value
 	for _, one := range v.every {
-		sub := &check{either: c.either, depth: c.depth}
+		sub := c.part()
 		outs = append(outs, read(sub, one))
 		c.took(sub)
 	}
@@ -281,7 +292,8 @@ func (c *check) read(q *gojq.Query, in *Value, s scope) *Value {
 		return c.arithmetic(q.Op, c.query(q.Left, in, s), c.query(q.Right, in, s))
 	}
 	// An assignment: it may make the field it names, but only in an object.
-	left := &check{depth: c.depth}
+	left := c.part()
+	left.either = false
 	out := left.query(q.Left, in, s)
 	c.took(left)
 	return firstFailed(out, Any)
@@ -298,25 +310,16 @@ func firstFailed(vs ...*Value) *Value {
 	return vs[len(vs)-1]
 }
 
-// operands are the kinds each operator takes together, besides two values
-// of one kind, and the kinds it takes two of.
-var operands = map[gojq.Operator]struct {
-	same  []Kind
-	mixed bool // text times a number repeats it
-}{
-	gojq.OpAdd: {same: []Kind{Number, Text, List, Object}},
-	gojq.OpSub: {same: []Kind{Number, List}},
-	gojq.OpMul: {same: []Kind{Number, Object}, mixed: true},
-	gojq.OpDiv: {same: []Kind{Number, Text}},
-	gojq.OpMod: {same: []Kind{Number}},
-}
+// maxTimes is the largest number a text is repeated for to see what it gives.
+const maxTimes = 1000
 
 // arithmetic is l op r.
 func (c *check) arithmetic(op gojq.Operator, l, r *Value) *Value {
-	takes := operands[op]
 	switch {
 	case l.fails != nil || r.fails != nil:
 		return firstFailed(l, r)
+	case l.Kind == None || r.Kind == None:
+		return &Value{Kind: None}
 	case l.null() || r.null():
 		if op != gojq.OpAdd {
 			if l.null() {
@@ -328,18 +331,41 @@ func (c *check) arithmetic(op gojq.Operator, l, r *Value) *Value {
 			return l
 		}
 		return Any // the other side as it is
-	case l.Kind == Unknown || r.Kind == Unknown || l.Kind == None || r.Kind == None:
-		return Any
-	case l.Kind == r.Kind && slices.Contains(takes.same, l.Kind):
-		if l.Kind == Number || l.Kind == Text && op == gojq.OpAdd {
-			return &Value{Kind: l.Kind}
+	}
+	call, a, b := ". "+op.String()+" $a0", l.operand(), r.operand()
+	if op == gojq.OpMul {
+		a.may, b.may = notLong(a.may), notLong(b.may)
+	}
+	if c.failsAll(call, a, b) {
+		if l.Kind == Number && r.Kind == Number {
+			return c.fail("it divides by zero", "%s %s %s divides by zero", l.said(), op, r.said())
 		}
-		return Any
-	case takes.mixed && (l.Kind == Text && r.Kind == Number || l.Kind == Number && r.Kind == Text):
+		return c.fail(fmt.Sprintf("%s and %s do not go together with %s", l.kindName(), r.kindName(), op),
+			"%s and %s: %s takes no such two", l.said(), r.said(), op)
+	}
+	if l.Kind != r.Kind || l.Kind != Number && (l.Kind != Text || op != gojq.OpAdd) {
 		return Any
 	}
-	return c.fail(fmt.Sprintf("%s and %s do not go together with %s", l.kindName(), r.kindName(), op),
-		"%s and %s: %s takes no such two", l.said(), r.said(), op)
+	out := &Value{Kind: l.Kind, MayNull: l.MayNull && r.MayNull}
+	if l.exact != nil && r.exact != nil {
+		if got, failed, known := run(compiled(call), a.may[0], b.may[0], nil, nil); known && !failed && len(got) == 1 {
+			return exactly(out, got[0])
+		}
+	}
+	return out
+}
+
+// notLong are the values with no number that would repeat a text for long.
+func notLong(vs []any) []any {
+	out := slices.Clone(vs)
+	for i, v := range out {
+		if f, is := v.(float64); is && f > maxTimes {
+			out[i] = maxTimes
+		} else if n, is := v.(int); is && n > maxTimes {
+			out[i] = maxTimes
+		}
+	}
+	return out
 }
 
 // said is what a value is, or what the expression spells.
@@ -348,14 +374,15 @@ func (v *Value) said() string {
 		return v.literal
 	}
 	if v.Name == "" {
-		return string(v.Kind)
+		return cmp.Or(v.kindName(), "a value")
 	}
 	return v.What()
 }
 
 // alternative is `left // right`.
 func (c *check) alternative(q *gojq.Query, in *Value, s scope) *Value {
-	left, right := &check{either: c.either, depth: c.depth, ids: c.ids}, &check{either: c.either, depth: c.depth, ids: c.ids}
+	left, right := c.part(), c.part()
+	left.ids, right.ids = c.ids, c.ids
 	l, r := left.query(q.Left, in, s), right.query(q.Right, in, s)
 	fine := func(x *check) bool { return c.either && len(x.misses) == 0 && len(x.reads) > 0 }
 	if !fine(right) {
@@ -373,7 +400,9 @@ func (c *check) alternative(q *gojq.Query, in *Value, s scope) *Value {
 	if l.fails != nil {
 		// gojq does not go on to the right side after an error, but does
 		// where the left gives no value.
-		return (&check{either: true, depth: c.depth}).unless(q.Left, in, s, "select", "?", "empty", "[]")
+		again := c.part()
+		again.either = true
+		return again.unless(q.Left, in, s, "select", "?", "empty", "[]")
 	}
 	if l.null() || l.Kind == None || l.literal == "false" {
 		return r

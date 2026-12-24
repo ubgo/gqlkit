@@ -23,19 +23,19 @@ type Mutation { doFlag: Boolean doWord: String doCount: Int doSize: Float doCode
 // jqAnswers are the shapes with answers the API may give each: enough of
 // them that jq which works for some answer works for one of these.
 var jqAnswers = map[string][]string{
-	"flag":  {`true`, `false`},
-	"word":  {`"n1"`, `"3"`, `"{}"`},
-	"count": {`3`, `0`},
-	"size":  {`3`, `2.5`},
-	"code":  {`"i1"`, `"3"`},
-	"kind":  {`"BIG"`},
-	"item":  {jqItem, `{"id":"3","name":"3","count":1,"owner":{"name":"3","title":null},"tags":["3"]}`, `{"id":"i2","name":null,"count":null,"owner":null,"tags":[]}`},
-	"items": {`[` + jqItem + `]`, `[]`, `[{"id":"i2","name":null,"count":null,"owner":null,"tags":[]}]`, `[{"id":"3","name":"3","count":1,"owner":{"name":"3","title":null},"tags":["3"]}]`},
-	"words": {`["n1","n2"]`, `["3"]`, `[]`},
-	"grid":  {`[[` + jqItem + `]]`, `[[]]`},
-	"page":  {`{"items":[` + jqItem + `],"total":1}`, `{"items":[],"total":0}`},
+	"flag":  {`true`, `false`, `null`},
+	"word":  {`"n1"`, `"3"`, `"{}"`, `null`},
+	"count": {`3`, `0`, `null`},
+	"size":  {`3`, `2.5`, `null`},
+	"code":  {`"i1"`, `"3"`, `null`},
+	"kind":  {`"BIG"`, `null`},
+	"item":  {jqItem, `{"id":"3","name":"3","count":1,"owner":{"name":"3","title":null},"tags":["3"]}`, `{"id":"i2","name":null,"count":null,"owner":null,"tags":[]}`, `{"id":"i4","name":null,"count":3,"owner":null,"tags":[]}`, `null`},
+	"items": {`[{"id":"i4","name":null,"count":3,"owner":null,"tags":[]}]`, `[` + jqItem + `]`, `[]`, `[{"id":"i2","name":null,"count":null,"owner":null,"tags":[]}]`, `[{"id":"3","name":"3","count":1,"owner":{"name":"3","title":null},"tags":["3"]}]`, `null`},
+	"words": {`["n1","n2"]`, `["3"]`, `[]`, `null`},
+	"grid":  {`[[` + jqItem + `]]`, `[[]]`, `[null]`, `[[null]]`, `null`},
+	"page":  {`{"items":[` + jqItem + `],"total":1}`, `{"items":[],"total":0}`, `null`},
 	"json":  {jqItem, `[` + jqItem + `]`, `"n1"`, `3`, `{"items":[` + jqItem + `]}`, `[3]`, `{"title":"t","label":"l"}`, `["n1"]`, `"3"`, `[[` + jqItem + `]]`},
-	"rows":  {`{"items":[` + jqItem + `],"total":1}`, `{"items":[],"total":0}`, `{"items":[{"id":"3","name":"3","count":1,"owner":null,"tags":[]}],"total":1}`, `{"items":[{"id":"i2","name":null,"count":null,"owner":null,"tags":[]}],"total":1}`},
+	"rows":  {`{"items":[` + jqItem + `],"total":1}`, `{"items":[],"total":0}`, `{"items":[{"id":"i4","name":null,"count":3,"owner":null,"tags":[]}],"total":1}`, `{"items":[{"id":"3","name":"3","count":1,"owner":null,"tags":[]}],"total":1}`, `{"items":[{"id":"i2","name":null,"count":null,"owner":null,"tags":[]}],"total":1}`, `null`},
 }
 
 const jqItem = `{"id":"i1","name":"n1","count":3,"owner":{"name":"o1","title":"t1"},"tags":["t1","t2"]}`
@@ -53,6 +53,8 @@ var jqForms = []string{
 	`.[0]`, `.[0].id`, `.[0].zork`, `map(.id) | join(",")`, `.[0:1]`, `[.[] | .id?] | length`, `first(.[]?)`, `[.[].id] | join(",")`,
 	`.name as $n | $n`, `. as {name: $n} | $n`, `def f: .name; f`, `def f(g): g | g; f(.owner) | .name`, `reduce .name as $n (""; . + ($n // ""))`, `limit(1; .name)`, `first(.name, .id)`,
 	`select(.name) | .name`, `select(.zork) | .name`, `del(.name) | .id`, `(.name |= "x") | .name`, `{id} | .id`, `{id} | .name`, `{n: .name} | .n`, `to_entries | length`, `with_entries(.) | .id`, `.zork`, `.zork.a`, `.zork | length`, `.owner.zork`,
+	`.name | @tsv`, `. | @csv`, `.tags | @csv`, `[.id, .count] | @csv`, `.name - "a"`, `1/0`, `.count / 0`, `.name | todate`, `.count | todate`, `.name | contains(1)`, `.name | contains("n")`, `.count | length`, `.name | nth(0)`, `.tags | getpath([0])`,
+	`.count | @json`, `.name | sub("a"; "b")`, `.name | sub("a"; 1)`, `.name | ltrimstr(1)`, `.name | split(1)`, `.count | implode`, `.owner | from_entries`, `.name | .[0:2]`, `.name | fromdate`, `.name | flatten`, `.owner | flatten`, `.tags | add`, `.count | add`, `.name + .count`, `.tags - ["t1"]`, `.tags - "t1"`,
 	`.items | length`, `.items[0].id`, `.items | map(.id) | join(",")`, `.total`, `.title`, `.. | .id? // empty | strings`,
 }
 
@@ -70,7 +72,7 @@ var quiet = []string{"?", "try", "select", "empty", "// []", "else []", "catch [
 // so a run of them may be sent and end with exit 12: what a text holds, a
 // text's first character, a type only a schema tells (an ID is text or a
 // number), and what jq makes of an object it changed.
-var jqUntold = []string{"tonumber", "fromjson", ".[0].", "-.name", "type ==", "del(", "reduce", "with_entries", "|= ", "[.name, .id] | join", "| strings"}
+var jqUntold = []string{". | @csv", "tonumber", "fromdate", "from_entries", "fromjson", ".[0].", "type ==", "del(", "reduce", "with_entries", "|= ", "[.name, .id] | join", "| strings"}
 
 // jqPlace is one place a list takes jq that an answer is read with.
 type jqPlace struct {
@@ -166,7 +168,7 @@ func TestJQThatCannotPrintIsRefusedBeforeSending(t *testing.T) {
 								printed = append(printed, answer)
 							case r.code == 0 && (place.name == "--jq" || holdsAny(jq, quiet)):
 								printed = append(printed, answer)
-							case r.code == 0:
+							case r.code == 0, r.code == commandspec.ExitNotFound && answer == "null":
 							case r.code == commandspec.ExitUsage && sent == 0:
 								refused = append(refused, answer+": "+r.stderr)
 							case r.code == commandspec.ExitOutputFailed && r.stdout == "":

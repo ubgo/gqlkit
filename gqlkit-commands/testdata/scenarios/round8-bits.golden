@@ -1012,15 +1012,15 @@ $ bits items --jq
 + '"abc" | test("(")'
   exit 2
   stderr:
-  | {"code":"usage","message":"--jq fails over this answer: the pattern of test is not a regular expression","exit":2}
+  | {"code":"usage","message":"--jq fails over this answer: the pattern of test is not a regular expression: missing closing )","exit":2}
 + '.[0].name | test("(")'
   exit 2
   stderr:
-  | {"code":"usage","message":"--jq fails over this answer: the pattern of test is not a regular expression","exit":2}
+  | {"code":"usage","message":"--jq fails over this answer: the pattern of test is not a regular expression: missing closing )","exit":2}
 + '.[0].name | sub("["; "x")'
   exit 2
   stderr:
-  | {"code":"usage","message":"--jq fails over this answer: the pattern of sub is not a regular expression","exit":2}
+  | {"code":"usage","message":"--jq fails over this answer: the pattern of sub is not a regular expression: missing closing ]","exit":2}
 + '.[0].name | test("1"; "z")'
   exit 2
   stderr:
@@ -1183,6 +1183,17 @@ $ bits items --jq
   exit 2
   stderr:
   | {"code":"usage","message":"--jq: input (details not shown)","exit":2}
+
+## J48: a document with two operations
+$ bits api graphql --query
++ 'query A { blobs } query B { blobs }'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"the document cannot be sent: it holds 2 operations (A, B), and a request names none: keep one","exit":2}
++ 'query A { blobs } mutation B { runJobs }' --dry-run
+  exit 2
+  stderr:
+  | {"code":"usage","message":"the document cannot be sent: it holds 2 operations (A, B), and a request names none: keep one","exit":2}
 
 ## ok: a document of one's own
 $ bits api graphql

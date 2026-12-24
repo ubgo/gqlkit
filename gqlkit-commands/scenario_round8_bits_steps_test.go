@@ -123,6 +123,8 @@ func round8BitsRuns() []step {
 		ln("ok: a selection that leaves its place", "items --select").exits(2).sends().each(v("'id } x: item(id: 1) { id'"), v("'id # name'")),
 		ln("ok: a field the server knows nothing of", "items --select nope").exits(9),
 		ln("ok: jq that reads no more than the answer", "items --jq").each(v("env").exits(0).prints("{}\n"), v("input").exits(2).sends()),
+		ln("J48: a document with two operations", "api graphql --query").exits(2).sends().says("2 operations (A, B)").each(
+			v("'query A { blobs } query B { blobs }'"), v("'query A { blobs } mutation B { runJobs }' --dry-run")),
 		ln("ok: a document of one's own", "api graphql").each(
 			v("--query '{ item(id: \"1\") { id } } '").exits(0).prints(`{"item":{"id":"id-1"}}`+"\n"), v("--query '{ nope }'").exits(9)),
 	}

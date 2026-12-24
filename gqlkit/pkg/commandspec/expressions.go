@@ -10,6 +10,7 @@ import (
 	"text/template"
 
 	"github.com/itchyny/gojq"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/jqshape"
 )
 
 // Expression is one jq path or template of a list, where it is set and
@@ -130,7 +131,7 @@ func CheckExpression(e Expression) error {
 	for i, n := range slices.Sorted(slices.Values(e.Vars)) {
 		dollar[i] = "$" + n
 	}
-	if _, err := gojq.Compile(q, gojq.WithVariables(dollar)); err != nil {
+	if _, err := jqshape.Compile(q, dollar); err != nil {
 		return fmt.Errorf("jq %q does not compile: %w%s", e.Text, err, FieldHint(e.Text))
 	}
 	return nil

@@ -52,7 +52,7 @@ func (g *generator) documentFits(c *commandspec.Command) []error {
 		}
 	}
 	if c.Kind != commandspec.KindCustom && c.Kind != string(op.Operation) {
-		errs = append(errs, softError{misfit("Kind", "%s, and the document is a %s", c.Kind, op.Operation), "what a run does with an empty answer goes by Kind"})
+		errs = append(errs, softError{misfit("Kind", "%s, and the document is a %s", c.Kind, op.Operation), "a run and describe go by the document"})
 	}
 	fields := fieldsUnder(op.SelectionSet)
 	switch root := fields[c.Field]; {
@@ -73,15 +73,10 @@ func (g *generator) documentFits(c *commandspec.Command) []error {
 // oneOperation checks that a document a setting holds is one operation: a
 // request names none, so the server cannot tell which of two is meant.
 func (g *generator) oneOperation(setting, doc string) []error {
-	q := g.docs[doc]
-	if q == nil || len(q.Operations) < 2 {
-		return nil
+	if fault := commandspec.OperationsFault(doc); fault != "" {
+		return one(misfit(setting, "%s", fault))
 	}
-	var names []string
-	for _, op := range q.Operations {
-		names = append(names, op.Name)
-	}
-	return one(misfit(setting, "it holds %d operations (%s), and a request names none: keep one", len(names), strings.Join(names, ", ")))
+	return nil
 }
 
 // alwaysSent checks that every run sends the variable v, which the

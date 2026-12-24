@@ -255,6 +255,9 @@ func docExits() []docExit {
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(func(e *env) { e.flags = map[string]FlagName{commandspec.FlagJQ: {Off: true}} }, "order", "get", "o1", "--jq", "."), claims: []docClaim{
 			{"agents.md", "any other is refused with "},
 		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "api", "graphql", "--query", "query A { a } query B { b }"), claims: []docClaim{
+			{"agents.md", "two operations are "},
+		}},
 		{exit: commandspec.ExitUsage, run: shopRun(nil, "describe", "--llms", "--json"), claims: []docClaim{
 			{"agents.md", "with COMMAND or `--json`: "},
 		}},
@@ -265,7 +268,7 @@ func docExits() []docExit {
 			{"agents.md", "both are then unknown commands, "},
 		}},
 		{exit: commandspec.ExitOutputFailed, run: shopRun(answer("orders", `{"data":{"orders":{"edges":[{"node":{"id":"o1"},"cursor":"c"}],"pageInfo":{"hasNextPage":false}}}}`), "order", "list", "-o", "table", "--jq", "[.edges[].node, 1]"), claims: []docClaim{
-			{"output.md", "With none, or none a named format's columns read, it is "},
+			{"output.md", "with none, or none a named format's columns read, "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "get", "o1", "--id", "o2"), claims: []docClaim{
 			{"generator.md", "word or flag, not both: "}, {"hooks.md", "both at once is "},
@@ -326,16 +329,16 @@ func docExits() []docExit {
 			{"output.md", "`-o table` is refused with "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "--jq", ".["), claims: []docClaim{
-			{"output.md", "or a `--jq` that does not parse or fails over every possible answer (`.name` of a list, `test(\"(\")`), is "},
+			{"output.md", "or a `--jq` that fails whatever the answer holds, is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "--jq", ".name"), claims: []docClaim{
-			{"output.md", "or a `--jq` that does not parse or fails over every possible answer (`.name` of a list, `test(\"(\")`), is "},
+			{"output.md", "or a `--jq` that fails whatever the answer holds, is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "-o", "names"), claims: []docClaim{
 			{"output.md", "a range over one object) is refused with "},
 		}},
 		{exit: commandspec.ExitOutputFailed, run: docRun(nil, nil, "", "items", "-o", "names", "--jq", "map({id})"), claims: []docClaim{
-			{"output.md", "what only the answer tells (a `--jq` result, `c.Print` value, custom scalar, `tonumber`), "}, {"llms.txt", "that fails over the answer is "},
+			{"output.md", "what only the answer tells (a `--jq` result, `c.Print` value), "}, {"output.md", "all under `--select` or `api graphql`) is "}, {"llms.txt", "that fails over the answer is "},
 		}},
 		{exit: commandspec.ExitOutputFailed, run: docRun(nil, func(c *Ctx) error { return c.Print([]any{map[string]any{"id": "i1"}}) }, "", "run", "--size", "s", "-o", "names"), claims: []docClaim{
 			{"runner.md", "A format the value cannot fill is "},

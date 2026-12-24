@@ -205,8 +205,9 @@ func (c *Ctx) prepareCall(what specText, name string, vars map[string]any, pages
 		if cmd == c.command {
 			// The command this handler replaces: --select is about its answer.
 			doc, err = c.inv.document(cmd)
+			return err
 		}
-		return err
+		return ownOperation(cmd)
 	})
 	if err != nil {
 		return nil, nil, err
@@ -222,13 +223,14 @@ func (c *Ctx) DryRun() bool { return c.inv.g.dryRun }
 // Query runs a raw GraphQL document with the app's auth and errors and
 // decodes the data object into out (when not nil). Under --dry-run it
 // prints the request, sends nothing, leaves out untouched and returns nil,
-// as Call does: a mutation never runs in a dry run. A variable the
+// as Call does: a mutation never runs in a dry run. A document with two
+// operations is refused, since a request names none. A variable the
 // document passes to a secret argument or input field of the list (at
 // any depth), and any value the run knows is secret (what ReadSecret
 // read, MarkSecret named or an earlier answer held), is [redacted] in the
 // dry run and in hooks without NeedsSecrets, as for a generated command.
 func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
-	cl := c.inv.admitRaw(c.Name(), commandspec.DocumentKind(doc), doc, vars)
+	cl := c.inv.admitRaw(c.Name(), doc, vars)
 	// Its answer printed with c.Print is masked by field name: aliases
 	// of this document count.
 	c.inv.written.add(doc)

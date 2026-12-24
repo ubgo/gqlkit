@@ -300,7 +300,7 @@ func (inv *invocation) asks(cl *call, c *commandspec.Command, doc string) *call 
 // does not parse is refused here: nothing is sent.
 func (inv *invocation) document(c *commandspec.Command) (string, error) {
 	if inv.g.selectSet == "" && !inv.flagGiven(commandspec.FlagSelect) {
-		return c.Document, nil
+		return c.Document, ownOperation(c)
 	}
 	if c.SelectPlaceholder == "" {
 		return "", usage("%s returns a scalar; %s does not apply", specText(c.Name), specText(inv.flagName(commandspec.FlagSelect)))
@@ -320,7 +320,7 @@ func (inv *invocation) document(c *commandspec.Command) (string, error) {
 	inv.written.add(doc)
 	at := secretsAsked(inv.list, c, doc)
 	inv.picked.Store(&at)
-	return doc, nil
+	return doc, ownOperation(c)
 }
 
 // flagGiven reports whether a translation flag was given on the running

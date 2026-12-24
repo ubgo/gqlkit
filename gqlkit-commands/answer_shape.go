@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"cmp"
 	"encoding/json"
 	"strings"
 
@@ -55,6 +56,9 @@ type answerTypes struct {
 	any   map[string]bool
 	// scalars are the types of the number and boolean fields.
 	scalars map[string]string
+	// outputs are List.Outputs: the GraphQL types of the fields, by the
+	// object type and the field's own name.
+	outputs map[string]map[string]string
 }
 
 func answerTypesOf(a *commandspec.AnswerTypes) *answerTypes {
@@ -113,20 +117,26 @@ const (
 // eachAsked is eachField with when each field is asked for. known is false
 // when the document lacks a fragment it names.
 func eachAsked(set ast.SelectionSet, frags ast.FragmentDefinitionList, fn func(*ast.Field, asked)) (known bool) {
+	return eachOn("", set, frags, func(f *ast.Field, _ string, when asked) { fn(f, when) })
+}
+
+// eachOn is eachAsked for a selection on type on, with the type each field
+// is asked for on: that of the fragment around it, if any.
+func eachOn(on string, set ast.SelectionSet, frags ast.FragmentDefinitionList, fn func(f *ast.Field, on string, when asked)) (known bool) {
 	known = true
 	type spread struct {
 		name string
 		when asked
 	}
 	seen := map[spread]bool{}
-	var walk func(set ast.SelectionSet, around asked)
-	walk = func(set ast.SelectionSet, around asked) {
+	var walk func(on string, set ast.SelectionSet, around asked)
+	walk = func(on string, set ast.SelectionSet, around asked) {
 		for _, sel := range set {
 			switch x := sel.(type) {
 			case *ast.Field:
-				fn(x, max(around, askedBy(x.Directives)))
+				fn(x, on, max(around, askedBy(x.Directives)))
 			case *ast.InlineFragment:
-				walk(x.SelectionSet, max(around, askedBy(x.Directives)))
+				walk(cmp.Or(x.TypeCondition, on), x.SelectionSet, max(around, askedBy(x.Directives)))
 			case *ast.FragmentSpread:
 				at := spread{x.Name, max(around, askedBy(x.Directives))}
 				if seen[at] {
@@ -134,14 +144,14 @@ func eachAsked(set ast.SelectionSet, frags ast.FragmentDefinitionList, fn func(*
 				}
 				seen[at] = true
 				if f := frags.ForName(x.Name); f != nil {
-					walk(f.SelectionSet, at.when)
+					walk(f.TypeCondition, f.SelectionSet, at.when)
 				} else {
 					known = false
 				}
 			}
 		}
 	}
-	walk(set, askedAlways)
+	walk(on, set, askedAlways)
 	return known
 }
 

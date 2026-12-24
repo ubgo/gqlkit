@@ -22,8 +22,7 @@ func (g *generator) lookupFits() []error {
 	for _, name := range sortedKeys(l.Values) {
 		if fb := l.Values[name].Fallback; fb != nil {
 			at := fmt.Sprintf("Values[%q].Fallback.", name)
-			errs = append(errs, g.pickFits(at, fb.Query, fb.Pick, true, func(s *commandspec.ArgSource) bool { return s.Value == name })...)
-			errs = append(errs, g.lookupVariables(at, fb.Query, nil)...)
+			errs = append(errs, g.lookupFit(at, fb.Query, fb.Pick, nil, true, func(s *commandspec.ArgSource) bool { return s.Value == name })...)
 		}
 	}
 	for _, name := range sortedKeys(l.Arguments) {
@@ -43,8 +42,7 @@ func (g *generator) lookupFits() []error {
 		if !used {
 			errs = append(errs, softError{misfit(fmt.Sprintf("Arguments[%q]", name), "no argument's Source names it"), "it never runs"})
 		}
-		errs = append(errs, g.pickFits(at, r.Query, r.Pick, false, func(s *commandspec.ArgSource) bool { return s.Resolve == name })...)
-		errs = append(errs, g.lookupVariables(at, r.Query, r.Uses)...)
+		errs = append(errs, g.lookupFit(at, r.Query, r.Pick, r.Uses, false, func(s *commandspec.ArgSource) bool { return s.Resolve == name })...)
 		for _, m := range commandspec.Placeholder.FindAllString(r.NotFound, -1) {
 			if u := m[1 : len(m)-1]; !slices.Contains(r.Uses, u) {
 				errs = append(errs, misfit(at+"NotFound", "%s is not in Uses (%s); it would print as typed", m, someNames(r.Uses)))
@@ -52,6 +50,19 @@ func (g *generator) lookupFits() []error {
 		}
 	}
 	return errs
+}
+
+// lookupFit checks one lookup: its query reads and does nothing else
+// (commandspec.LookupFault, which the runner asks too), its Pick (pickFits)
+// and its variables. text and fills are pickFits's.
+func (g *generator) lookupFit(at, query, pick string, uses []string, text bool, fills func(s *commandspec.ArgSource) bool) []error {
+	if errs := g.oneOperation(at+"Query", query); errs != nil {
+		return errs
+	}
+	if fault := commandspec.LookupFault(query); fault != "" {
+		return one(misfit(at+"Query", "%s", fault))
+	}
+	return append(g.pickFits(at, query, pick, text, fills), g.lookupVariables(at, query, uses)...)
 }
 
 // pickFits checks a query's Pick over what the query selects, and that
@@ -137,7 +148,7 @@ func (g *generator) lookupVariables(at, query string, uses []string) []error {
 	if op == nil {
 		return nil
 	}
-	errs := g.oneOperation(at+"Query", query)
+	var errs []error
 	for _, v := range op.VariableDefinitions {
 		name := v.Variable
 		needed := v.Type.NonNull && v.DefaultValue == nil

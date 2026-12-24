@@ -1,7 +1,6 @@
 package jqshape
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"maps"
@@ -115,17 +114,6 @@ var results = map[string]Kind{
 	"empty": None,
 }
 
-// byKind are the functions that take or refuse a value by its kind alone,
-// so one value of the kind tells (refuses). Of a text, tonumber and
-// fromjson ask more.
-var byKind = words(`length utf8bytelength ascii_downcase ascii_upcase explode trim ltrim rtrim ltrimstr rtrimstr startswith endswith
-	test match capture scan split splits sub gsub join keys keys_unsorted to_entries has contains add any all flatten
-	floor ceil round sqrt abs sort unique reverse min max first last tonumber fromjson
-	map sort_by unique_by min_by max_by group_by with_entries`)
-
-// listsOnly are those that take a list whatever their argument reads.
-var listsOnly = words("map sort_by unique_by min_by max_by group_by with_entries")
-
 func words(s string) map[string]bool {
 	out := map[string]bool{}
 	for _, w := range strings.Fields(s) {
@@ -145,8 +133,14 @@ func (c *check) call(f *gojq.Func, in *Value, s scope) *Value {
 	if own := s.funcs[f.Name+"/"+strconv.Itoa(len(f.Args))]; own != nil {
 		return c.own(own, f.Args, in, s)
 	}
-	if v := cmp.Or(c.wrongArgument(f, in, s), c.refuses(f, in)); v != nil {
+	args := c.arguments(f, in, s)
+	if v := c.refuses(f, in, args); v != nil {
 		return v
+	}
+	for _, a := range args {
+		if a != nil && (a.fails != nil || a.Kind == None) {
+			return a // it gives nothing without its argument
+		}
 	}
 	arg := func(i int, over *Value) *Value { return c.query(f.Args[i], over, s) }
 	switch n := len(f.Args); f.Name {
@@ -158,14 +152,12 @@ func (c *check) call(f *gojq.Func, in *Value, s scope) *Value {
 		}
 		return c.firstOf(f.Args[0], in, s)
 	case "limit":
-		return firstFailed(arg(0, in), c.firstOf(f.Args[1], in, s))
-	case "has":
-		k := arg(0, in)
-		if k.Kind == Text && k.literal != "" && in.Kind == Object {
-			name, _ := strconv.Unquote(k.literal)
-			c.field(in, name)
+		if out := c.firstOf(f.Args[1], in, s); out.fails == nil || args[0].exact != nil && !c.failsAll("if . > 0 then 1 else error end", args[0].operand()) {
+			return out
 		}
-		return firstFailed(k, &Value{Kind: Bool})
+		return Any // of none, nothing runs
+	case "has":
+		return c.hasKey(in, args[0])
 	case "IN":
 		over := in
 		if n == 2 {
@@ -185,12 +177,33 @@ func (c *check) call(f *gojq.Func, in *Value, s scope) *Value {
 	if v := c.itemsCall(f, in, s); v != nil {
 		return v
 	}
+	return c.result(f, args, in, s)
+}
+
+// hasKey is has(k).
+func (c *check) hasKey(in, k *Value) *Value {
+	if k.Kind == Text && k.literal != "" && in.Kind == Object {
+		name, _ := strconv.Unquote(k.literal)
+		c.field(in, name)
+	}
+	return &Value{Kind: Bool}
+}
+
+// result is what any other function gives (results), its closures read.
+func (c *check) result(f *gojq.Func, args []*Value, in *Value, s scope) *Value {
 	kind, ok := results[f.Name]
 	if !ok {
 		return Any
 	}
-	for i := range f.Args {
-		if v := c.gathered(f.Args[i], in, s); v.fails != nil {
+	for i, a := range args {
+		over := in
+		if strings.HasSuffix(f.Name, "sub") {
+			over = Any // a match's captures
+		}
+		if a != nil {
+			continue
+		}
+		if v := c.gathered(f.Args[i], over, s); v.fails != nil {
 			return v
 		}
 	}
@@ -254,7 +267,7 @@ func (c *check) itemsCall(f *gojq.Func, in *Value, s scope) *Value {
 	case "sort", "reverse", "unique":
 		return in
 	case "min", "max":
-		return c.items(in)
+		return c.items(in).orNull()
 	case "sort_by", "unique_by", "min_by", "max_by", "group_by":
 		item := c.items(in)
 		if by := arg(0, item); by.fails != nil {
@@ -262,7 +275,7 @@ func (c *check) itemsCall(f *gojq.Func, in *Value, s scope) *Value {
 		}
 		switch f.Name {
 		case "min_by", "max_by":
-			return item
+			return item.orNull()
 		case "group_by":
 			return &Value{Kind: List, Elem: &Value{Kind: List, Elem: item}}
 		}
@@ -285,70 +298,16 @@ func (c *check) each(q *gojq.Query, do func(*gojq.Query)) {
 	do(q)
 }
 
-// samples are a value of each kind in may be, nil when that is not known.
-func samples(in *Value) []any {
-	switch {
-	case in.fails != nil || in.null():
-	case in.Scalar:
-		return []any{"a", 1, true}
-	case in.Kind == Object:
-		return []any{map[string]any{}}
-	case in.Kind == List:
-		return []any{[]any{}}
-	case in.Kind == Text:
-		return []any{"a"}
-	case in.Kind == Number:
-		return []any{1}
-	case in.Kind == Bool:
-		return []any{true}
-	}
-	return nil
-}
-
-// refuses is the failure of a function that takes no value of in's kind,
-// or nil. Its arguments must be spelled, not read, to be asked here, but
-// for one that sorts or maps by them (listsOnly).
-func (c *check) refuses(f *gojq.Func, in *Value) *Value {
-	over := samples(in)
-	if !byKind[f.Name] || len(over) == 0 {
-		return nil
-	}
-	ask := *f
-	if listsOnly[f.Name] {
-		ask.Args = []*gojq.Query{{Term: &gojq.Term{Type: gojq.TermTypeIdentity}}}
-	}
-	for _, a := range f.Args {
-		if !listsOnly[f.Name] && (a.Term == nil || len(a.Term.SuffixList) > 0 || a.Term.Type != gojq.TermTypeNumber && (a.Term.Type != gojq.TermTypeString || len(a.Term.Str.Queries) > 0)) {
-			return nil
-		}
-	}
-	code, err := gojq.Compile(&gojq.Query{Term: &gojq.Term{Type: gojq.TermTypeFunc, Func: &ask}})
-	if err != nil {
-		return nil
-	}
-	for _, x := range over {
-		_, text := x.(string)
-		if text && (f.Name == "tonumber" || f.Name == "fromjson") {
-			return nil
-		}
-		if _, failed, _ := run(code, x); !failed {
-			return nil
-		}
-	}
-	return c.fail(f.Name+" does not take "+in.kindName(), "%s, which %s does not take", in.What(), f.Name)
-}
-
 // maxResults and maxRun end the run of an expression that would not end.
-const (
-	maxResults = 100
-	maxRun     = 100 * time.Millisecond
-)
+const maxResults = 100
+
+var maxRun = 100 * time.Millisecond // longer in a test that must know each answer
 
 // run runs compiled jq over a value; known is false when it did not end.
-func run(code *gojq.Code, v any) (out []any, failed, known bool) {
+func run(code *gojq.Code, v any, vars ...any) (out []any, failed, known bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), maxRun)
 	defer cancel()
-	iter := code.RunWithContext(ctx, v)
+	iter := code.RunWithContext(ctx, v, vars...)
 	for len(out) < maxResults {
 		r, more := iter.Next()
 		if !more {

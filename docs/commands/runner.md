@@ -71,7 +71,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 
 | Type | Fields |
 |---|---|
-| `commands.Request` | `Command` (the running command's name; `"lookup"` for a value's fallback or a `Query` lookup, `"resolve <key>"` for a list lookup, `"api graphql"` for a raw document), `Operation` (the root field, `""` for a raw document), `Kind` (`query` or `mutation`), `Document`, `Variables` (real values, secrets included), `Sensitive` (the answer holds secrets: do not log it). |
+| `commands.Request` | `Command` (the command's name; `"lookup"` for a fallback or a `Query` lookup, `"resolve <key>"` for a list lookup, `"api graphql"` for a raw document), `Operation` (the root field, `""` for a raw document), `Kind` (`mutation` or `query`, read from the document), `Document`, `Variables` (real, secrets too), `Sensitive` (its answer holds secrets: never log it). |
 | `commands.Response` | `Data` (raw JSON), `Errors` (`[]commands.GraphQLError`; `Fields`: what stood beside `message`, `path`, `extensions`), `Extensions`, `Status` (HTTP, for `List.Errors.HTTP`), `RequestID` (for error lines). |
 
 A GraphQL error belongs in `Response.Errors`, where the list's `Errors` mapping applies. An error returned from `Send` that is a `*commands.Error` keeps its exit and code (`commands.Exit(3, "unauthenticated", "run widgets login first")`); any other error is exit 8 (`unavailable`), or 130 after Ctrl-C.
@@ -221,7 +221,7 @@ $ widgets exec --project docs -n -- make deploy
 
 ### Step 4 — Take over a generated command
 
-`replace` hands a generated command to Go under its name, keeping its flags, positional arguments and document; its arguments are checked and its confirmation asked before the handler runs. `c.Call` of the replaced name runs the original operation with the run's arguments (`vars` win). The hook ([`gen/main.go`](../../examples/commands/custom/gen/main.go), `extensions`) renames `widget` to `widget show` and sets `Custom: &commandspec.CustomSpec{Mode: commandspec.ModeReplace}`; the handler adds the widget's web address:
+`replace` hands a generated command to Go under its name, keeping its flags, positional arguments and document; the arguments are checked and its confirmation asked before the handler runs. `c.Call` of the replaced name runs the original operation with the run's arguments (`vars` win). The hook ([`gen/main.go`](../../examples/commands/custom/gen/main.go), `extensions`) renames `widget` to `widget show` and sets `Custom: &commandspec.CustomSpec{Mode: commandspec.ModeReplace}`; the handler adds the widget's web address:
 
 <!-- ds:block id=custom-showwidget-wubjchvn -->
 **showWidget** · [`examples/commands/custom/handlers.go:79-93`](../../examples/commands/custom/handlers.go#L79-L93)
