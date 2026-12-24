@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -8,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 )
@@ -189,7 +191,8 @@ func (f *runnerFlags) check(a *App) error {
 	if f.out == nil {
 		return nil
 	}
-	if _, err := f.out.format(a, f); err != nil {
+	format, err := f.out.format(a, f)
+	if err != nil {
 		return err
 	}
 	if f.jq.given {
@@ -204,7 +207,41 @@ func (f *runnerFlags) check(a *App) error {
 	if err != nil || len(doc.Operations) != 1 || len(doc.Fragments) > 0 {
 		return usage("--%s is no GraphQL selection: give fields without outer braces, like 'id name'", f.sel.name)
 	}
+	if format.f.Kind == commandspec.FormatTable && !f.jq.given {
+		return f.rowsSelected(doc.Operations[0].SelectionSet)
+	}
 	return nil
+}
+
+var plainRows = regexp.MustCompile(`^(\.[A-Za-z_]\w*(\[\])?)+$`)
+
+// rowsSelected refuses a --select that leaves out a field the table's rows are
+// made from: map(select(.live)) would find none, and print an empty table.
+func (f *runnerFlags) rowsSelected(set ast.SelectionSet) error {
+	rows := f.out.spec.Rows
+	if rows == "" || plainRows.MatchString(rows) {
+		return nil
+	}
+	for _, name := range jqx.Fields(rows) {
+		if !selects(set, name) {
+			return usage("--%s leaves out %s, which the table's rows (%s) are made from; add it, or use -o json", f.sel.name, name, rows)
+		}
+	}
+	return nil
+}
+
+// selects is whether a selection has a field by the name it answers with, at
+// any depth.
+func selects(set ast.SelectionSet, name string) bool {
+	return slices.ContainsFunc(set, func(s ast.Selection) bool {
+		switch s := s.(type) {
+		case *ast.Field:
+			return s.Alias == name || selects(s.SelectionSet, name)
+		case *ast.InlineFragment:
+			return selects(s.SelectionSet, name)
+		}
+		return true // a fragment by its name: the server knows
+	})
 }
 
 // empty refuses a flag given as "": a script's variable that was not set.

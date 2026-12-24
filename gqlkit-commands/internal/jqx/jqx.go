@@ -111,3 +111,34 @@ func unknownFormat(v reflect.Value) string {
 	}
 	return ""
 }
+
+// Fields are the names a jq expression reads, as .live and .a.b, in order.
+func Fields(expr string) []string {
+	q, err := gojq.Parse(expr)
+	if err != nil {
+		return nil
+	}
+	var names []string
+	var walk func(v reflect.Value)
+	walk = func(v reflect.Value) {
+		switch v.Kind() {
+		case reflect.Pointer:
+			if !v.IsNil() {
+				walk(v.Elem())
+			}
+		case reflect.Slice:
+			for i := range v.Len() {
+				walk(v.Index(i))
+			}
+		case reflect.Struct:
+			if x, is := v.Interface().(gojq.Index); is && x.Name != "" {
+				names = append(names, x.Name)
+			}
+			for i := range v.NumField() {
+				walk(v.Field(i))
+			}
+		}
+	}
+	walk(reflect.ValueOf(q))
+	return names
+}

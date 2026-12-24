@@ -324,3 +324,23 @@ func TestCompletesAFlagOfOneLetter(t *testing.T) {
 		}
 	}
 }
+
+// --select may not leave out what the table's rows are made from.
+func TestSelectKeepsTheRowsOfATable(t *testing.T) {
+	t.Parallel()
+	for line, code := range map[string]int{
+		"x --select id -o table": 2, "x --select live -o table": 0, "x --select id": 0, "x --select id -o yaml": 0, "x --select id -o table --jq .": 0, "x -o table": 0,
+	} {
+		op := &commands.Operation[noVars, []json.RawMessage]{Command: "x", Field: "x", Kind: commands.KindQuery, Document: "{ x { id live } }", Selection: "id live"}
+		build := func(app *commands.App) *cobra.Command {
+			cmd := &cobra.Command{Use: "x", Args: commands.Words(0)}
+			out := app.Output(cmd, commands.OutputSpec{Select: true, Rows: "map(select(.live))", Formats: []commands.Format{commands.JSON, commands.Table(), commands.YAML}})
+			app.Run(cmd, func(c *commands.Ctx, _ []string) error { return commands.Run(c, out, op, noVars{}) })
+			return cmd
+		}
+		got, _, errs, sent := oneCommand(t, build, line, `{"x":[{"id":"1","live":true}]}`)
+		if got != code || code == 2 && (len(sent) > 0 || !strings.Contains(errs, "leaves out live")) {
+			t.Errorf("%s: exit %d, %d requests: %s", line, got, len(sent), errs)
+		}
+	}
+}
