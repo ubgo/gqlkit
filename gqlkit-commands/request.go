@@ -183,10 +183,11 @@ func (c *Ctx) send(req Request) (*Response, error) {
 	switch {
 	case errors.As(err, &unsent), exits && refusal(e.Exit):
 		r.change.Store(before)
-	case err == nil && req.Kind == KindMutation && hasData(resp):
+	case err != nil || req.Kind != KindMutation:
+	case hasData(resp):
 		r.change.Store(changeRan)
-	case err == nil:
-		r.change.Store(before) // refused, or a query
+	case len(resp.Errors) > 0, noData(resp) && resp.Status >= http.StatusMultipleChoices:
+		r.change.Store(before) // refused
 	}
 	if err != nil {
 		if exits {
@@ -200,11 +201,11 @@ func (c *Ctx) send(req Request) (*Response, error) {
 	return &own, asAsked(req.Document, &own)
 }
 
+// noData is whether an answer has no data, or null.
+func noData(resp *Response) bool { return len(resp.Data) == 0 || string(resp.Data) == "null" }
+
 // hasData is whether an answer has a root field that is not null.
 func hasData(resp *Response) bool {
-	if resp == nil {
-		return false
-	}
 	var data map[string]json.RawMessage
 	_ = json.Unmarshal(resp.Data, &data)
 	for _, v := range data {
@@ -217,13 +218,14 @@ func hasData(resp *Response) bool {
 
 // answerError is the error of an answer; nil when it has none.
 func (a *App) answerError(resp *Response) *Error {
-	if len(resp.Errors) == 0 && (len(resp.Data) > 0 && string(resp.Data) != "null") {
+	failed := resp.Status >= http.StatusMultipleChoices // whatever it says beside that
+	if len(resp.Errors) == 0 && !noData(resp) && !failed {
 		return nil
 	}
 	e := &Error{RequestID: resp.RequestID}
 	if len(resp.Errors) == 0 {
 		e.Message = "the answer has no data"
-		if resp.Status >= http.StatusMultipleChoices {
+		if failed {
 			e.Message = fmt.Sprintf("the server answered HTTP %d", resp.Status)
 		}
 	} else {

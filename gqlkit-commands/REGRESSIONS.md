@@ -211,6 +211,8 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Blind test 7, I56: Ctrl-C waited for the search for secrets, and the run could end with the server's exit. | `TestRegressionCtrlCWhileSecretsAreRead`, `TestRegressionManySecrets` |
 | The G5 fix refused `-o table` on rows with no plain field only for generated commands with default columns; `api graphql` and a `--select` that picked only objects still sent the request, then failed (B3). | `TestRegressionTableOfObjects`, app `users` (B3) |
 | Blind test of the rewrite, M4: with `--all --select` a page without its end mark (`pageInfo`, the next cursor, the total) was the last one: a cut list and exit 0. `--select` takes the type off the answer, and the paging relied on that check for its own fields; no server of a test left one out. | `TestRegressionPageWithoutItsEndMark` |
+| Blind test of the rewrite, M9: a change answered with `{"data":{"deleteItem":null}}`, or without its field, failed with no word that it may have run. The runner took an answer without data in it for a refusal, and only one with errors is. | `TestRegressionBrokenAnswerOfAChange` |
+| Blind test of the rewrite, M10: HTTP 401 and 500 with whole data were exit 0 without a word: the status was looked at only beside an error. | `TestRegressionDataWithAFailingStatus` |
 
 ## Bugs replayed by a scenario app
 

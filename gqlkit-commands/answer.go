@@ -12,7 +12,7 @@ import (
 // and drops what was not: a secret among such fields would be on no list. The
 // data is written back into resp.
 func asAsked(document string, resp *Response) error {
-	if len(resp.Data) == 0 || string(resp.Data) == "null" {
+	if noData(resp) {
 		return nil
 	}
 	wrong := func(why string) error {

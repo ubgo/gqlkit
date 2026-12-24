@@ -75,7 +75,7 @@ No error shows a secret of the run: a secret argument, the app's token, a secret
 | 8 | `unavailable` | No connection, a timeout, HTTP 5xx. | Retry a query later; look before you repeat a change. |
 | 9 | `schema_mismatch` | The server does not know a field or an argument. | Update the program. |
 | 10 | `confirmation_required` | The command asks, and nobody said yes. | Pass `--yes` if it is meant. |
-| 11 | `partial` | Data and an error, or a list [cut short](paging.md#where-a-run-ends) (`paging_capped`, `paging_loop`, `paging_cut`). The data is printed. | Use it, and say that it is not all. |
+| 11 | `partial` | Data and an error, a failing HTTP status being one, or a list [cut short](paging.md#where-a-run-ends) (`paging_capped`, `paging_loop`, `paging_cut`). The data is printed. | Use it, and say that it is not all. |
 | 12 | `output_failed` | The API answered, and printing failed. | Do not repeat a change; use `-o json`. |
 | 64 to 113 | the app's | [Its own codes](generator.md#errors-and-exit-codes). | See `describe`. |
 | 130 | `interrupted` | Ctrl-C. | |
