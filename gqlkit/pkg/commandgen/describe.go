@@ -251,7 +251,7 @@ func (p *plan) aboutFlag(c *commandspec.Command, a *commandspec.Arg) aboutFlag {
 	must := a.Required && a.Kind != commandspec.ArgObject && g.givenBy(a) == "" && g.pageStart[a] == nil
 	f := aboutFlag{
 		Flag: typedFlag(a), Short: a.Short, Arg: a.Name, Type: strings.TrimSuffix(a.Type, "!"), Kind: a.Kind, List: a.List, Required: must,
-		Choices: a.Choices, File: a.File, Secret: a.Secret || len(g.secretsIn(c, a)) > 0, Doc: g.flagDoc(c, a), Positional: a.Positional,
+		Choices: a.Choices, Items: g.itemsOf(c, a), File: a.File, Secret: a.Secret || len(g.secretsIn(c, a)) > 0, Doc: g.flagDoc(c, a), Positional: a.Positional,
 		runner: g.isRunnerLimit(c, a),
 	}
 	if f.runner {

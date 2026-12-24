@@ -160,7 +160,6 @@ func (a *App) Execute(args []string) int {
 	defer done()
 	defer catchSigpipe()()
 	a.run = newRun(ctx, a, args)
-	a.root.SetArgs(args)
 	a.root.SetIn(a.run.in)
 	a.root.SetOut(a.run.out)
 	a.root.SetErr(a.opts.Stderr)
@@ -175,6 +174,11 @@ func (a *App) execute() (err error) {
 			err = panicked(p)
 		}
 	}()
+	args, err := a.ahead(a.run.args)
+	if err != nil {
+		return err
+	}
+	a.root.SetArgs(args)
 	cmd, err := a.root.ExecuteContextC(a.run.ctx)
 	// cobra quotes the word a command of the app's own does not take, which may
 	// be a pasted secret. Only where it could be a mistyped command is it shown.

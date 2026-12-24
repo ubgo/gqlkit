@@ -15,6 +15,7 @@ type Query { things(limit: Int = 25, offset: Int): [Int!]! }
 type Mutation {
   purge(dryRun: Boolean = true, mode: Mode = MERGE): Int!
   give(doses: [Dose!]!, box: Box): Int!
+  paint(cells: [[Mode!]!]!, sizes: [[Int]]): Int!
 }
 input Dose { drug: String! mg: Float! note: String }
 input Box { size: Int! lid: Lid }
@@ -54,6 +55,9 @@ func TestWhatTextsSay(t *testing.T) {
 		// "default": true would say that a run without --really purges.
 		"an inverted switch's default": {describe, `"sends": { "true": false, "false": true }, "default": false`, nil},
 		"a switch of two words":        {describe, `"sends": { "true": "REPLACE", "false": "MERGE" }, "default": false`, []string{`"default": "MERGE"`}},
+		"a list of lists of an enum":   {all.String(), "the whole list as JSON, @file or - for stdin; each value one of MERGE|REPLACE", nil},
+		"of numbers":                   {all.String(), "each value int", nil},
+		"as described":                 {describe, `"items": { "type": "Mode", "kind": "enum", "choices": [ "MERGE", "REPLACE" ] }`, nil},
 		"its help":                     {all.String(), "sends the opposite of dryRun (default false)", []string{"dryRun (default true)"}},
 		"the fields of an item":        {all.String(), "a Dose (must hold drug, mg): JSON", nil},
 		"of an object below the flags": {all.String(), "the whole Lid (must hold color): JSON", []string{"the whole Box (must hold"}},

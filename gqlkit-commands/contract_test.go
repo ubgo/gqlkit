@@ -267,3 +267,21 @@ func TestHelpNamesTheOutputFlag(t *testing.T) {
 		}
 	}
 }
+
+// The runner's flags may stand before the command's words, as a script that
+// always adds them puts them.
+func TestFlagsBeforeTheCommand(t *testing.T) {
+	t.Parallel()
+	for line, want := range map[string]string{
+		"--json widget get w1": "", "--jq .id widget get w1": `"w1"`, "-o yaml widget get w1": "id: w1", "-oyaml widget get w1": "id: w1", "--output=yaml widget --workspace w get w1": "id: w1",
+		"--dry-run widget get w1": `"operation":"widget"`, "widget --json get w1": "", "--limit 1 --all widget list": "",
+		"--nope widget get w1": "unknown flag: --nope", "widget --nope=secret get w1": "unknown flag: --nope", "--nope": "unknown flag: --nope", "--jq widget": "",
+	} {
+		s := &session{t: t}
+		code := s.run(strings.Fields(line)...)
+		bad := strings.Contains(line, "nope") || line == "--jq widget"
+		if (code != 0) != bad || !strings.Contains(s.stdout.String()+s.stderr.String(), want) || strings.Contains(s.stderr.String(), "secret") {
+			t.Errorf("%s: exit %d: %s%s", line, code, s.stdout.String(), s.stderr.String())
+		}
+	}
+}

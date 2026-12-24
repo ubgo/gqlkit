@@ -76,6 +76,13 @@ type aboutWord struct {
 	list            bool
 }
 
+// aboutItems is what a list of lists holds in the end.
+type aboutItems struct {
+	Type    string   `json:"type"`
+	Kind    string   `json:"kind"`
+	Choices []string `json:"choices,omitempty"`
+}
+
 type aboutFlag struct {
 	Flag       string           `json:"flag"`
 	Short      string           `json:"short,omitempty"`
@@ -88,6 +95,7 @@ type aboutFlag struct {
 	Asked      bool             `json:"requiredWithoutTerminal,omitempty"`
 	ListForm   string           `json:"listForm,omitempty"`
 	Choices    []string         `json:"choices,omitempty"`
+	Items      *aboutItems      `json:"items,omitempty"`
 	File       bool             `json:"file,omitempty"`
 	FalseForm  string           `json:"falseForm,omitempty"`
 	Sends      *ordered[any]    `json:"sends,omitempty"`
