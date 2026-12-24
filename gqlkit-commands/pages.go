@@ -292,6 +292,8 @@ type walk struct {
 	// said is the largest total a page gave, shrunk that a later one gave less.
 	said   int
 	shrunk bool
+	// last are the items of the page before.
+	last []any
 	// partial is the first error of a page that came with data, or why the
 	// pages could not be followed to their end.
 	partial error
@@ -446,6 +448,10 @@ func (w *walk) take(a *answer) (done bool, err error) {
 	if !ok {
 		return true, wrongPage(cmpText(w.items, "answer"), "a list")
 	}
+	if w.again(page, items) {
+		w.cut(CodePagingLoop, "the server sent its last page again, though by its own count the list was over; stopped after %d", w.count)
+		return true, nil
+	}
 	left := w.most - w.count
 	kept := items[:min(len(items), left)]
 	w.count += len(kept)
@@ -460,6 +466,22 @@ func (w *walk) take(a *answer) (done bool, err error) {
 		return true, err
 	}
 	return w.follow(next, more, len(items), len(items) > len(kept)), nil
+}
+
+// again is whether a page past the end, by the server's own count, is the page
+// before it. Equal pages alone prove nothing: a list of states has them.
+func (w *walk) again(page any, items []any) bool {
+	before := w.last
+	w.last = items
+	total, _ := countAt(page, w.total)
+	at, _ := wholeAt(w.position, "")
+	if total == nil || at == nil || len(items) == 0 || len(items) > len(before) || !reflect.DeepEqual(items, before[:len(items)]) {
+		return false
+	}
+	if first, _ := w.start.(int); w.sameSize { // it counts pages
+		return *at >= first+*total
+	}
+	return *at >= *total
 }
 
 // compareTotal notes a total smaller than an earlier page's. Rows were deleted

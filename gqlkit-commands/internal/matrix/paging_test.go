@@ -52,14 +52,14 @@ var styles = []style{
 	{"relay", commandspec.PagingSpec{Style: commandspec.PagingRelay, Limit: "first", Cursor: "after", Items: "rows"}, "--first", "--after", false, []string{"no end", "null end", "no items", "loop", "no way on"}},
 	{"cursor", commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: "size", Cursor: "token", Next: "next", Items: "rows"}, "--size", "--token", false, []string{"no end", "no items", "loop"}},
 	{"offset", commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset"}, "", "--offset", false, nil},
-	{"window", commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "window.limit", Offset: "window.offset", Items: "rows", Total: "total"}, "", "--offset", false, []string{"no end", "null end", "no items", "shrinks", "counts none", "counts less"}},
+	{"window", commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "window.limit", Offset: "window.offset", Items: "rows", Total: "total"}, "", "--offset", false, []string{"no end", "null end", "no items", "shrinks", "counts none", "counts less", "repeats", "equal"}},
 	{"number", commandspec.PagingSpec{Style: commandspec.PagingPage, Limit: "size", Page: "page", HasNext: "hasMore", Items: "rows"}, "--size", "--page", true, []string{"no end", "null end", "no items"}},
-	{"pages", commandspec.PagingSpec{Style: commandspec.PagingPage, Limit: "list.size", Page: "list.page", TotalPages: "totalPages", Items: "rows"}, "--size", "--page", true, []string{"no end", "null end", "no items", "shrinks", "counts none", "counts less"}},
+	{"pages", commandspec.PagingSpec{Style: commandspec.PagingPage, Limit: "list.size", Page: "list.page", TotalPages: "totalPages", Items: "rows"}, "--size", "--page", true, []string{"no end", "null end", "no items", "shrinks", "counts none", "counts less", "repeats", "equal"}},
 }
 
-// contradicted are the faults the rows themselves put right: the whole list has
-// to come.
-var contradicted = []string{"counts none", "counts less"}
+// contradicted are the faults the rows themselves put right, and pages that are
+// honestly equal: the whole list has to come.
+var contradicted = []string{"counts none", "counts less", "equal"}
 
 // server is the player's (testdata/player/server.go).
 type server struct {
@@ -101,7 +101,7 @@ func random(r *rand.Rand, s style) reading {
 		add(s.sizeFlag, strconv.Itoa(out.size))
 	}
 	page = min(page, srv.Cap)
-	if r.IntN(3) == 0 {
+	if r.IntN(3) == 0 && srv.Fault != "repeats" { // which has no page past its end
 		start := r.IntN(20)
 		from = start
 		if s.numbered {
@@ -140,7 +140,11 @@ func random(r *rand.Rand, s style) reading {
 		add("--jq", rows+".id")
 	}
 	for i := from; i < to; i++ {
-		out.want = append(out.want, strconv.Itoa(i))
+		id := strconv.Itoa(i)
+		if srv.Fault == "equal" {
+			id = "same"
+		}
+		out.want = append(out.want, id)
 	}
 	return out
 }
@@ -170,10 +174,13 @@ func (g reading) check(s seen) string {
 	switch {
 	case s.Panic != "":
 		return "a panic"
+	case srv.Fault == "repeats" && (!whole || s.Exit != 0 && s.Exit != exitPaging):
+		return "another list than up to the page that comes again"
 	case s.Exit == 0 && !whole:
 		return "exit 0 with a list that is not whole"
 	case s.Exit == 0 && g.capped:
 		return "exit 0 though more follow"
+	case srv.Fault == "repeats":
 	case s.Exit == 0 && faulty && slices.Contains(everyFault, srv.Fault):
 		return "exit 0 though the server gave an error"
 	case s.Exit == 0:

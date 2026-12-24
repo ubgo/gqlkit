@@ -184,6 +184,16 @@ func TestPagesInFormats(t *testing.T) {
 func TestPagesStop(t *testing.T) {
 	t.Parallel()
 	events := func(items, next string) string { return data("events", `{"items":`+items+`,"next":`+next+`}`) }
+	rows := func(ids []string) string {
+		all, _ := json.Marshal(ids)
+		return strings.NewReplacer(`["`, `[{"id":"`, `","`, `"},{"id":"`, `"]`, `"}]`, "null", "[]").Replace(string(all))
+	}
+	jobs := func(total int, ids ...string) string {
+		return data("jobs", fmt.Sprintf(`{"rows":%s,"page":{"total":%d}}`, rows(ids), total))
+	}
+	reports := func(pages int, ids ...string) string {
+		return data("reports", fmt.Sprintf(`{"rows":%s,"totalPages":%d}`, rows(ids), pages))
+	}
 	calls := func(pages ...string) func(asked) string {
 		n := 0
 		return func(a asked) string {
@@ -205,6 +215,11 @@ func TestPagesStop(t *testing.T) {
 		"no way on":            {"widget list --all", calls(data("widgets", `{"nodes":[{"id":"1"}],"pageInfo":{"hasNextPage":true,"endCursor":null}}`)), "paging_cut", "1", 11},
 		"a total too high":     {"job list --all", calls(data("jobs", `{"rows":[{"id":"1"}],"page":{"total":9}}`), data("jobs", `{"rows":[],"page":{"total":9}}`)), "paging_cut", "1", 11},
 		"a total that shrinks": {"job list --all", calls(data("jobs", `{"rows":[{"id":"1"}],"page":{"total":3}}`), data("jobs", `{"rows":[{"id":"2"}],"page":{"total":2}}`)), "paging_cut", "1 2", 11},
+		"the last page again":  {"job list --all", calls(jobs(3, "1", "2"), jobs(3, "3", "4"), jobs(3, "3", "4")), "paging_loop", "1 2 3 4", 11},
+		"equal, not past it":   {"job list --all", calls(jobs(3, "1"), jobs(3, "1"), jobs(3, "1")), "", "1 1 1", 0},
+		"past it, not equal":   {"job list --all", calls(jobs(3, "1", "2"), jobs(3, "3", "4"), jobs(3, "5"), jobs(3)), "", "1 2 3 4 5", 0},
+		"numbers, again":       {"report list --all", calls(reports(0, "1"), reports(0, "2"), reports(0, "2")), "paging_loop", "1 2", 11},
+		"numbers, equal":       {"report list --all", calls(reports(3, "1"), reports(3, "1"), reports(3, "1")), "", "1 1 1", 0},
 		"an empty page":        {"event list --all", calls(events(`[]`, `"a"`), events(`[{"id":"1"}]`, `null`)), "", "1", 0},
 		"a null list":          {"event list --all", calls(events(`null`, `null`)), "api_error", "", 1},
 		"a partial page":       {"event list --all", calls(events(`[{"id":"1"}]`, `"a"`), `{"data":{"events":{"items":[null],"next":"b"}},"errors":[{"message":"bad row","extensions":{"code":"ROW"}}]}`, events(`[{"id":"3"}]`, `null`)), "ROW", "1 null 3", 11},
