@@ -181,6 +181,8 @@ func (c *Ctx) send(req Request) (*Response, error) {
 		r.change.Store(before)
 	case err == nil && req.Kind == KindMutation && hasData(resp):
 		r.change.Store(changeRan)
+	case err == nil && len(resp.Errors) == 0 && !refusal(c.app.exitFor("", resp.Status)):
+		// Nobody says what became of it: a proxy's 502, an empty answer.
 	case err == nil:
 		r.change.Store(before) // refused, or a query
 	}

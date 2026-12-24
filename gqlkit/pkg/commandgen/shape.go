@@ -153,15 +153,15 @@ func (g *generator) listLike(f *ast.FieldDefinition) bool {
 // rowsOf is the one list of objects of a page-shaped answer, or "".
 func (g *generator) rowsOf(t *ast.Type) string {
 	d := g.schema.Types[t.Name()]
-	if d == nil || d.Kind != ast.Object || t.Elem != nil {
-		return ""
+	if d == nil || d.Kind != ast.Object || t.Elem != nil || d.Fields.ForName("id") != nil {
+		return "" // a page has no id: an order with lines and a total is one order
 	}
 	lists, pages := []string{}, false
 	for _, f := range d.Fields {
 		switch {
 		case f.Type.Elem != nil && g.isObject(f.Type):
 			lists = append(lists, f.Name)
-		case pageWord(f.Name):
+		case pageWord(f.Name) && (strings.HasPrefix(strings.ToLower(f.Name), "pag") || !g.isObject(f.Type)):
 			pages = true
 		}
 	}

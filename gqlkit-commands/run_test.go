@@ -91,6 +91,9 @@ func TestFailuresAfterAChange(t *testing.T) {
 		"in part": {func() (*commands.Response, error) {
 			return &commands.Response{Data: []byte(`{"deleteWidget":true,"x":1}`), Errors: []commands.GraphQLError{{Message: "no"}}}, nil
 		}, "the change had run"},
+		"a proxy's 502":     {func() (*commands.Response, error) { return &commands.Response{Status: 502}, nil }, "may have run"},
+		"an empty 200":      {func() (*commands.Response, error) { return &commands.Response{Status: 200}, nil }, "may have run"},
+		"a proxy's 401":     {func() (*commands.Response, error) { return &commands.Response{Status: 401}, nil }, ""},
 		"not signed in":     {func() (*commands.Response, error) { return nil, commands.Exit(3, "unauthenticated", "no") }, ""},
 		"the app's timeout": {func() (*commands.Response, error) { return nil, commands.Exit(8, "unavailable", "no") }, "may have run"},
 	} {
