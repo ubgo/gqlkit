@@ -152,7 +152,7 @@ stdout:
 $ asks describe --json purge
 exit: 0
 stdout:
-  | {"app":"asks","version":"v1.0.0","command":{"name":"purge","kind":"mutation","operation":"purge","summary":"Run the purge mutation","flags":[{"flag":"id","arg":"id","type":"ID","kind":"string","required":true},{"flag":"n","arg":"n","type":"Int","kind":"int","default":9},{"flag":"on","arg":"on","type":"Boolean","kind":"bool","default":false}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"}],"values":[{"name":"team","flag":"team"}],"confirm":{"message":"purge {id} n {n} on {on} org {org}?","asks":"sometimes","when":".n > 5"},"output":{"formats":["json","table","yaml"]},"returns":"Boolean"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+  | {"app":"asks","version":"v1.0.0","command":{"name":"purge","kind":"mutation","operation":"purge","summary":"Run the purge mutation","flags":[{"flag":"id","arg":"id","type":"ID","kind":"string","required":true},{"flag":"n","arg":"n","type":"Int","kind":"int","default":9},{"flag":"on","arg":"on","type":"Boolean","kind":"bool","default":false}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"}],"values":[{"name":"team","flag":"team","type":"ID","kind":"string"}],"confirm":{"message":"purge {id} n {n} on {on} org {org}?","asks":"sometimes","when":".n > 5"},"output":{"formats":["json","table","yaml"]},"returns":"Boolean"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## K16: and llms.txt
 $ asks describe --llms
@@ -182,7 +182,7 @@ stdout:
   | 
   | ## Values
   | 
-  | Shared settings, filled from (first wins): flag, the app's own settings, default, lookup.
+  | Shared settings, filled from (first wins): flag, the app's own settings, default, lookup. What a flag takes, where it is more than plain text, is said here, or by a command where that differs.
   | 
   | - `org` (--org, a lookup)
   | - `slug` (--slug)
