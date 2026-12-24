@@ -82,6 +82,6 @@ func pagerRuns() []h.Step {
 		h.Ln("ok: a page that is not there", "cur-in --all --json --select id").Answer(cur(`"7"`), `{"data":{"curIn":null}}`).Exits(11).Prints(row).Says("paging_cut"),
 		h.Ln("ok: an error on the second page", "cur-in --all --json --select id").Answer(cur(`"7"`), `{"errors":[{"message":"tired"}]}`).Exits(1).Prints(row).Says("tired"),
 		h.Ln("ok: rows of null", "cur-in --all --jq length").Answer(`{"data":{"curIn":{"rows":null,"next":null}}}`).Exits(0).Prints("0\n"),
-		h.Ln("ok: describe tells the paging", "describe --json edge").Exits(0).Shows(`"items":".edges[].node"`),
+		h.Ln("ok: describe tells the paging", "describe --json edge").Exits(0).Shows(`"items":"edges.node"`),
 	}
 }

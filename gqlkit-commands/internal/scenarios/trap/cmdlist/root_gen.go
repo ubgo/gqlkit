@@ -155,7 +155,7 @@ var KeepOp = &commands.Operation[KeepVars, *bool]{
 func keepCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "keep", Short: "Keep a word", Args: commands.Words(0)}
 	idFlag := commands.IDFlag(cmd, "id", "(required)")
-	wordFlag := commands.SecretFlag(cmd, "word", "").NotAsked()
+	wordFlag := commands.SecretFlag(cmd, "word", "")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

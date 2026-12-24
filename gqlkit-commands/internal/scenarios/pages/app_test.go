@@ -17,7 +17,8 @@ func TestScenario(t *testing.T) {
 		Mount: func(root *cobra.Command, o commands.Options, _ *h.Run) (h.Executor, error) {
 			return cmdlist.Mount(root, cmdlist.Code{EveryUserCommand: everyUser}, o)
 		},
-		Resolve: Resolve(), OutSecrets: map[string]string{"stream": Stream}, Token: "tok-sentinel-r9p", Steps: slices.Concat(pagesArguments(), pagesRaw(), pagesTables(), pagesRuns()),
+		Resolve: Resolve(), OutSecrets: map[string]string{"stream": Stream}, Token: "tok-sentinel-r9p", Probes: pagesProbes(),
+		Steps: slices.Concat(pagesArguments(), pagesRaw(), pagesTables(), pagesRuns()),
 	})
 }
 

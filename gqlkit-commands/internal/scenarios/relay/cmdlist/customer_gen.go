@@ -42,7 +42,7 @@ func customerCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	line2Flag := commands.StringFlag(cmd, "line2", "")
 	cityFlag := commands.StringFlag(cmd, "city", "(required with another field of defaultAddress)")
 	countryFlag := commands.StringFlag(cmd, "country", "(default US)")
-	phraseFlag := commands.SecretFlag(cmd, "phrase", "").NotAsked()
+	phraseFlag := commands.SecretFlag(cmd, "phrase", "")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{

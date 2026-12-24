@@ -35,7 +35,7 @@ Send the owner a new portal phrase.
 
 - `-c, --clinic` string: clinic id (from the app when left out)
 - `OWNER_ID` or `--owner-id` string: (required: the word OWNER_ID or this flag)
-- `--phrase-stdin` string, read from stdin
+- `--phrase-stdin` string, read from stdin, a terminal asks for it
 
 Formats: json, table, yaml.
 
@@ -54,7 +54,7 @@ Register a pet.
 - `--insurance-json` object: the whole InsuranceInput: JSON, @file or - for stdin
 - `--company` string: (required with another field of insurance)
 - `--policy` string: (required with another field of insurance)
-- `--pin-stdin` string, read from stdin
+- `--pin-stdin` string, read from stdin, a terminal asks for it
 
 Formats: json, table, yaml.
 

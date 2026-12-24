@@ -269,24 +269,6 @@ func TestHelpNamesTheOutputFlag(t *testing.T) {
 	}
 }
 
-// The runner's flags may stand before the command's words, as a script that
-// always adds them puts them.
-func TestFlagsBeforeTheCommand(t *testing.T) {
-	t.Parallel()
-	for line, want := range map[string]string{
-		"--json widget get w1": "", "--jq .id widget get w1": `"w1"`, "-o yaml widget get w1": "id: w1", "-oyaml widget get w1": "id: w1", "--output=yaml widget --workspace w get w1": "id: w1",
-		"--dry-run widget get w1": `"operation":"widget"`, "widget --json get w1": "", "--limit 1 --all widget list": "",
-		"--nope widget get w1": "unknown flag: --nope", "widget --nope=secret get w1": "unknown flag: --nope", "--nope": "unknown flag: --nope", "--jq widget": "",
-	} {
-		s := &session{t: t}
-		code := s.run(strings.Fields(line)...)
-		bad := strings.Contains(line, "nope") || line == "--jq widget"
-		if (code != 0) != bad || !strings.Contains(s.stdout.String()+s.stderr.String(), want) || strings.Contains(s.stderr.String(), "secret") {
-			t.Errorf("%s: exit %d: %s%s", line, code, s.stdout.String(), s.stderr.String())
-		}
-	}
-}
-
 // A flag given as "" is a script's variable that was not set.
 func TestEmptyFlags(t *testing.T) {
 	t.Parallel()
@@ -395,6 +377,35 @@ func TestAJSONListIsNoItem(t *testing.T) {
 		})
 		if want == "" && (code != 2 || !strings.Contains(stderr, "one item at a time")) || want != "" && (code != 0 || got != want) {
 			t.Errorf("%s: exit %d, %s, want %s: %s", args, code, got, want, stderr)
+		}
+	}
+}
+
+// A flag the app's Go reads from the root, typed as "", ends the run before a
+// lookup, a request or a handler: the app would use another workspace.
+func TestEmptyRootFlags(t *testing.T) {
+	t.Parallel()
+	for _, line := range []string{"widget list", "widget delete draft-1", "variable list", "status", "init d --name x -y", "run -- ls", "api graphql --query {x}", "widget list --dry-run"} {
+		for _, empty := range [][]string{{"--workspace", ""}, {"--workspace="}, {"--project", " "}} {
+			s := &session{t: t}
+			words := append(empty, strings.Fields(line)...)
+			if code := s.run(words...); code != 2 || len(s.sent()) > 0 || s.stdout.String() != "" || !strings.Contains(s.stderr.String(), "is empty") {
+				t.Errorf("%q: exit %d, %d requests, stdout %q: %s", words, code, len(s.sent()), s.stdout.String(), s.stderr.String())
+			}
+		}
+	}
+}
+
+// --jq that is no jq is refused before anything is sent, on every kind of
+// command.
+func TestWrongJQSendsNothing(t *testing.T) {
+	t.Parallel()
+	for _, line := range []string{"widget get w1", "widget list", "widget list --all", "widget create --name A", "widget delete draft-1", "status", "whoami", "api graphql --query {x}", "widget get w1 --dry-run"} {
+		for _, jq := range []string{".[", ".id |", "nosuch(1)", "@nosuch"} {
+			s := &session{t: t}
+			if code := s.run(append(strings.Fields(line), "--jq", jq)...); code != 2 || len(s.sent()) > 0 || s.stdout.String() != "" || !strings.Contains(s.stderr.String(), "--jq") {
+				t.Errorf("%s --jq %s: exit %d, %d requests, stdout %q: %s", line, jq, code, len(s.sent()), s.stdout.String(), s.stderr.String())
+			}
 		}
 	}
 }

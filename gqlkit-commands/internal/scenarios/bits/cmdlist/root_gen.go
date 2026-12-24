@@ -486,11 +486,11 @@ var PaintOp = &commands.Operation[PaintVars, *bool]{
 
 func paintCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "paint", Short: "Run the paint query", Args: commands.Words(0)}
-	cellsFlag := commands.JSONFlag(cmd, "cells", "the whole list as JSON, @file or - for stdin; each value one of LOW|HIGH")
+	cellsFlag := commands.JSONFlag(cmd, "cells", "the whole list as JSON, @file or - for stdin")
 	gridJSONFlag := commands.JSONFlag(cmd, "grid-json", "the whole Grid: JSON, @file or - for stdin")
-	tonesFlag := commands.JSONFlag(cmd, "tones", "the whole list as JSON, @file or - for stdin; each value one of LOW|HIGH")
-	sizesFlag := commands.JSONFlag(cmd, "sizes", "the whole list as JSON, @file or - for stdin; each value int")
-	fineFlag := commands.JSONFlag(cmd, "fine", "the whole list as JSON, @file or - for stdin; each value float")
+	tonesFlag := commands.JSONFlag(cmd, "tones", "the whole list as JSON, @file or - for stdin")
+	sizesFlag := commands.JSONFlag(cmd, "sizes", "the whole list as JSON, @file or - for stdin")
+	fineFlag := commands.JSONFlag(cmd, "fine", "the whole list as JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

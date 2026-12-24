@@ -15,9 +15,23 @@ var (
 	// brokenAt is where broken JSON broke, which Go versions say one byte
 	// apart, or not at all.
 	brokenAt = regexp.MustCompile(`is not JSON \((broken at byte \d+, )?text not shown\)`)
+	// jsonFault is what encoding/json says of a text that is no JSON, which Go
+	// versions word in their own way.
+	jsonFault = regexp.MustCompile(`((?:is not|are no) JSON: )(?:[^"\\\n]|\\.)+`)
 	// controls keeps a transcript readable in a terminal.
 	controls = strings.NewReplacer("\x1b", `\x1b`, "\r", `\r`)
 )
+
+// sameOnEveryGo puts one text in place of what the Go version's encoding/json
+// says. The runner's own words after "is not JSON:" stay.
+func sameOnEveryGo(s string) string {
+	return jsonFault.ReplaceAllStringFunc(s, func(found string) string {
+		if strings.HasSuffix(found, ": there is more after the JSON value") {
+			return found
+		}
+		return jsonFault.ReplaceAllString(found, "${1}«why»")
+	})
+}
 
 // transcript is what the steps did, as text.
 type transcript struct {

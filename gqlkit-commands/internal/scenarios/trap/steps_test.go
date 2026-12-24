@@ -24,7 +24,7 @@ func trapErrors() []h.Step {
 			raw(409, `{"error":{"code":"other","message":"no"}}`).Exits(6), raw(429, `{"message":"no"}`).Exits(7), raw(503, "<html>no</html>").Exits(8), raw(418, `{"error":"no"}`).Exits(1), coded("GRAPHQL_VALIDATION_FAILED").Exits(9)),
 		h.Ln("ok: data beside an error", "item --id 1").Mode(`raw 200 {"data":{"item":{"id":"1","name":"a"}},"errors":[{"message":"half","extensions":{"code":"todo.gone"}}]}`).Exits(11).Prints(`{"id":"1","name":"a"}` + "\n"),
 		h.Ln("ok: nothing that reads as an answer", "items").Each(raw(200, "").Exits(1), raw(200, "<html>").Exits(1), raw(204, "").Exits(1), raw(502, "").Exits(8)),
-		h.Ln("ok: a change that may have run", "rename --id 1 --name x").Says("may have run").Each(raw(502, "").Exits(8), raw(200, "<html>").Exits(1)),
+		h.Ln("ok: a change that may have run", "rename --id 1 --name x").Each(raw(502, "").Exits(8), raw(200, "<html>").Exits(1).Says("may have run")), // noted difference: v1 said so of a 502 too
 		h.Ln("ok: and one that was refused", "rename --id 1 --name x").Never("may have run", "had run").Each(coded("todo.gone").Exits(5), raw(403, `{"message":"no"}`).Exits(4)),
 		h.Ln("ok: a secret the server repeats", "keep --id 1 --word-stdin").Input("«typed»\n").Mode(`raw 400 {"error":{"code":"todo.gone","message":"no ` + typed + ` here"}}`).Exits(5).Says("no [redacted] here").Sends(`"word":"«typed»"`),
 		h.Ln("J69: and jq that works for some answer sends it", "rename --id 1 --name x --jq").Exits(0).Sends(`{"id":"1","name":"x"}`).Each(h.V("'.name | length'"), h.V("'[.id, .name] | @csv'"), h.V(`'.name + "a"'`)),

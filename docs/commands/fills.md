@@ -118,7 +118,7 @@ Return its error as it is. On `--dry-run` a lookup is listed and not sent, and i
 
 ## Step 4 — Declare the root flags it reads
 
-A flag such as `--project` stands on your root command, so a person can type it on every command, also on one that has no project. Name the flags your functions read in `m.RootFlags` and read them with `c.RootFlag("project")`. One that is typed and not read by the command is then exit 2, instead of a list of the wrong project that looks right. **A root flag you do not declare is not watched**: if the command ignores it, nobody is told.
+A flag such as `--project` stands on your root command, so a person can type it on every command, also on one that has no project. Name the flags your functions read in `m.RootFlags` and read them with `c.RootFlag("project")`. One that is typed and not read by the command is then exit 2, instead of a list of the wrong project that looks right. **A root flag you do not declare is not watched**: if the command ignores it, nobody is told. So is one typed empty (`--project "$P"` with `P` not set), before anything runs.
 
 ## What a filled argument accepts
 

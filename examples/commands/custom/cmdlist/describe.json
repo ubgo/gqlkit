@@ -1,41 +1,54 @@
 {
   "app": "widgets",
   "summary": "Widgets of a workspace",
-  "flags": [
+  "runnerFlags": [
     {
-      "flag": "-o, --output",
+      "key": "output",
+      "flag": "output",
+      "short": "o",
       "doc": "output format"
     },
     {
-      "flag": "--jq",
+      "key": "jq",
+      "flag": "jq",
       "doc": "jq expression over the answer"
     },
     {
-      "flag": "--select",
+      "key": "select",
+      "flag": "select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "flag": "--all",
+      "key": "all",
+      "flag": "all",
       "doc": "follow every page"
     },
     {
-      "flag": "--limit",
+      "key": "limit",
+      "flag": "limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "flag": "-y, --yes",
-      "doc": "answer yes to confirmations (every command takes it)"
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
+      "doc": "answer yes to confirmations",
+      "everywhere": true
     },
     {
-      "flag": "-n, --dry-run",
+      "key": "dry-run",
+      "flag": "dry-run",
+      "short": "n",
       "doc": "print the request and send nothing"
     },
     {
-      "flag": "--show-secrets",
+      "key": "show-secrets",
+      "flag": "show-secrets",
       "doc": "print secret fields unmasked"
     },
     {
-      "flag": "--no-headers",
+      "key": "no-headers",
+      "flag": "no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -50,53 +63,30 @@
     {
       "name": "exec",
       "kind": "custom",
-      "custom": {
-        "mode": "add",
-        "passthrough": true
-      },
       "summary": "Run a program with a widget's key in WIDGET_KEY",
       "positional": [
-        "ID"
-      ],
-      "flags": [],
-      "runnerFlags": [
         {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
+          "word": "ID",
+          "required": true
         }
       ],
-      "confirm": null
+      "passthrough": true,
+      "flags": [],
+      "runnerFlags": [
+        "yes"
+      ]
     },
     {
       "name": "whereami",
       "kind": "custom",
-      "custom": {
-        "mode": "add"
-      },
       "summary": "Show the workspace and project in use",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "jq",
+        "yes",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -104,66 +94,43 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "WORKSPACE",
-            "path": ".workspace"
-          },
-          {
-            "title": "WORKSPACE NAME",
-            "path": ".workspaceName"
-          },
-          {
-            "title": "PROJECT",
-            "path": ".project"
-          }
+          "WORKSPACE",
+          "WORKSPACE NAME",
+          "PROJECT"
         ]
       }
     },
     {
       "name": "widget delete",
       "kind": "mutation",
-      "custom": {
-        "mode": "wrap"
-      },
       "operation": "deleteWidget",
       "summary": "Delete a widget.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "filled": [
         "workspaceId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        }
+        "output",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Delete widget {id} of {workspace}?",
@@ -181,42 +148,32 @@
     {
       "name": "widget env",
       "kind": "custom",
-      "custom": {
-        "mode": "add"
-      },
       "summary": "Print a widget's key as a line for the shell",
       "positional": [
-        "ID"
+        {
+          "word": "ID",
+          "required": true
+        }
       ],
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        }
-      ],
-      "confirm": null
+        "yes"
+      ]
     },
     {
       "name": "widget exists",
       "kind": "custom",
-      "custom": {
-        "mode": "add"
-      },
       "summary": "Exit 0 when the widget exists, 5 when it does not; print nothing",
       "positional": [
-        "ID"
+        {
+          "word": "ID",
+          "required": true
+        }
       ],
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        }
-      ],
-      "confirm": null
+        "yes"
+      ]
     },
     {
       "name": "widget export",
@@ -224,52 +181,40 @@
       "operation": "exportWidget",
       "summary": "A widget's data in a file format (csv or json).",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         },
         {
           "flag": "output",
           "arg": "output",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "filled": [
         "workspaceId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "cli-output",
-          "short": "o"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        }
+        "cli-output",
+        "jq",
+        "yes",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -285,52 +230,34 @@
       "operation": "widget",
       "summary": "One widget.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "filled": [
         "workspaceId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -338,22 +265,10 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "COLOR",
-            "path": ".color"
-          },
-          {
-            "title": "PAINTED BY",
-            "path": ".paintedBy"
-          }
+          "ID",
+          "NAME",
+          "COLOR",
+          "PAINTED BY"
         ]
       },
       "returns": "Widget"
@@ -364,56 +279,35 @@
       "operation": "widgetKey",
       "summary": "The signing key of a widget.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "filled": [
         "workspaceId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -421,19 +315,9 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "WIDGET ID",
-            "path": ".widgetId"
-          },
-          {
-            "title": "KEY",
-            "path": ".key"
-          }
-        ],
-        "secretPaths": [
-          ".key"
-        ],
-        "secrets": "show"
+          "WIDGET ID",
+          "KEY"
+        ]
       },
       "returns": "WidgetKey"
     },
@@ -448,35 +332,13 @@
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -485,21 +347,10 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "COLOR",
-            "path": ".color"
-          },
-          {
-            "title": "WEB"
-          }
+          "ID",
+          "NAME",
+          "COLOR",
+          "WEB"
         ]
       },
       "returns": "[Widget!]!"
@@ -510,27 +361,35 @@
       "operation": "paintWidget",
       "summary": "Paint a widget.",
       "positional": [
-        "id",
-        "color"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        },
+        {
+          "word": "COLOR",
+          "flag": "color",
+          "arg": "color",
+          "type": "String!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         },
         {
           "flag": "color",
           "arg": "color",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word COLOR or this flag)",
-          "positional": 2
+          "doc": "(required: the word COLOR or this flag)"
         }
       ],
       "filled": [
@@ -538,35 +397,13 @@
         "paintedBy"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -574,22 +411,10 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "COLOR",
-            "path": ".color"
-          },
-          {
-            "title": "PAINTED BY",
-            "path": ".paintedBy"
-          }
+          "ID",
+          "NAME",
+          "COLOR",
+          "PAINTED BY"
         ]
       },
       "returns": "Widget!"
@@ -600,54 +425,46 @@
       "operation": "renameWidget",
       "summary": "Give a widget another name, one no other widget has.",
       "positional": [
-        "id",
-        "name"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        },
+        {
+          "word": "NAME",
+          "flag": "name",
+          "arg": "name",
+          "type": "String!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         },
         {
           "flag": "name",
           "arg": "name",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word NAME or this flag)",
-          "positional": 2
+          "doc": "(required: the word NAME or this flag)"
         }
       ],
       "filled": [
         "workspaceId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        }
+        "output",
+        "jq",
+        "yes",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -659,12 +476,12 @@
     {
       "name": "widget rotate-key",
       "kind": "custom",
-      "custom": {
-        "mode": "add"
-      },
       "summary": "Set a new signing key on a widget, asking first",
       "positional": [
-        "ID"
+        {
+          "word": "ID",
+          "required": true
+        }
       ],
       "flags": [
         {
@@ -674,31 +491,12 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "jq",
+        "yes",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -713,54 +511,41 @@
       "operation": "setWidgetKey",
       "summary": "Set the key a widget signs its reports with.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         },
         {
           "flag": "key-stdin",
           "arg": "key",
-          "type": "String",
-          "kind": "bool",
-          "valueKind": "string",
-          "requiredWithoutTerminal": true,
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
           "secret": true,
-          "doc": "(required)"
+          "required": true
         }
       ],
       "filled": [
         "workspaceId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        }
+        "output",
+        "jq",
+        "yes",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -771,27 +556,69 @@
       "returns": "Boolean!"
     }
   ],
-  "exitCodes": {
-    "0": "ok",
-    "1": "api_error",
-    "2": "usage",
-    "3": "unauthenticated",
-    "4": "forbidden",
-    "5": "not_found",
-    "6": "conflict",
-    "7": "rate_limited",
-    "8": "unavailable",
-    "9": "schema_mismatch",
-    "10": "confirmation_required",
-    "11": "partial",
-    "12": "output_failed",
-    "130": "interrupted"
-  },
-  "subCodes": {
-    "11": [
-      "paging_loop",
-      "paging_cut",
-      "paging_capped"
-    ]
-  }
+  "inputs": {},
+  "enums": {},
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
 }

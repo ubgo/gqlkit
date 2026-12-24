@@ -32,7 +32,22 @@ func (c *Ctx) typedRight() error {
 	if len(readers) > 1 && fault == nil {
 		fault = usage("%s both read stdin; give one of them another way", strings.Join(readers[:2], " and "))
 	}
+	if fault == nil {
+		fault = c.rootEmpty()
+	}
 	return fault
+}
+
+// rootEmpty refuses a flag of the app's root typed as "", a script's variable
+// that was not set: the app's Go would take it for one not typed, and use
+// another workspace.
+func (c *Ctx) rootEmpty() error {
+	for _, name := range c.app.set.RootFlags {
+		if f := c.app.root.PersistentFlags().Lookup(name); f.Changed && strings.TrimSpace(f.Value.String()) == "" {
+			return usage("--%s is empty", name)
+		}
+	}
+	return nil
 }
 
 // switchesFirst is wordAfterSwitch, asked before the words are counted: "one

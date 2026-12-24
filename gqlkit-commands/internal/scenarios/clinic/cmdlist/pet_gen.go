@@ -40,7 +40,7 @@ func petCreateCommand(app *commands.App, code Code) *cobra.Command {
 	insuranceJSONFlag := commands.JSONFlag(cmd, "insurance-json", "the whole InsuranceInput: JSON, @file or - for stdin").Secrets("pin")
 	companyFlag := commands.StringFlag(cmd, "company", "(required with another field of insurance)")
 	policyFlag := commands.StringFlag(cmd, "policy", "(required with another field of insurance)")
-	pinFlag := commands.SecretFlag(cmd, "pin", "").NotAsked()
+	pinFlag := commands.SecretFlag(cmd, "pin", "")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{

@@ -197,6 +197,7 @@ func dryAsSent(dry Result, log []Request, sent Request) bool {
 // compare compares a transcript with the kept one, or keeps it.
 func compare(t *testing.T, file, got string) {
 	t.Helper()
+	got = sameOnEveryGo(got)
 	if *update {
 		if err := os.WriteFile(file, []byte(got), 0o600); err != nil {
 			t.Fatal(err)
@@ -207,7 +208,7 @@ func compare(t *testing.T, file, got string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diff := firstDiff(string(want), got); diff != "" {
+	if diff := firstDiff(sameOnEveryGo(string(want)), got); diff != "" {
 		t.Errorf("%s is not what the run did (go test -update, then review):\n%s", file, diff)
 	}
 }

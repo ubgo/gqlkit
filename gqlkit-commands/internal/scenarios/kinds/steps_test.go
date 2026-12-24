@@ -53,9 +53,10 @@ func kindsLines() []h.Step {
 	return []h.Step{
 		h.Ln("K54: a switch before the name, that another command gives a value", "").Exits(0).Sends(`{"archived":true,"color":"RED"}`).Each(
 			h.V("crate create --archived --color RED"), h.V("crate create --color RED --archived=true")),
-		h.Ln("K54: the runner's own", "").Exits(0).Sends(`{"state":"x"}`).Each(h.V("--json user list --state x"), h.V("user list --state x --json")),
-		// Noted difference: v1 took a command's own flags before its words too.
-		h.Ln("K54: noted difference: a command's own flag before its words", "").Exits(2).Sends().Says("unknown flag").Each(h.V("--color RED --archived crate create"), h.V("--json --state x user list"), h.V("--archived old crate list")),
+		h.Ln("K54: the runner's own", "").Exits(0).Sends(`{"state":"x"}`).Each(h.V("user list --state x --json"), h.V("user --json list --state x")),
+		// Noted difference: v1 took any flag of a command before its words.
+		h.Ln("K54: noted difference: a command's own flag before its words", "").Exits(2).Sends().Says("unknown command").Each(h.V("--color RED --archived crate create"), h.V("--json --state x user list"), h.V("--json user list --state x")),
+		h.Ln("K54: with its value before them", "--archived old crate list").Exits(0).Sends(`{"archived":"old"}`),
 		h.Ln("K54: and where it takes a word", "crate list --archived old").Exits(0).Sends(`{"archived":"old"}`),
 	}
 }

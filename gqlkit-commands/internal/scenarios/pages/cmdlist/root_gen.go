@@ -29,33 +29,20 @@ func everyUserCommand(app *commands.App, code Code) *cobra.Command {
 // FeedOp is the request of `pages feed`.
 var FeedOp = &commands.Operation[FeedVars, FeedResult]{
 	Command: "feed", Field: "feed", Kind: commands.KindQuery,
-	Document:  "query($page: PageInput) { feed(page: $page) { edges { node { id name key { id } } } pageInfo { hasNextPage endCursor } } }",
-	Selection: "id name key { id }", SelectAt: "edges.node",
-	Secrets: []commands.SecretField{
-		{Path: "edges.node.key.id"},
-	},
+	Document:  "query($page: PageInput) { feed(page: $page) { edges { node { id name } } pageInfo { hasNextPage endCursor } } }",
+	Selection: "edges { node { id name } } pageInfo { hasNextPage endCursor }",
 }
 
 func feedCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "feed", Short: "List feed results", Args: commands.Words(0)}
 	pageJSONFlag := commands.JSONFlag(cmd, "page-json", "the whole PageInput: JSON, @file or - for stdin (default {\"archived\":false,\"dir\":\"DESC\",\"first\":2}, which any field flag replaces)")
-	firstFlag := commands.IntFlag(cmd, "first", "the page size (default 2, or 7 once another field of page is given)")
-	afterFlag := commands.StringFlag(cmd, "after", "start after this cursor")
+	firstFlag := commands.IntFlag(cmd, "first", "(default 2, or 7 once another field of page is given)")
+	afterFlag := commands.StringFlag(cmd, "after", "")
 	dirFlag := commands.EnumFlag(cmd, "dir", "one of ASC|DESC (default DESC, or ASC once another field of page is given)", DirAsc, DirDesc)
 	archivedFlag := commands.BoolFlag(cmd, "archived", "(default false, or true once another field of page is given)")
-	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
-	allFlag := commands.AllFlag(cmd, app)
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
-		Formats: []commands.Format{
-			commands.JSON,
-			commands.Table(
-				commands.Col("ID", ".id"),
-				commands.Col("NAME", ".name"),
-			),
-			commands.YAML,
-		},
-		Rows: ".edges[].node", Terminal: "table",
+		Formats: []commands.Format{commands.JSON, commands.YAML},
 	})
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
@@ -87,10 +74,7 @@ func feedCommand(app *commands.App, _ Code) *cobra.Command {
 			vars.Page = &pageValue
 		}
 
-		return commands.Pages(c, out, FeedOp, vars, commands.RelayPages{
-			FirstVar: "page.first", AfterVar: "page.after", Items: "edges.node",
-			PageSize: 3, Max: 3, MaxItems: 10000,
-		}, commands.PageRequest{Limit: limitFlag, All: allFlag})
+		return commands.Run(c, out, FeedOp, vars)
 	})
 	return cmd
 }

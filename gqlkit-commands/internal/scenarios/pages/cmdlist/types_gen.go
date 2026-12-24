@@ -121,25 +121,19 @@ type FeedResult struct {
 
 // FeedResultEdges is edges in FeedResult.
 type FeedResultEdges struct {
-	Node FeedRow `json:"node"`
+	Node FeedResultEdgesNode `json:"node"`
+}
+
+// FeedResultEdgesNode is node in FeedResultEdges.
+type FeedResultEdgesNode struct {
+	ID   commands.ID `json:"id"`
+	Name *string     `json:"name,omitzero"`
 }
 
 // FeedResultPageInfo is pageInfo in FeedResult.
 type FeedResultPageInfo struct {
 	HasNextPage bool    `json:"hasNextPage"`
 	EndCursor   *string `json:"endCursor,omitzero"`
-}
-
-// FeedRow is one item of `pages feed`.
-type FeedRow struct {
-	ID   commands.ID `json:"id"`
-	Name *string     `json:"name,omitzero"`
-	Key  FeedRowKey  `json:"key"`
-}
-
-// FeedRowKey is key in FeedRow.
-type FeedRowKey struct {
-	ID commands.Secret `json:"id"`
 }
 
 // ItemListVars are the variables of `pages item list`.

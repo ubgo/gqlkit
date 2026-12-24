@@ -98,7 +98,7 @@ Look through this list for the scripts that call your program.
 | A flag for one value given twice | the last one counts | exit 2 |
 | An empty ID, `todo get ""` | sent | exit 2 |
 | `api graphql --yes` | taken | exit 2, unless `--yes` is on every command |
-| A flag of the root in `m.RootFlags` that a command does not use | ignored | exit 2 |
+| A flag of the root in `m.RootFlags` that is not used, or empty | ignored | exit 2 |
 | A field the app fills, in `--input-json` | taken | exit 2 |
 | `--select` or `--jq` beside a template or key-value format | often blank output | exit 2; without `-o` they print JSON |
 | A field missing that the schema says is there | printed as empty | exit 1 |
@@ -106,7 +106,22 @@ Look through this list for the scripts that call your program.
 | A plain value as a table | with a header `VALUE` | the value alone |
 | Exit 10 | `todo delete changes data; pass --yes ...` | the question itself: `Delete todo 1? There is no terminal to ask: pass --yes for yes.` |
 
-`describe --json` keeps its keys but `values` and each flag's `except`, and has new ones: `filled`, `runnerFlags`, `inputs`, `enums`, `subCodes`, `appFlags`. A group, `api graphql` and the app's own commands can be described too.
+The runner's flags stand after the command's words: `acme todo list --json`. `acme --json todo list` is exit 2, as it was in v0.1.2. After a group's name they are taken.
+
+`describe --json` has another shape. Programs that read it change:
+
+| What | v0.1.2 | Now |
+|---|---|---|
+| `describe --json COMMAND` | the command under `command` | a list with that one under `commands`; a group's name gives the commands of the group |
+| `exitCodes` | an object, `{"2":"usage"}` | a list, `[{"exit":2,"name":"usage"}]`, with the other error `codes` of that exit |
+| The runner's flags | `flags` at the top, as `-o, --output` | `runnerFlags`: `key`, `flag`, `short`, `doc`; each command names those it takes in its own `runnerFlags` |
+| `positional` | names of arguments | objects: `word`, `flag`, `arg`, `type`, `required`, `list` |
+| A flag | `list`; `type` without `!` | `repeat`; `type` as in the schema |
+| `confirm` of a command that never asks | `null` | not there |
+| `output` | `columns` with `title` and `path`, `secretPaths`, `secrets` | `columns` are the titles; which fields are secret is not there |
+| `paging` | the names of its arguments | `style`, `items`, `pageSize`, `max`, `maxItems` |
+| `values`, `except`, `custom`, hidden commands | there | not there |
+| `groups`, `filled`, `inputs`, `enums`, `appFlags` | not there | new |
 
 ## Related
 

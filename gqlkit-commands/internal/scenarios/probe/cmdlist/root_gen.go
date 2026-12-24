@@ -371,9 +371,9 @@ func findCommand(app *commands.App, _ Code) *cobra.Command {
 	ddFlag := commands.Repeat(commands.DateFlag(cmd, "dd", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"))
 	bigsFlag := commands.Repeat(commands.WholeFlag(cmd, "bigs", "(repeat it)"))
 	jjFlag := commands.JSONFlag(cmd, "jj", "the whole list as JSON, @file or - for stdin")
-	gridFlag := commands.JSONFlag(cmd, "grid", "the whole list as JSON, @file or - for stdin; each value int")
-	sgridFlag := commands.JSONFlag(cmd, "sgrid", "the whole list as JSON, @file or - for stdin; each value string")
-	egridFlag := commands.JSONFlag(cmd, "egrid", "the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue")
+	gridFlag := commands.JSONFlag(cmd, "grid", "the whole list as JSON, @file or - for stdin")
+	sgridFlag := commands.JSONFlag(cmd, "sgrid", "the whole list as JSON, @file or - for stdin")
+	egridFlag := commands.JSONFlag(cmd, "egrid", "the whole list as JSON, @file or - for stdin")
 	sizeJSONFlag := commands.JSONFlag(cmd, "size-json", "the whole Size (must hold w): JSON, @file or - for stdin")
 	sizesFlag := commands.JSONListFlag(cmd, "sizes", "a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)")
 	nextJSONFlag := commands.JSONFlag(cmd, "next-json", "the whole Thing: JSON, @file or - for stdin")
@@ -841,7 +841,7 @@ func loginCommand(app *commands.App, _ Code) *cobra.Command {
 	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole Login: JSON, @file or - for stdin").Secrets("phrase")
 	userFlag := commands.StringFlag(cmd, "user", "(required)")
 	phraseFlag := commands.SecretFlag(cmd, "phrase", "(required)")
-	pinFlag := commands.SecretFlag(cmd, "pin", "").NotAsked()
+	pinFlag := commands.SecretFlag(cmd, "pin", "")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -1349,9 +1349,9 @@ func optCommand(app *commands.App, _ Code) *cobra.Command {
 	ddFlag := commands.Repeat(commands.DateFlag(cmd, "dd", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"))
 	bigsFlag := commands.Repeat(commands.WholeFlag(cmd, "bigs", "(repeat it)"))
 	jjFlag := commands.JSONFlag(cmd, "jj", "the whole list as JSON, @file or - for stdin")
-	gridFlag := commands.JSONFlag(cmd, "grid", "the whole list as JSON, @file or - for stdin; each value int")
-	sgridFlag := commands.JSONFlag(cmd, "sgrid", "the whole list as JSON, @file or - for stdin; each value string")
-	egridFlag := commands.JSONFlag(cmd, "egrid", "the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue")
+	gridFlag := commands.JSONFlag(cmd, "grid", "the whole list as JSON, @file or - for stdin")
+	sgridFlag := commands.JSONFlag(cmd, "sgrid", "the whole list as JSON, @file or - for stdin")
+	egridFlag := commands.JSONFlag(cmd, "egrid", "the whole list as JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -2055,9 +2055,9 @@ func putCommand(app *commands.App, _ Code) *cobra.Command {
 	ddFlag := commands.Repeat(commands.DateFlag(cmd, "dd", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"))
 	bigsFlag := commands.Repeat(commands.WholeFlag(cmd, "bigs", "(repeat it)"))
 	jjFlag := commands.JSONFlag(cmd, "jj", "the whole list as JSON, @file or - for stdin")
-	gridFlag := commands.JSONFlag(cmd, "grid", "the whole list as JSON, @file or - for stdin; each value int")
-	sgridFlag := commands.JSONFlag(cmd, "sgrid", "the whole list as JSON, @file or - for stdin; each value string")
-	egridFlag := commands.JSONFlag(cmd, "egrid", "the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue")
+	gridFlag := commands.JSONFlag(cmd, "grid", "the whole list as JSON, @file or - for stdin")
+	sgridFlag := commands.JSONFlag(cmd, "sgrid", "the whole list as JSON, @file or - for stdin")
+	egridFlag := commands.JSONFlag(cmd, "egrid", "the whole list as JSON, @file or - for stdin")
 	sizeJSONFlag := commands.JSONFlag(cmd, "size-json", "the whole Size (must hold w): JSON, @file or - for stdin")
 	sizesFlag := commands.JSONListFlag(cmd, "sizes", "a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)")
 	nextJSONFlag := commands.JSONFlag(cmd, "next-json", "the whole Thing: JSON, @file or - for stdin")

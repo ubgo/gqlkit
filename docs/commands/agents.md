@@ -53,7 +53,7 @@ The last line of stderr is `{"code","message","exit","path","requestId"}`; the l
 $ acme fail --code todo.NOT_FOUND
 {"code":"todo.NOT_FOUND","message":"fail called","exit":5,"path":["fail"]}
 $ acme todo creat --text hello
-{"code":"usage","message":"unknown command \"creat\" for acme todo; run `acme todo --help` to list them","exit":2}
+{"code":"usage","message":"unknown flag: --text","exit":2}
 $ acme todo get 1 2
 {"code":"usage","message":"acme todo get takes 1 word(s), got 2","exit":2}
 ```
@@ -84,7 +84,7 @@ An app maps the API's error codes to these as well: `todo.NOT_FOUND` above is ex
 
 ## After a change that failed
 
-A request is sent once; nothing is retried. When a mutation was sent before a run failed, the message ends with `(the change had run)` or `(the change was sent and may have run)`. Look at the state before you run it again.
+A request is sent once; nothing is retried. When a mutation was sent before a run failed, the message ends with `(the change had run)` or `(the change was sent and may have run)`. Look at the state before you run it again. Exit 8 has no such note where a server or a proxy answered with an HTTP error and no GraphQL (a 502): nobody knows then, so look too.
 
 ## Preview with --dry-run
 
@@ -106,23 +106,24 @@ $ acme user upsert --name Zed --dry-run
 
 ## Find the commands with describe
 
-`describe --json` prints every command, `describe --json COMMAND` one, by any of its names: a generated one, a group, `api graphql` or a command of the app's own.
+`describe --json` prints every command of the list. `describe --json COMMAND` prints the same with that one alone under `commands`, by any of its names, and a group's name keeps the commands of that group. `api graphql` and the commands the app adds itself, as `version`, are not in it: they have `--help`.
 
 ```console
 $ acme describe --json todo delete
-{"app":"acme","version":"dev","command":{"name":"todo delete","kind":"mutation","operation":"deleteTodo","summary":"Delete a todo","positional":["id"],"flags":[{"flag":"id","arg":"id","type":"ID","kind":"string","required":true,"doc":"(required: the word ID or this flag)","positional":1}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"}],"confirm":{"message":"Delete todo {id}?","asks":"always"},"output":{"formats":["json","table","yaml"]},"returns":"Boolean!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"wrong_endpoint","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]},"appFlags":[{"flag":"host","kind":"string","doc":"server URL (also ACME_HOST; default http://localhost:8081)"}]}
+{"app":"acme","summary":"Todos and users of the mock API","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"todo","summary":"Commands for todo","runs":"todo list"},{"name":"user","summary":"Commands for user","runs":"user list"}],"commands":[{"name":"todo delete","kind":"mutation","operation":"deleteTodo","summary":"Delete a todo","positional":[{"word":"ID","flag":"id","arg":"id","type":"ID!","required":true}],"flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required: the word ID or this flag)"}],"runnerFlags":["output","json","jq","yes","dry-run"],"confirm":{"message":"Delete todo {id}?","asks":"always"},"output":{"formats":["json","table","yaml"]},"returns":"Boolean!"}],"inputs":{"NewTodo":{"text":"String!","userId":"ID!","priority":"Int","tags":"[String!]"},"PaginationInput":{"limit":"Int! = 10","offset":"Int! = 0"},"TodoFilter":{"textContains":"String","done":"Boolean","minPriority":"Int","hasTag":"String"},"UpdateTodoInput":{"text":"String","done":"Boolean","priority":"Int","tags":"[String!]"}},"enums":{"Role":["ADMIN","USER","GUEST"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":70,"name":"wrong_endpoint"},{"exit":130,"name":"interrupted"}],"version":"dev","appFlags":[{"flag":"host","kind":"string","doc":"server URL (also ACME_HOST; default http://localhost:8081)"}]}
 ```
 
 | Key of a command | |
 |---|---|
-| `kind` | `query`, `mutation`, `custom`, `group`, `builtin` or `app`. |
-| `positional`, `flags` | Its words, and its own flags: `kind`, `required`, `list`, `choices`, `default`, `secret`, what a switch `sends`. |
-| `runnerFlags` | The library's flags it takes, by `key` and by their name in this app. |
+| `kind` | `query`, `mutation`, or `custom` for one written in Go. |
+| `positional` | Its words: `word`, `required`, `list`, and the `flag` that gives the same. |
+| `flags` | Its own flags: `kind`, `required`, `repeat`, `choices`, `default`, `secret`, what a switch `sends`. |
+| `runnerFlags` | The names of the library's flags it takes. |
 | `filled` | Arguments the app gives. |
-| `confirm` | `null`, or the question and whether it asks `always` or `sometimes`. |
-| `output`, `paging`, `returns` | Its formats, columns and secret fields; how it pages; the type of the answer. |
+| `confirm` | The question, and whether it asks `always` or `sometimes`. Not there when it never asks. |
+| `output`, `paging`, `returns` | Its formats and column titles; how it pages; the type of the answer. |
 
-`inputs` and `enums` hold the types its JSON flags take, `exitCodes` and `subCodes` the codes, `appFlags` the flags of the app's root. The whole description also has `flags`, `groups` and `commands`.
+`runnerFlags` at the top says what each of the library's flags does, `appFlags` are the flags of the app's root, `inputs` and `enums` the types that JSON flags take, and `exitCodes` a list of `{exit, name, codes}`.
 
 ## llms.txt
 

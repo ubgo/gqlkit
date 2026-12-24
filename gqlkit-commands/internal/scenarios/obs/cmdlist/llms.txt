@@ -270,7 +270,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 
 Matrix of seeing values.
 
-- `--grid` json, required: (required) the whole list as JSON, @file or - for stdin; each value float
+- `--grid` json, required: (required) the whole list as JSON, @file or - for stdin
 
 Formats: json, table, yaml.
 

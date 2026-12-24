@@ -86,16 +86,14 @@ Runner flags: `--output`, `--json`, `--jq`, `--no-headers`.
 List feed results
 
 - `--page-json` object: the whole PageInput: JSON, @file or - for stdin (default {"archived":false,"dir":"DESC","first":2}, which any field flag replaces)
-- `--first` int: the page size (default 2, or 7 once another field of page is given)
-- `--after` string: start after this cursor
+- `--first` int: (default 2, or 7 once another field of page is given)
+- `--after` string
 - `--dir` enum: one of ASC|DESC (default DESC, or ASC once another field of page is given)
 - `--archived` bool: (default false, or true once another field of page is given)
 
-Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+Formats: json, yaml.
 
-Formats: json, table, yaml.
-
-Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`.
 
 ### `pages item list`
 

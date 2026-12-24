@@ -49,7 +49,7 @@ func serviceCreateCommand(app *commands.App, code Code) *cobra.Command {
 	keyFlag := commands.StringFlag(cmd, "key", "(required with another field of healthCheck.tls)")
 	labelsFlag := commands.JSONFlag(cmd, "labels", "JSON, @file or - for stdin")
 	cpuFlag := commands.FloatFlag(cmd, "cpu", "")
-	matrixFlag := commands.JSONFlag(cmd, "matrix", "the whole list as JSON, @file or - for stdin; each value int")
+	matrixFlag := commands.JSONFlag(cmd, "matrix", "the whole list as JSON, @file or - for stdin")
 	waitFlag := commands.BoolFlag(cmd, "wait", "(default true)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,

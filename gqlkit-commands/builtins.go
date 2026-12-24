@@ -19,7 +19,7 @@ import (
 
 // apiCommand is `api graphql`, which sends any document.
 func (a *App) apiCommand() *cobra.Command {
-	api := a.Group(builtinAPI, "Call the API directly")
+	api := a.Group("api", "Call the API directly")
 	cmd := &cobra.Command{
 		Use: "graphql", Short: "Send a GraphQL document; prints the data object",
 		Long: "Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.",

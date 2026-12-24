@@ -210,7 +210,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 List grid results
 
-- `--rows` json, required: (required) the whole list as JSON, @file or - for stdin; each value int
+- `--rows` json, required: (required) the whole list as JSON, @file or - for stdin
 
 Formats: json, table, yaml.
 

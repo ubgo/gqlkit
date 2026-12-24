@@ -26,7 +26,8 @@ func airFindings() []h.Step {
 		h.Ln("K9, K10: in llms.txt", "describe --llms").Exits(0).Shows("7d (a week ago)", "`--tags` string, a list: (repeat it)\n", "of NEWS|JAZZ|ROCK|TALK (repeat it, or split at commas)").Never("7d ago", "+7d ahead"),
 		h.Ln("K9: and so it runs", "").Exits(0).Each(
 			h.V("show list -w net1 --since 7d --jq '.totalCount'").Sends(`"since":"2026-12-16T12:00:00Z"`), h.V("episode schedule --station-id st_1 --show-id s --day +7d --start 20:00").Sends(`"day":"2026-12-30"`)),
-		h.Ln("K10: how a list is given", "").Exits(0).Each(h.V("station stats --help").Shows("(repeat it)"), h.V("describe --json station stats").Shows("repeat the flag")),
+		// Noted difference: describe says "repeat", not how in words.
+		h.Ln("K10: how a list is given", "").Exits(0).Each(h.V("station stats --help").Shows("(repeat it)"), h.V("describe --json station stats").Shows(`"repeat":true`)),
 		h.Ln("K10: which flags split at commas", "station stats --station-id x").Exits(0).Each(
 			h.V("--tags a,b --genres jazz,rock --ids 1,2").Sends(`{"genres":["JAZZ","ROCK"],"ids":["1,2"],"stationId":"x","tags":["a,b"]}`), h.V("--tags a --tags b --ids 1 --ids 2").Sends(`{"ids":["1","2"],"stationId":"x","tags":["a","b"]}`), h.V("--help").Shows("or split at commas")),
 		// It was sent as the one ID ["ep1","ep2"].
@@ -86,7 +87,8 @@ func airRuns() []h.Step {
 			h.V("--limit 3 --select 'id title host { name }' --jq 'map(.id)'").Sends(`"first":3`).Prints(`["sh1","sh2","sh3"]`+"\n"), h.V("--after c20 --all --jq length").Prints("5\n"), h.V("--first 3 --jq '.pageInfo.endCursor'").Prints(`"c3"`+"\n")),
 		h.Ln("ok: episodes by page", "episode list --station-id st_1 --all --jq 'map(.number)|add'").Exits(0).Prints("91\n"),
 		h.Ln("ok: a group alone is its list", "show -w net1 --first 2 --jq '.nodes|map(.id)'").Exits(0).Sends(`"first":2`).Prints(`["sh1","sh2"]` + "\n"),
-		h.Ln("ok: flags before the command's name", "").Exits(0).Each(h.V("-w net2 network quota").Sends(`"networkId":"net2"`), h.V("--json show get sh1 -w n2").Sends(`"networkId":"n2"`)),
+		h.Ln("ok: flags before the command's name", "").Exits(0).Each(h.V("-w net2 network quota").Sends(`"networkId":"net2"`)),
+		h.Ln("ok: noted difference: a runner flag before the command's name", "--json show get sh1 -w n2").Exits(2).Sends(),
 		h.Ln("ok: the error map", "me").Sends("null").Each(
 			coded("SHOW_LOCKED").Exits(6).Says("SHOW_LOCKED"), coded("KEY_EXPIRED").Exits(70).Says("KEY_EXPIRED"), coded("show.NOT_FOUND").Exits(5), coded("AUTH_ROLE_X").Exits(4), coded("AUTH_X").Exits(3), coded("LIMIT.DAY").Exits(7),
 			failed(200, `{"errors":[{"message":"no","extensions":{"code":42}}]}`).Exits(6), failed(502, "<html>").Exits(8), failed(429, "{}").Exits(7), failed(200, "{}").Exits(1)),

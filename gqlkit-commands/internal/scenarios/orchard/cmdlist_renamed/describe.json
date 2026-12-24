@@ -1,45 +1,56 @@
 {
   "app": "orchard",
-  "summary": "",
-  "flags": [
+  "runnerFlags": [
     {
-      "flag": "-F, --format",
+      "key": "output",
+      "flag": "format",
+      "short": "F",
       "doc": "output format"
     },
     {
-      "flag": "--js",
+      "key": "json",
+      "flag": "js",
       "doc": "compact JSON (-F json on one line)"
     },
     {
-      "flag": "--jq",
+      "key": "jq",
+      "flag": "jq",
       "doc": "jq expression over the answer"
     },
     {
-      "flag": "--select",
+      "key": "select",
+      "flag": "select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "flag": "--all",
+      "key": "all",
+      "flag": "all",
       "doc": "follow every page"
     },
     {
-      "flag": "--max",
+      "key": "limit",
+      "flag": "max",
       "doc": "the first N items, following the pages"
     },
     {
-      "flag": "-y, --force",
+      "key": "yes",
+      "flag": "force",
+      "short": "y",
       "doc": "answer yes to confirmations"
     },
     {
-      "flag": "--dry-run",
+      "key": "dry-run",
+      "flag": "dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "flag": "--show-secrets",
+      "key": "show-secrets",
+      "flag": "show-secrets",
       "doc": "print secret fields unmasked"
     },
     {
-      "flag": "--no-headers",
+      "key": "no-headers",
+      "flag": "no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -68,37 +79,14 @@
       "summary": "List the access keys.",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "format",
-          "short": "F"
-        },
-        {
-          "key": "json",
-          "flag": "js"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "format",
+        "js",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -107,27 +95,11 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "TOKEN",
-            "path": ".token"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          }
-        ],
-        "secretPaths": [
-          ".[].token"
-        ],
-        "secrets": "mask"
+          "ID",
+          "NAME",
+          "TOKEN",
+          "CREATED"
+        ]
       },
       "returns": "[AccessKey!]!"
     },
@@ -140,32 +112,18 @@
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "format",
-          "short": "F"
-        },
-        {
-          "key": "json",
-          "flag": "js"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "format",
+        "js",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -184,65 +142,47 @@
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "first",
           "arg": "first",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "after",
           "arg": "after",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "species",
           "arg": "species",
           "type": "Species",
           "kind": "enum",
+          "doc": "one of APPLE|PEAR|PLUM|CHERRY",
           "choices": [
             "APPLE",
             "PEAR",
             "PLUM",
             "CHERRY"
-          ],
-          "doc": "one of APPLE|PEAR|PLUM|CHERRY"
+          ]
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "format",
-          "short": "F"
-        },
-        {
-          "key": "json",
-          "flag": "js"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "format",
+        "js",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -250,15 +190,13 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "TOTAL COUNT",
-            "path": ".totalCount"
-          }
+          "TOTAL COUNT"
         ]
       },
       "returns": "TreeConnection!"
     }
   ],
+  "inputs": {},
   "enums": {
     "Species": [
       "APPLE",
@@ -267,27 +205,67 @@
       "CHERRY"
     ]
   },
-  "exitCodes": {
-    "0": "ok",
-    "1": "api_error",
-    "2": "usage",
-    "3": "unauthenticated",
-    "4": "forbidden",
-    "5": "not_found",
-    "6": "conflict",
-    "7": "rate_limited",
-    "8": "unavailable",
-    "9": "schema_mismatch",
-    "10": "confirmation_required",
-    "11": "partial",
-    "12": "output_failed",
-    "130": "interrupted"
-  },
-  "subCodes": {
-    "11": [
-      "paging_loop",
-      "paging_cut",
-      "paging_capped"
-    ]
-  }
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
 }

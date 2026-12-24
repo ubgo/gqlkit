@@ -26,12 +26,13 @@ Why: the runner read a command list at run time and settled there what its setti
 - `--limit N` without `--all` gives the first N items, not the server's page of N. A run that reaches `Paging.MaxItems` with more to come, and a server that repeats a cursor (exit 1 before), are exit 11 with the codes `paging_capped` and `paging_loop`.
 - An age with a minus is in the past: `-7d` is `7d`, and `+7d` is in seven days. `-7d` meant the future.
 - A flag for one value given twice is exit 2, where the last one counted. So is an empty ID.
-- A flag of the app's root that is named in the generator's `RootFlags` and that a command does not use is exit 2. One that is not named there is ignored as before.
+- A flag of the app's root that is named in the generator's `RootFlags` and that a command does not use, or that is typed empty (`--workspace ""`), is exit 2. One that is not named there is ignored as before.
 - An answer that came and cannot be printed is exit 12, `output_failed`, and not exit 1, since the request had run.
 - `api graphql` takes no `--yes` unless it is on every command: it asks nothing.
 - A plain value as a table has no header row.
 - The error of exit 10 is the question itself. A command written in Go has only the flags it says it uses.
-- `describe --json`: `values` and the `except` of a flag are gone with what they described; how a flag is read stands in its `doc`.
+- The runner's flags stand after the command's words, as before: `acme --json todo list` is exit 2.
+- `describe --json` has another shape: `describe --json COMMAND` gives a list of one under `commands` and not `command`, `exitCodes` is a list of `{exit, name, codes}`, the runner's flags are `runnerFlags`, words are objects, and `values`, `custom` and a flag's `except` are gone. [Every key](../docs/commands/upgrading.md#what-people-and-scripts-notice).
 
 What the types cannot catch: every ID is one Go type; a handler that reads a flag and ignores it; `Choices` of a hook limit the flag and not the same field in JSON. Under `--select` and in `api graphql` a public field with the name of a secret one is masked too.
 
@@ -41,17 +42,15 @@ What the types cannot catch: every ID is one Go type; a handler that reads a fla
 
 Why: a program that reads a command line needs to know what it takes, what it sends and what became of a change; an app needs its own Go to be checked.
 
-- `describe --json COMMAND` for a group, `api graphql` and the app's own commands; `runnerFlags`, `filled`, `inputs`, `enums`, `subCodes` and `appFlags` in the description.
+- `describe --json GROUP`; `runnerFlags`, `groups`, `filled`, `inputs`, `enums` and `appFlags` in the description.
 - `api graphql --var-stdin NAME` reads a variable, a secret one, from stdin.
 - `commands.Lookup`, `Do`, `Print`, `ErrNotSet` and `Missing` for the app's Go, and `MarkSecret` for a Sender that does not use `HTTPSender`.
 - `commands.End` ends the program by the signal after Ctrl-C, so a shell loop around it stops.
 - `paging_cut` (exit 11): the server says that more follows and gives no way to it.
-- A failure after a mutation was sent says `(the change had run)` or `(the change was sent and may have run)`.
+- A failure after a mutation was sent says `(the change had run)` or `(the change was sent and may have run)`; not where a proxy answered with an HTTP error and no GraphQL, which is exit 8 alone.
 
 ### Fixed
 
-- A mistyped command with a flag after it (`todo creat --text x`) is named; it said `unknown flag: --text`.
-- `--<name> VALUE` of a secret that may be left out no longer says that a terminal asks for it.
 - `--jq` that gives plain values prints them with `-o table`; it was exit 1.
 
 ## [0.1.2] — 2026-12-23

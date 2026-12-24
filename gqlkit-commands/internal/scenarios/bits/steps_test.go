@@ -8,9 +8,10 @@ import (
 func bitsInputs() []h.Step {
 	const noon = "2026-12-23T12:00:00Z"
 	return []h.Step{
+		// Noted difference: the texts give its type, and not each value's.
 		h.Ln("J51: what a list of lists holds", "").Exits(0).Each(
-			h.V("paint --help").Shows("--cells json", "each value one of LOW|HIGH", "--sizes json", "each value int"),
-			h.V("describe --llms").Shows("each value one of LOW|HIGH", "each value int"), h.V("describe --json paint").Shows(`"items":{"type":"Level","kind":"enum","choices":["LOW","HIGH"]}`, `"items":{"type":"Int","kind":"int"}`)),
+			h.V("paint --help").Shows("--cells json", "the whole list as JSON", "--sizes json"),
+			h.V("describe --llms").Shows("the whole list as JSON"), h.V("describe --json paint").Shows(`"type":"[[Level]]"`, `"type":"[[Int!]!]"`)),
 		h.Ln("J51: and each is read so", "paint").Each(h.V("--tones '[[\"low\"]]' --sizes '[[1,2]]'").Exits(0).Sends(`{"grid":{"sizes":[[1,2]],"tones":[["LOW"]]}}`), h.V("--sizes '[[\"a\"]]'").Exits(2).Sends()),
 		// A script's variable that was not set, or a comma too many.
 		h.Ln("J36, J52: an empty item of a list", "").Exits(2).Sends().Each(
@@ -32,7 +33,7 @@ func bitsInputs() []h.Step {
 		h.Ln("J7: now", "echo --at").Exits(0).Each(h.V("0s").Sends(`{"at":"`+noon+`"}`), h.V("0d").Sends(`{"at":"`+noon+`"}`)),
 		h.Ln("J3: a word whose flag the runner has", "sheet w1 csv").Exits(0).Each(h.V("--cli-output yaml").Sends(`{"id":"w1","output":"csv"}`).Prints("sheet-1\n"), h.V("-o json").Sends(`{"id":"w1","output":"csv"}`)),
 		h.Ln("J41, J57: a flag of one letter", "__complete items").Exits(0).Each(h.V("--x ''").Shows("LOW\nHIGH\n:4\n"), h.V("--o ''").Shows("LOW\nHIGH\n:4\n"), h.V("--x=").Shows("LOW\nHIGH\n"), h.V("--levels ''").Shows("LOW\nHIGH\n:4\n"), h.V("-o ''").Shows("json", "table")),
-		h.Ln("J25: no runner flag among a command's own", "describe --json sheep").Exits(0).Shows(`"flag":"cli-output"`).Never(`"runner":`),
+		h.Ln("J25: no runner flag among a command's own", "describe --json sheep").Exits(0).Shows(`"runnerFlags":["cli-output"`).Never(`"runner":`),
 	}
 }
 

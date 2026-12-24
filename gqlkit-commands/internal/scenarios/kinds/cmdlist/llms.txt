@@ -103,7 +103,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 Set a grid
 
-- `--f` json, required: (required) the whole list as JSON, @file or - for stdin; each value int
+- `--f` json, required: (required) the whole list as JSON, @file or - for stdin
 
 Formats: json, table, yaml.
 
@@ -113,7 +113,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 Set a grid by
 
-- `--f` json, required: (required) the whole list as JSON, @file or - for stdin; each value int
+- `--f` json, required: (required) the whole list as JSON, @file or - for stdin
 
 Formats: json, table, yaml.
 
@@ -203,7 +203,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 Set rates
 
-- `--f` json: the whole list as JSON, @file or - for stdin; each value float (default [[9007199254740993,0.1000000000000000055511]])
+- `--f` json: the whole list as JSON, @file or - for stdin (default [[9007199254740993,0.1000000000000000055511]])
 
 Formats: json, table, yaml.
 
@@ -213,7 +213,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 Set shades
 
-- `--f` json, required: (required) the whole list as JSON, @file or - for stdin; each value one of RED|BLUE
+- `--f` json, required: (required) the whole list as JSON, @file or - for stdin
 
 Formats: json, table, yaml.
 
@@ -223,7 +223,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 Set a shades by
 
-- `--f` json, required: (required) the whole list as JSON, @file or - for stdin; each value one of RED|BLUE
+- `--f` json, required: (required) the whole list as JSON, @file or - for stdin
 
 Formats: json, table, yaml.
 

@@ -31,7 +31,8 @@ func shape(m *commandgen.Model) error {
 		"shop": "shop", "customerByIdentifier": "customer find", "ordersCount": "order count", "customerMerge": "customer merge",
 		"productsPublish": "product publish", "productMediaAdd": "product add-media", "tagsAdd": "tag add", "tagsRemove": "tag rm",
 		"orderClose": "order close", "orderCancel": "order cancel", "search": "search", "media": "product media",
-		"featured": "product featured", "currencyRates": "rates",
+		// An order with items and a total reads as a page of a list.
+		"order": "order get", "orders": "order list", "featured": "product featured", "currencyRates": "rates",
 	})
 	for field, words := range map[string][]string{
 		"customer": {"id"}, "order": {"id"}, "product": {"id"}, "webhook": {"id"}, "customerDelete": {"id"}, "orderCancel": {"id"},
