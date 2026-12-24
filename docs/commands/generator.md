@@ -311,9 +311,9 @@ The message names the command and both settings.
 | A required argument nobody can give | dropped by `FilterArgs`, or left without flag, word, fill and default |
 | An optional object the app or a page makes | another field is [required or has a default](fills.md#what-a-filled-argument-accepts) |
 | Two hooks | one setting, two values |
-| A flag or word that would mean another argument than in the last `describe.json` | the message has the lines that settle it |
+| A flag or word that would mean something else than in the last `describe.json` | the message has the lines that settle it |
 
-A clash that the schema alone makes does not fail: an API argument called `output` keeps `--output`, the library's flag is `--cli-output` on that command, and the summary says so.
+A clash that the schema alone makes does not fail in a new package: an argument `output` keeps `--output`, the library's flag is `--cli-output` there, and the summary says so.
 
 `Mount` checks the rest: a missing function in `Code`, and a command's flag that your root has too.
 

@@ -195,8 +195,8 @@ type Result struct {
 // writes the generated files to cfg.Output, deleting the ones it wrote there
 // before and no longer does. The new package is compiled first, in a temporary
 // folder beside cfg.Output: that needs the go command and the library
-// gqlkit-commands in the module's go.mod. A flag, or a word, that meant another
-// argument in the describe.json there fails the generation. It returns the summary for the
+// gqlkit-commands in the module's go.mod. A flag, or a word, that meant
+// something else in the describe.json there fails the generation. It returns the summary for the
 // caller to print (Summary.Text). With an error nothing there is changed.
 func Generate(cfg Config, opts ...Option) (*Summary, error) {
 	if cfg.Output == "" {
