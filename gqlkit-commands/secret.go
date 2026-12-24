@@ -14,8 +14,9 @@ import (
 // for a program or a file that needs it. Ctx.Show gives what may be printed.
 type Secret struct {
 	text string
-	// number says that the server knows it as a number or a switch, no text.
-	number bool
+	// raw says that the server knows it as other JSON than a text: a number, a
+	// switch, or an object of a JSON scalar. text is that JSON then.
+	raw bool
 	// open: the command may show it, or it is no secret beside its When field.
 	open bool
 }
@@ -51,7 +52,7 @@ type sealed struct {
 	Open  bool            `json:"$open"`
 }
 
-// UnmarshalJSON reads a text, a number or a switch.
+// UnmarshalJSON reads a text, or any other JSON as it is.
 func (s *Secret) UnmarshalJSON(b []byte) error {
 	var in sealed
 	if json.Unmarshal(b, &in) == nil && in.Value != nil {
@@ -66,10 +67,11 @@ func (s *Secret) UnmarshalJSON(b []byte) error {
 		*s = Secret{}
 		return nil
 	case *output.Object, []any:
-		return fmt.Errorf("a secret is a text or a number")
+		*s = Secret{text: string(b), raw: true, open: in.Open}
+		return nil
 	}
 	_, isText := v.(string)
-	*s = Secret{text: output.Text(v), number: !isText, open: in.Open}
+	*s = Secret{text: output.Text(v), raw: !isText, open: in.Open}
 	return nil
 }
 
@@ -92,8 +94,10 @@ func (c *Ctx) MarkSecret(text string) Secret {
 
 // sent is the value a request sends for a secret.
 func (s Secret) sent() any {
-	if s.number {
-		return json.Number(s.Reveal())
+	if s.raw {
+		if v, err := output.Decode([]byte(s.Reveal())); err == nil {
+			return output.Plain(v)
+		}
 	}
 	return s.Reveal()
 }

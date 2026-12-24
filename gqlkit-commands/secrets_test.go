@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"log/slog"
@@ -230,5 +231,55 @@ func TestShowFollowsTheOperation(t *testing.T) {
 	}
 	if code := s.run("run", "--", "x"); code != 0 || s.stdout.String() != sentinel {
 		t.Errorf("exit %d %q", code, s.stdout.String())
+	}
+}
+
+// A server or a log writes a secret in its own way, and the error that quotes
+// it still hides it.
+func TestSecretInOtherForms(t *testing.T) {
+	t.Parallel()
+	const secret = "a\"b'c<d>&\tZz9"
+	inJSON := func(v string) string { b, _ := json.Marshal(v); return string(b) }
+	for name, quoted := range map[string]string{
+		"SQL":                        strings.ReplaceAll(secret, "'", "''"),
+		"JSON in a text of JSON":     inJSON(inJSON(secret)),
+		"blanks folded into one":     strings.Join(strings.Fields(secret), " "),
+		"JSON, its angles escaped":   inJSON(secret),
+		"upper case":                 strings.ToUpper(secret),
+		"the variables as they came": inJSON(`{"value":` + inJSON(secret) + `}`),
+	} {
+		s := &session{t: t, stdin: strings.NewReader(secret), answer: func(asked) string {
+			return `{"errors":[{"message":` + inJSON("refused: "+quoted) + `}]}`
+		}}
+		code := s.run("variable", "set", "DB", "--value-stdin")
+		if m := s.failure().Message; code != 1 || !strings.Contains(m, "refused: ") || strings.Contains(strings.ToLower(m), "zz9") || strings.Contains(m, "c<") || strings.Contains(m, "u003c") {
+			t.Errorf("%s: exit %d: %s", name, code, m)
+		}
+	}
+}
+
+// A secret field may be a scalar that holds any JSON: it is masked whole, and
+// the app's Go has it as that JSON.
+func TestSecretOfAnyJSON(t *testing.T) {
+	t.Parallel()
+	answer := func(asked) string { return `{"data":{"viewer":{"id":"u1","name":"Bo","apiToken":{"k":["zz9-zz9"]}}}}` }
+	s := &session{t: t, answer: answer}
+	if code := s.run("whoami"); code != 0 || s.stdout.String() != `{"id":"u1","name":"Bo","apiToken":"••••••"}`+"\n" {
+		t.Errorf("exit %d, printed %s%s", code, s.stdout.String(), s.stderr.String())
+	}
+	s = &session{t: t, answer: answer, code: func(code *cmdlist.Code) {
+		code.StatusCommand = func(c *commands.Ctx, _ cmdlist.StatusInput) error {
+			me, err := commands.Do(c, cmdlist.WhoamiOp, cmdlist.WhoamiVars{})
+			if err != nil {
+				return err
+			}
+			if text := me.APIToken.Reveal(); text != `{"k":["zz9-zz9"]}` {
+				t.Errorf("Reveal gives %s", text)
+			}
+			return errors.New("about zz9-zz9")
+		}
+	}}
+	if code := s.run("status"); code != 1 || strings.Contains(s.stderr.String(), "zz9") {
+		t.Errorf("exit %d: %s", code, s.stderr.String())
 	}
 }

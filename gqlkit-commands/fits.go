@@ -24,16 +24,10 @@ func misfit(v any, t reflect.Type, at string) string {
 		return misfit(v, t.Elem(), at)
 	}
 	switch {
-	case t == rawType:
+	case t == rawType, t == secretType && v != nil: // a secret is hidden whatever it is
 		return ""
 	case v == nil:
 		return at + " is null, and must not be"
-	case t == secretType:
-		switch v.(type) {
-		case *output.Object, []any:
-			return wrong("a plain value")
-		}
-		return ""
 	case t == reflect.TypeFor[ID]():
 		if _, ok := v.(json.Number); ok {
 			return ""
