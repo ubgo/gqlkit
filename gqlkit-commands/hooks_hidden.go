@@ -223,6 +223,9 @@ func (inv *invocation) hideErrors(errs []GraphQLError, work *effort) []GraphQLEr
 			if e.Extensions != nil {
 				out[i].Extensions, _ = mapTexts(jsonValue(e.Extensions), value, text).(map[string]any)
 			}
+			if e.Fields != nil {
+				out[i].Fields, _ = mapTexts(jsonValue(e.Fields), value, text).(map[string]any)
+			}
 		}
 		return out
 	}

@@ -435,7 +435,7 @@ An error with no data on any page fails the run with that error's exit code ([ex
 | `offset` | one of `Offset.Limit` (`limit`), one of `Offset.Offset` (`offset`, `skip`) | a list, or an object with one | a page shorter than asked |
 | `page` | `Page` (the page number) and optionally `Limit` (the page size), named by the hook | the items, plus `HasNext` or `TotalPages` | `HasNext` false, the last page by `TotalPages`, else a short page |
 
-Argument names may be input-object fields (`pagination.limit`); a paged run fills them, so it never asks for the size, the position or an object that holds nothing else needed. Each style needs its arguments and its answer. An answer with two lists (`warnings` or texts beside the items, or inside an object) does not say which holds the items: a style alone fails generation, and the hint lists them. Name `Items`. It may filter (`[.rows[] | select(.live)]`): the pages end, and the next offset is counted, by the rows the server sent, so the offset style, and `page` with only `Limit`, need an `Items` that reads one list.
+Argument names may be input-object fields (`pagination.limit`), which a paged run fills, a needed size, position or object included. Each style needs its arguments and its answer. An answer with two lists (`warnings` or texts beside the items, or inside an object) does not say which holds the items: a style alone fails generation, and the hint lists them. Name `Items`. It may filter (`[.rows[] | select(.live)]`): the pages end, and the next offset is counted, by the rows the server sent, so `offset`, and `page` with only `Limit`, need one item per row of one list (`[.orders[] | {id, lines}]`, not `[.orders[].lines[]]`).
 
 ## How the flags combine
 

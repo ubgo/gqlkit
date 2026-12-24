@@ -160,8 +160,7 @@ func TestChangesReportWhatBreaksAScript(t *testing.T) {
 		}},
 		{name: "fewer items", now: func(m *Model) error { m.Paging.MaxItems = 50; return nil }, want: []string{"paged | --all stops at 50 items, was 10000"}},
 		{name: "a secret answer field", now: func(m *Model) error { m.Secrets.Fields = []string{"Boat.tags"}; return nil }, want: []string{
-			"answer | boat create: tags in the answer is secret now and printed as a mask", "answer | boat get: tags in the answer is secret now and printed as a mask",
-			"answer | boat list: tags in the answer is secret now and printed as a mask", "answer | setting get: tags in the answer is secret now and printed as a mask",
+			"answer | Boat.tags in the answers is secret now and printed as a mask (boat create, boat get, boat list, setting get)",
 		}},
 		set("a column", "boats", func(_ *Model, c *commandspec.Command) { c.Output.Columns = commandspec.Columns("id", "label") }, "format | boat list: a table no longer has the column TAGS"),
 		{name: "a question asked less often", was: confirm(commandspec.Confirm{}), now: confirm(commandspec.Confirm{When: ".force"}), want: []string{keeps + "confirm | boat create: asks to confirm when `.force`, was always"}},

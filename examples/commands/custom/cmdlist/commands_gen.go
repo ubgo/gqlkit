@@ -68,6 +68,7 @@ func List() *commandspec.List {
 						Kind:       "string",
 						Required:   true,
 						Flag:       "id",
+						FlagYields: true,
 						Positional: 1,
 					},
 				},
@@ -109,6 +110,7 @@ func List() *commandspec.List {
 						Kind:       "string",
 						Required:   true,
 						Flag:       "id",
+						FlagYields: true,
 						Positional: 1,
 					},
 					{
@@ -185,6 +187,7 @@ func List() *commandspec.List {
 						Kind:       "string",
 						Required:   true,
 						Flag:       "id",
+						FlagYields: true,
 						Positional: 1,
 					},
 					{
@@ -194,6 +197,7 @@ func List() *commandspec.List {
 						Kind:       "string",
 						Required:   true,
 						Flag:       "color",
+						FlagYields: true,
 						Positional: 2,
 					},
 					{
@@ -244,6 +248,7 @@ func List() *commandspec.List {
 						Kind:       "string",
 						Required:   true,
 						Flag:       "id",
+						FlagYields: true,
 						Positional: 1,
 					},
 					{
@@ -286,6 +291,7 @@ func List() *commandspec.List {
 						Kind:       "string",
 						Required:   true,
 						Flag:       "id",
+						FlagYields: true,
 						Positional: 1,
 					},
 				},

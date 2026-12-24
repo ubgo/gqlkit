@@ -117,11 +117,24 @@ func joinPath(path, field string) string {
 // variables is what a jq over a command's request reads (Confirm.When):
 // one key per argument's variable, of the type the schema gives it.
 func (g *generator) variables(c *commandspec.Command) *jqValue {
-	types := map[string]*ast.Type{}
+	types, kinds, defaults := map[string]*ast.Type{}, map[string]string{}, map[string]any{}
 	for _, a := range c.Args {
 		if _, ok := types[a.Var]; !ok || a.Field == "" {
 			types[a.Var] = g.argType(c, a)
 		}
+		if a.Field == "" {
+			defaults[a.Var] = a.Default
+		}
+		kinds[strings.TrimSuffix("."+a.Var+"."+a.Field, ".")] = sentKind(a)
+	}
+	// kindAt is the kind of an input object's field: none where a hook has
+	// its flag read otherwise than its JSON is.
+	kindAt := func(path string, t *ast.Type) string {
+		kind := g.typeKind(t.Name())
+		if k, ok := kinds[path]; ok && k != kind {
+			return ""
+		}
+		return kind
 	}
 	return &jqValue{
 		Kind: kindObject, Name: ".",
@@ -130,7 +143,7 @@ func (g *generator) variables(c *commandspec.Command) *jqValue {
 			if !ok {
 				return nil
 			}
-			return g.namedValue("."+n, t, nil)
+			return orDefault(g.sentValue("."+n, t, kinds["."+n], kindAt), defaults[n])
 		},
 		Lacks: func(n string) string {
 			var names []string
@@ -260,6 +273,7 @@ func (g *generator) selected(name string, def *ast.Definition, set ast.Selection
 	fields := fieldsUnder(set)
 	return &jqValue{
 		Kind: kindObject, Name: name, Type: def.Name,
+		Keys:  func() []string { return sortedKeys(fields) },
 		Field: func(n string) *jqValue { return g.selectedField(joinPath(name, n), fields[n]) },
 		Lacks: func(n string) string {
 			var names []string

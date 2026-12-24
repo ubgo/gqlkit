@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 )
@@ -57,6 +58,9 @@ func (g *generator) applyShape(cmd *commandspec.Command, sh shape, sel string) {
 	} else {
 		itemSel = g.askDropped(g.ops[cmd].Field, sh.paging, itemSel)
 		fullSel = itemSel
+		if sel != "" && !sh.list {
+			fullSel = g.connectionSelection(cmd, sh.itemType, itemSel)
+		}
 	}
 	cmd.SelectPlaceholder = itemSel
 	cmd.Document = g.document(cmd.Kind, g.ops[cmd], fullSel)
@@ -243,6 +247,27 @@ func (g *generator) connectionItems(def *ast.Definition) (string, *ast.Definitio
 		}
 	}
 	return "", nil
+}
+
+// connectionSelection is what a command that is not paged sends for the
+// selection a hook set: where its answer def is a connection, one item's,
+// with the connection's other fields around it; the selection itself where
+// it is one of the whole answer (its own fields, or the path to the items).
+func (g *generator) connectionSelection(cmd *commandspec.Command, def *ast.Definition, sel string) string {
+	if !g.isConnection(def) {
+		return sel
+	}
+	from, item := g.connectionItems(def)
+	path := fieldNames(strings.Trim(from, "[]"))
+	one := g.followItems(shape{}, def, path, item).wrap(sel)
+	fits := func(sel string) bool {
+		_, errs := gqlparser.LoadQueryWithRules(g.schema, g.document(cmd.Kind, g.ops[cmd], sel), nil)
+		return len(errs) == 0
+	}
+	if fits(sel) && (asksFor(sel, path[:1]) || !fits(one)) {
+		return sel
+	}
+	return one
 }
 
 // isConnection reports whether def is a connection-shaped object.

@@ -95,10 +95,9 @@ func (n *answerNode) kid(key string) *answerNode {
 }
 
 // eachField calls fn with every field of a selection set, those of its
-// fragments in place, each named fragment once. known is false when the
-// document lacks a fragment it names.
-func eachField(set ast.SelectionSet, frags ast.FragmentDefinitionList, fn func(*ast.Field)) (known bool) {
-	return eachAsked(set, frags, func(f *ast.Field, _ asked) { fn(f) })
+// fragments in place, each named fragment once.
+func eachField(set ast.SelectionSet, frags ast.FragmentDefinitionList, fn func(*ast.Field)) {
+	eachAsked(set, frags, func(f *ast.Field, _ asked) { fn(f) })
 }
 
 // asked is when the server answers a selection: @skip and @include, its own
@@ -111,7 +110,8 @@ const (
 	askedNever        // @skip(if: true), @include(if: false)
 )
 
-// eachAsked is eachField with when each field is asked for.
+// eachAsked is eachField with when each field is asked for. known is false
+// when the document lacks a fragment it names.
 func eachAsked(set ast.SelectionSet, frags ast.FragmentDefinitionList, fn func(*ast.Field, asked)) (known bool) {
 	known = true
 	type spread struct {

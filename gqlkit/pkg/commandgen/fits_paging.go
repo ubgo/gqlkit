@@ -81,26 +81,36 @@ func (g *generator) pagingFits(c *commandspec.Command) []error {
 
 // rowsFit checks that a run can count the rows the server put on a page,
 // where only that says whether more follow, or where the next page starts:
-// Items comes from one list of the answer, or is a list of it as it stands.
+// each item comes from one row of one list of the answer (the answer itself,
+// where it is a list), or the items are a list of it as it stands.
 func rowsFit(p *commandspec.PagingSpec, answer *jqValue) []error {
 	counts := p.Style == commandspec.PagingOffset || p.Style == commandspec.PagingPage && p.HasNext == "" && p.TotalPages == ""
-	if !counts || answer.Kind != kindObject || p.Items == "" {
+	if !counts || p.Items == "" || p.Items == "." {
 		return nil
 	}
-	lists := jqshape.Lists(p.Items, answer)
-	out, _ := jqshape.Misses(p.Items, answer, false)
-	inLists := out.Elem != nil && strings.Count(out.Elem.Name, "[]") > 1
-	if len(lists) == 1 && !inLists || len(lists) == 0 && out.Name != "" {
+	const way = "a run counts the rows of a page to tell where the pages end, so Items gives one item for each row of one list it names ([.rows[] | select(.live)], [.rows[] | {id, lines}]); the page style may name HasNext or TotalPages instead"
+	refused := func(format string, args ...any) []error {
+		return []error{misfit("Paging.Items", "%s "+format+"; %s", append(append([]any{p.Items}, args...), way)...)}
+	}
+	lists := []string{"."}
+	if answer.Kind == kindObject {
+		lists = jqshape.Lists(p.Items, answer)
+	}
+	switch len(lists) {
+	case 0:
+		// A list inside one item of another (.groups[0].rows), counted as it
+		// is once nothing is dropped of it.
+		if out, _ := jqshape.Misses(p.Items, answer, false); out.Name != "" && !strings.Contains(p.Items, "unique") && !strings.Contains(p.Items, ":") {
+			return nil
+		}
+		return refused("does not say which list of the answer it reads")
+	case 1:
+		if more := jqshape.CountedBy(p.Items, answer, lists[0]); len(more) > 0 {
+			return refused("gives more or fewer items by the length of %s too, not of %s alone", strings.Join(more, " and "), lists[0])
+		}
 		return nil
 	}
-	const way = "a run counts the rows of a page to tell where the pages end, so Items reads the items of one list it names ([.rows[] | select(.live)])"
-	if inLists {
-		return []error{misfit("Paging.Items", "%s gives the items of lists inside a list (%s); %s", p.Items, strings.TrimSuffix(out.Elem.Name, "[]"), way)}
-	}
-	if len(lists) == 0 {
-		return []error{misfit("Paging.Items", "%s does not say which list of the answer it reads; %s", p.Items, way)}
-	}
-	return []error{misfit("Paging.Items", "%s reads %s; %s", p.Items, strings.Join(lists, " and "), way)}
+	return refused("reads %s", strings.Join(lists, " and "))
 }
 
 // pagingArgsFit checks the arguments a paging spec names.

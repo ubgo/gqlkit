@@ -32,6 +32,8 @@ type generator struct {
 	flags map[*commandspec.Arg]string
 	// filled are the arguments m.Fill and m.FillAll filled.
 	filled map[*commandspec.Arg]fill
+	// yielded are the flags beside a word that gave way (yieldFlags).
+	yielded map[*commandspec.Command][]commandspec.Yielded
 	// ops is the operation of each generated command; shapes its answer's
 	// shape, for Model.Page and Model.Select.
 	ops     map[*commandspec.Command]*Operation
@@ -68,7 +70,7 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		shapes: map[*commandspec.Command]shape{}, selects: map[*commandspec.Command]string{}, scalarsSeen: map[string]bool{},
 		columns:  map[*commandspec.Command][]commandspec.Column{},
 		defaults: map[*commandspec.Arg]any{}, flags: map[*commandspec.Arg]string{}, filled: map[*commandspec.Arg]fill{},
-		verbless: map[*commandspec.Command]bool{}, docs: map[string]*ast.QueryDocument{},
+		verbless: map[*commandspec.Command]bool{}, yielded: map[*commandspec.Command][]commandspec.Yielded{}, docs: map[string]*ast.QueryDocument{},
 	}
 }
 
@@ -150,6 +152,10 @@ func (g *generator) finish() error {
 	}
 	if err := g.validateDocuments(); err != nil {
 		return err
+	}
+	for _, c := range l.Commands {
+		g.yieldFlags(c)
+		g.noteFlags(c)
 	}
 	g.fillInputs()
 	if err := commandspec.ValidateList(l); err != nil {

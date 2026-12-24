@@ -208,6 +208,8 @@ type describedFlag struct {
 	Required                bool   `json:"required"`
 	RequiredWithoutTerminal bool   `json:"requiredWithoutTerminal"`
 	Hidden                  bool   `json:"hidden"`
+	Key                     string `json:"key"`
+	Runner                  string `json:"runner"`
 }
 
 // describedFull is the part of a command's description the guard reads.
@@ -294,6 +296,7 @@ func TestDescribeEveryPathMatchesTheMountedCommand(t *testing.T) {
 					checkPositional(t, path, cc, desc.Positional)
 				}
 				checkFlagsAccepted(t, path, cc, desc)
+				checkFlagLists(t, path, desc)
 			})
 			if paths < 30 {
 				t.Fatalf("only %d paths walked", paths)
@@ -321,6 +324,32 @@ func checkPositional(t *testing.T, path string, cc *cobra.Command, positional []
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("%s: describe's positional %v, usage line %q", path, positional, cc.Use)
+	}
+}
+
+// checkFlagLists checks which flags are where: flags holds the command's
+// own, each with its kind (a command outside the list has cobra's type),
+// runnerFlags the runner's, each with its key. Only the page-size argument
+// the runner's --limit fills is one flag of both. Blind test 8 (J25): a
+// runner flag under its clash name (--cli-output) was in flags too, with no
+// kind, so a client that builds a call from flags failed on it.
+func checkFlagLists(t *testing.T, path string, desc describedFull) {
+	t.Helper()
+	runner := map[string]string{}
+	for _, f := range desc.RunnerFlags {
+		if f.Key == "" {
+			t.Errorf("%s: runner flag --%s has no key", path, f.Flag)
+		}
+		runner[f.Flag] = f.Key
+	}
+	outside := desc.Kind == describeKindApp || desc.Kind == describeKindBuiltin
+	for _, f := range desc.Flags {
+		if f.Kind == "" && (!outside || f.Type == "") {
+			t.Errorf("%s: --%s in flags has no kind", path, f.Flag)
+		}
+		if key := runner[f.Flag]; f.Runner != "" || key != "" && key != commandspec.FlagLimit {
+			t.Errorf("%s: the runner's --%s is in flags, the command's own", path, f.Flag)
+		}
 	}
 }
 

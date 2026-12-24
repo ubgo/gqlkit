@@ -478,6 +478,11 @@ func (c matrixCase) line(l *commandspec.List) (args []string, stdin string, vars
 				if !lf.required && c.is("given", "required") {
 					continue
 				}
+				if cmd.Arg(lf.path).Flag == "" { // a flag of the runner's has the name
+					positional = append(positional, lf.text...)
+					set(vars, lf.path, want)
+					continue
+				}
 				// Given below through its flag, as any other argument.
 			case "filled":
 				set(vars, lf.path, fromApp)

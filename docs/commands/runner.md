@@ -24,7 +24,7 @@ Snippets: [`examples/commands/custom`](../../examples/commands/custom) (`widgets
 
 ## Before you start
 
-- A generated list (`cmdlist.List()`), as in [Getting started](getting-started.md), and the [generator reference](generator.md) for the hook side.
+- A generated list (`cmdlist.List()`): [Getting started](getting-started.md); its hooks: [generator reference](generator.md).
 - To run the example: `go run ./cmd/fakeapi` in `examples/commands/custom` (an in-memory API on `127.0.0.1:8099`), then `go build -o widgets .` and `./widgets` in another terminal.
 - Values (`c.Value`, `Options.Value`, `commands.Query`): [Values and lookups](values.md).
 
@@ -72,7 +72,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 | Type | Fields |
 |---|---|
 | `commands.Request` | `Command` (the running command's name; `"lookup"` for a value's fallback or a `Query` lookup, `"resolve <key>"` for a list lookup, `"api graphql"` for a raw document), `Operation` (the root field, `""` for a raw document), `Kind` (`query` or `mutation`), `Document`, `Variables` (real values, secrets included), `Sensitive` (the answer holds secrets: do not log it). |
-| `commands.Response` | `Data` (raw JSON), `Errors` (`[]commands.GraphQLError`), `Extensions`, `Status` (the HTTP status when known, for `List.Errors.HTTP`), `RequestID` (shown in error lines). |
+| `commands.Response` | `Data` (raw JSON), `Errors` (`[]commands.GraphQLError`; `Fields`: what stood beside `message`, `path`, `extensions`), `Extensions`, `Status` (HTTP, for `List.Errors.HTTP`), `RequestID` (for error lines). |
 
 A GraphQL error belongs in `Response.Errors`, where the list's `Errors` mapping applies. An error returned from `Send` that is a `*commands.Error` keeps its exit and code (`commands.Exit(3, "unauthenticated", "run widgets login first")`); any other error is exit 8 (`unavailable`), or 130 after Ctrl-C.
 
@@ -522,7 +522,7 @@ A `Ctx` may be used from several goroutines: lookups are shared, prints stay who
 
 | Call | Meaning |
 |---|---|
-| `commands.Exit(code, errCode, message)` | End with that exit and the error line `{"code": errCode, "message": message, "exit": code}`. Use a [base code](agents.md#exit-codes) (`commandspec.ExitUsage`, `ExitNotFound`, with `commandspec.CodeUsage`, `CodeNotFound`) or an app code (64 to 113, named in `Errors.Exits`). A run's value in `message` shows as `(not shown)`. |
+| `commands.Exit(code, errCode, message)` | End with that exit and the error line `{"code": errCode, "message": message, "exit": code}`. Use a [base code](agents.md#exit-codes) (`commandspec.ExitUsage`, `ExitNotFound`, with `commandspec.CodeUsage`, `CodeNotFound`) or an app code (64 to 113, named in `Errors.Exits`), never 0. A run's value in `message` shows as `(not shown)`. |
 | `commands.PassExit(err)` | Pass a child's `*exec.ExitError` code on silently (128+n for signal n); `nil` and other errors pass through. |
 | `commands.SilentExit(code)` | End silently with `code`. Codes outside 0 to 255 are exit 1, in a line. |
 

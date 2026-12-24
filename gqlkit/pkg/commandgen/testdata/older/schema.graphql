@@ -1,0 +1,23 @@
+scalar DateTime
+scalar Meta
+enum Mode { MERGE REPLACE SKIP }
+input Contact { email: String! phones: [Phone!] mode: Mode = MERGE tags: [String!]! = ["a"] }
+input Phone { number: String! kind: String = "home" }
+input Extra { note: String inner: Phone }
+type Item { id: ID! tags: [String!]! count: Int! meta: Meta mode: Mode modes: [Mode!] at: DateTime secret: String owner: Owner! grid: [[Int!]!]! }
+type Owner { id: ID! codes: [String!]! }
+type Edge { cursor: String! node: Item! }
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+type Conn { edges: [Edge!]! pageInfo: PageInfo! }
+type Query {
+  item(id: ID!, verbose: Boolean): Item
+  items(limit: Int = 10, offset: Int = 0): [Item!]!
+  conn(first: Int = 20, after: String): Conn!
+  count(id: ID, mode: Mode = SKIP, grid: [[Mode!]!]!, objects: [[Phone!]!], meta: Meta, since: DateTime, region: String!): Int!
+  modes: [Mode!]!
+}
+type Mutation {
+  addTags(id: ID!, tags: [String!]!): Item!
+  createItem(name: String!, key: String!, input: Contact!, extra: Extra!, list: [Phone!], ids: [ID!]!): Item
+  swap(a: Int!, b: Int!): Int!
+}

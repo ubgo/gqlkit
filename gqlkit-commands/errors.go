@@ -136,7 +136,7 @@ func (e *Error) message() text {
 	return whole(e.Message)
 }
 
-// Exit returns an error with an exit code (0 to 255; another is exit 1), a
+// Exit returns an error with an exit code (1 to 255; another is exit 1), a
 // code and a message, for a custom command's handler. The message is the app's: the error line
 // keeps it, with any value of the run's command line, input or answers
 // replaced.
@@ -381,8 +381,8 @@ func exitFits(code int) bool {
 	return code >= 0 && (code <= math.MaxUint8 || runtime.GOOS == "windows")
 }
 
-// errorLine is the exit point: a code that does not fit is exit 1, and the
-// line says so. It turns a run's error into the error line
+// errorLine is the exit point: a code that does not fit, or 0 with an error
+// to report, is exit 1, and the line says so. It turns a run's error into the error line
 // (nil for a silent child exit) and the exit code. A message the runner
 // built is built again from its parts, each foreign one cleaned and each
 // typed name named back only when known.mayEcho allows it; any other (an
@@ -409,7 +409,12 @@ func (inv *invocation) errorLine(err error) (*Error, int) {
 	if line.Code != commandspec.CodeInterrupted || line.Exit != commandspec.ExitInterrupted {
 		said = said.then(inv.did.words()) // interrupted says it itself
 	}
-	if !exitFits(line.Exit) {
+	switch {
+	case line.Exit == commandspec.ExitOK:
+		// An *Error whose Exit was left out, most often.
+		said = said.then(own(" (the app gave this error the exit code 0, which is success)"))
+		line.Exit = commandspec.ExitAPIError
+	case !exitFits(line.Exit):
 		said = said.then(text{format: " (the app gave the exit code %s, outside 0 to 255)", parts: []part{figure(line.Exit)}})
 		line.Exit = commandspec.ExitAPIError
 	}

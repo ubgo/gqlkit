@@ -261,10 +261,14 @@ func (ck *checker) errors() {
 	}
 }
 
-// exits checks that a map gives only base exit codes and the app's own
-// named ones.
+// exits checks that a map gives only base exit codes but success, and the
+// app's own named ones.
 func (ck *checker) exits(key string, exits map[string]int) {
 	for code, exit := range exits {
+		if exit == ExitOK {
+			ck.bad("%s.%s: exit 0 is success, and an error is none", key, code)
+			continue
+		}
 		if _, base := ExitNames[exit]; base {
 			continue
 		}

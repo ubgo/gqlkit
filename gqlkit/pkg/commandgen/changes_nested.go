@@ -198,7 +198,7 @@ func (d *inputDiffs) of(p typePair) []fieldDiff {
 
 // inputFacts reads a field's flagFacts.
 func inputFacts(l *commandspec.List, f *commandspec.InputField) flagFacts {
-	out := flagFacts{typ: f.Type, enum: f.Kind == commandspec.ArgEnum, object: l.Inputs[commandspec.NamedType(f.Type)] != nil, values: f.Choices}
+	out := flagFacts{typ: f.Type, reads: readKind(f.Kind, f.Type), enum: f.Kind == commandspec.ArgEnum, object: l.Inputs[commandspec.NamedType(f.Type)] != nil, values: f.Choices}
 	if f.Needed() {
 		out.needed = always
 	}

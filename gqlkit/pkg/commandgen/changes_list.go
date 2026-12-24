@@ -13,8 +13,9 @@ import (
 // under its old name by an alias is compared with what runs there now.
 func listChanges(old, cur *commandspec.List, mount commandspec.MountInput) []SummaryChange {
 	var out []SummaryChange
+	scalars, masks := scalarKinds(old, cur), &maskDiffs{}
 	on := func(cmd string, tell func(set *changeSet)) {
-		set := &changeSet{command: cmd}
+		set := &changeSet{command: cmd, scalars: scalars}
 		tell(set)
 		out = append(out, set.summary()...)
 	}
@@ -33,7 +34,7 @@ func listChanges(old, cur *commandspec.List, mount commandspec.MountInput) []Sum
 			keeps[c] = prev.Name
 		}
 		on(c.Name, func(set *changeSet) {
-			commandChanges(inputs, prev, c, mount, set)
+			commandChanges(inputs, prev, c, mount, masks, set)
 			for _, path := range namePaths(prev)[1:] {
 				if now[path] == nil {
 					set.breaks(ChangeCommandRemoved, "alias %q removed", path)
@@ -43,6 +44,7 @@ func listChanges(old, cur *commandspec.List, mount commandspec.MountInput) []Sum
 			}
 		})
 	}
+	masks.report(old, cur, on)
 	for _, c := range cur.Commands {
 		on(c.Name, func(set *changeSet) {
 			switch prev := was[c.Name]; {
@@ -106,7 +108,7 @@ func groupNames(l *commandspec.List, path string) []string {
 }
 
 // commandChanges lists how one command changed from prev to c.
-func commandChanges(inputs *inputDiffs, prev, c *commandspec.Command, mount commandspec.MountInput, set *changeSet) {
+func commandChanges(inputs *inputDiffs, prev, c *commandspec.Command, mount commandspec.MountInput, masks *maskDiffs, set *changeSet) {
 	old, cur := inputs.old, inputs.cur
 	was, now := commandSurface(old, prev, mount), commandSurface(cur, c, mount)
 	fields := findInputs(inputs, prev, c)
@@ -123,10 +125,12 @@ func commandChanges(inputs *inputDiffs, prev, c *commandspec.Command, mount comm
 	unpaged := gone(was.paging != "" && now.paging == "", commandspec.FlagAll, commandspec.FlagLimit)
 	unasked := gone(prev.Confirm != nil && (c.Confirm == nil || confirmFlag(prev) != confirmFlag(c)), commandspec.FlagYes, commandspec.FlagConfirm)
 	unread := gone(prev.SelectPlaceholder != "" && c.SelectPlaceholder == "" && prev.Returns != "" && c.Returns != "", commandspec.FlagSelect, commandspec.FlagNoHeaders, commandspec.FlagShowSecrets)
+	gone(noneSecretNow(old, cur), commandspec.FlagShowSecrets) // the app's line tells
 	surfaceChanges(was, now, fields.field, told, set)
 	fields.report(set)
 	confirmChanges(prev, c, unasked, func(c *commandspec.Command) string { return confirmNeeds(cur, c, mount) }, set)
-	answerChanged(old, cur, prev, c, unread, set)
+	answerChanged(old, cur, prev, c, unread, masks, set)
+	sentChanges(prev, c, set)
 	formatChanges(old, cur, prev, c, set)
 	switch {
 	case was.paging == "" && now.paging != "":
@@ -138,7 +142,44 @@ func commandChanges(inputs *inputDiffs, prev, c *commandspec.Command, mount comm
 		set.breaks(ChangePaged, "now paged (%s); without %s a run sends one request, %s follows every page", now.paging, all, all)
 	case was.paging != "" && now.paging == "":
 		set.breaks(ChangeUnpaged, "no longer paged; a run sends one request%s", unpaged)
+	case prev.Paging != nil && c.Paging != nil && prev.Paging.Items != c.Paging.Items:
+		set.breaks(ChangePaged, "the items of a page are read at `%s`, was `%s`", c.Paging.Items, prev.Paging.Items)
 	}
+}
+
+// sentChanges reports what a run sends or passes on otherwise, though
+// every word and flag is as it was: another field of the API, an argument
+// the app fills from elsewhere, a flag that gives another argument.
+func sentChanges(prev, c *commandspec.Command, set *changeSet) {
+	if prev.Field != "" && c.Field != "" && prev.Field != c.Field {
+		set.breaks(ChangeAnswer, "calls %s, was %s", c.Field, prev.Field)
+	}
+	if prev.Custom != nil && c.Custom != nil && prev.Custom.Passthrough && !c.Custom.Passthrough {
+		set.breaks(ChangePositional, "no longer passes on the words after --")
+	}
+	for _, a := range c.Args {
+		was := argOf(prev, a)
+		if was != nil && was.Source != nil && a.Source != nil && *was.Source != *a.Source {
+			set.breaks(ChangeDefault, "%s comes from %s, was %s", a.Name, filledFrom(a.Source), filledFrom(was.Source))
+		}
+		for _, b := range prev.Args {
+			if a.Flag == "" || b.Flag != a.Flag || b.Name == a.Name || b.Secret != a.Secret {
+				continue
+			}
+			// A new name in the schema is no change; the argument the flag
+			// gave, still there, is.
+			if argOf(c, b) != nil {
+				set.breaks(ChangeValues, "--%s gives %s, was %s", a.Flag, a.Name, b.Name)
+			}
+		}
+	}
+}
+
+func filledFrom(s *commandspec.ArgSource) string {
+	if s.Resolve != "" {
+		return "the lookup " + s.Resolve
+	}
+	return "the value " + s.Value
 }
 
 // argOf is the argument of prev that a is now: the same name, a whole
@@ -209,23 +250,4 @@ func confirmNeeds(l *commandspec.List, c *commandspec.Command, mount commandspec
 		return "a terminal"
 	}
 	return strings.TrimSpace("--" + f.name + " " + value)
-}
-
-// formatChanges reports formats -o no longer takes, and another format in
-// a pipe when none is named.
-func formatChanges(old, cur *commandspec.List, prev, c *commandspec.Command, set *changeSet) {
-	names := commandspec.FormatNames(cur, c)
-	var gone []string
-	for _, n := range commandspec.FormatNames(old, prev) {
-		if !slices.Contains(names, n) {
-			gone = append(gone, n)
-		}
-	}
-	if len(gone) > 0 {
-		set.breaks(ChangeFormat, "no longer prints %s", someNames(gone))
-	}
-	was, now := commandspec.DefaultFormat(old, prev, prev.List, false), commandspec.DefaultFormat(cur, c, c.List, false)
-	if was != "" && now != "" && was != now {
-		set.breaks(ChangeFormat, "prints %s in a pipe, was %s", now, was)
-	}
 }

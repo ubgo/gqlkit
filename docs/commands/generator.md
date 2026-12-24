@@ -62,7 +62,7 @@ func options() []commandgen.Option {
 ```
 <!-- /ds:block hash=904e66 -->
 
-`Generate(cfg, options...) (*Summary, error)` builds one command per Query and Mutation field, runs the options, checks the result and writes the files to `cfg.Output`. `Build(cfg, options...) (*Result, error)` does the same without writing (`Result.Model`, `Result.Files`, `Result.Summary`).
+`Generate(cfg, options...) (*Summary, error)` builds one command per Query and Mutation field, runs the options, checks the result and writes the files. `Build(cfg, options...) (*Result, error)` writes none (`Result.Model`, `Result.Files`, `Result.Summary`).
 
 Nothing is switched on from names: a `delete` mutation is not confirmed, a `password` argument not secret, a connection not paged, until a hook says so. What the generator recognises (`HintConfirmVerbs`, `commandspec.SecretName`) is a [hint](#the-summary).
 
@@ -70,7 +70,7 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `Schema` | `[]string` | required | SDL files, as doublestar globs (`schema/**/*.graphql`), relative to the current folder (`shape.Config(".")` in `go run ./gen`, `".."` in its test). One that matches nothing fails. |
+| `Schema` | `[]string` | required | SDL files, as doublestar globs (`schema/**/*.graphql`), relative to the current folder (`shape.Config("..")` in the shaping test). One that matches nothing fails. |
 | `Output` | `string` | required | Folder of the generated files. |
 | `Package` | `string` | base name of `Output` | Go package name of the generated code; needed when that is no such name (`cmd-list`). |
 | `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: one of `commandspec.ScalarKinds` (`ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgDate`, `ArgJSON`). `ArgString` takes text only, `ArgInt` any whole number, `ArgTime` RFC 3339, `ArgDate` a day: `{"Date": commandspec.ArgDate}` ([time or date](../choosing/commands-time-arguments.md)). One not named is a string flag, any JSON in JSON; a name the schema lacks fails. |
@@ -92,7 +92,7 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 
 `commandgen.GroupVerb(verbs...)` is a ready `Naming.Command` that names commands "noun verb": a verb at the start or end of the field is the verb and the rest, made singular, the group (`createTodo` is `todo create`, `todosConnection` is `todo list`; an odd plural is read as the word the schema has). A verbless query is `noun list` or `noun get`; a verbless mutation keeps its kebab-case name. Default verbs: `commandspec.DefaultVerbs`.
 
-A name `Naming` gives that is taken (by another command, a group or a built-in) becomes the field in kebab case, then with its kind, then a number, with a note. A hook's name never changes: a clash fails.
+A taken name (another command, a group or a built-in has it) becomes the field in kebab case, then with its kind, then a number, with a note. A hook's never changes: a clash fails.
 
 ## Filters
 
@@ -123,10 +123,10 @@ A name `Naming` gives that is taken (by another command, a group or a built-in) 
 | `m.Operation(c)` | The `*Operation` a command came from (nil for one a hook added). |
 | `m.Add(c)`, `m.Remove(c)` | Add (usually a custom one) or take out. |
 | `m.Page(c, commandspec.PagingSpec{...})` | Page a command; see [Paging](paging.md). |
-| `m.Select(c, "id key value")` | Set the item selection (printed by default, replaced by `--select`); for a paged or connection answer, one item's selection. `""` restores the default. |
+| `m.Select(c, "id key value")` | Set the item selection (printed by default, replaced by `--select`); for a paged or connection answer, one item's selection (unpaged, `nodes { id }` works too). `""` restores the default. |
 | `m.Fill(c, arg, value)` | Filled by the app, with no flag (a secret keeps `--<argument>-stdin`): its value comes from the named [value](#values-and-lookups), added to `m.Values` with no flag when missing. |
 | `m.FillAll(arg, value)` | `Fill` on every command that has it; none is an error. |
-| `m.Positional(c, "key", "files...")` | Take arguments by position, in this order (help, `describe` and `llms.txt` show it); each keeps its flag as a second way in (the word or the flag, not both: exit 2; [switches](input.md#words-and-switches)). A last list takes every word left (`...` optional). |
+| `m.Positional(c, "key", "files...")` | Take arguments by position, in this order; each keeps its flag as a second way in (the word or the flag, not both: exit 2; [switches](input.md#words-and-switches)), unless [the name is taken](flags.md#the-apis-own-arguments-keep-their-names). A last list takes every word left (`...` optional). |
 | `c.Arg(name)` | A command's argument (a flattened input field is `"input.title"`), or nil. |
 | `c.Whole(name)` | The whole-object flag of an input argument (`--input-json`), or nil; `c.Whole("input").Secret = true` makes the whole object secret. |
 
@@ -195,7 +195,7 @@ func behaviour(m *commandgen.Model) error {
 | `NoFlags` | none | Translation flags (by default name, `commandspec.FlagJQ`...) the runner does not add here. |
 | `Custom` | nil | Makes it a [custom command](#custom-commands). |
 
-`commandspec.Columns("key", "updatedAt", "USER=.user.name")` builds columns (`commandspec.Column{Title, Path, Func, Width}`) from field names (`updatedAt` is titled `UPDATED`) or jq, with `TITLE=` before either. A computed cell is a Go function: `commandspec.ColumnFromFunc("ENVIRONMENTS", columns.Environments)` with a `func(row map[string]any) string`. Like `Confirm.If`, it must be an exported top-level function of an importable package (not `main`, not a closure): the generator writes a reference; two packages of one name fail. A replaced `header` template must import `.Imports`.
+`commandspec.Columns("key", "updatedAt", "USER=.user.name")` builds columns (`commandspec.Column{Title, Path, Func, Width}`) from field names (`updatedAt` is titled `UPDATED`) or jq, with `TITLE=` before either. A computed cell is a Go function: `commandspec.ColumnFromFunc("ENVIRONMENTS", columns.Environments)` with a `func(row map[string]any) string`. Like `Confirm.If`, it is an exported top-level function of an importable package (not `main`, no closure), as the generator writes a reference; two packages of one name fail. A replaced `header` template must import `.Imports`.
 
 ## Argument fields
 
@@ -205,24 +205,24 @@ func behaviour(m *commandgen.Model) error {
 |---|---|---|
 | `Name` | the argument, or `input.title` for a field | Used by `c.Arg`, hooks and `--dry-run`. |
 | `Var`, `Field` | the variable and the input field path | Where it goes. |
-| `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | Its kind: `string`, `int`, `float`, `bool`, `enum`, `time`, `json`, `object`. |
-| `Required` | non-null with no default | Missing: exit 2. Help says "required" when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`): it or its field flags must send the object, unless a required field flag does. |
+| `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | The flag's kind: `string`, `int`, `float`, `bool`, `enum`, `time`, `date`, `json`, `object`. |
+| `Required` | non-null with no default | Missing: exit 2. Help says "required" when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`): it or a field flag must send the object. |
 | `Needs` | the required fields no flag of their own gives | On an input object or list: paths at every depth, `[]` per list level (`phones[].number`; `[].sku` in a list argument). Help, `describe --json` and `llms.txt` say "must hold ...", under an optional object "when `auth.tls` is given". A call lacking one is exit 2 (`needs input.phones[1].number`). Not an object a required field flag sends. At most 64. |
 | `Items` | from the schema | On a list of lists of scalars or enums (kind `json`): how an innermost value is read. |
 | `Default`, `SendDefault` | the schema default, not sent | A hook's default is sent without the flag (`SendDefault`), read as its text (`7d` at each run, JSON for a JSON argument); one the flag refuses, or not UTF-8, fails generation. A `Required` argument's is always sent. Help shows both, a field's [as its object's default gives it](input.md#what-a-flag-left-out-means). |
-| `Choices` | enum values | The only values taken, by every way in, a text's in any case. Not for a bool, JSON or a file. |
+| `Choices` | enum values | The only values taken, by every way in, a text's in any case. Not for a bool, JSON, a file or a secret. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` is none. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
 | `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a non-positional string, JSON, input object or list of them. With `c.Whole("input").Secret = true` an object's JSON comes only from `--input-json-stdin`, its field flags go (with a note) and its required fields join `Needs`. A secret field (`c.Arg("input.password").Secret = true`) is refused in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
-| `File` | false | Takes a path (`-`: stdin), sends the file's text. |
-| `Bool` | nil | A bool flag mapped to two strings: `&commandspec.BoolMap{Flag: "replace", True: "replace", False: "merge"}`. |
-| `Invert` | nil | A bool flag (without `Bool`, `File`) sending the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |
+| `File` | false | Takes a path (`-`: stdin), sends the file's text. Not with `Secret`: pipe the file (`--key-stdin < server.pem`). |
+| `Bool` | nil | A switch (not on a list) for two strings of its `Choices`: `&commandspec.BoolMap{Flag: "replace", True: "replace", False: "merge"}`. |
+| `Invert` | nil | A bool flag sending the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |
 | `Source` | nil | A value (`{Value: "workspaceId"}`) or lookup (`{Resolve: "environmentId"}`) that fills it. |
 | `HiddenFlag` | false | Not in help (a lookup's override). |
 | `Global` | set after the hooks | A paged command's page-size argument whose flag would be `--limit` takes the runner's `--limit`. |
 | `Doc` | the schema description | Help. |
 
-Input objects flatten without the argument's prefix (`--text`); a field whose flag would clash keeps it (`--filter-limit`), with a note. Field flags override the whole-object flag. Of two flags with one name the later is renamed. An argument named `help` is `--arg-help`.
+Input objects flatten without the argument's prefix (`--text`); a clashing field keeps it (`--filter-limit`), with a note. Field flags override the whole-object flag. Of two same-named flags the later is renamed. An argument `help`: `--arg-help`.
 
 ## List-wide settings
 
@@ -270,7 +270,7 @@ Values (`m.Values`, filled with `m.Fill` and `m.FillAll`, from a flag, a `Defaul
 
 ## Secrets
 
-Secret arguments: [argument fields](#argument-fields) (`Secret`). The summary hints at input objects whose fields look secret (`password`, `apiKey`, a `value` of a type so named, or a plain field, not an id, whose own or type's description calls it a secret) and that only the JSON flag would carry. Secret answer fields and the mask are in [Output and secrets](output.md#step-7--mark-secret-answer-fields); what agents rely on, in [Agents and scripts](agents.md#secrets).
+Secret arguments: [argument fields](#argument-fields) (`Secret`). The summary hints at input fields that look secret (`password`, `apiKey`, a `value` of a type so named, or a plain field, not an id, described as a secret) and have no flag. Secret answer fields and the mask are in [Output and secrets](output.md#step-7--mark-secret-answer-fields); what agents rely on, in [Agents and scripts](agents.md#secrets).
 
 ## Paging
 
@@ -288,15 +288,15 @@ A hook pages a command with `m.Page`; the styles and `PagingSpec` are in [Paging
 
 | Field of `m.Errors` | Default | Meaning |
 |---|---|---|
-| `CodePath` | `.extensions.code` | jq path of the code in a GraphQL error. |
+| `CodePath` | `.extensions.code` | jq path of the code in a GraphQL error, read over all the server sent of it: `.code` beside `message` works. |
 | `Exact` | none | Code to exit: `{"record.not_found": 5}`. |
 | `Segment` | none | One `.`-separated part: `{"NOT_FOUND": 5}` matches `todo.NOT_FOUND`, not `TODO_NOT_FOUND`. |
 | `Prefix` | none | `{"auth.": 3}`; the longest prefix wins. |
 | `HTTP` | `401`: 3, `403`: 4, `404`: 5, `409`: 6, `429`: 7, `5xx`: 8 | Exit per HTTP status of a non-GraphQL answer. |
-| `Exits` | none | Names of the app's own exit codes, 64 to 113: `{"70": "key_expired"}`. |
+| `Exits` | none | Names of the app's exit codes, 64 to 113: `{"70": "key_expired"}`. |
 | `Messages` | none | Code to a friendlier message; `{message}` keeps the server's text. |
 
-Matching order: `Exact`, `Segment`, the longest `Prefix`, then `GRAPHQL_VALIDATION_FAILED` as exit 9 (`schema_mismatch`), the HTTP status (when no map named the code), then exit 1. With `commands.HTTPSender` a non-GraphQL error body keeps its code, so the maps apply. A mapping to an exit code that is neither a base code nor named in `Exits` fails generation.
+Matching order: `Exact`, `Segment`, the longest `Prefix`, then `GRAPHQL_VALIDATION_FAILED` as exit 9 (`schema_mismatch`), the HTTP status (when no map named the code), then exit 1. With `commands.HTTPSender` a non-GraphQL error body keeps its code whatever `CodePath` is, so the maps apply. A mapping to 0, or to a code neither base nor named in `Exits`, fails generation.
 
 ## Custom commands
 
@@ -335,7 +335,7 @@ A failing template, any other block no template calls, text outside a block and 
 
 ## The generated code
 
-`Output/commands_gen.go` holds one function, `List() *commandspec.List`, a new list on each call: every setting and one `&commandspec.Command{...}` per command. Beside it is `Output/llms.txt` (when `App.Name` and `Agents.LlmsTxt` are set). [The freshness test](runner.md#the-start-up-check-and-the-freshness-test) keeps both current.
+`Output/commands_gen.go` holds one function, `List() *commandspec.List`, new on each call. Beside it is `Output/llms.txt` (when `App.Name` and `Agents.LlmsTxt` are set). [The freshness test](runner.md#the-start-up-check-and-the-freshness-test) keeps both current.
 
 ## The summary
 
@@ -345,26 +345,26 @@ A failing template, any other block no template calls, text outside a block and 
 |---|---|
 | `Paged` | Paged commands and their style. |
 | `Unpaged` | List-like queries left unpaged. |
-| `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`), gone once acted on. Its line of Go generates as is, or it says why none would. |
-| `Notes` | Renamed flags or commands, names `Naming` gave verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, commands with nothing to select but `__typename`, skipped subscriptions, files no longer generated (kept). |
-| `Changes` | From `Generate`: what changed since the list in `Output`, once per command: first what may break a script (`Breaks`: names gone, runner flags renamed or off, inputs now required, other types, values, defaults, positions, confirmations, formats, paging, exit codes; answer fields gone, retyped or nullable), then additions and wider types. |
+| `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`), gone once acted on. Its line of Go works as is, or it says why none would. |
+| `Notes` | Renamed flags and commands, names given to verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, commands with only `__typename` to select, skipped subscriptions, files no longer generated. |
+| `Changes` | From `Generate`: what changed since the list in `Output`, once per command or app setting: first what may break a script (`Breaks`: names gone, runner flags renamed or off, inputs now required, other types, values, defaults, lookups, positions, confirmations, formats, paging, exit codes; answer fields gone, retyped, nullable, masked or unmasked), then additions, a second way to give an argument and wider types. Not compared: facts an older list lacks, help texts, your Go code. |
 
 ## Checks after the hooks
 
 A problem fails `Generate`, naming the command:
 
-- names: two commands, aliases or built-ins (`help`, `completion`) on one path; a command that is also a group; an alias in another group; a word a shell reads for itself;
-- flags: one a hook named that the command has (two the generator chose are renamed, with a note), a short form used twice, flagless or not one letter, `help` or `-h` taken;
+- names: two commands, aliases or built-ins (`help`, `completion`) on one path, or a command and a group; an alias in another group; a word a shell reads for itself;
+- flags: one a hook named that the command has (the generator's own are renamed, with a note), a short form twice, flagless or not one letter, `help` or `-h` taken;
 - positions: a gap, a positional or [flag-filled](values.md#pitfalls) secret;
-- documents: every one is valid; a command's answers its `Field`, takes the variable of each argument and needs no other;
+- documents: every one is valid and one operation; a command's answers its `Field`, takes each argument's variable and needs none a run may not send;
 - arguments: what one sends (`Kind`, `List`, `File`, `Bool`, `Invert`, `Choices`, `Default`) fits its type, as does a `Pick`; `Field` names an input field; a required one can be given (unless `Hidden`);
 - lookups: `Pick` reads one plain value the query selects, values give the variables it needs, `NotFound` names `Uses`;
-- paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read; these and the arguments named are of the right kind;
-- what `Confirm.When` reads: a variable, input field or enum value the command lacks, or a comparison with another kind (keys jq builds are not checked);
-- what `Output` reads: a column, `From`, `Path`, `Key`, `Value` or template field the document does not select (a note where an after hook or a wrapper may add it; for `Output.Formats`, one no command has);
+- paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read; they and the arguments named are of the right kind;
+- what `Confirm.When` reads: a variable, input field or enum value the command lacks, a comparison with another kind (an ID or time is text; not keys jq builds);
+- what `Output` reads: a column, `From`, `Path`, `Key`, `Value` or template field the document lacks (a note where an after hook or wrapper may add it; for `Output.Formats`, one no command has);
 - the closed sets (`commandspec.ValidateList`): kinds, sources, format kinds, paging styles, `NoFlags` names, exit codes, secrets modes, custom modes and flag types;
-- custom commands: `replace` and `wrap` only on a generated command, no `Positional` or `Passthrough` on a wrap;
-- jq paths and templates parse (`choices` is hinted `.choices`); `Hooks` globs and `ListVerb` name a command (`CheckGlobs`); file names have no folder.
+- custom commands: `replace` and `wrap` on a generated command, a wrap with no `Positional` or `Passthrough`;
+- jq paths and templates parse (`choices` is hinted `.choices`), and `CodePath` can read something of an error; `Hooks` globs and `ListVerb` name a command (`CheckGlobs`); file names have no folder.
 
 A misspelt `NoFlags` name in the shaping example ([`go run ./gen -mistake bad-noflag`](hooks.md#try-it)):
 
@@ -374,7 +374,7 @@ gen: commandgen: command report sales: NoFlags: "dryrun" is not one of output, j
 
 ## Require help text
 
-`commandgen.RequireHelp()` fails generation when a visible group or command has no summary or a command shows a flag, positional argument or custom flag with no help, naming each:
+`commandgen.RequireHelp()` fails generation, naming each visible group or command with no summary and each flag, positional or custom flag shown with no help:
 
 ```console
 $ go run ./gen -mistake no-help
@@ -383,15 +383,15 @@ gen: commandgen: RequireHelp: 1 without help (describe it in the schema, or set 
 exit status 1
 ```
 
-Fix it in the schema or with `a.Doc` / `CustomFlag.Doc` in a hook. Hidden commands, filled arguments, hidden flags, `--<flag>-stdin` and the global `--limit` are not checked. `commandgen.MissingHelp(list)` returns the same list.
+Fix it in the schema or with `Doc` in a hook. Not checked: hidden commands and flags, filled arguments, `--<flag>-stdin`, the global `--limit`. `commandgen.MissingHelp(list)` returns the same list.
 
 ## Translation flags
 
-The flags the runner adds (`-o`, `--json`, `--jq`, `--select`, `--dry-run`, `--all`, `--limit`, `--yes`, `--confirm`, `--show-secrets`, `--no-headers`), where each appears, the API arguments that keep their names, and renaming them with `Options.Flags` and the same `Config.Flags`: [Translation flags](flags.md).
+The flags the runner adds (`-o`, `--json`, `--jq`, `--select`, `--dry-run`, `--all`, `--limit`, `--yes`, `--confirm`, `--show-secrets`, `--no-headers`), where each appears, API arguments of the same name, and renaming with `Options.Flags` and `Config.Flags` alike: [Translation flags](flags.md).
 
 ## Precedence
 
-For values and arguments, see [Values and lookups](values.md#precedence). The output format is the one `FormatFlag`, `-o` or `--json` names (two naming different formats: nothing is sent and it is exit 2); with none: the command's `Output.Default`; else the list's `Output.Default.TTY` or `.Pipe`.
+Values and arguments: [Values and lookups](values.md#precedence). The output format is the one `FormatFlag`, `-o` or `--json` names (two naming different formats: exit 2, nothing sent); with none: the command's `Output.Default`; else the list's `Output.Default.TTY` or `.Pipe`.
 
 ## Try it
 
@@ -409,7 +409,7 @@ $ grep -n 'Confirm:\|Hidden:\|NoFlags:' cmdlist/commands_gen.go
 83:				NoFlags: []string{"jq", "json"},
 92:				Hidden:   true,
 128:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
-254:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
+255:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
 ```
 
 A hook's setting is a plain field there, a Go function (`shape.ForcedDelete`) an import. `go run ./gen -bare` summarises the config without hooks.

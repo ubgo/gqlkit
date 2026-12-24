@@ -40,6 +40,7 @@ var listFits = []struct {
 	{"Groups, Values, Output.Formats", (*generator).listNamesFit},
 	{"Values.Fallback, Arguments.Resolve", (*generator).lookupFits},
 	{"Output.Formats", (*generator).listFormatFits},
+	{"Errors.CodePath", (*generator).codePathFits},
 }
 
 // checkFits runs both tables. A setting that Go code of the app can still
@@ -128,4 +129,50 @@ func (g *generator) confirmFits(c *commandspec.Command) []error {
 	}
 	_, err := jqFits("Confirm.When", c.Confirm.When, g.variables(c), false)
 	return one(err)
+}
+
+// codePathFits checks that Errors.CodePath can find a code in an error.
+func (g *generator) codePathFits() []error {
+	const setting = "Errors.CodePath"
+	path := g.list.Errors.CodePath
+	if path == "" {
+		return nil // the default
+	}
+	v, err := jqFits(setting, path, graphQLError(), true)
+	switch {
+	case err != nil:
+	case jqshape.Nothing(path, graphQLError()):
+		err = &fitError{setting, path, "it finds nothing in any error"}
+	case v.Kind == kindObject || v.Kind == kindList:
+		err = &fitError{setting, path, v.What() + ", not one plain value"}
+	}
+	return one(err)
+}
+
+// graphQLError is one error of an answer as a server sends it: the fields
+// GraphQL names, and any other, of which nothing is known.
+func graphQLError() *jqValue {
+	open := func(string) *jqValue { return anyValue }
+	object := func(name string, known map[string]*jqValue, other func(string) *jqValue) *jqValue {
+		return &jqValue{
+			Kind: kindObject, Name: name,
+			Field: func(field string) *jqValue {
+				if v := known[field]; v != nil {
+					return v
+				}
+				return other(field)
+			},
+			Lacks: func(field string) string {
+				return fmt.Sprintf("%s has no field %q; it has %s", name, field, someNames(sortedKeys(known)))
+			},
+		}
+	}
+	number := &jqValue{Kind: kindNumber}
+	place := object(".locations[]", map[string]*jqValue{"line": number, "column": number}, func(string) *jqValue { return nil })
+	return object("an error", map[string]*jqValue{
+		"message":    {Kind: kindText, Name: ".message"},
+		"path":       {Kind: kindList, Name: ".path", Elem: &jqValue{Scalar: true}},
+		"locations":  {Kind: kindList, Name: ".locations", Elem: place},
+		"extensions": object(".extensions", nil, open),
+	}, open)
 }

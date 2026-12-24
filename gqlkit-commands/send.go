@@ -11,7 +11,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/errmap"
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -23,8 +22,8 @@ const (
 	// requestIDExtension is read as the request id when the sender gave
 	// none.
 	requestIDExtension = "requestId"
-	// codeExtension carries the code of a non-GraphQL error body, where
-	// commandspec.DefaultCodePath reads it.
+	// codeExtension carries the code of a non-GraphQL error body
+	// (GraphQLError.plain).
 	codeExtension = "code"
 )
 
@@ -62,14 +61,6 @@ type Response struct {
 	Status int `json:"-"`
 	// RequestID is shown in error lines when the sender has one.
 	RequestID string `json:"-"`
-}
-
-// GraphQLError is one error of an answer.
-type GraphQLError struct {
-	Message string `json:"message"`
-	// Path holds field names (string) and list indexes (a number).
-	Path       []any          `json:"path,omitempty"`
-	Extensions map[string]any `json:"extensions,omitempty"`
 }
 
 // call is one GraphQL request with what the runner needs about it.
@@ -314,19 +305,6 @@ func noAnswer(requestID string) *Error {
 	e := failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "the answer is not a GraphQL response")
 	e.RequestID = requestID
 	return e
-}
-
-// serverCode is the code the server gave an error (at List.Errors.CodePath);
-// "" when it gave none.
-func (inv *invocation) serverCode(e GraphQLError) string {
-	var plain any
-	if b, err := json.Marshal(e); err == nil {
-		_ = json.Unmarshal(b, &plain)
-	}
-	if v, ok, _ := jqx.One(inv.list.Errors.CodePath, plain, nil); ok {
-		return textOf(v)
-	}
-	return ""
 }
 
 // mapError maps an error (its code at List.Errors.CodePath, else the HTTP

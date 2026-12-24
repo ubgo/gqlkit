@@ -290,7 +290,7 @@ func docExits() []docExit {
 			code, sent := runIn(e, "", "items", "--format", "yaml", "-o", "json")
 			return code, sent - before
 		}, claims: []docClaim{
-			{"generator.md", "different formats: nothing is sent and it is "}, {"output.md", "(both naming different formats is "},
+			{"generator.md", "(two naming different formats: "}, {"output.md", "(both naming different formats is "},
 		}},
 		{exit: commandspec.ExitAPIError, file: "confirm_when_test.go", holds: "line.Code != commandspec.CodeInternal || r.code != commandspec.ExitAPIError", claims: []docClaim{
 			{"generator.md", "failing when run is "},

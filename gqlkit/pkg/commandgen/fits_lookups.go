@@ -137,7 +137,7 @@ func (g *generator) lookupVariables(at, query string, uses []string) []error {
 	if op == nil {
 		return nil
 	}
-	var errs []error
+	errs := g.oneOperation(at+"Query", query)
 	for _, v := range op.VariableDefinitions {
 		name := v.Variable
 		needed := v.Type.NonNull && v.DefaultValue == nil
