@@ -16,5 +16,5 @@ import "slices"
 // Beside its golden, every finding's line says what the report expects of
 // it, as in round 5. A "checked and right" line starts with "ok".
 func round8Scenarios() []*scenario {
-	return slices.Concat(round8ObsScenarios(), round8TiesScenarios())
+	return slices.Concat(round8ObsScenarios(), round8TiesScenarios(), round8PagerScenarios())
 }
