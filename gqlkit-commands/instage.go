@@ -184,7 +184,7 @@ func (inv *invocation) admitItems(a *commandspec.Arg, in inValue, label specText
 	if label == specText(argLabel(a)) && a.Positional > 0 {
 		at.at = specText(commandspec.EnvName(a.Name)) // IDS[1], not "IDS (or --ids)[1]"
 	}
-	w := &typeWalk{}
+	w := newWalk()
 	for i, s := range commandspec.ListItems(inv.list, a, in.words) {
 		if err := emptySecret(&commandspec.Arg{Type: item, Required: strings.HasSuffix(item, "!")}, s, inText, at.nth(i).at); err != nil {
 			return nil, err
@@ -339,7 +339,7 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 // choice is the choice a text or an enum value names, as the app wrote it
 // (the text itself where the argument has none).
 func (inv *invocation) choice(a *commandspec.Arg, s string, label specText) (any, error) {
-	ch, ok := commandspec.TakesChoice(inv.list, a, s, inv.clock())
+	ch, ok := inv.choices.of(inv.list, a, inv.clock()).Take(s)
 	if !ok || a.Kind == commandspec.ArgEnum && len(a.Choices) == 0 {
 		return nil, notAChoice(label, a.Choices)
 	}
@@ -426,7 +426,7 @@ func (inv *invocation) admitData(a *commandspec.Arg, v any, label specText) (any
 	if inv.walkedLater(a) {
 		return v, nil
 	}
-	w := &typeWalk{}
+	w := newWalk()
 	if v == nil {
 		if strings.HasSuffix(a.Type, "!") {
 			w.nulls = []place{{at: label}}

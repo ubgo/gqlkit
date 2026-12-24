@@ -60,6 +60,7 @@ func (g *generator) fillInputs() {
 // but its JSON may be anything.
 func (g *generator) fillTypes() {
 	g.list.Types = nil
+	said := g.list.TypesNamed()
 	add := func(name string) {
 		d := g.schema.Types[name]
 		if d == nil || d.Kind != ast.Enum && d.Kind != ast.Scalar || slices.Contains(builtinScalars, name) {
@@ -68,7 +69,7 @@ func (g *generator) fillTypes() {
 		want := &commandspec.InputField{Name: name, Type: name, Kind: g.typeKind(name), Choices: enumValues(d)}
 		_, named := g.cfg.Scalars[name]
 		isText := named && want.Kind == commandspec.ArgString
-		if has := g.list.TypeNamed(name); has != nil && has.Kind == want.Kind && slices.Equal(has.Choices, want.Choices) && !isText {
+		if has := said(name); has != nil && has.Kind == want.Kind && slices.Equal(has.Choices, want.Choices) && !isText {
 			return
 		}
 		if want.Kind == commandspec.ArgString && !named {

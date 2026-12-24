@@ -144,7 +144,7 @@ func (inv *invocation) admitVarTypes(q *ast.QueryDocument, vars map[string]any, 
 			}
 			name := vd.Variable
 			leaf := inv.varLeaf(vd)
-			w := &typeWalk{}
+			w := newWalk()
 			n, err := inv.admitTyped(w, leaf, vd.Type.String(), vars[k], place{at: flag + " " + specText(name)})
 			switch {
 			case err != nil:
@@ -167,7 +167,7 @@ func (inv *invocation) admitVarTypes(q *ast.QueryDocument, vars map[string]any, 
 func (inv *invocation) varLeaf(vd *ast.VariableDefinition) *commandspec.Arg {
 	leaf := &commandspec.Arg{Name: vd.Variable, Kind: varKinds[vd.Type.Name()]}
 	if leaf.Kind == "" {
-		if t := inv.list.TypeNamed(vd.Type.Name()); t != nil {
+		if t := inv.choices.named(vd.Type.Name()); t != nil {
 			leaf.Kind, leaf.Choices = t.Kind, t.Choices
 		}
 	}

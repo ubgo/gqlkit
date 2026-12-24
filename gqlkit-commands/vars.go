@@ -30,7 +30,8 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 
 	// A secret given in argv is refused before anything else runs
 	// (resolver lookups included), so a refused call sends nothing.
-	if err := inv.admitArgv(fs, c, preset); err != nil {
+	facts := commandspec.FactsOf(inv.list, c)
+	if err := inv.admitArgv(fs, facts, preset); err != nil {
 		return nil, err
 	}
 	// Two inputs that read stdin are refused before either reads it, so
@@ -44,10 +45,13 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	slices.SortStableFunc(ordered, func(x, y *commandspec.Arg) int {
 		return boolInt(y.Kind == commandspec.ArgObject) - boolInt(x.Kind == commandspec.ArgObject)
 	})
-	g := &gathered{pages: pages, secret: secret, fs: fs, positional: positional, args: args, preset: preset, base: base, vars: vars, gave: map[string]bool{}, flagged: map[*commandspec.Arg]bool{}, sourced: map[*commandspec.Arg]bool{}, left: map[*commandspec.Arg]bool{}}
+	g := &gathered{facts: facts, called: map[string]bool{}, pages: pages, secret: secret, fs: fs, positional: positional, args: args, preset: preset, base: base, vars: vars, gave: map[string]bool{}, flagged: map[*commandspec.Arg]bool{}, sourced: map[*commandspec.Arg]bool{}, left: map[*commandspec.Arg]bool{}}
 	for _, a := range ordered {
 		if a.Secret {
 			secret[a.Name] = true
+		}
+		if _, ok := preset[a.Name]; ok {
+			g.called[a.Var] = true
 		}
 	}
 	if err := inv.gatherInTurns(g, c, ordered, secret, ready); err != nil {
@@ -59,10 +63,12 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 // gathered is a call's variables as buildVars gathers them, with where
 // they may come from.
 type gathered struct {
+	facts      *commandspec.CommandFacts
 	fs         Flags
 	positional []*commandspec.Arg
 	args       []string
 	preset     map[string]any
+	called     map[string]bool // the variables that preset gives, whole or a field
 	base       *call
 	vars       map[string]any
 	sized      bool // call.sized
@@ -120,21 +126,24 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 			return err
 		}
 	}
-	inv.put(c, g.vars, a, val)
+	inv.put(g, a, val)
 	return nil
 }
 
 // put is setVar of one argument of a call. A whole input object may come from
 // its source in a later turn than its fields: what a field was given stays. A
 // dry run's stand-in for the object stands for its fields too.
-func (inv *invocation) put(c *commandspec.Command, vars map[string]any, a *commandspec.Arg, val any) {
+func (inv *invocation) put(g *gathered, a *commandspec.Arg, val any) {
+	vars := g.vars
 	if a.Field != "" && inv.isPending(vars[a.Var]) {
 		return
 	}
 	given := map[*commandspec.Arg]any{}
-	for _, f := range c.Args {
-		if v, ok := getVar(vars, f); ok && a.Field == "" && f.Field != "" && f.Var == a.Var && !inv.isPending(val) {
-			given[f] = v
+	if a.Field == "" && !inv.isPending(val) {
+		for _, f := range g.facts.FieldsOf(a.Var) {
+			if v, ok := getVar(vars, f); ok {
+				given[f] = v
+			}
 		}
 	}
 	setVar(vars, a, val)
@@ -173,16 +182,11 @@ func (inv *invocation) gatherCalled(g *gathered, c *commandspec.Command, a *comm
 
 // baseValue is a's value in base, unless preset gives a's variable (the
 // whole object, or one of its fields).
-func baseValue(base *call, preset map[string]any, c *commandspec.Command, a *commandspec.Arg) (any, bool) {
-	if base == nil {
+func (g *gathered) baseValue(a *commandspec.Arg) (any, bool) {
+	if g.base == nil || g.called[a.Var] {
 		return nil, false
 	}
-	for _, o := range c.Args {
-		if _, ok := preset[o.Name]; ok && o.Var == a.Var {
-			return nil, false
-		}
-	}
-	return getVar(base.vars, a)
+	return getVar(g.base.vars, a)
 }
 
 // positionals are a command's positional arguments in the order taken
@@ -320,7 +324,7 @@ func (sc *valueScope) filledValue(g *gathered, a *commandspec.Arg) (any, bool, e
 			return nil, false, nil
 		}
 		return sc.admitted(a, inValue{way: inData, data: sc.g.limit, label: specText(sc.flagName(commandspec.FlagLimit))})
-	case a.Secret && commandspec.AlwaysNeeded(sc.list, a):
+	case a.Secret && commandspec.AlwaysNeeded(g.facts, a):
 		return sc.askedSecret(a)
 	}
 	return nil, false, nil

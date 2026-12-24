@@ -166,14 +166,18 @@ func (g *generator) finishSummary() {
 // and gets no note.
 func neededNotes(l *commandspec.List, c *commandspec.Command) []string {
 	var out []string
+	facts, flagged := commandspec.FactsOf(l, c), map[string]bool{}
+	for _, a := range c.Args {
+		flagged[a.Var+"."+a.Field] = flagged[a.Var+"."+a.Field] || a.Flag != ""
+	}
 	for _, a := range c.Args {
 		if a.Kind != commandspec.ArgObject || len(a.Needs) == 0 || a.Flag == "" {
 			continue
 		}
 		fields := map[string][]string{} // by the object they go with
-		for _, n := range commandspec.NeedsOf(l, a) {
+		for _, n := range commandspec.NeedsOf(facts, a) {
 			// A field under an optional object may have its own flag.
-			if !slices.ContainsFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == n.Field && f.Flag != "" }) {
+			if !flagged[a.Var+"."+n.Field] {
 				fields[n.When] = append(fields[n.When], a.Name+"."+n.Field)
 			}
 		}

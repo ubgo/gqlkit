@@ -58,8 +58,9 @@ func SecretsIn(list *List, q *ast.QueryDocument) DocumentSecrets {
 	for _, op := range q.Operations {
 		for _, f := range rootFields(q, op.SelectionSet, map[string]bool{}) {
 			for _, c := range commandsOfField(list, f.Name, string(op.Operation)) {
+				held := secretsOf(c)
 				for _, a := range f.Arguments {
-					out.addSecrets(c, op, a.Value, a.Name, nil)
+					out.addSecrets(held, op, a.Value, a.Name, nil)
 				}
 			}
 		}
@@ -67,21 +68,39 @@ func SecretsIn(list *List, q *ast.QueryDocument) DocumentSecrets {
 	return out
 }
 
+// commandSecrets are the secret arguments of a command: by name, and those
+// that are fields of the object at a path.
+type commandSecrets struct {
+	*Command
+	named map[string]*Arg
+	under map[string][]*Arg
+}
+
+func secretsOf(c *Command) commandSecrets {
+	s := commandSecrets{c, map[string]*Arg{}, map[string][]*Arg{}}
+	for _, a := range c.Args {
+		if !a.Secret {
+			continue
+		}
+		s.named[a.Name] = a
+		for path := a.Name; strings.Contains(path, "."); {
+			path = path[:strings.LastIndex(path, ".")]
+			s.under[path] = append(s.under[path], a)
+		}
+	}
+	return s
+}
+
 // addSecrets adds the secrets of v, the value at path (input.token for
 // {token: ...}) of an argument of c. in is the secret argument v is a part
 // of already, or nil.
-func (d *DocumentSecrets) addSecrets(c *Command, op *ast.OperationDefinition, v *ast.Value, path string, in *SecretUse) {
+func (d *DocumentSecrets) addSecrets(c commandSecrets, op *ast.OperationDefinition, v *ast.Value, path string, in *SecretUse) {
 	if v == nil {
 		return
 	}
-	u := SecretUse{Cmd: c}
-	for _, arg := range c.Args {
-		switch {
-		case arg.Name == path && arg.Secret:
-			u.Arg = arg
-		case arg.Secret && strings.HasPrefix(arg.Name, path+"."):
-			u.Fields = append(u.Fields, &Arg{Name: arg.Name, Field: strings.TrimPrefix(arg.Name, path+"."), Secret: true})
-		}
+	u := SecretUse{Cmd: c.Command, Arg: c.named[path]}
+	for _, arg := range c.under[path] {
+		u.Fields = append(u.Fields, &Arg{Name: arg.Name, Field: strings.TrimPrefix(arg.Name, path+"."), Secret: true})
 	}
 	if in == nil && u.Arg != nil {
 		in = &u

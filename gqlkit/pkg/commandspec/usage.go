@@ -82,27 +82,23 @@ func CommandFormatFlag(l *List, c *Command) (FormatFlag, bool) {
 // choices (the values inside a list of lists: itemsNote), its default,
 // and how a file or JSON is given. The help and llms.txt print the same
 // notes.
-func ArgNotes(l *List, a *Arg) []string { return CommandArgNotes(l, commandOf(l, a), a) }
-
-// CommandArgNotes is ArgNotes for a caller that knows the argument's
-// command, which a is (or is a copy of one) of: finding it for each flag of
-// a big list takes time.
-func CommandArgNotes(l *List, c *Command, a *Arg) []string {
+func ArgNotes(c *CommandFacts, a *Arg) []string {
+	l := c.list
 	var notes []string
 	if a.Secret {
 		notes = append(notes, "no value: pipe the "+StdinValue(a)+" on stdin")
 	}
-	notes = append(appendNotes(notes, requiredNotes(l, c, a)...), needsNotes(l, a)...)
-	defaults := LeftOut(l, c, a)
+	notes = append(appendNotes(notes, requiredNotes(c, a)...), needsNotes(c, a)...)
+	defaults := LeftOut(c, a)
 	if a.Switch() && !a.Secret {
 		// A switch takes no word: the argument's choices, file and forms
 		// are not what the person gives.
-		return appendNotes(notes, switchNote(a, defaults), defaultNote(l, c, a, defaults))
+		return appendNotes(notes, switchNote(a, defaults), defaultNote(c, a, defaults))
 	}
 	if len(a.Choices) > 0 {
 		notes = append(notes, ChoicesNote(a.Choices))
 	}
-	notes = appendNotes(notes, itemsNote(a), defaultNote(l, c, a, defaults))
+	notes = appendNotes(notes, itemsNote(a), defaultNote(c, a, defaults))
 	if a.File {
 		notes = append(notes, "a file path, or - for stdin")
 	}
@@ -123,7 +119,7 @@ func CommandArgNotes(l *List, c *Command, a *Arg) []string {
 			notes = append(notes, text+", or - for stdin")
 		}
 	}
-	if f := SecretFields(l, a); len(f) > 0 {
+	if f := SecretFields(c, a); len(f) > 0 {
 		notes = append(notes, "inline JSON may not hold "+strings.Join(f, ", ")+": give it with - or a file")
 	}
 	return notes
@@ -163,7 +159,7 @@ func itemsNote(a *Arg) string {
 
 // requiredNotes say when an argument must be given and by which ways:
 // none for one that never must and has one way.
-func requiredNotes(l *List, c *Command, a *Arg) []string {
+func requiredNotes(c *CommandFacts, a *Arg) []string {
 	word := ""
 	if a.Positional > 0 && a.Flag != "" {
 		word = "the word " + EnvName(a.Name)
@@ -171,7 +167,7 @@ func requiredNotes(l *List, c *Command, a *Arg) []string {
 			word = "the words " + EnvName(a.Name) + "..."
 		}
 	}
-	when, needed, unlessApp := FlagNeeded(l, c, a)
+	when, needed, unlessApp := FlagNeeded(c, a)
 	if !needed {
 		if word != "" {
 			return []string{"or " + word}
@@ -186,7 +182,7 @@ func requiredNotes(l *List, c *Command, a *Arg) []string {
 		note += " when " + when + " is given"
 	}
 	switch {
-	case a.Kind == ArgObject && a.Field == "" && l.ownFieldFlags(c, a):
+	case a.Kind == ArgObject && a.Field == "" && c.ownFieldFlags(a):
 		ways = ": this flag or its field flags"
 	case word != "":
 		ways = ": " + word + " or this flag"
@@ -195,16 +191,16 @@ func requiredNotes(l *List, c *Command, a *Arg) []string {
 		if note += " unless "; ways != "" || when != "" {
 			note = strings.TrimSuffix(note, " unless ") + ", unless "
 		}
-		note += strings.Join(append([]string{"the app's settings"}, l.fillerFlags(c, a)...), " or ") + " give it"
+		note += strings.Join(append([]string{"the app's settings"}, c.fillerFlags(a)...), " or ") + " give it"
 	}
 	return []string{note}
 }
 
 // ownFieldFlags reports whether a field of a whole object has a flag or a
 // word of its own, beside what values and lookups fill (HasFieldFlags).
-func (l *List) ownFieldFlags(c *Command, whole *Arg) bool {
-	return c != nil && slices.ContainsFunc(c.Args, func(f *Arg) bool {
-		return f.Var == whole.Var && f.Field != "" && (f.Flag != "" || f.Positional > 0)
+func (c *CommandFacts) ownFieldFlags(whole *Arg) bool {
+	return slices.ContainsFunc(c.object(whole.Var).fields, func(f *Arg) bool {
+		return f.Flag != "" || f.Positional > 0
 	})
 }
 
@@ -222,19 +218,14 @@ func appendNotes(notes []string, more ...string) []string {
 // inside the object: "password", "creds.token") that its inline JSON may
 // not hold; nil for any other argument, and for a whole object that is
 // secret itself (it has no inline form).
-func SecretFields(l *List, whole *Arg) []string {
+func SecretFields(c *CommandFacts, whole *Arg) []string {
 	if whole.Kind != ArgObject || whole.Field != "" || whole.Secret {
 		return nil
 	}
 	var out []string
-	for _, c := range l.Commands {
-		if !slices.Contains(c.Args, whole) {
-			continue
-		}
-		for _, a := range c.Args {
-			if a.Var == whole.Var && a.Field != "" && a.Secret {
-				out = append(out, a.Field)
-			}
+	for _, a := range c.object(whole.Var).fields {
+		if a.Secret {
+			out = append(out, a.Field)
 		}
 	}
 	return out

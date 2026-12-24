@@ -213,9 +213,11 @@ func cobraReads(c *cobra.Command, word string, takes bool) bool {
 		return false
 	}
 	long := strings.HasPrefix(word, "--")
-	f := lookupFlag(c, "", name[:1])
+	f := (*pflag.Flag)(nil)
 	if long {
 		f = lookupFlag(c, name, "")
+	} else {
+		f = lookupFlag(c, "", name[:1])
 	}
 	cluster := !long && len(word) > 2
 	return f != nil && takes == (f.NoOptDefVal == "" && !value && !cluster)

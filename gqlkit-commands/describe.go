@@ -191,12 +191,16 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 	if len(c.Examples) > 0 {
 		o.Set("examples", c.Examples)
 	}
-	positional, flags := inv.describeInput(c, inv.mountedCommand(c.Name))
+	cc := inv.commandOf[c]
+	if cc == nil {
+		cc = inv.mountedCommand(c.Name) // api graphql
+	}
+	positional, flags := inv.describeInput(c, cc)
 	if positional != nil {
 		o.Set("positional", positional)
 	}
 	o.Set("flags", flags)
-	o.Set("runnerFlags", inv.runnerFlags(inv.mountedCommand(c.Name)))
+	o.Set("runnerFlags", inv.runnerFlags(cc))
 	inv.describeRun(o, c)
 	return o
 }
@@ -206,23 +210,24 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 // and the bare group that runs it are described with the same.
 func (inv *invocation) describeRun(o *output.Object, c *commandspec.Command) {
 	var values []any
+	facts := commandspec.FactsOf(inv.list, c)
 	for _, v := range c.Values {
 		if inv.list.Values[v] != nil {
 			d := inv.describeValue(v)
 			if c.ValueRepeats(v) {
 				d.Set("list", true)
 			}
-			if needed, orFlags := commandspec.ValueNeeded(inv.list, c, v); needed {
+			if needed, orFlags := commandspec.ValueNeeded(facts, v); needed {
 				// A run fails without it, unless the app's settings give it
 				// or one of orFlags gives what it fills.
 				d.Set("required", true)
 				if orFlags != nil {
 					d.Set("orFlags", orFlags)
 				}
-			} else if when := commandspec.ValueRequiredWhen(inv.list, c, v); when != "" {
+			} else if when := commandspec.ValueRequiredWhen(facts, v); when != "" {
 				d.Set("requiredWhen", when)
 			}
-			if defaults := commandspec.ArgDefaults(inv.list, c, v); defaults != nil {
+			if defaults := commandspec.ArgDefaults(facts, v); defaults != nil {
 				d.Set("argDefaults", defaults)
 			}
 			values = append(values, d)

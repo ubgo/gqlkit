@@ -2,11 +2,7 @@ package commandspec
 
 import (
 	"reflect"
-	"slices"
 	"strings"
-
-	"github.com/vektah/gqlparser/v2/ast"
-	"github.com/vektah/gqlparser/v2/parser"
 )
 
 // What a run uses for an argument that is left out. For a field of an input
@@ -53,15 +49,15 @@ func (d Default) text() string {
 // object is given; nil when there is none to tell (a secret's never is).
 // Those no run can meet are left out: an object the app sends on every run
 // is never the server's default.
-func LeftOut(l *List, c *Command, a *Arg) []Default {
+func LeftOut(c *CommandFacts, a *Arg) []Default {
 	switch {
-	case a.Secret, l.sourceGives(a, a.SendDefault):
+	case a.Secret, c.list.sourceGives(a, a.SendDefault):
 		return nil // a value or a lookup comes before the default
-	case a.Field != "" && !a.SendDefault && c != nil:
-		return l.fieldDefaults(c, a)
+	case a.Field != "" && !a.SendDefault && c.Command != nil:
+		return c.fieldDefaults(a)
 	case ServerDefault(c, a) == nil:
 		return nil
-	case a.Kind == ArgObject && a.Field == "" && !a.SendDefault && c != nil && l.sent(c, a, ""):
+	case a.Kind == ArgObject && a.Field == "" && !a.SendDefault && c.Command != nil && c.sent(a, ""):
 		return nil
 	}
 	return []Default{a.asFlag(ServerDefault(c, a))}
@@ -71,11 +67,11 @@ func LeftOut(l *List, c *Command, a *Arg) []Default {
 // own, which the app sends or the schema has, unless c's document gives the
 // variable another one, as a document a hook wrote may. The document's
 // counts before the schema's, null too (nil: none is used).
-func ServerDefault(c *Command, a *Arg) any {
-	if c == nil || a.Field != "" || a.SendDefault || a.Default == nil {
+func ServerDefault(c *CommandFacts, a *Arg) any {
+	if c.Command == nil || a.Field != "" || a.SendDefault || a.Default == nil {
 		return a.Default
 	}
-	if def, has := DocumentDefault(c.Document, a.Var); has {
+	if _, def, has := c.variable(a.Var); has {
 		return def
 	}
 	return a.Default
@@ -85,8 +81,8 @@ func ServerDefault(c *Command, a *Arg) any {
 // and goes, all of it, with the first field flag given: the run then sends
 // an object with that field alone. A default a hook set is sent, and the
 // field flags change it.
-func ReplacedByFields(l *List, c *Command, whole *Arg) bool {
-	return whole.Kind == ArgObject && whole.Field == "" && !whole.SendDefault && HasFieldFlags(c, whole) && len(LeftOut(l, c, whole)) > 0
+func ReplacedByFields(c *CommandFacts, whole *Arg) bool {
+	return whole.Kind == ArgObject && whole.Field == "" && !whole.SendDefault && HasFieldFlags(c, whole) && len(LeftOut(c, whole)) > 0
 }
 
 // asFlag is a value of the argument as its flag gives it.
@@ -114,17 +110,14 @@ type fieldPath struct {
 
 // fieldDefaults are LeftOut of a field: from the argument's own default down
 // to the field's.
-func (l *List) fieldDefaults(c *Command, a *Arg) []Default {
-	whole := &Arg{Name: a.Var, Var: a.Var, Kind: ArgObject}
-	if i := slices.IndexFunc(c.Args, func(w *Arg) bool { return w.Var == a.Var && w.Field == "" }); i >= 0 {
-		whole = c.Args[i]
-	}
+func (c *CommandFacts) fieldDefaults(a *Arg) []Default {
+	whole := c.wholeOf(a)
 	own, typ := ServerDefault(c, whole), whole.Type
 	if own == nil || typ == "" {
 		// A hook took the default from the help, or the object's argument:
 		// the document still has both, and the server uses it.
 		var def any
-		if typ, def = variableOf(c.Document, a.Var); own == nil {
+		if typ, def, _ = c.variable(a.Var); own == nil {
 			own = def
 		}
 	}
@@ -132,8 +125,8 @@ func (l *List) fieldDefaults(c *Command, a *Arg) []Default {
 	var f *InputField
 	above := own != nil // an object above the field has a default
 	for i, name := range p.names {
-		p.types = append(p.types, l.Inputs[NamedType(typ)])
-		if f, typ = p.types[i].field(name), ""; f != nil {
+		p.types = append(p.types, c.list.Inputs[NamedType(typ)])
+		if f, typ = c.inputs.Field(p.types[i], name), ""; f != nil {
 			typ = f.Type
 			above = above || i < len(p.names)-1 && f.Default != nil
 		}
@@ -144,7 +137,7 @@ func (l *List) fieldDefaults(c *Command, a *Arg) []Default {
 	case !above:
 		return []Default{a.asFlag(a.Default)}
 	}
-	return p.told(p.steps(l, c, whole, own), own != nil)
+	return p.told(p.steps(c, whole, own), own != nil)
 }
 
 // step is what the server uses for a field left out once the object when is
@@ -158,29 +151,29 @@ type step struct {
 
 // steps are a field's, the object nearest to the root first. An object the
 // app always sends starts them: what is above it never counts.
-func (p fieldPath) steps(l *List, c *Command, whole *Arg, own any) []step {
+func (p fieldPath) steps(c *CommandFacts, whole *Arg, own any) []step {
 	path := func(i int) string { return strings.Join(p.names[:i], ".") }
 	when := func(i int) string { return strings.TrimSuffix(p.arg.Var+"."+path(i), ".") }
 	from := -1
 	for i := range p.names {
-		if l.sent(c, whole, path(i)) {
+		if c.sent(whole, path(i)) {
 			from = i
 		}
 	}
 	var out []step
 	if from < 0 {
-		out = append(out, p.in("", own, 0))
+		out = append(out, p.in(c, "", own, 0))
 	}
 	for i := max(from, 0); i < len(p.names); i++ {
 		obj, _ := at(whole.sentDefault(), path(i)).(map[string]any)
 		if obj == nil {
 			obj = map[string]any{}
 		}
-		out = append(out, p.in(when(i), obj, i))
+		out = append(out, p.in(c, when(i), obj, i))
 	}
 	if whole.sentDefault() != nil && whole.Flag != "" {
 		for i := range p.names {
-			s := p.in(when(i), map[string]any{}, i)
+			s := p.in(c, when(i), map[string]any{}, i)
 			s.d.ByJSON = true
 			out = append(out, s)
 		}
@@ -190,13 +183,13 @@ func (p fieldPath) steps(l *List, c *Command, whole *Arg, own any) []step {
 
 // in is the step where v, the object that holds the name at i, is in the
 // request.
-func (p fieldPath) in(when string, v any, i int) step {
+func (p fieldPath) in(c *CommandFacts, when string, v any, i int) step {
 	for ; i < len(p.names); i++ {
 		obj, isObject := v.(map[string]any)
 		if !isObject {
 			return step{when: when, d: Default{None: true}}
 		}
-		f := p.types[i].field(p.names[i])
+		f := c.inputs.Field(p.types[i], p.names[i])
 		next, given := obj[p.names[i]]
 		switch {
 		case given:
@@ -246,16 +239,8 @@ func (p fieldPath) told(steps []step, own bool) []Default {
 
 // sent reports whether every run sends the object at path ("" for the
 // argument), whatever else is given.
-func (l *List) sent(c *Command, whole *Arg, path string) bool {
-	return l.alwaysSends(c, whole, path) || sentByFlag(c, whole, path)
-}
-
-// field is Field of a type an older list does not hold.
-func (t *InputType) field(name string) *InputField {
-	if t == nil {
-		return nil
-	}
-	return t.Field(name)
+func (c *CommandFacts) sent(whole *Arg, path string) bool {
+	return c.alwaysSends(whole, path) || c.object(whole.Var).byFlag[path]
 }
 
 // likeType is a value written in an object's default as the server reads it
@@ -277,64 +262,12 @@ func likeType(a *Arg, v any) any {
 	return v
 }
 
-// variableOf is the type and the default of a document's variable, "" and
-// nil for none. A document without a default is not parsed: every command of
-// a big list is asked at each run.
-func variableOf(doc, name string) (typ string, def any) {
-	_, rest, found := strings.Cut(doc, "$"+name+":")
-	if !found {
-		return "", nil
-	}
-	end := strings.IndexFunc(rest, func(r rune) bool { return r > 0x7f || !isNameChar(byte(r)) && !strings.ContainsRune("[]! ", r) })
-	if end < 0 {
-		return "", nil
-	}
-	typ = strings.TrimSpace(rest[:end])
-	if i := strings.IndexByte(typ, ' '); i >= 0 {
-		typ = typ[:i]
-	}
-	if rest[end] != '=' {
-		return typ, nil
-	}
-	if vd := variable(doc, name); vd != nil {
-		return vd.Type.String(), PlainValue(vd.DefaultValue)
-	}
-	return typ, nil
-}
-
-// DocumentDefault is the default a document gives its variable name; has is
-// false where it gives none. null is one: the server then uses no other.
-func DocumentDefault(doc, name string) (def any, has bool) {
-	if !strings.Contains(doc, "=") {
-		return nil, false // as variableOf: most have none
-	}
-	vd := variable(doc, name)
-	if vd == nil || vd.DefaultValue == nil {
-		return nil, false
-	}
-	return PlainValue(vd.DefaultValue), true
-}
-
-// variable is a document's definition of the variable name, or nil.
-func variable(doc, name string) *ast.VariableDefinition {
-	q, err := parser.ParseQuery(&ast.Source{Input: doc})
-	if err != nil {
-		return nil
-	}
-	for _, op := range q.Operations {
-		if vd := op.VariableDefinitions.ForName(name); vd != nil {
-			return vd
-		}
-	}
-	return nil
-}
-
 // defaultNote is the defaults of an argument in its flag's notes: "default
 // 25", "default 0, or 30 once another field of opts is given", or "dog when
 // left out" where the flag has no text for it.
-func defaultNote(l *List, c *Command, a *Arg, defaults []Default) string {
+func defaultNote(c *CommandFacts, a *Arg, defaults []Default) string {
 	text := DefaultText(defaults)
-	if ReplacedByFields(l, c, a) {
+	if ReplacedByFields(c, a) {
 		text += ", which any field flag replaces"
 	}
 	return text

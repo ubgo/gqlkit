@@ -189,8 +189,9 @@ func (g *generator) argsFit(c *commandspec.Command) []error {
 		return nil // its handler reads its own flags
 	}
 	var errs []error
+	facts := commandspec.FactsOf(g.list, c)
 	for _, a := range c.Args {
-		for _, err := range append(g.sendsFit(c, a), wayInFits(c, a)...) {
+		for _, err := range append(g.sendsFit(c, a), wayInFits(facts, a)...) {
 			errs = append(errs, inside("argument "+a.Name+": ", err))
 		}
 	}
@@ -328,7 +329,7 @@ func (g *generator) sentType(c *commandspec.Command, a *commandspec.Arg) *ast.Ty
 
 // wayInFits checks that a required argument can be given. A hidden command
 // is one only Go code calls (Ctx.Call), which gives the variables itself.
-func wayInFits(c *commandspec.Command, a *commandspec.Arg) []error {
+func wayInFits(c *commandspec.CommandFacts, a *commandspec.Arg) []error {
 	if s := a.Source; s != nil && s.Value == "" && s.Resolve == "" {
 		return one(misfit("Source", "it names no value and no resolver"))
 	}

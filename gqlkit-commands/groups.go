@@ -16,9 +16,9 @@ import (
 func (inv *invocation) mount(root *cobra.Command) error {
 	l := inv.list
 	var errs []string
-	mounted := map[*commandspec.Command]*cobra.Command{}
+	kids := commandTree{}
 	for _, c := range l.Commands {
-		parent, err := inv.ensureGroups(root, c.Name)
+		parent, err := inv.ensureGroups(kids, root, c.Name)
 		if err != nil {
 			if !slices.Contains(errs, err.Error()) { // once for the whole group
 				errs = append(errs, err.Error())
@@ -26,11 +26,11 @@ func (inv *invocation) mount(root *cobra.Command) error {
 			continue
 		}
 		leaf := c.Name[strings.LastIndex(c.Name, " ")+1:]
-		if clash := childNamed(parent, leaf); clash != nil {
+		if clash := kids.named(parent, leaf, nil); clash != nil {
 			errs = append(errs, fmt.Sprintf("command %q of the list clashes with the app's own command %q; rename it in a generator hook (m.Field(\"<field>\").Name = ...)", c.Name, clash.CommandPath()))
 			continue
 		}
-		if clash, word := inv.appsOwn(parent, c.Aliases); clash != nil {
+		if clash, word := inv.appsOwn(kids, parent, c.Aliases); clash != nil {
 			errs = append(errs, fmt.Sprintf("alias %q of the list's command %q clashes with the app's own command %q; drop it in a generator hook (m.Field(\"<field>\").Aliases)", word, c.Name, clash.CommandPath()))
 			continue
 		}
@@ -39,16 +39,16 @@ func (inv *invocation) mount(root *cobra.Command) error {
 			errs = append(errs, err.Error())
 			continue
 		}
-		parent.AddCommand(cc)
+		kids.add(parent, cc)
 		inv.specOf[cc] = c
-		mounted[c] = cc
+		inv.commandOf[c] = cc
 		inv.generated[cc] = true
 	}
 	// A bare group runs its list command, so it takes that command's own
 	// flags and translation flags too (`order -p demo -o json`), under the
 	// same names and clash rule as on the list command.
 	for _, p := range l.MountPoints() {
-		cc := mounted[p.Command]
+		cc := inv.commandOf[p.Command]
 		if !p.Bare || cc == nil { // nil: refused above
 			continue
 		}
@@ -92,15 +92,55 @@ func childNamed(parent *cobra.Command, name string) *cobra.Command {
 	return nil
 }
 
+// commandTree finds the subcommands of each command by the words they answer
+// to while a list is mounted: cobra sorts all of them anew after each one
+// that is added.
+type commandTree map[*cobra.Command]map[string][]*cobra.Command
+
+func (t commandTree) kidsOf(parent *cobra.Command) map[string][]*cobra.Command {
+	kids, ok := t[parent]
+	if !ok {
+		kids = map[string][]*cobra.Command{}
+		t[parent] = kids
+		for _, c := range parent.Commands() {
+			t.answer(parent, c)
+		}
+	}
+	return kids
+}
+
+// answer adds the words that c, a subcommand of parent, answers to.
+func (t commandTree) answer(parent, c *cobra.Command) {
+	for _, w := range append([]string{c.Name()}, c.Aliases...) {
+		t[parent][w] = append(t[parent][w], c)
+	}
+}
+
+// named is the first of parent's subcommands that answer to a word and pass
+// ok (nil: any).
+func (t commandTree) named(parent *cobra.Command, word string, ok func(*cobra.Command) bool) *cobra.Command {
+	for _, c := range t.kidsOf(parent)[word] {
+		if ok == nil || ok(c) {
+			return c
+		}
+	}
+	return nil
+}
+
+// add makes c a subcommand of parent.
+func (t commandTree) add(parent, c *cobra.Command) {
+	t.kidsOf(parent)
+	parent.AddCommand(c)
+	t.answer(parent, c)
+}
+
 // appsOwn is the app's own subcommand of parent that answers to one of the
 // words, by its name or an alias, and that word: cobra would run it and
 // never the list's.
-func (inv *invocation) appsOwn(parent *cobra.Command, words []string) (*cobra.Command, string) {
+func (inv *invocation) appsOwn(kids commandTree, parent *cobra.Command, words []string) (*cobra.Command, string) {
 	for _, w := range words {
-		for _, c := range parent.Commands() {
-			if !inv.ours[c] && !inv.generated[c] && (c.Name() == w || slices.Contains(c.Aliases, w)) {
-				return c, w
-			}
+		if c := kids.named(parent, w, func(c *cobra.Command) bool { return !inv.ours[c] && !inv.generated[c] }); c != nil {
+			return c, w
 		}
 	}
 	return nil, ""
@@ -108,7 +148,7 @@ func (inv *invocation) appsOwn(parent *cobra.Command, words []string) (*cobra.Co
 
 // ensureGroups creates the group commands of a command path and returns
 // the parent of its leaf. A group with no verb runs its list command.
-func (inv *invocation) ensureGroups(root *cobra.Command, name string) (*cobra.Command, error) {
+func (inv *invocation) ensureGroups(kids commandTree, root *cobra.Command, name string) (*cobra.Command, error) {
 	words := strings.Fields(name)
 	parent := root
 	path := ""
@@ -117,17 +157,12 @@ func (inv *invocation) ensureGroups(root *cobra.Command, name string) (*cobra.Co
 			path += " "
 		}
 		path += w
-		var found *cobra.Command
-		for _, c := range parent.Commands() {
-			if c.Name() == w && inv.ours[c] {
-				found = c
-			}
-		}
+		found := kids.named(parent, w, func(c *cobra.Command) bool { return c.Name() == w && inv.ours[c] })
 		if found == nil {
-			if clash, _ := inv.appsOwn(parent, []string{w}); clash != nil {
+			if clash, _ := inv.appsOwn(kids, parent, []string{w}); clash != nil {
 				return nil, fmt.Errorf("group %q of the list clashes with the app's own command %q; rename the list's commands in a generator hook (m.Field(\"<field>\").Name = ...)", path, clash.CommandPath())
 			}
-			if clash, word := inv.appsOwn(parent, inv.list.Groups[path]); clash != nil {
+			if clash, word := inv.appsOwn(kids, parent, inv.list.Groups[path]); clash != nil {
 				return nil, fmt.Errorf("alias %q of the list's group %q clashes with the app's own command %q; drop it in a generator hook (m.Groups)", word, path, clash.CommandPath())
 			}
 			found = &cobra.Command{
@@ -147,7 +182,7 @@ func (inv *invocation) ensureGroups(root *cobra.Command, name string) (*cobra.Co
 				}
 				return cmd.Help()
 			}
-			parent.AddCommand(found)
+			kids.add(parent, found)
 			inv.ours[found] = true
 		}
 		parent = found
@@ -238,28 +273,36 @@ func firstWord(c *cobra.Command, args []string) string {
 
 // lookupFlag is c's flag of a name or a short form, its own or inherited.
 func lookupFlag(c *cobra.Command, name, short string) *pflag.Flag {
-	for _, fs := range []*pflag.FlagSet{c.Flags(), c.InheritedFlags()} {
+	in := func(fs *pflag.FlagSet) *pflag.Flag {
 		if name != "" {
-			if f := fs.Lookup(name); f != nil {
-				return f
-			}
-			continue
+			return fs.Lookup(name)
 		}
-		if f := fs.ShorthandLookup(short); f != nil {
+		return fs.ShorthandLookup(short)
+	}
+	// Every word of a command line is looked up, and InheritedFlags reads
+	// all the flags of c each time.
+	if f := in(c.Flags()); f != nil {
+		return f
+	}
+	for p := c; p != nil; p = p.Parent() {
+		if f := in(p.PersistentFlags()); f != nil {
 			return f
 		}
 	}
-	return nil
+	return in(pflag.CommandLine) // which cobra adds to the root when it runs
 }
 
 // hideEmptyGroups hides each group of the list whose every command is
 // hidden (a group of hidden groups too: List.GroupPaths): help would list
 // a group with nothing in it. Its commands still run.
 func (inv *invocation) hideEmptyGroups() {
-	visible := inv.list.GroupPaths()
+	visible := map[string]bool{}
+	for _, path := range inv.list.GroupPaths() {
+		visible[path] = true
+	}
 	above := inv.app.root.CommandPath() + " "
 	for g := range inv.ours {
-		g.Hidden = !slices.Contains(visible, strings.TrimPrefix(g.CommandPath(), above))
+		g.Hidden = !visible[strings.TrimPrefix(g.CommandPath(), above)]
 	}
 }
 
@@ -298,11 +341,12 @@ func (inv *invocation) commandFor(c *commandspec.Command, leaf string) *cobra.Co
 // format flag and its custom flags, with completion of their choices.
 func (inv *invocation) ownCommandFlags(cmd *cobra.Command, c *commandspec.Command, group bool) {
 	fs := cmd.Flags()
-	inv.valueFlags(fs, c)
+	facts := commandspec.FactsOf(inv.list, c)
+	inv.valueFlags(fs, facts)
 	if c.Custom != nil && c.Custom.Mode == commandspec.ModeAdd {
 		inv.customFlags(fs, c.Custom)
 	} else {
-		inv.argFlags(fs, c, group)
+		inv.argFlags(fs, facts, group)
 		if f, ok := commandspec.CommandFormatFlag(inv.list, c); ok {
 			fs.StringP(f.Name, f.Short, "", f.Doc())
 			inv.completeValues(cmd, f.Name, f.Formats)

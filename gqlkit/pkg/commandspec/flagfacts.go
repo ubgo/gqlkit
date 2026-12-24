@@ -44,8 +44,8 @@ func (a *Arg) Sends() (yes, no any, ok bool) {
 // FalseForm is how a switch is given as false ("--replace=false"), "" for
 // any other flag and for a switch that is false whenever it is left out
 // (LeftOut) and sends its value as it is.
-func FalseForm(l *List, c *Command, a *Arg) string {
-	return falseForm(a, LeftOut(l, c, a))
+func FalseForm(c *CommandFacts, a *Arg) string {
+	return falseForm(a, LeftOut(c, a))
 }
 
 func falseForm(a *Arg, defaults []Default) string {
@@ -113,11 +113,10 @@ type Need struct {
 // condition of each. An object above a field is always sent when the
 // object is itself in Needs, or a field below it sends it: a required
 // field flag, or one the app fills on every run (alwaysSends).
-func NeedsOf(l *List, whole *Arg) []Need {
+func NeedsOf(c *CommandFacts, whole *Arg) []Need {
 	var out []Need
-	c := commandOf(l, whole)
 	for _, n := range whole.Needs {
-		out = append(out, Need{Field: n, When: l.whenNeeded(c, whole, n)})
+		out = append(out, Need{Field: n, When: c.whenNeeded(whole, n)})
 	}
 	return out
 }
@@ -126,11 +125,11 @@ func NeedsOf(l *List, whole *Arg) []Need {
 // required once it is given, by its argument name ("input.insurance", or
 // "input" for an optional argument); "" for a flag that is required
 // always (AlwaysNeeded) or never.
-func RequiredWhen(l *List, a *Arg) string {
+func RequiredWhen(c *CommandFacts, a *Arg) string {
 	if a.Source != nil {
 		return ""
 	}
-	when, _ := l.neededWhen(commandOf(l, a), a)
+	when, _ := c.neededWhen(a)
 	return when
 }
 
@@ -140,43 +139,40 @@ func RequiredWhen(l *List, a *Arg) string {
 // value or a lookup fills another field of it. An object that a default or a
 // lookup fills with nothing given (objectFilled) is not; a secret one is
 // asked for whole.
-func AlwaysNeeded(l *List, a *Arg) bool {
+func AlwaysNeeded(c *CommandFacts, a *Arg) bool {
 	switch {
 	case a.Source != nil:
 		return false
 	case a.Field == "":
-		return a.Needed() && (a.Kind != ArgObject || a.Secret || !l.objectFilled(commandOf(l, a), a))
+		return a.Needed() && (a.Kind != ArgObject || a.Secret || !c.objectFilled(a))
 	}
-	when, needed := l.neededWhen(commandOf(l, a), a)
+	when, needed := c.neededWhen(a)
 	return needed && when == ""
 }
 
 // neededWhen says when a field of c is needed: "" on every run, else once the
 // object it names is given (RequiredWhen); needed is false where the run
 // never asks for it. Whether a source fills it is the caller's to ask.
-func (l *List) neededWhen(c *Command, a *Arg) (when string, needed bool) {
+func (c *CommandFacts) neededWhen(a *Arg) (when string, needed bool) {
 	if a.Field == "" || a.Default != nil || !a.Required && !strings.HasSuffix(a.Type, "!") {
 		return "", false
 	}
-	if c == nil {
+	if c.Command == nil {
 		return "", a.Required
 	}
 	// An object whose own argument a hook took away is sent by its field
 	// flags alone; it is needed always only where one of them is Required.
-	whole := &Arg{Name: a.Var, Var: a.Var}
-	if i := slices.IndexFunc(c.Args, func(w *Arg) bool { return w.Var == a.Var && w.Field == "" }); i >= 0 {
-		whole = c.Args[i]
-	}
-	if f := l.fieldAt(whole.Type, a.Field); !a.Required && f != nil && !f.Needed() {
+	whole := c.wholeOf(a)
+	if f := c.fieldAt(whole.Type, a.Field); !a.Required && f != nil && !f.Needed() {
 		return "", false // the schema has a default for it, which a hook hides
 	}
-	if l.sourceGives(whole, true) {
+	if c.list.sourceGives(whole, true) {
 		return whole.Name, true // what fills the object holds the field; JSON in its place may not
 	}
 	if a.Required && at(whole.sentDefault(), a.Field) == nil {
 		return "", true
 	}
-	when = l.whenNeeded(c, whole, a.Field)
+	when = c.whenNeeded(whole, a.Field)
 	if when != "" && when != whole.Name {
 		when = whole.Name + "." + when
 	}
@@ -186,8 +182,8 @@ func (l *List) neededWhen(c *Command, a *Arg) (when string, needed bool) {
 // whenNeeded is the object that has to be given for its field at path to be
 // needed: the nearest one not always sent (sentWhen), or the argument where
 // its own default holds the field, since JSON given in its place does not.
-func (l *List) whenNeeded(c *Command, whole *Arg, path string) string {
-	when := l.sentWhen(c, whole, path)
+func (c *CommandFacts) whenNeeded(whole *Arg, path string) string {
+	when := c.sentWhen(whole, path)
 	if when == "" && at(whole.sentDefault(), path) != nil {
 		return whole.Name
 	}
@@ -196,45 +192,35 @@ func (l *List) whenNeeded(c *Command, whole *Arg, path string) string {
 
 // sentWhen is the nearest object above a field path that is not always
 // sent, "" when every one is (Need.When).
-func (l *List) sentWhen(c *Command, whole *Arg, path string) string {
-	parts := strings.Split(path, ".")
+func (c *CommandFacts) sentWhen(whole *Arg, path string) string {
+	parts, byFlag := strings.Split(path, "."), c.object(whole.Var).byFlag
 	for i := len(parts) - 1; i > 0; i-- {
 		above := strings.TrimRight(strings.Join(parts[:i], "."), "[]")
-		if !slices.Contains(whole.Needs, above) && !sentByFlag(c, whole, above) && !l.alwaysSends(c, whole, above) {
+		if !c.needsField(whole, above) && !byFlag[above] && !c.alwaysSends(whole, above) {
 			return above
 		}
 	}
-	if l.alwaysSends(c, whole, "") {
+	if c.alwaysSends(whole, "") {
 		return ""
 	}
 	// Required on the object or on a field of it says it is always sent; a
 	// non-null one without either has a default in the schema, which a hook
 	// may have hidden.
-	if whole.Default == nil && strings.HasSuffix(whole.Type, "!") && (whole.Required || sentByFlag(c, whole, "")) {
+	if whole.Default == nil && strings.HasSuffix(whole.Type, "!") && (whole.Required || byFlag[""]) {
 		return ""
 	}
 	return whole.Name
 }
 
-// sentByFlag reports whether a required field flag below the object at
-// path ("" for the argument itself) always sends it.
-func sentByFlag(c *Command, whole *Arg, path string) bool {
-	return c != nil && slices.ContainsFunc(c.Args, func(f *Arg) bool {
-		return f.Var == whole.Var && f.Required && f.Field != "" && (path == "" || strings.HasPrefix(f.Field, path+"."))
-	})
-}
-
 // alwaysSends reports whether the app itself sends the object at path (""
 // for the argument) on every run: its default holds it, or a field below it
 // is filled whatever the person gives.
-func (l *List) alwaysSends(c *Command, whole *Arg, path string) bool {
+func (c *CommandFacts) alwaysSends(whole *Arg, path string) bool {
 	v := at(whole.sentDefault(), path)
 	if _, isObject := v.(map[string]any); isObject {
 		return true // a list's items hold what they hold
 	}
-	return c != nil && slices.ContainsFunc(c.Args, func(f *Arg) bool {
-		return f.Var == whole.Var && f.Field != "" && (path == "" || strings.HasPrefix(f.Field, path+".")) && l.alwaysFills(f)
-	})
+	return c.sentByApp(whole, path)
 }
 
 // alwaysFills reports whether the app gives an argument a value on every
@@ -264,22 +250,12 @@ func at(v any, path string) any {
 	return v
 }
 
-// commandOf is the command an argument belongs to, or nil.
-func commandOf(l *List, a *Arg) *Command {
-	for _, c := range l.Commands {
-		if slices.Contains(c.Args, a) {
-			return c
-		}
-	}
-	return nil
-}
-
 // needsNotes are NeedsOf in words, one note per condition: "must hold
 // name, owner", "must hold auth.tls.privateKey when auth.tls is given".
-func needsNotes(l *List, whole *Arg) []string {
+func needsNotes(c *CommandFacts, whole *Arg) []string {
 	fields := map[string][]string{}
 	var order []string
-	for _, n := range NeedsOf(l, whole) {
+	for _, n := range NeedsOf(c, whole) {
 		if fields[n.When] == nil {
 			order = append(order, n.When)
 		}
@@ -299,9 +275,9 @@ func needsNotes(l *List, whole *Arg) []string {
 
 // HasFieldFlags reports whether a whole-object argument's fields can be
 // given by flags of their own.
-func HasFieldFlags(c *Command, whole *Arg) bool {
-	return c != nil && slices.ContainsFunc(c.Args, func(f *Arg) bool {
-		return f.Var == whole.Var && f.Field != "" && (f.Flag != "" || f.Positional > 0 || f.Source != nil)
+func HasFieldFlags(c *CommandFacts, whole *Arg) bool {
+	return slices.ContainsFunc(c.object(whole.Var).fields, func(f *Arg) bool {
+		return (f.Flag != "" || f.Positional > 0 || f.Source != nil)
 	})
 }
 

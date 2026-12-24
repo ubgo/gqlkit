@@ -37,15 +37,15 @@ type wholeWay struct {
 }
 
 // factsOf reads an argument's flagFacts.
-func factsOf(l *commandspec.List, c *commandspec.Command, a *commandspec.Arg) flagFacts {
+func factsOf(l *commandspec.List, c *commandspec.CommandFacts, a *commandspec.Arg) flagFacts {
 	f := flagFacts{
 		arg: a.Name, of: a.Var, field: a.Field, typ: a.Type, reads: readKind(a.Kind, a.Type), enum: a.Kind == commandspec.ArgEnum, values: a.Choices,
 		object: a.Kind == commandspec.ArgObject || l.Inputs[commandspec.NamedType(a.Type)] != nil,
 		splits: a.PlainList() && l.Flags.Lists.Comma == commandspec.CommaAll,
 		json:   a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgObject, noEmpty: needsID(a.Type) && (a.Required || a.List || a.Field != ""),
 	}
-	switch when := commandspec.RequiredWhen(l, a); {
-	case commandspec.AlwaysNeeded(l, a):
+	switch when := commandspec.RequiredWhen(c, a); {
+	case commandspec.AlwaysNeeded(c, a):
 		f.needed = always
 	case when != "":
 		f.needed = need(" when " + when + " is given")
@@ -76,7 +76,7 @@ func factsOf(l *commandspec.List, c *commandspec.Command, a *commandspec.Arg) fl
 	case a.File:
 		f.how = "a file's name"
 	}
-	f.def = defaultsOf(commandspec.LeftOut(l, c, a))
+	f.def = defaultsOf(commandspec.LeftOut(c, a))
 	// An older list does not hold what an object in the object starts with.
 	f.unsaid = l.Inputs == nil && strings.Contains(a.Field, ".")
 	return f
@@ -125,8 +125,9 @@ func commandSurface(l *commandspec.List, c *commandspec.Command, mount commandsp
 		s.words = append(s.words, w)
 	}
 	s.values(c, flag)
+	facts := commandspec.FactsOf(l, c)
 	for _, a := range c.Args {
-		f := factsOf(l, c, a)
+		f := factsOf(l, facts, a)
 		if a.Positional > 0 {
 			f.word = commandspec.EnvName(a.Name)
 			s.given[f.word] = f
@@ -161,7 +162,7 @@ func commandSurface(l *commandspec.List, c *commandspec.Command, mount commandsp
 	}
 	if a := c.PageSizeArg(); a != nil && s.runner[commandspec.FlagLimit] != "" {
 		// The runner's --limit is this argument's flag.
-		s.flags[s.runner[commandspec.FlagLimit]] = factsOf(l, c, a)
+		s.flags[s.runner[commandspec.FlagLimit]] = factsOf(l, facts, a)
 		delete(s.runner, commandspec.FlagLimit)
 	}
 	if c.Paging != nil {
