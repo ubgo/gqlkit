@@ -70,3 +70,23 @@ func TestRawDocumentIsNotQuoted(t *testing.T) {
 		}
 	}
 }
+
+// What --var-stdin gives may be an object: a dry run and an error hide every
+// text in it.
+func TestVarStdinIsHidden(t *testing.T) {
+	t.Parallel()
+	const line = `api graphql --query mutation($i:X!){createWidget(input:$i){id}} --var-stdin i`
+	for _, dry := range []bool{true, false} {
+		s := &session{t: t, stdin: strings.NewReader(`{"name":"plain","deep":[{"key":"zz9-zz9"}]}`), answer: func(asked) string {
+			return `{"errors":[{"message":"no zz9-zz9 here"}]}`
+		}}
+		args := strings.Fields(line)
+		if dry {
+			args = append(args, "--dry-run")
+		}
+		code := s.run(args...)
+		if out := s.stdout.String() + s.stderr.String(); code == 0 != dry || strings.Contains(out, "zz9") || !strings.Contains(out, "[redacted]") {
+			t.Errorf("dry run %t: exit %d, %s", dry, code, out)
+		}
+	}
+}

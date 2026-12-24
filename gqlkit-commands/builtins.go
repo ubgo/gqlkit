@@ -231,8 +231,14 @@ func (in *rawInput) read(given []string, secret ownFlag, inline bool) error {
 	if err != nil {
 		return err
 	}
-	in.vars[secret.text], err = in.value(secret.text, output.Text(text.sent()))
-	return err
+	v, err := in.value(secret.text, output.Text(text.sent()))
+	if err != nil {
+		return err
+	}
+	// It may be an object: what is in it is hidden too, each text by itself.
+	in.c.run.secrets.add(textsAt(output.Plain(v), "")...)
+	in.vars[secret.text] = v
+	return nil
 }
 
 // value is a variable's text by its type in the document.
