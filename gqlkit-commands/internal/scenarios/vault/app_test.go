@@ -54,7 +54,7 @@ type app struct{ r *h.Run }
 func (a app) project(c *commands.Ctx) (*cmdlist.ScopeResultProjectBySlug, error) {
 	slug := cmp.Or(c.RootFlag("project"), a.r.Env(envProject))
 	if slug == "" {
-		return nil, commands.Missing("--project (or " + envProject + ")")
+		return nil, fmt.Errorf("pass --project or set %s: %w", envProject, commands.ErrNotSet)
 	}
 	found, err := commands.Lookup(c, cmdlist.ScopeOp, cmdlist.ScopeVars{Slug: slug})
 	if err != nil {

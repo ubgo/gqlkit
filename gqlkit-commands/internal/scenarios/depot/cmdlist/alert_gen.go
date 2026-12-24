@@ -23,6 +23,7 @@ func alertGroup(app *commands.App, code Code) *cobra.Command {
 var AlertAckOp = &commands.Operation[AlertAckVars, int]{
 	Command: "alert ack", Field: "ackAlerts", Kind: commands.KindMutation,
 	Document: "mutation($workspaceId: ID!, $ids: [ID!]!) { ackAlerts(workspaceId: $workspaceId, ids: $ids) }",
+	Samples:  []string{"7", "0"},
 }
 
 func alertAckCommand(app *commands.App, code Code) *cobra.Command {
@@ -47,6 +48,9 @@ func alertAckCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("IDS (or --ids)")
 		}
 		vars.Ids = idsValue
+		if err := commands.Fits(c, AlertAckOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}

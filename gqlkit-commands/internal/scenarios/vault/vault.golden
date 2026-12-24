@@ -573,15 +573,15 @@ $ vault
 + var list
   exit 2
   stderr:
-  | {"code":"usage","message":"missing --project (or VAULT_PROJECT)","exit":2}
+  | {"code":"usage","message":"pass --project or set VAULT_PROJECT: not set","exit":2}
 + status
   exit 2
   stderr:
-  | {"code":"usage","message":"missing --project (or VAULT_PROJECT)","exit":2}
+  | {"code":"usage","message":"pass --project or set VAULT_PROJECT: not set","exit":2}
 + run -- a
   exit 2
   stderr:
-  | {"code":"usage","message":"missing --project (or VAULT_PROJECT)","exit":2}
+  | {"code":"usage","message":"pass --project or set VAULT_PROJECT: not set","exit":2}
 
 ## a project that is not there
 $ vault var list -p nope

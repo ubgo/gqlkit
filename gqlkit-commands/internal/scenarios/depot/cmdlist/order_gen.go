@@ -26,6 +26,11 @@ var OrderCancelOp = &commands.Operation[OrderCancelVars, OrderCancelResult]{
 	Command: "order cancel", Field: "cancelOrder", Kind: commands.KindMutation,
 	Document:  "mutation($workspaceId: ID!, $id: ID!, $reason: String) { cancelOrder(workspaceId: $workspaceId, id: $id, reason: $reason) { id number status supplier { id name country email } cents lines { sku quantity } placedAt } }",
 	Selection: "id number status supplier { id name country email } cents lines { sku quantity } placedAt",
+	Samples: []string{
+		`{"cents":7,"id":"abc","lines":[{"quantity":7,"sku":"abc"}],"number":7,"placedAt":"2026-01-31T12:00:00Z","status":"OPEN","supplier":{"country":"abc","email":"abc","id":"abc","name":"abc"}}`,
+		`{"cents":0,"id":7,"lines":[{"quantity":0,"sku":"abc"}],"number":0,"placedAt":"2026-01-31T12:00:00Z","status":"CANCELLED","supplier":{"country":"abc","email":"abc","id":7,"name":"abc"}}`,
+		`{"cents":7,"id":"abc","lines":[{"quantity":7,"sku":"abc"}],"number":7,"placedAt":"2026-01-31T12:00:00Z","status":"OPEN","supplier":{"country":"abc","email":null,"id":"abc","name":"abc"}}`,
+	},
 }
 
 func orderCancelCommand(app *commands.App, code Code) *cobra.Command {
@@ -61,6 +66,9 @@ func orderCancelCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Reason, err = reasonFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, OrderCancelOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -78,6 +86,11 @@ var OrderCloseOp = &commands.Operation[OrderCloseVars, OrderCloseResult]{
 	Command: "order close", Field: "closeOrder", Kind: commands.KindMutation,
 	Document:  "mutation($workspaceId: ID!, $id: ID!) { closeOrder(workspaceId: $workspaceId, id: $id) { id number status supplier { id name country email } cents lines { sku quantity } placedAt } }",
 	Selection: "id number status supplier { id name country email } cents lines { sku quantity } placedAt",
+	Samples: []string{
+		`{"cents":7,"id":"abc","lines":[{"quantity":7,"sku":"abc"}],"number":7,"placedAt":"2026-01-31T12:00:00Z","status":"OPEN","supplier":{"country":"abc","email":"abc","id":"abc","name":"abc"}}`,
+		`{"cents":0,"id":7,"lines":[{"quantity":0,"sku":"abc"}],"number":0,"placedAt":"2026-01-31T12:00:00Z","status":"CANCELLED","supplier":{"country":"abc","email":"abc","id":7,"name":"abc"}}`,
+		`{"cents":7,"id":"abc","lines":[{"quantity":7,"sku":"abc"}],"number":7,"placedAt":"2026-01-31T12:00:00Z","status":"OPEN","supplier":{"country":"abc","email":null,"id":"abc","name":"abc"}}`,
+	},
 }
 
 func orderCloseCommand(app *commands.App, code Code) *cobra.Command {
@@ -108,6 +121,9 @@ func orderCloseCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, OrderCloseOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -122,6 +138,11 @@ var OrderCreateOp = &commands.Operation[OrderCreateVars, OrderCreateResult]{
 	Command: "order create", Field: "createOrder", Kind: commands.KindMutation,
 	Document:  "mutation($input: OrderInput!) { createOrder(input: $input) { id number status supplier { id name country email } cents lines { sku quantity } placedAt } }",
 	Selection: "id number status supplier { id name country email } cents lines { sku quantity } placedAt",
+	Samples: []string{
+		`{"cents":7,"id":"abc","lines":[{"quantity":7,"sku":"abc"}],"number":7,"placedAt":"2026-01-31T12:00:00Z","status":"OPEN","supplier":{"country":"abc","email":"abc","id":"abc","name":"abc"}}`,
+		`{"cents":0,"id":7,"lines":[{"quantity":0,"sku":"abc"}],"number":0,"placedAt":"2026-01-31T12:00:00Z","status":"CANCELLED","supplier":{"country":"abc","email":"abc","id":7,"name":"abc"}}`,
+		`{"cents":7,"id":"abc","lines":[{"quantity":7,"sku":"abc"}],"number":7,"placedAt":"2026-01-31T12:00:00Z","status":"OPEN","supplier":{"country":"abc","email":null,"id":"abc","name":"abc"}}`,
+	},
 }
 
 func orderCreateCommand(app *commands.App, code Code) *cobra.Command {
@@ -166,6 +187,9 @@ func orderCreateCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[OrderInput](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, OrderCreateOp); err != nil {
 			return err
 		}
 		if vars.Input.WorkspaceID, err = commands.Fill(c, "input.workspaceId", code.WorkspaceID); err != nil {

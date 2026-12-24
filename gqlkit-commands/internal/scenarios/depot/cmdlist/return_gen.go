@@ -25,6 +25,11 @@ var ReturnApproveOp = &commands.Operation[ReturnApproveVars, ReturnApproveResult
 	Command: "return approve", Field: "approveReturn", Kind: commands.KindMutation,
 	Document:  "mutation($workspaceId: ID!, $id: ID!, $approved: Boolean) { approveReturn(workspaceId: $workspaceId, id: $id, approved: $approved) { id reason approved widget { id sku name color grams tags bin { id code full } updatedAt } } }",
 	Selection: "id reason approved widget { id sku name color grams tags bin { id code full } updatedAt }",
+	Samples: []string{
+		`{"approved":true,"id":"abc","reason":"abc","widget":{"bin":{"code":"abc","full":true,"id":"abc"},"color":"RED","grams":7,"id":"abc","name":"abc","sku":"abc","tags":["abc"],"updatedAt":"2026-01-31T12:00:00Z"}}`,
+		`{"approved":false,"id":7,"reason":"abc","widget":{"bin":{"code":"abc","full":false,"id":7},"color":"BLUE","grams":0,"id":7,"name":"abc","sku":"abc","tags":["abc"],"updatedAt":"2026-01-31T12:00:00Z"}}`,
+		`{"approved":true,"id":"abc","reason":"abc","widget":{"bin":null,"color":"RED","grams":7,"id":"abc","name":"abc","sku":"abc","tags":["abc"],"updatedAt":"2026-01-31T12:00:00Z"}}`,
+	},
 }
 
 func returnApproveCommand(app *commands.App, code Code) *cobra.Command {
@@ -57,6 +62,9 @@ func returnApproveCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Approved, err = rejectFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, ReturnApproveOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -71,6 +79,11 @@ var ReturnCreateOp = &commands.Operation[ReturnCreateVars, ReturnCreateResult]{
 	Command: "return create", Field: "createReturn", Kind: commands.KindMutation,
 	Document:  "mutation($input: ReturnInput!) { createReturn(input: $input) { id reason approved widget { id sku name color grams tags bin { id code full } updatedAt } } }",
 	Selection: "id reason approved widget { id sku name color grams tags bin { id code full } updatedAt }",
+	Samples: []string{
+		`{"approved":true,"id":"abc","reason":"abc","widget":{"bin":{"code":"abc","full":true,"id":"abc"},"color":"RED","grams":7,"id":"abc","name":"abc","sku":"abc","tags":["abc"],"updatedAt":"2026-01-31T12:00:00Z"}}`,
+		`{"approved":false,"id":7,"reason":"abc","widget":{"bin":{"code":"abc","full":false,"id":7},"color":"BLUE","grams":0,"id":7,"name":"abc","sku":"abc","tags":["abc"],"updatedAt":"2026-01-31T12:00:00Z"}}`,
+		`{"approved":true,"id":"abc","reason":"abc","widget":{"bin":null,"color":"RED","grams":7,"id":"abc","name":"abc","sku":"abc","tags":["abc"],"updatedAt":"2026-01-31T12:00:00Z"}}`,
+	},
 }
 
 func returnCreateCommand(app *commands.App, code Code) *cobra.Command {
@@ -113,6 +126,9 @@ func returnCreateCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[ReturnInput](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ReturnCreateOp); err != nil {
 			return err
 		}
 		if vars.Input.WorkspaceID, err = commands.Fill(c, "input.workspaceId", code.WorkspaceID); err != nil {

@@ -24,6 +24,11 @@ var KeyCreateOp = &commands.Operation[KeyCreateVars, KeyCreateResult]{
 	Command: "key create", Field: "createAccessKey", Kind: commands.KindMutation,
 	Document:  "mutation($projectId: ID!, $name: String!, $role: Role) { createAccessKey(projectId: $projectId, name: $name, role: $role) { id name role token } }",
 	Selection: "id name role token",
+	Samples: []string{
+		`{"id":"abc","name":"abc","role":"READER","token":"abc"}`,
+		`{"id":7,"name":"abc","role":"WRITER","token":"abc"}`,
+		`{"id":"abc","name":"abc","role":"READER","token":null}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "token"},
 	},
@@ -59,6 +64,9 @@ func keyCreateCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.Name = nameValue
 		if vars.Role, err = roleFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, KeyCreateOp); err != nil {
 			return err
 		}
 		if vars.ProjectID, err = commands.Fill(c, "projectId", code.ProjectID); err != nil {
@@ -113,6 +121,7 @@ func keyListCommand(app *commands.App, code Code) *cobra.Command {
 var KeyRevokeOp = &commands.Operation[KeyRevokeVars, bool]{
 	Command: "key revoke", Field: "revokeAccessKey", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!) { revokeAccessKey(id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func keyRevokeCommand(app *commands.App, _ Code) *cobra.Command {
@@ -137,6 +146,9 @@ func keyRevokeCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, KeyRevokeOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, KeyRevokeOp, vars)
 	})

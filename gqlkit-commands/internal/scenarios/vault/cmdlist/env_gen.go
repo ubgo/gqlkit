@@ -22,6 +22,7 @@ func envGroup(app *commands.App, code Code) *cobra.Command {
 var EnvDeleteOp = &commands.Operation[EnvDeleteVars, bool]{
 	Command: "env delete", Field: "deleteEnvironment", Kind: commands.KindMutation,
 	Document: "mutation($projectId: ID!, $environmentId: ID!) { deleteEnvironment(projectId: $projectId, environmentId: $environmentId) }",
+	Samples:  []string{"true", "false"},
 }
 
 func envDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -39,6 +40,9 @@ func envDeleteCommand(app *commands.App, code Code) *cobra.Command {
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
 		var vars EnvDeleteVars
 		var err error
+		if err := commands.Fits(c, EnvDeleteOp); err != nil {
+			return err
+		}
 		if vars.ProjectID, err = commands.Fill(c, "projectId", code.ProjectID); err != nil {
 			return err
 		}

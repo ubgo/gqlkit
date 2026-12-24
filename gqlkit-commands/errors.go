@@ -195,7 +195,7 @@ func (r *run) asError(err error) *Error {
 		return e
 	case errors.As(err, &e):
 		return e // a nil *Error of the app is no error
-	case commandLine(err):
+	case commandLine(err), errors.Is(err, ErrNotSet):
 		return &Error{Code: CodeUsage, Message: err.Error(), Exit: ExitUsage}
 	}
 	return &Error{Code: CodeAPIError, Message: err.Error(), Exit: ExitAPIError}

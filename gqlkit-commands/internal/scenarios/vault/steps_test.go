@@ -110,7 +110,7 @@ func scopes() []h.Step {
 		h.Ln("both names cost one request", "status").Env(envProject, "web").Exits(0).Each(
 			h.V("").Sends(web).JSON(`{"project":"Web shop","environment":"dev"}`), h.V("-e prod").Sends(web).JSON(`{"project":"Web shop","environment":"prod"}`), h.V("-p ops -o table").Sends(`{"slug":"ops"}`).Prints("PROJECT  ENVIRONMENT\nTools    dev\n")),
 		h.Ln("the environment's variable", "status --jq .environment").Env(envProject, "web").Env(envEnvironment, "prod").Exits(0).Each(h.V("").Prints(`"prod"`+"\n"), h.V("-e dev").Prints(`"dev"`+"\n")),
-		h.Ln("no project", "").Exits(2).Sends().Says("missing --project (or VAULT_PROJECT)").Each(h.V("var list"), h.V("status"), h.V("run -- a")),
+		h.Ln("no project", "").Exits(2).Sends().Says("pass --project or set VAULT_PROJECT", `"exit":2`).Each(h.V("var list"), h.V("status"), h.V("run -- a")),
 		h.Ln("a project that is not there", "var list -p nope").Exits(5).Sends(`{"slug":"nope"}`).Says("no project nope"),
 		h.Ln("an environment that is not there", "var list -p web -e nope").Exits(5).Sends(web).Says("no environment nope in Web shop"),
 		h.Ln("a flag the command has no use for", "").Exits(2).Each(

@@ -27,6 +27,11 @@ var WidgetCreateOp = &commands.Operation[WidgetCreateVars, WidgetCreateResult]{
 	Command: "widget create", Field: "createWidget", Kind: commands.KindMutation,
 	Document:  "mutation($input: WidgetInput!) { createWidget(input: $input) { id sku name color grams tags bin { id code full shelf { id code rows } } updatedAt } }",
 	Selection: "id sku name color grams tags bin { id code full shelf { id code rows } } updatedAt",
+	Samples: []string{
+		`{"bin":{"code":"abc","full":true,"id":"abc","shelf":{"code":"abc","id":"abc","rows":7}},"color":"RED","grams":7,"id":"abc","name":"abc","sku":"abc","tags":["abc"],"updatedAt":"2026-01-31T12:00:00Z"}`,
+		`{"bin":{"code":"abc","full":false,"id":7,"shelf":{"code":"abc","id":7,"rows":0}},"color":"BLUE","grams":0,"id":7,"name":"abc","sku":"abc","tags":["abc"],"updatedAt":"2026-01-31T12:00:00Z"}`,
+		`{"bin":null,"color":"RED","grams":7,"id":"abc","name":"abc","sku":"abc","tags":["abc"],"updatedAt":"2026-01-31T12:00:00Z"}`,
+	},
 }
 
 func widgetCreateCommand(app *commands.App, code Code) *cobra.Command {
@@ -89,6 +94,9 @@ func widgetCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[WidgetInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, WidgetCreateOp); err != nil {
+			return err
+		}
 		if vars.Input.WorkspaceID, err = commands.Fill(c, "input.workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -102,6 +110,7 @@ func widgetCreateCommand(app *commands.App, code Code) *cobra.Command {
 var WidgetDeleteOp = &commands.Operation[WidgetDeleteVars, bool]{
 	Command: "widget delete", Field: "deleteWidget", Kind: commands.KindMutation,
 	Document: "mutation($workspaceId: ID!, $id: ID!) { deleteWidget(workspaceId: $workspaceId, id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func widgetDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -127,6 +136,9 @@ func widgetDeleteCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, WidgetDeleteOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -283,6 +295,11 @@ var WidgetMoveOp = &commands.Operation[WidgetMoveVars, WidgetMoveResult]{
 	Command: "widget move", Field: "moveWidget", Kind: commands.KindMutation,
 	Document:  "mutation($workspaceId: ID!, $id: ID!, $toBinId: ID!, $quantity: Int) { moveWidget(workspaceId: $workspaceId, id: $id, toBinId: $toBinId, quantity: $quantity) { id widget { id sku name color grams tags bin { id code full } updatedAt } from { id code full shelf { id code rows } } to { id code full shelf { id code rows } } quantity at } }",
 	Selection: "id widget { id sku name color grams tags bin { id code full } updatedAt } from { id code full shelf { id code rows } } to { id code full shelf { id code rows } } quantity at",
+	Samples: []string{
+		`{"at":"2026-01-31T12:00:00Z","from":{"code":"abc","full":true,"id":"abc","shelf":{"code":"abc","id":"abc","rows":7}},"id":"abc","quantity":7,"to":{"code":"abc","full":true,"id":"abc","shelf":{"code":"abc","id":"abc","rows":7}},"widget":{"bin":{"code":"abc","full":true,"id":"abc"},"color":"RED","grams":7,"id":"abc","name":"abc","sku":"abc","tags":["abc"],"updatedAt":"2026-01-31T12:00:00Z"}}`,
+		`{"at":"2026-01-31T12:00:00Z","from":{"code":"abc","full":false,"id":7,"shelf":{"code":"abc","id":7,"rows":0}},"id":7,"quantity":0,"to":{"code":"abc","full":false,"id":7,"shelf":{"code":"abc","id":7,"rows":0}},"widget":{"bin":{"code":"abc","full":false,"id":7},"color":"BLUE","grams":0,"id":7,"name":"abc","sku":"abc","tags":["abc"],"updatedAt":"2026-01-31T12:00:00Z"}}`,
+		`{"at":"2026-01-31T12:00:00Z","from":null,"id":"abc","quantity":7,"to":null,"widget":{"bin":null,"color":"RED","grams":7,"id":"abc","name":"abc","sku":"abc","tags":["abc"],"updatedAt":"2026-01-31T12:00:00Z"}}`,
+	},
 }
 
 func widgetMoveCommand(app *commands.App, code Code) *cobra.Command {
@@ -324,6 +341,9 @@ func widgetMoveCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Quantity, err = quantityFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, WidgetMoveOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -338,6 +358,11 @@ var WidgetTagOp = &commands.Operation[WidgetTagVars, WidgetTagResult]{
 	Command: "widget tag", Field: "tagWidget", Kind: commands.KindMutation,
 	Document:  "mutation($workspaceId: ID!, $id: ID!, $tags: [String!]!) { tagWidget(workspaceId: $workspaceId, id: $id, tags: $tags) { id sku name color grams tags bin { id code full shelf { id code rows } } updatedAt } }",
 	Selection: "id sku name color grams tags bin { id code full shelf { id code rows } } updatedAt",
+	Samples: []string{
+		`{"bin":{"code":"abc","full":true,"id":"abc","shelf":{"code":"abc","id":"abc","rows":7}},"color":"RED","grams":7,"id":"abc","name":"abc","sku":"abc","tags":["abc"],"updatedAt":"2026-01-31T12:00:00Z"}`,
+		`{"bin":{"code":"abc","full":false,"id":7,"shelf":{"code":"abc","id":7,"rows":0}},"color":"BLUE","grams":0,"id":7,"name":"abc","sku":"abc","tags":["abc"],"updatedAt":"2026-01-31T12:00:00Z"}`,
+		`{"bin":null,"color":"RED","grams":7,"id":"abc","name":"abc","sku":"abc","tags":["abc"],"updatedAt":"2026-01-31T12:00:00Z"}`,
+	},
 }
 
 func widgetTagCommand(app *commands.App, code Code) *cobra.Command {
@@ -378,6 +403,9 @@ func widgetTagCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("TAGS (or --tags)")
 		}
 		vars.Tags = tagsValue
+		if err := commands.Fits(c, WidgetTagOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}

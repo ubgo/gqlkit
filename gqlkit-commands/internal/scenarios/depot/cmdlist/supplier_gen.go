@@ -25,6 +25,11 @@ var SupplierCreateOp = &commands.Operation[SupplierCreateVars, SupplierCreateRes
 	Command: "supplier create", Field: "createSupplier", Kind: commands.KindMutation,
 	Document:  "mutation($input: SupplierInput!) { createSupplier(input: $input) { id name country email } }",
 	Selection: "id name country email",
+	Samples: []string{
+		`{"country":"abc","email":"abc","id":"abc","name":"abc"}`,
+		`{"country":"abc","email":"abc","id":7,"name":"abc"}`,
+		`{"country":"abc","email":null,"id":"abc","name":"abc"}`,
+	},
 }
 
 func supplierCreateCommand(app *commands.App, code Code) *cobra.Command {
@@ -74,6 +79,9 @@ func supplierCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[SupplierInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SupplierCreateOp); err != nil {
+			return err
+		}
 		if vars.Input.WorkspaceID, err = commands.Fill(c, "input.workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -87,6 +95,7 @@ func supplierCreateCommand(app *commands.App, code Code) *cobra.Command {
 var SupplierDeleteOp = &commands.Operation[SupplierDeleteVars, bool]{
 	Command: "supplier delete", Field: "deleteSupplier", Kind: commands.KindMutation,
 	Document: "mutation($workspaceId: ID!, $id: ID!) { deleteSupplier(workspaceId: $workspaceId, id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func supplierDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -112,6 +121,9 @@ func supplierDeleteCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, SupplierDeleteOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}

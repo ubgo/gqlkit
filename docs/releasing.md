@@ -164,6 +164,7 @@ git push origin gqlkit-sdl/v0.1.0
 
 `gqlkit-commands` is a Go library with no binary, so it has only the Go module tag `gqlkit-commands/vX.Y.Z`: no `@` tag, no workflow, no GitHub Release assets. Its `go.mod` requires the `gqlkit` module (for `commandspec`) and keeps a `replace` to `../gqlkit` so the repo tests both together; outside users ignore the replace and get the required `gqlkit` version.
 
+0. Run `task commands:consumers` on the commit to be released. It checks the real apps named on the maintainer's machine; CI has only the invented ones (`vault` and `depot` among the scenario apps).
 1. If the release needs a newer `gqlkit` (a change in `pkg/commandspec` or `pkg/commandgen`), release `gqlkit` first, from the same commit or an earlier one, and set the `require github.com/ubgo/gqlkit/gqlkit` line in `gqlkit-commands/go.mod` to that version before tagging. The require may name the `gqlkit` version that is tagged in the same step: the replace keeps the in-repo build working until the tag exists.
 2. Edit `gqlkit-commands/CHANGELOG.md` — add the new version section.
 3. Run `task commands:test`: the generator, the library with its scenario apps, and every example with the commands its guide shows. After a change of the generator, also run the long matrix: `task commands:test:matrix-long`, or the manual workflow `commands-long` (`gh workflow run commands-long.yml --ref <branch>`).

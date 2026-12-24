@@ -70,6 +70,10 @@ var OperatorInviteOp = &commands.Operation[OperatorInviteVars, OperatorInviteRes
 	Command: "operator invite", Field: "inviteOperator", Kind: commands.KindMutation,
 	Document:  "mutation($workspaceId: ID!, $email: String!, $role: Role) { inviteOperator(workspaceId: $workspaceId, email: $email, role: $role) { id name email role } }",
 	Selection: "id name email role",
+	Samples: []string{
+		`{"email":"abc","id":"abc","name":"abc","role":"VIEWER"}`,
+		`{"email":"abc","id":7,"name":"abc","role":"MANAGER"}`,
+	},
 }
 
 func operatorInviteCommand(app *commands.App, code Code) *cobra.Command {
@@ -101,6 +105,9 @@ func operatorInviteCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.Email = emailValue
 		if vars.Role, err = roleFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, OperatorInviteOp); err != nil {
 			return err
 		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
@@ -179,6 +186,7 @@ func operatorListCommand(app *commands.App, code Code) *cobra.Command {
 var OperatorRemoveOp = &commands.Operation[OperatorRemoveVars, bool]{
 	Command: "operator remove", Field: "removeOperator", Kind: commands.KindMutation,
 	Document: "mutation($workspaceId: ID!, $id: ID!) { removeOperator(workspaceId: $workspaceId, id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func operatorRemoveCommand(app *commands.App, code Code) *cobra.Command {
@@ -204,6 +212,9 @@ func operatorRemoveCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, OperatorRemoveOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -225,6 +236,10 @@ var OperatorRoleOp = &commands.Operation[OperatorRoleVars, OperatorRoleResult]{
 	Command: "operator role", Field: "setOperatorRole", Kind: commands.KindMutation,
 	Document:  "mutation($workspaceId: ID!, $id: ID!, $role: Role!) { setOperatorRole(workspaceId: $workspaceId, id: $id, role: $role) { id name email role } }",
 	Selection: "id name email role",
+	Samples: []string{
+		`{"email":"abc","id":"abc","name":"abc","role":"VIEWER"}`,
+		`{"email":"abc","id":7,"name":"abc","role":"MANAGER"}`,
+	},
 }
 
 func operatorRoleCommand(app *commands.App, code Code) *cobra.Command {
@@ -263,6 +278,9 @@ func operatorRoleCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("ROLE (or --role)")
 		}
 		vars.Role = roleValue
+		if err := commands.Fits(c, OperatorRoleOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}

@@ -27,6 +27,11 @@ var ShipmentAssignOp = &commands.Operation[ShipmentAssignVars, ShipmentAssignRes
 	Command: "shipment assign", Field: "assignCarrier", Kind: commands.KindMutation,
 	Document:  "mutation($workspaceId: ID!, $id: ID!, $carrierId: ID!) { assignCarrier(workspaceId: $workspaceId, id: $id, carrierId: $carrierId) { id order { id number status supplier { id name country email } cents lines { sku quantity } placedAt } carrier { id name phone } status dueAt } }",
 	Selection: "id order { id number status supplier { id name country email } cents lines { sku quantity } placedAt } carrier { id name phone } status dueAt",
+	Samples: []string{
+		`{"carrier":{"id":"abc","name":"abc","phone":"abc"},"dueAt":"2026-01-31T12:00:00Z","id":"abc","order":{"cents":7,"id":"abc","lines":[{"quantity":7,"sku":"abc"}],"number":7,"placedAt":"2026-01-31T12:00:00Z","status":"OPEN","supplier":{"country":"abc","email":"abc","id":"abc","name":"abc"}},"status":"WAITING"}`,
+		`{"carrier":{"id":7,"name":"abc","phone":"abc"},"dueAt":"2026-01-31T12:00:00Z","id":7,"order":{"cents":0,"id":7,"lines":[{"quantity":0,"sku":"abc"}],"number":0,"placedAt":"2026-01-31T12:00:00Z","status":"CANCELLED","supplier":{"country":"abc","email":"abc","id":7,"name":"abc"}},"status":"ARRIVED"}`,
+		`{"carrier":null,"dueAt":"2026-01-31T12:00:00Z","id":"abc","order":{"cents":7,"id":"abc","lines":[{"quantity":7,"sku":"abc"}],"number":7,"placedAt":"2026-01-31T12:00:00Z","status":"OPEN","supplier":{"country":"abc","email":null,"id":"abc","name":"abc"}},"status":"WAITING"}`,
+	},
 }
 
 func shipmentAssignCommand(app *commands.App, code Code) *cobra.Command {
@@ -64,6 +69,9 @@ func shipmentAssignCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("CARRIER_ID (or --carrier-id)")
 		}
 		vars.CarrierID = carrierIDValue
+		if err := commands.Fits(c, ShipmentAssignOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -78,6 +86,11 @@ var ShipmentCreateOp = &commands.Operation[ShipmentCreateVars, ShipmentCreateRes
 	Command: "shipment create", Field: "createShipment", Kind: commands.KindMutation,
 	Document:  "mutation($input: ShipmentInput!) { createShipment(input: $input) { id order { id number status supplier { id name country email } cents lines { sku quantity } placedAt } carrier { id name phone } status dueAt } }",
 	Selection: "id order { id number status supplier { id name country email } cents lines { sku quantity } placedAt } carrier { id name phone } status dueAt",
+	Samples: []string{
+		`{"carrier":{"id":"abc","name":"abc","phone":"abc"},"dueAt":"2026-01-31T12:00:00Z","id":"abc","order":{"cents":7,"id":"abc","lines":[{"quantity":7,"sku":"abc"}],"number":7,"placedAt":"2026-01-31T12:00:00Z","status":"OPEN","supplier":{"country":"abc","email":"abc","id":"abc","name":"abc"}},"status":"WAITING"}`,
+		`{"carrier":{"id":7,"name":"abc","phone":"abc"},"dueAt":"2026-01-31T12:00:00Z","id":7,"order":{"cents":0,"id":7,"lines":[{"quantity":0,"sku":"abc"}],"number":0,"placedAt":"2026-01-31T12:00:00Z","status":"CANCELLED","supplier":{"country":"abc","email":"abc","id":7,"name":"abc"}},"status":"ARRIVED"}`,
+		`{"carrier":null,"dueAt":"2026-01-31T12:00:00Z","id":"abc","order":{"cents":7,"id":"abc","lines":[{"quantity":7,"sku":"abc"}],"number":7,"placedAt":"2026-01-31T12:00:00Z","status":"OPEN","supplier":{"country":"abc","email":null,"id":"abc","name":"abc"}},"status":"WAITING"}`,
+	},
 }
 
 func shipmentCreateCommand(app *commands.App, code Code) *cobra.Command {
@@ -121,6 +134,9 @@ func shipmentCreateCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[ShipmentInput](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ShipmentCreateOp); err != nil {
 			return err
 		}
 		if vars.Input.WorkspaceID, err = commands.Fill(c, "input.workspaceId", code.WorkspaceID); err != nil {
@@ -244,6 +260,11 @@ var ShipmentReceiveOp = &commands.Operation[ShipmentReceiveVars, ShipmentReceive
 	Command: "shipment receive", Field: "receiveShipment", Kind: commands.KindMutation,
 	Document:  "mutation($workspaceId: ID!, $id: ID!, $at: DateTime) { receiveShipment(workspaceId: $workspaceId, id: $id, at: $at) { id order { id number status supplier { id name country email } cents lines { sku quantity } placedAt } carrier { id name phone } status dueAt } }",
 	Selection: "id order { id number status supplier { id name country email } cents lines { sku quantity } placedAt } carrier { id name phone } status dueAt",
+	Samples: []string{
+		`{"carrier":{"id":"abc","name":"abc","phone":"abc"},"dueAt":"2026-01-31T12:00:00Z","id":"abc","order":{"cents":7,"id":"abc","lines":[{"quantity":7,"sku":"abc"}],"number":7,"placedAt":"2026-01-31T12:00:00Z","status":"OPEN","supplier":{"country":"abc","email":"abc","id":"abc","name":"abc"}},"status":"WAITING"}`,
+		`{"carrier":{"id":7,"name":"abc","phone":"abc"},"dueAt":"2026-01-31T12:00:00Z","id":7,"order":{"cents":0,"id":7,"lines":[{"quantity":0,"sku":"abc"}],"number":0,"placedAt":"2026-01-31T12:00:00Z","status":"CANCELLED","supplier":{"country":"abc","email":"abc","id":7,"name":"abc"}},"status":"ARRIVED"}`,
+		`{"carrier":null,"dueAt":"2026-01-31T12:00:00Z","id":"abc","order":{"cents":7,"id":"abc","lines":[{"quantity":7,"sku":"abc"}],"number":7,"placedAt":"2026-01-31T12:00:00Z","status":"OPEN","supplier":{"country":"abc","email":null,"id":"abc","name":"abc"}},"status":"WAITING"}`,
+	},
 }
 
 func shipmentReceiveCommand(app *commands.App, code Code) *cobra.Command {
@@ -274,6 +295,9 @@ func shipmentReceiveCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.ID = idValue
 		if vars.At, err = atFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ShipmentReceiveOp); err != nil {
 			return err
 		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {

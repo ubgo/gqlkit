@@ -25,6 +25,11 @@ var CarrierCreateOp = &commands.Operation[CarrierCreateVars, CarrierCreateResult
 	Command: "carrier create", Field: "createCarrier", Kind: commands.KindMutation,
 	Document:  "mutation($input: CarrierInput!) { createCarrier(input: $input) { id name phone } }",
 	Selection: "id name phone",
+	Samples: []string{
+		`{"id":"abc","name":"abc","phone":"abc"}`,
+		`{"id":7,"name":"abc","phone":"abc"}`,
+		`{"id":"abc","name":"abc","phone":null}`,
+	},
 }
 
 func carrierCreateCommand(app *commands.App, code Code) *cobra.Command {
@@ -66,6 +71,9 @@ func carrierCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[CarrierInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, CarrierCreateOp); err != nil {
+			return err
+		}
 		if vars.Input.WorkspaceID, err = commands.Fill(c, "input.workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -79,6 +87,7 @@ func carrierCreateCommand(app *commands.App, code Code) *cobra.Command {
 var CarrierDeleteOp = &commands.Operation[CarrierDeleteVars, bool]{
 	Command: "carrier delete", Field: "deleteCarrier", Kind: commands.KindMutation,
 	Document: "mutation($workspaceId: ID!, $id: ID!) { deleteCarrier(workspaceId: $workspaceId, id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func carrierDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -104,6 +113,9 @@ func carrierDeleteCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, CarrierDeleteOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}

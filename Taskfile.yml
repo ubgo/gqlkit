@@ -202,6 +202,7 @@ tasks:
       - commands:test:generator
       - commands:test:runner
       - commands:test:example
+      - commands:consumers
 
   commands:test:generator:
     cmds:
@@ -235,6 +236,13 @@ tasks:
       GQLKIT_MATRIX: long
     cmds:
       - go test ./internal/matrix -count=1 -timeout 60m -v {{.CLI_ARGS}}
+
+  commands:consumers:
+    desc: "Check this gqlkit against real apps that are not public: the script named in ~/.config/gqlkit/consumers gets the path of this checkout and fails when their generated code changed or their tests fail. Without that file nothing is checked, and it says so"
+    cmds:
+      - |
+        f="$HOME/.config/gqlkit/consumers"
+        if [ -r "$f" ]; then "$(head -n 1 "$f")" "$PWD"; else echo "commands:consumers: no $f, so no real app was checked"; fi
 
   commands:lint:
     desc: Lint the command-line packages with stricter rules than task lint (wrapped errors, unused parameters, long or branching functions, duplicate blocks; rules in .golangci.commands.yml) and check their comments and docs for the removed config's wording, commented-out code, docs word budgets and repeated paragraphs, that every example lives under examples/, and that no doc names an unreleased module version (scripts/check-commands-source.py)

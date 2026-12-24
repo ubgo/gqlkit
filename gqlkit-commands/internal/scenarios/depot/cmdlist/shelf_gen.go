@@ -25,6 +25,10 @@ var ShelfCreateOp = &commands.Operation[ShelfCreateVars, ShelfCreateResult]{
 	Command: "shelf create", Field: "createShelf", Kind: commands.KindMutation,
 	Document:  "mutation($input: ShelfInput!) { createShelf(input: $input) { id code rows } }",
 	Selection: "id code rows",
+	Samples: []string{
+		`{"code":"abc","id":"abc","rows":7}`,
+		`{"code":"abc","id":7,"rows":0}`,
+	},
 }
 
 func shelfCreateCommand(app *commands.App, code Code) *cobra.Command {
@@ -66,6 +70,9 @@ func shelfCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[ShelfInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, ShelfCreateOp); err != nil {
+			return err
+		}
 		if vars.Input.WorkspaceID, err = commands.Fill(c, "input.workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -79,6 +86,7 @@ func shelfCreateCommand(app *commands.App, code Code) *cobra.Command {
 var ShelfDeleteOp = &commands.Operation[ShelfDeleteVars, bool]{
 	Command: "shelf delete", Field: "deleteShelf", Kind: commands.KindMutation,
 	Document: "mutation($workspaceId: ID!, $id: ID!) { deleteShelf(workspaceId: $workspaceId, id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func shelfDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -104,6 +112,9 @@ func shelfDeleteCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, ShelfDeleteOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}

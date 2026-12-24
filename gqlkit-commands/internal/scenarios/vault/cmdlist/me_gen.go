@@ -21,6 +21,7 @@ var MeRenameOp = &commands.Operation[MeRenameVars, MeRenameResult]{
 	Command: "me rename", Field: "renameViewer", Kind: commands.KindMutation,
 	Document:  "mutation($name: String!) { renameViewer(name: $name) { id name } }",
 	Selection: "id name",
+	Samples:   []string{`{"id":"abc","name":"abc"}`, `{"id":7,"name":"abc"}`},
 }
 
 func meRenameCommand(app *commands.App, _ Code) *cobra.Command {
@@ -48,6 +49,9 @@ func meRenameCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("NAME (or --name)")
 		}
 		vars.Name = nameValue
+		if err := commands.Fits(c, MeRenameOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, MeRenameOp, vars)
 	})

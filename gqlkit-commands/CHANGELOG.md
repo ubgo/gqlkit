@@ -53,6 +53,7 @@ Why: a program that reads a command line needs to know what it takes, what it se
 
 ### Fixed
 
+- `commands.ErrNotSet` that a command written in Go returns is exit 2, as it is where the same function fills an argument; it was exit 1.
 - A question shows a typed `null` as `null` and an empty text as `""`; both looked like the default, which is not what was sent. The question of `--dry-run` is the run's where only a lookup gives an object.
 - A nil list or nil JSON from a function of `Code` is "no value" in an input object too, as it is for an argument.
 - A secret that an optional object requires is asked for on a terminal once the object is given, and a missing field of such an object is named with its flag.

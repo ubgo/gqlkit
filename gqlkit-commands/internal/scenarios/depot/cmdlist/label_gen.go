@@ -26,6 +26,10 @@ var LabelCreateOp = &commands.Operation[LabelCreateVars, LabelCreateResult]{
 	Command: "label create", Field: "createLabel", Kind: commands.KindMutation,
 	Document:  "mutation($input: LabelInput!) { createLabel(input: $input) { id text copies } }",
 	Selection: "id text copies",
+	Samples: []string{
+		`{"copies":7,"id":"abc","text":"abc"}`,
+		`{"copies":0,"id":7,"text":"abc"}`,
+	},
 }
 
 func labelCreateCommand(app *commands.App, code Code) *cobra.Command {
@@ -70,6 +74,9 @@ func labelCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if !inputObject.Has("copies") {
 			vars.Input.Copies = commands.Some(2)
 		}
+		if err := commands.Fits(c, LabelCreateOp); err != nil {
+			return err
+		}
 		if vars.Input.WorkspaceID, err = commands.Fill(c, "input.workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -83,6 +90,7 @@ func labelCreateCommand(app *commands.App, code Code) *cobra.Command {
 var LabelDeleteOp = &commands.Operation[LabelDeleteVars, bool]{
 	Command: "label delete", Field: "deleteLabel", Kind: commands.KindMutation,
 	Document: "mutation($workspaceId: ID!, $id: ID!) { deleteLabel(workspaceId: $workspaceId, id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func labelDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -108,6 +116,9 @@ func labelDeleteCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, LabelDeleteOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -230,6 +241,10 @@ var LabelPrintOp = &commands.Operation[LabelPrintVars, LabelPrintResult]{
 	Command: "label print", Field: "printLabel", Kind: commands.KindMutation,
 	Document:  "mutation($workspaceId: ID!, $id: ID!, $copies: Int) { printLabel(workspaceId: $workspaceId, id: $id, copies: $copies) { id text copies } }",
 	Selection: "id text copies",
+	Samples: []string{
+		`{"copies":7,"id":"abc","text":"abc"}`,
+		`{"copies":0,"id":7,"text":"abc"}`,
+	},
 }
 
 func labelPrintCommand(app *commands.App, code Code) *cobra.Command {
@@ -260,6 +275,9 @@ func labelPrintCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.ID = idValue
 		if vars.Copies, err = copiesFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, LabelPrintOp); err != nil {
 			return err
 		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {

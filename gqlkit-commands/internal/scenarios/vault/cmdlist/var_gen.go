@@ -75,6 +75,7 @@ var VarImportOp = &commands.Operation[VarImportVars, VarImportResult]{
 	Command: "var import", Field: "importVariables", Kind: commands.KindMutation,
 	Document:  "mutation($projectId: ID!, $environmentId: ID!, $text: String!, $mode: ImportMode, $quiet: Boolean) { importVariables(projectId: $projectId, environmentId: $environmentId, text: $text, mode: $mode, quiet: $quiet) { added removed } }",
 	Selection: "added removed",
+	Samples:   []string{`{"added":7,"removed":7}`, `{"added":0,"removed":0}`},
 }
 
 func varImportCommand(app *commands.App, code Code) *cobra.Command {
@@ -109,6 +110,9 @@ func varImportCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Quiet, err = reportFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, VarImportOp); err != nil {
 			return err
 		}
 		if vars.ProjectID, err = commands.Fill(c, "projectId", code.ProjectID); err != nil {
@@ -187,6 +191,10 @@ var VarSetOp = &commands.Operation[VarSetVars, VarSetResult]{
 	Command: "var set", Field: "setVariable", Kind: commands.KindMutation,
 	Document:  "mutation($projectId: ID!, $environmentId: ID!, $key: String!, $value: String!, $secret: Boolean) { setVariable(projectId: $projectId, environmentId: $environmentId, key: $key, value: $value, secret: $secret) { key value secret } }",
 	Selection: "key value secret",
+	Samples: []string{
+		`{"key":"abc","secret":true,"value":"abc"}`,
+		`{"key":"abc","secret":false,"value":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "value", When: "secret"},
 	},
@@ -231,6 +239,9 @@ func varSetCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Secret, err = secretFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, VarSetOp); err != nil {
+			return err
+		}
 		if vars.ProjectID, err = commands.Fill(c, "projectId", code.ProjectID); err != nil {
 			return err
 		}
@@ -247,6 +258,7 @@ func varSetCommand(app *commands.App, code Code) *cobra.Command {
 var VarUnsetOp = &commands.Operation[VarUnsetVars, int]{
 	Command: "var unset", Field: "unsetVariables", Kind: commands.KindMutation,
 	Document: "mutation($projectId: ID!, $environmentId: ID!, $keys: [String!]!) { unsetVariables(projectId: $projectId, environmentId: $environmentId, keys: $keys) }",
+	Samples:  []string{"7", "0"},
 }
 
 func varUnsetCommand(app *commands.App, code Code) *cobra.Command {
@@ -272,6 +284,9 @@ func varUnsetCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("KEYS (or --keys)")
 		}
 		vars.Keys = keysValue
+		if err := commands.Fits(c, VarUnsetOp); err != nil {
+			return err
+		}
 		if vars.ProjectID, err = commands.Fill(c, "projectId", code.ProjectID); err != nil {
 			return err
 		}

@@ -26,6 +26,11 @@ var BinCreateOp = &commands.Operation[BinCreateVars, BinCreateResult]{
 	Command: "bin create", Field: "createBin", Kind: commands.KindMutation,
 	Document:  "mutation($input: BinInput!) { createBin(input: $input) { id code full shelf { id code rows } } }",
 	Selection: "id code full shelf { id code rows }",
+	Samples: []string{
+		`{"code":"abc","full":true,"id":"abc","shelf":{"code":"abc","id":"abc","rows":7}}`,
+		`{"code":"abc","full":false,"id":7,"shelf":{"code":"abc","id":7,"rows":0}}`,
+		`{"code":"abc","full":true,"id":"abc","shelf":null}`,
+	},
 }
 
 func binCreateCommand(app *commands.App, code Code) *cobra.Command {
@@ -67,6 +72,9 @@ func binCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[BinInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, BinCreateOp); err != nil {
+			return err
+		}
 		if vars.Input.WorkspaceID, err = commands.Fill(c, "input.workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -80,6 +88,7 @@ func binCreateCommand(app *commands.App, code Code) *cobra.Command {
 var BinDeleteOp = &commands.Operation[BinDeleteVars, bool]{
 	Command: "bin delete", Field: "deleteBin", Kind: commands.KindMutation,
 	Document: "mutation($workspaceId: ID!, $id: ID!) { deleteBin(workspaceId: $workspaceId, id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func binDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -105,6 +114,9 @@ func binDeleteCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, BinDeleteOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -226,6 +238,7 @@ func binListCommand(app *commands.App, code Code) *cobra.Command {
 var BinTidyOp = &commands.Operation[BinTidyVars, int]{
 	Command: "bin tidy", Field: "tidyBins", Kind: commands.KindMutation,
 	Document: "mutation($workspaceId: ID!, $olderThanDays: Int) { tidyBins(workspaceId: $workspaceId, olderThanDays: $olderThanDays) }",
+	Samples:  []string{"7", "0"},
 }
 
 func binTidyCommand(app *commands.App, code Code) *cobra.Command {
@@ -245,6 +258,9 @@ func binTidyCommand(app *commands.App, code Code) *cobra.Command {
 		var vars BinTidyVars
 		var err error
 		if vars.OlderThanDays, err = olderThanDaysFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, BinTidyOp); err != nil {
 			return err
 		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {

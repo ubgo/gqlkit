@@ -25,6 +25,10 @@ var ProjectArchiveOp = &commands.Operation[ProjectArchiveVars, ProjectArchiveRes
 	Command: "project archive", Field: "archiveProject", Kind: commands.KindMutation,
 	Document:  "mutation($projectId: ID!, $archived: Boolean) { archiveProject(projectId: $projectId, archived: $archived) { id slug name archived environments { id name color } } }",
 	Selection: "id slug name archived environments { id name color }",
+	Samples: []string{
+		`{"archived":true,"environments":[{"color":"GRAY","id":"abc","name":"abc"}],"id":"abc","name":"abc","slug":"abc"}`,
+		`{"archived":false,"environments":[{"color":"PURPLE","id":7,"name":"abc"}],"id":7,"name":"abc","slug":"abc"}`,
+	},
 }
 
 func projectArchiveCommand(app *commands.App, code Code) *cobra.Command {
@@ -50,6 +54,9 @@ func projectArchiveCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Archived, err = restoreFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, ProjectArchiveOp); err != nil {
+			return err
+		}
 		if vars.ProjectID, err = commands.Fill(c, "projectId", code.ProjectID); err != nil {
 			return err
 		}
@@ -64,6 +71,10 @@ var ProjectCreateOp = &commands.Operation[ProjectCreateVars, ProjectCreateResult
 	Command: "project create", Field: "createProject", Kind: commands.KindMutation,
 	Document:  "mutation($input: ProjectInput!) { createProject(input: $input) { id slug name archived environments { id name color } } }",
 	Selection: "id slug name archived environments { id name color }",
+	Samples: []string{
+		`{"archived":true,"environments":[{"color":"GRAY","id":"abc","name":"abc"}],"id":"abc","name":"abc","slug":"abc"}`,
+		`{"archived":false,"environments":[{"color":"PURPLE","id":7,"name":"abc"}],"id":7,"name":"abc","slug":"abc"}`,
+	},
 }
 
 func projectCreateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -112,6 +123,9 @@ func projectCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		}
 		if !inputObject.Has("color") {
 			vars.Input.Color = commands.Some(ColorGreen)
+		}
+		if err := commands.Fits(c, ProjectCreateOp); err != nil {
+			return err
 		}
 
 		return commands.Run(c, out, ProjectCreateOp, vars)
