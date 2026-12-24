@@ -28,6 +28,8 @@ Why: the command generator wrote a list that the runner read again on every run,
 - An age (`7d`) is refused in `Arg.Default` and `Model.Set`: it would be the day of the generation for ever.
 - An argument that one command marks `Secret` is secret in every command of its root field, `m.Copy` included, and so is a variable of `m.Document` that fills it (`commands.Secret`). Who hits it: an app whose second login command showed the PIN in the shell history.
 - Two hooks that give one setting different values fail, whatever the setting, and so do `m.Set`, `m.Rename`, `m.Select` and `m.Page` called twice with different values in one hook. The last one won, without a word. A later hook may still add to a list or a map, and give an argument its own `Fill` after `FillAll`.
+- A page, a `Fill`, a `Set` or a hook's `Default` that makes an optional object whose other fields have defaults in the schema fails until a hook decides each of those fields. Who hits it: `--all` over `jobs(filter: {page, state = RUNNING})` read the running jobs only, and nobody had asked for a filter.
+- `Choices` that leave out the schema's default fail unless a hook sets a `Default` that is one of them. The default held where nobody gave the argument.
 
 [Move from v0.1.2 of gqlkit-commands](../docs/commands/upgrading.md) has every step, before and after.
 

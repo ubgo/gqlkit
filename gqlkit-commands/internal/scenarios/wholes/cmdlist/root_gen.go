@@ -183,6 +183,9 @@ func moveCommand(app *commands.App, _ Code) *cobra.Command {
 		if !dObject.Has("y") {
 			dValue.Y = commands.Some("W")
 		}
+		if !dObject.Has("z") {
+			dValue.Z = commands.Some(2)
+		}
 		vars.D = &dValue
 		if err := commands.Fits(c, MoveOp); err != nil {
 			return err

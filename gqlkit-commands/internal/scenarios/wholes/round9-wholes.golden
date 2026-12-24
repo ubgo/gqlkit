@@ -64,7 +64,7 @@ $ wholes
 + move --x 2 --y 3
   exit 0
   | 1
-  request 1 variables: {"d":{"x":"2","y":"3"}}
+  request 1 variables: {"d":{"x":"2","y":"3","z":2}}
 + move-needed --x 2 --y 3
   exit 0
   | 1
@@ -82,14 +82,14 @@ $ wholes
 $ wholes move --x 2 --y 3 --dry-run
 exit: 0
 stdout:
-  | {"operation":"move","kind":"mutation","document":"mutation($d: In) { move(d: $d) }","variables":{"d":{"x":"2","y":"3"}}}
+  | {"operation":"move","kind":"mutation","document":"mutation($d: In) { move(d: $d) }","variables":{"d":{"x":"2","y":"3","z":2}}}
 
 ## K33: the default alone
 $ wholes 
 + move
   exit 0
   | 1
-  request 1 variables: {"d":{"x":"X","y":"W"}}
+  request 1 variables: {"d":{"x":"X","y":"W","z":2}}
 + move-needed
   exit 0
   | 1
@@ -101,7 +101,7 @@ exit: 0
 stdout:
   | 1
 request 1: mutation($d: In) { move(d: $d) }
-  variables: {"d":{"x":"j","y":"3"}}
+  variables: {"d":{"x":"j","y":"3","z":2}}
 
 ## K33: paging over a default page
 $ wholes feed --jq length

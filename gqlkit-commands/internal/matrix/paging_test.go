@@ -23,6 +23,7 @@ type Number { rows: [Row!]! hasMore: Boolean! }
 type Pages { rows: [Row!]! totalPages: Int! }
 input WindowInput { limit: Int offset: Int }
 input StrictInput { limit: Int offset: Int sort: String! }
+input FilteredInput { limit: Int offset: Int state: String = "open" }
 input ListInput { size: Int page: Int }
 type Query {
   relay(first: Int, after: String): Relay!
@@ -30,6 +31,7 @@ type Query {
   offset(limit: Int, offset: Int): [Row!]!
   window(window: WindowInput): Window!
   strict(window: StrictInput): Window!
+  filtered(window: FilteredInput): Window!
   number(size: Int, page: Int): Number!
   pages(list: ListInput): Pages!
 }

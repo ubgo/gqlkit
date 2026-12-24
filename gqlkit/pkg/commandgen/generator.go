@@ -186,9 +186,13 @@ func (g *generator) settleCommand(c *commandspec.Command) error {
 		if c.Paging != nil {
 			errs = append(errs, g.checkPaging(c))
 		}
-		errs = append(errs, g.checkArgs(c)...)
+		argFaults := g.checkArgs(c)
+		errs = append(errs, argFaults...)
 		g.startPaging(c)
 		errs = append(errs, g.checkPageNeeds(c))
+		if len(argFaults) == 0 {
+			errs = append(errs, g.checkSwitchedOn(c))
+		}
 		g.noteUnsent(c)
 		for _, path := range g.unprinted(c) {
 			g.note(c, "the paging reads %s, which FilterFields drops: it is asked for and not printed", path)

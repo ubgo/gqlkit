@@ -10,7 +10,7 @@ import (
 // it gives instead.
 func pagerProbes() []h.Probe {
 	page := func(note, field, fails string, spec commandspec.PagingSpec) h.Probe {
-		return h.Probe{Note: note, Fails: fails, Builds: fails == "", Opts: []commandgen.Option{commandgen.Hook(func(m *commandgen.Model) error { return m.Page(m.Field(field), spec) })}}
+		return h.Probe{Note: note, Fails: fails, Builds: fails == "", Alone: true, Opts: []commandgen.Option{commandgen.Hook(func(m *commandgen.Model) error { return m.Page(m.Field(field), spec) })}}
 	}
 	offset := func(items string) commandspec.PagingSpec {
 		return commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset", Items: items}

@@ -83,6 +83,14 @@ func (c combo) clashes() []clash {
 	if s.has(marked | markedElsewhere) { // C22
 		each(s&(set|byDefault), func(one setting) { out = append(out, clash{settingNames[one], "ecret"}) })
 	}
+	if c.place.switchesOn() {
+		each(s&(fill|set|byDefault|sameDefault), func(one setting) {
+			out = append(out, clash{settingNames[one], "switches on the schema's default of x.n"})
+		})
+	}
+	if s.has(choices) && !s.has(sources) && c.kind.schema != "" && !slices.Contains(c.kind.choices, strings.Trim(c.kind.schema, `"`)) {
+		out = append(out, clash{"Choices", "the schema's default"})
+	}
 	if s.all(sameDefault|choices) && !slices.Contains(c.kind.choices, strings.Trim(c.kind.schema, `"`)) {
 		out = append(out, clash{"Default", "choices"})
 	}

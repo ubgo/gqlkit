@@ -1,6 +1,7 @@
 package matrix
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -115,6 +116,27 @@ func TestPagingClashes(t *testing.T) {
 					[]clash{{arg, p.name, q.name}, {arg, "Paging." + q.name, "cannot be"}}, nil)
 			}
 		}
+	}
+}
+
+// TestAPageSwitchesOn holds a page in an object whose other field has a default,
+// which would filter a list that nobody asked to filter.
+func TestAPageSwitchesOn(t *testing.T) {
+	t.Parallel()
+	report := newReport(t)
+	for _, decided := range []bool{false, true} {
+		err := build(t, pagingSDL, nil, func(m *commandgen.Model) error {
+			c := m.Field("filtered")
+			if decided {
+				c.Arg("window.state").Default = "any"
+			}
+			return m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "window.limit", Offset: "window.offset", Items: "rows", Total: "total"})
+		})
+		must := []clash{{"Paging.", "window.state"}}
+		if decided {
+			must = nil
+		}
+		report.verdict(fmt.Sprintf("filtered: a page beside a default, decided %t", decided), "a page beside a default", err, must, nil)
 	}
 }
 

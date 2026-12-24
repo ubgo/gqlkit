@@ -64,6 +64,7 @@ func givenHook(m *Model) error {
 	); err != nil {
 		return err
 	}
+	m.Field("archive").Arg("filter.archived").Default = false // the fill sends the filter every time
 	for _, field := range []string{"viaSetFlag", "viaFillFlag", "viaWhenGivenFlag"} {
 		m.Field(field).Arg("x.v").Flag = "given"
 	}

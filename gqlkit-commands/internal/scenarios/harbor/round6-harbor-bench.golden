@@ -147,7 +147,8 @@
   | error: commandgen: command weather get: argument at: Default "7d" is an age, which is another time in every run; give it from the app's Go with m.Fill ⏎(no newline)
 
 ## probe ok: refused: H4: a column the answer lacks
-  | error: commandgen: command vessel list: Output.Columns: ZORK reads .zork, which the selection does not ask for; a row has berth, bridgeCode, builtOn, captain, id, label, lengthM, meta, state, tags, tonnage, updatedAt ⏎(no newline)
+  | error: commandgen: command vessel list: Output.Columns: ID reads .id, which the selection does not ask for; a row has edges, pageInfo, totalCount
+  | command vessel list: Output.Columns: ZORK reads .zork, which the selection does not ask for; a row has edges, pageInfo, totalCount ⏎(no newline)
 
 ## probe ok: refused: a question nobody can answer
   | error: commandgen: command vessel delete: NoFlags drops --yes, which Confirm needs: without a terminal nobody could answer ⏎(no newline)

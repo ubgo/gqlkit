@@ -617,13 +617,13 @@ $ air episode prioritize
 $ air show create -s south --title x
 + --dry-run
   exit 0
-  | {"lookups":[{"document":"{ currentNetwork { id } }","variables":{}}],"operation":"createShow","kind":"mutation","document":"mutation($networkId: ID!, $input: NewShow) { createShow(networkId: $networkId, input: $input) { id title genre host { id name email } airsAt minutes streamKey } }","variables":{"input":{"minutes":60,"stationId":"$lookup:input.stationId","title":"x"},"networkId":"$lookup:networkId"}}
+  | {"lookups":[{"document":"{ currentNetwork { id } }","variables":{}}],"operation":"createShow","kind":"mutation","document":"mutation($networkId: ID!, $input: NewShow) { createShow(networkId: $networkId, input: $input) { id title genre host { id name email } airsAt minutes streamKey } }","variables":{"input":{"genre":"TALK","minutes":60,"stationId":"$lookup:input.stationId","title":"x"},"networkId":"$lookup:networkId"}}
 + 
   exit 0
   | {"id":"sh26","title":"Show 26","genre":"ROCK","host":null,"airsAt":"2026-12-01T10:00:00Z","minutes":56,"streamKey":"••••••"}
   request 1 variables: null
   request 2 variables: {"network":"net1","station":"south"}
-  request 3 variables: {"input":{"minutes":60,"stationId":"st_south","title":"x"},"networkId":"net1"}
+  request 3 variables: {"input":{"genre":"TALK","minutes":60,"stationId":"st_south","title":"x"},"networkId":"net1"}
 
 ## ok: the first jazz show of a station, by length
 $ air show list -s north -w net1 --genre JAZZ --all --jq 'map(select(.minutes>40))|.[0].id'

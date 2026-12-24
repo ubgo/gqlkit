@@ -16,6 +16,8 @@ import (
 const siblingSDL = scalars + `
 input Both { v: String w: String n: Int = 3 }
 input Must { v: String! w: String n: Int = 3 }
+input FreeBoth { v: String w: String n: Int }
+input FreeMust { v: String! w: String n: Int }
 input InBoth { d: Both m: Int }
 input InMust { d: Must m: Int }
 input One { v: String n: Int = 3 }
@@ -23,9 +25,10 @@ input Two { d: One w: String m: Int }
 input TwoMust { d: One w: String! m: Int }
 input Three { d: Two z: Int }
 type Mutation {
-  both(x: Both, k: String): Boolean!
+  both(x: FreeBoth, k: String): Boolean!
+  bothd(x: Both, k: String): Boolean!
   bothr(x: Both!, k: String): Boolean!
-  must(x: Must, k: String): Boolean!
+  must(x: FreeMust, k: String): Boolean!
   mustr(x: Must!, k: String): Boolean!
   inboth(x: InBoth, k: String): Boolean!
   inmust(x: InMust, k: String): Boolean!
@@ -46,6 +49,15 @@ type family struct {
 	numbers []string // n, and the fields of the objects above
 }
 
+// near is the default of n. The families whose object the app may make have none:
+// "bothd" is refused there, since the default would come with the object.
+func (f family) near() string {
+	if f.field == "both" || f.field == "must" {
+		return ""
+	}
+	return "3"
+}
+
 var beside = []string{`null`, `{}`, `{"n":1}`, `{"n":null}`, `{"v":null}`, `{"w":null}`, `{"v":"jv"}`, `{"w":"jw"}`, `{"v":"jv","w":"jw"}`}
 
 // below puts each object at d of another.
@@ -61,6 +73,7 @@ var twoObjects = append(below(`null`, `{}`, `{"n":1}`, `{"v":null}`, `{"v":"jv"}
 
 var families = []family{
 	{"both", "x.v", "x.w", nil, beside, []string{"x.n"}},
+	{"bothd", "x.v", "x.w", nil, beside, []string{"x.n"}},
 	{"bothr", "x.v", "x.w", []string{"x"}, beside, []string{"x.n"}},
 	{"must", "x.v", "x.w", []string{"x.v"}, beside, []string{"x.n"}},
 	{"mustr", "x.v", "x.w", []string{"x", "x.v"}, beside, []string{"x.n"}},
@@ -125,6 +138,8 @@ func (p pair) clashes() (must, may []clash) {
 	for path, s := range map[string]setting{f.v: p.v, f.w: p.w} {
 		if strings.Count(path, ".") > 1 {
 			each(s&sources, func(one setting) { must = append(must, clash{settingNames[one], path}) })
+		} else if f.field == "bothd" {
+			each(s&(fill|set|byDefault), func(one setting) { must = append(must, clash{settingNames[one], path, "x.n (3)"}) })
 		}
 	}
 	for _, required := range f.required {
@@ -181,7 +196,7 @@ func (p pair) question(sent tree) []string {
 	var out []string
 	for _, v := range words(sent, p.family.v, "") {
 		for _, w := range words(sent, p.family.w, "") {
-			for _, n := range words(sent, p.family.numbers[0], "3") {
+			for _, n := range words(sent, p.family.numbers[0], p.family.near()) {
 				out = append(out, "v["+v+"] w["+w+"] n["+n+"]")
 			}
 		}

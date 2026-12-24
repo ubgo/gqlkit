@@ -152,6 +152,9 @@ func showCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if err != nil {
 			return err
 		}
+		if !inputObject.Has("genre") {
+			inputValue.Genre = commands.Some(GenreTalk)
+		}
 		if !inputObject.Has("minutes") {
 			inputValue.Minutes = commands.Some(60)
 		}

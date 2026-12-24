@@ -31,6 +31,7 @@ func hook(m *commandgen.Model) error {
 		c.Confirm = &commandspec.Confirm{Message: "Remove {id}?"}
 		errs = append(errs, m.Fill(c, "id", "BySlug"), m.Fill(c, "i.org", "OrgID"))
 		c.Arg("id").Flag, c.Arg("i.org").Flag = "id", "org"
+		c.Arg("i.force").Default, c.Arg("i.n").Default = false, 5 // the fill of i.org sends i every time
 	}
 	m.Field("rm").Confirm.If = "NIsFour"
 	keep := m.Field("keep")

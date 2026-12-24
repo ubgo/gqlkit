@@ -258,6 +258,8 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Input objects that reach one type twice, nested deep (a fuzzed schema), made what an argument needs and the secret-field hints walk 2^depth paths: the fuzz runs were killed for memory (G49). | A type is walked once. | `gqlkit/pkg/commandgen` `TestInputsThatHoldTheNextTwice` |
 | Second blind round, P18 and P19: a variable of `m.Document` that fills a secret argument was a plain `string`, which a log prints, and an argument marked secret in one command took its value on the command line, or in `m.Set`, in an `m.Copy` of it. An input field was secret everywhere already. | `gqlkit/pkg/commandgen` `TestADocumentsVariableIsSecret`, `TestACopyKeepsASecret` |
 | Second blind round, P21: two hooks that gave one setting different values (`m.Set`, `m.Rename`, a flag, a question, a column list) passed, and the last one won, against what `Hook` promises. | `gqlkit/pkg/commandgen` `TestTwoHooksAgree`, over settings of every shape |
+| Second blind round, P3: an object that a page, a `Fill`, `Set` or hook `Default` made brought the defaults of its other fields: `--all` filtered a list by `state: RUNNING`, and one plain request did not. | `gqlkit/pkg/commandgen` `TestDefaultsBesideWhatTheAppMakes`, `TestAWholeObjectNamesItsDefaults`; the matrix, `TestArguments` (place `ind`), `TestSiblings` (`bothd`), `TestAPageSwitchesOn` |
+| Second blind round, P12: `Choices` without the schema's default passed, and the default held where nobody gave the argument. | `gqlkit/pkg/commandgen` `TestChoicesAndTheSchemasDefault`; the matrix, `TestArguments` (Choices) |
 
 ## Bugs replayed by a scenario app
 

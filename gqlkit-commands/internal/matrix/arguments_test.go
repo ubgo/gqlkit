@@ -37,6 +37,9 @@ func chosen() []combo {
 	}
 	return combos(most, func(c combo) bool {
 		s := c.settings
+		if c.place.switchesOn() && s.size() > 2 {
+			return false // the place "in" has them
+		}
 		switch {
 		case s.size() == 5:
 			return (long || c.typical()) && len(c.clashes()) == 0
@@ -238,7 +241,7 @@ func (c combo) question(sent tree) []string {
 			out = append(out, "v["+v+"]")
 			continue
 		}
-		for _, n := range words(sent, strings.TrimSuffix(c.place.path, "v")+"n", "3") {
+		for _, n := range words(sent, strings.TrimSuffix(c.place.path, "v")+"n", c.place.near()) {
 			out = append(out, "v["+v+"] n["+n+"]")
 		}
 	}

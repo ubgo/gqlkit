@@ -33,7 +33,7 @@ func airFindings() []h.Step {
 		// It was sent as the one ID ["ep1","ep2"].
 		h.Ln("K10: a JSON list as one ID", "episode prioritize").Exits(2).Sends().Each(h.V(`--ids '["ep1","ep2"]' --priority low`), h.V(`'["ep1","ep2"]' --priority low`)),
 		h.Ln("K12: a dry run lists what the run sends", "show create -s south --title x").Exits(0).Each(
-			h.V("--dry-run").Sends().Shows(`"stationId":"$lookup:input.stationId"`, `"minutes":60`), h.V("").Sends("null", `{"network":"net1","station":"south"}`, `{"input":{"minutes":60,"stationId":"st_south","title":"x"},"networkId":"net1"}`)),
+			h.V("--dry-run").Sends().Shows(`"stationId":"$lookup:input.stationId"`, `"minutes":60`), h.V("").Sends("null", `{"network":"net1","station":"south"}`, `{"input":{"genre":"TALK","minutes":60,"stationId":"st_south","title":"x"},"networkId":"net1"}`)),
 	}
 }
 

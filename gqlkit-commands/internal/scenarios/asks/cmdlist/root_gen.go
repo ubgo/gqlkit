@@ -207,6 +207,12 @@ func rmCommand(app *commands.App, code Code) *cobra.Command {
 		if err != nil {
 			return err
 		}
+		if !iObject.Has("force") {
+			iValue.Force = commands.Some(false)
+		}
+		if !iObject.Has("n") {
+			iValue.N = commands.Some(5)
+		}
 		if vars.N, err = nFlag.Optional(); err != nil {
 			return err
 		}
@@ -228,9 +234,7 @@ func rmCommand(app *commands.App, code Code) *cobra.Command {
 			}
 			iValue.Org = commands.OptOf(iOrg)
 		}
-		if iObject.Given() || !iValue.Org.IsZero() {
-			vars.I = &iValue
-		}
+		vars.I = &iValue
 
 		args := RmArgs{ID: vars.ID, I: vars.I, N: vars.N, On: vars.On}
 		if commands.When(c, args.withDefaults(), code.NIsFour) {
@@ -295,6 +299,12 @@ func rmShownCommand(app *commands.App, code Code) *cobra.Command {
 		if err != nil {
 			return err
 		}
+		if !iObject.Has("force") {
+			iValue.Force = commands.Some(false)
+		}
+		if !iObject.Has("n") {
+			iValue.N = commands.Some(5)
+		}
 		if vars.N, err = nFlag.Optional(); err != nil {
 			return err
 		}
@@ -316,9 +326,7 @@ func rmShownCommand(app *commands.App, code Code) *cobra.Command {
 			}
 			iValue.Org = commands.OptOf(iOrg)
 		}
-		if iObject.Given() || !iValue.Org.IsZero() {
-			vars.I = &iValue
-		}
+		vars.I = &iValue
 
 		if err := c.Confirm("Remove " + commands.Word(c, "id", vars.ID) + "?"); err != nil {
 			return err

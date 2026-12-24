@@ -24,8 +24,7 @@ func (g *generator) pageNeeds(c *commandspec.Command, a *commandspec.Arg) []stri
 	for _, o := range over[first:] {
 		for _, f := range o.def.Fields {
 			path := o.path + "." + f.Name
-			paged := slices.ContainsFunc(pageArgs(c.Paging), func(p pagePart) bool { return leadsTo([]string{p.name}, path) })
-			if !f.Type.NonNull || f.DefaultValue != nil || paged {
+			if !f.Type.NonNull || f.DefaultValue != nil || isPaged(c, path) {
 				continue
 			}
 			if x := g.argAt(c, path); x == nil || !g.alwaysSent(x) {

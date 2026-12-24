@@ -76,11 +76,25 @@ type place struct {
 	path string
 }
 
-var places = []place{{"top", "v"}, {"in", "x.v"}, {"inr", "x.v"}, {"deep", "x.d.v"}, {"deepr", "x.d.v"}}
+var places = []place{{"top", "v"}, {"in", "x.v"}, {"ind", "x.v"}, {"inr", "x.v"}, {"deep", "x.d.v"}, {"deepr", "x.d.v"}}
 
 func (p place) deep() bool     { return strings.HasPrefix(p.name, "deep") }
 func (p place) object() bool   { return p.name != "top" }
 func (p place) required() bool { return p.name == "inr" || p.name == "deepr" }
+
+// switchesOn is whether an object the app makes brings a default nobody asked
+// for: the schema's of the field n.
+func (p place) switchesOn() bool { return p.name == "ind" }
+
+// near is the default of n beside the argument: a question shows it exactly when
+// the object is sent. In the place "in" n has none, so that the app may make
+// the object.
+func (p place) near() string {
+	if p.name == "in" {
+		return ""
+	}
+	return "3"
+}
 
 const scalars = `
 scalar DateTime
@@ -91,10 +105,6 @@ enum Level { PUBLIC PRIVATE TEAM }
 input Part { code: String name: String! }
 type Query { q: Int }
 `
-
-// near is a field beside the argument with a default of the schema: a
-// question shows it exactly when the object is sent.
-const near = "n: Int = 3"
 
 func field(k kind, p place) string { return p.name + "_" + k.name }
 
@@ -108,11 +118,13 @@ func sdl(ks []kind, ps []place) string {
 				fmt.Fprintf(&ops, "%s(v: %s, k: String): Boolean!\n", field(k, p), k.typ)
 			case p.deep():
 				fmt.Fprintf(&ops, "%s(x: Deep_%s%s, k: String): Boolean!\n", field(k, p), k.name, bang)
+			case p.near() == "":
+				fmt.Fprintf(&ops, "%s(x: Free_%s, k: String): Boolean!\n", field(k, p), k.name)
 			default:
 				fmt.Fprintf(&ops, "%s(x: In_%s%s, k: String): Boolean!\n", field(k, p), k.name, bang)
 			}
 		}
-		fmt.Fprintf(&in, "input In_%s { v: %s, %s }\ninput Deep_%s { d: In_%s, m: Int }\n", k.name, k.typ, near, k.name, k.name)
+		fmt.Fprintf(&in, "input Free_%s { v: %s, n: Int }\ninput In_%s { v: %s, n: Int = 3 }\ninput Deep_%s { d: In_%s, m: Int }\n", k.name, k.typ, k.name, k.typ, k.name, k.name)
 	}
 	return scalars + "type Mutation {\n" + ops.String() + "mark(p: [Part!]): Boolean!\n}\n" + in.String()
 }
