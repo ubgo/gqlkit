@@ -1,0 +1,191 @@
+package commands_test
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+	"sync"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/spf13/cobra"
+	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/sample/cmdlist"
+)
+
+// Bugs of the first version that can come back: REGRESSIONS.md tells each one.
+// A case is named by the finding of the blind test that showed it, or by what
+// went wrong.
+
+// A value is sent with every digit and character typed, or refused.
+func TestRegressionValues(t *testing.T) {
+	t.Parallel()
+	const since, floats = "widget list --created-after", "api graphql --query query($f:Float){x(f:$f)} --var"
+	time := func(text string) string { return `"createdAfter":"` + text + `"` }
+	for _, c := range []struct{ name, line, value, sent string }{
+		{"an age that is no number", since, "NaNd", ""},
+		{"an endless age", since, "Infw", ""},
+		{"an age past every date", since, "1e300d", ""},
+		{"J80: a fraction of zeros", since, "2026-12-01T10:00:00.000Z", time("2026-12-01T10:00:00.000Z")},
+		{"J80: twelve digits of a second", since, "2026-12-01T10:00:00.123456789012Z", time("2026-12-01T10:00:00.123456789012Z")},
+		{"J80: an hour of one digit", since, "2026-12-01T9:00:00Z", ""},
+		{"J80: a comma in the seconds", since, "2026-12-01T10:00:00,5Z", ""},
+		{"J80: a zone of 60 minutes", since, "2026-12-01T10:00:00+05:60", ""},
+		{"J81: an exponent in an age", since, "1e1d", ""},
+		{"J81: an underscore in an age", since, "1_0d", ""},
+		{"J81: a hexadecimal age", since, "0x1p4d", ""},
+		{"an empty item of a list", "widget list --tags", "", `"tags":[""]`},
+		{"a carriage return in an item", "widget list --tags", "a\rb", `"tags":["a\rb"]`},
+		{"J77: half a character in a key", "widget create --name A --metadata", `{"\ud83d":1,"\ud83e":2}`, ""},
+		{"D11: a number in JSON", "widget create --name A --metadata", `{"n":1.2345678901234567890123}`, `"metadata":{"n":1.2345678901234567890123}`},
+		{"D11: a number of --var", floats, "f=1.2345678901234567890123", `{"f":1.2345678901234567890123}`},
+	} {
+		s := &session{t: t, answer: func(a asked) string {
+			if a.field() == "x" {
+				return data("x", "1")
+			}
+			return ""
+		}}
+		code := s.run(append(strings.Fields(c.line), c.value)...)
+		switch sent := s.sent(); {
+		case c.sent == "" && (code != 2 || len(sent) > 0):
+			t.Errorf("%s: exit %d, sent %v: %s", c.name, code, sent, s.stderr.String())
+		case c.sent != "" && (code != 0 || len(sent) != 1 || !strings.Contains(jsonText(sent[0].Variables), c.sent)):
+			t.Errorf("%s: exit %d, sent %v, want %s: %s", c.name, code, sent, c.sent, s.stderr.String())
+		}
+	}
+	for _, text := range []string{"1e1d", "1_0d", "0x1p4d", "NaNd", "1e300d"} {
+		code, stderr, _ := one(t, "--every "+text, func(app *commands.App, cmd *cobra.Command) {
+			every := commands.DurationFlag(cmd, "every", "")
+			app.Run(cmd, func(*commands.Ctx, []string) error { _, _, err := every.Get(); return err })
+		})
+		if code != 2 {
+			t.Errorf("J81: a length of %s: exit %d: %s", text, code, stderr)
+		}
+	}
+}
+
+// What a person types at a prompt is theirs to the last blank, and each prompt
+// of a run gets its own line.
+func TestRegressionPrompts(t *testing.T) {
+	t.Parallel()
+	s := &session{t: t, in: true, err: true, stdin: strings.NewReader("  two words \n")}
+	if code := s.run("variable", "set", "DB"); code != 0 || s.sent()[0].Variables["value"] != "  two words " {
+		t.Errorf("blanks around a secret: exit %d, sent %v: %s", code, s.sent(), s.stderr.String())
+	}
+	var secret string
+	s = &session{t: t, in: true, err: true, stdin: strings.NewReader("one-secret\ny\nyes\n"), code: func(code *cmdlist.Code) {
+		code.InitCommand = func(c *commands.Ctx, _ cmdlist.InitInput) error {
+			key, err := c.ReadSecret("key: ", false)
+			secret = key.Reveal()
+			return errors.Join(err, c.Confirm("First?"), c.Confirm("Second?"))
+		}
+	}}
+	if code := s.run("init", "--name", "A"); code != 0 || secret != "one-secret" {
+		t.Errorf("three prompts: exit %d, read %q: %s", code, secret, s.stderr.String())
+	}
+}
+
+// A wrong line of the app's own commands, and of the raw one, ends with the exit
+// that says so.
+func TestRegressionExits(t *testing.T) {
+	t.Parallel()
+	mount := func(root *cobra.Command, out io.Writer) (*commands.App, *strings.Builder) {
+		var errs strings.Builder
+		app, err := commands.New(root, commands.Settings{Name: "acme"}, commands.Options{
+			Stdout: out, Stderr: &errs, Terminal: &commands.Terminal{},
+			Send: func(contextOf, cobraCommand, commands.Request) (*commands.Response, error) { return nil, nil },
+		})
+		if err == nil {
+			err = app.Add()
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		return app, &errs
+	}
+	t.Run("a command with a PersistentPreRunE of its own", func(t *testing.T) {
+		t.Parallel()
+		root := &cobra.Command{Use: "acme"}
+		root.AddCommand(&cobra.Command{
+			Use: "login", PersistentPreRunE: func(*cobra.Command, []string) error { return nil },
+			RunE: func(*cobra.Command, []string) error { return errors.New("the keychain is locked") },
+		})
+		app, errs := mount(root, io.Discard)
+		if code := app.Execute([]string{"login"}); code != 1 || !strings.Contains(errs.String(), "the keychain is locked") {
+			t.Errorf("exit %d: %s", code, errs.String())
+		}
+	})
+	t.Run("I61: --version on a full disk", func(t *testing.T) {
+		t.Parallel()
+		app, errs := mount(&cobra.Command{Use: "acme", Version: "1.0"}, failingWriter{syscall.ENOSPC})
+		if code := app.Execute([]string{"--version"}); code != 12 {
+			t.Errorf("exit %d: %s", code, errs.String())
+		}
+	})
+	for name, args := range map[string][]string{
+		"B13: two documents":              {"api", "graphql", "--query", "{ a }", "--file", tempFile(t, "{ b }")},
+		"C3: a value in a short flag":     {"widget", "get", "w1", "-xzz7"},
+		"C3: a flag without a name":       {"widget", "get", "w1", "--=zz7"},
+		"C3: a value after three hyphens": {"widget", "get", "w1", "---zz7"},
+	} {
+		s := &session{t: t}
+		if code := s.run(args...); code != 2 || len(s.requests) > 0 || strings.Contains(s.stderr.String(), "zz7") {
+			t.Errorf("%s: exit %d, %d requests: %s", name, code, len(s.requests), s.stderr.String())
+		}
+	}
+	s := &session{t: t, answer: func(asked) string {
+		return `{"data":{"widget":` + widgetJSON + `},"errors":[{"message":"no owner"}]}`
+	}, code: func(code *cmdlist.Code) {
+		code.RunCommand = func(c *commands.Ctx, _ cmdlist.RunInput) error {
+			_, err := commands.Do(c, cmdlist.WidgetGetOp, cmdlist.WidgetGetVars{WorkspaceID: "w", ID: "w1"})
+			return fmt.Errorf("while reading: %w", err)
+		}
+	}}
+	if code := s.run("run", "--", "x"); code != 11 {
+		t.Errorf("a partial answer's error, wrapped: exit %d: %s", code, s.stderr.String())
+	}
+}
+
+// J29: a field of an item under the name of the cursor is not the cursor.
+func TestRegressionCursorsName(t *testing.T) {
+	t.Parallel()
+	s := &session{t: t, answer: func(a asked) string {
+		if strings.Contains(jsonText(a.Variables), `"after":"c"`) {
+			return data("events", `{"items":[{"next":"2"}],"next":null}`)
+		}
+		return data("events", `{"items":[{"next":"1"}],"next":"c"}`)
+	}}
+	if code := s.run("event", "list", "--workspace", "w", "--all", "--select", "next: id"); code != 0 || s.stdout.String() != `{"next":"1"}`+"\n"+`{"next":"2"}`+"\n" {
+		t.Errorf("exit %d, printed %q: %s", code, s.stdout.String(), s.stderr.String())
+	}
+}
+
+// K31: calls that wait for one lookup share its failure.
+func TestRegressionFailedLookupIsShared(t *testing.T) {
+	t.Parallel()
+	s := &session{t: t, answer: func(asked) string {
+		time.Sleep(50 * time.Millisecond) // the others now wait
+		return `{"errors":[{"message":"busy"}]}`
+	}, code: func(code *cmdlist.Code) {
+		code.RunCommand = func(c *commands.Ctx, _ cmdlist.RunInput) error {
+			errs := make([]error, 20)
+			var all sync.WaitGroup
+			for i := range errs {
+				all.Go(func() { _, errs[i] = commands.Lookup(c, cmdlist.WorkspaceInfoOp, cmdlist.WorkspaceInfoVars{}) })
+			}
+			all.Wait()
+			for _, err := range errs {
+				if err == nil {
+					t.Error("a lookup that failed gave an answer")
+				}
+			}
+			return errs[0]
+		}
+	}}
+	if code := s.run("run", "--", "x"); code != 1 || len(s.requests) != 1 {
+		t.Errorf("exit %d, %d requests: %s", code, len(s.requests), s.stderr.String())
+	}
+}

@@ -2,7 +2,7 @@
 
 Bugs found in the generator and the library of the command lines, and the test that keeps each away. Run them with `task commands:test` from the repository root (hermetic: temporary folders, servers in-process, no network). Each test was seen failing with its fix removed.
 
-The rewrite that generates plain Go took the code that most of the older tests drove, and those tests with it. The rows are therefore in four parts. **The last part is a list of work, not of guarantees**: nothing says today that those bugs cannot come back.
+The rewrite that generates plain Go took the code that most of the older tests drove, and those tests with it. The rows are therefore in four parts. **The last part is no guarantee**: nothing says that those bugs cannot come back.
 
 - [Bugs with a test](#bugs-with-a-test)
 - [Bugs replayed by a scenario app](#bugs-replayed-by-a-scenario-app)
@@ -59,6 +59,147 @@ A new bug gets a row in the first part, with a test that rebuilds it from nothin
 | A flag whose help quotes a command in backquotes showed that command as the name of its value. | Backquotes in a flag's help are plain quotes. | `TestHelpKeepsItsWords` |
 | `help nope` printed the general help and exited 0. | An unknown topic is exit 2, as an unknown command. | `TestHandlers` ("help nope") |
 | A pasted token where a command belongs was quoted in the error line. | An unknown word is named only when it looks like a command. | `TestHandlers` ("Zq7_Pasted") |
+
+### Bugs of the first version, and their tests
+
+These were found before the rewrite. The test named fails when the bug comes back; an app is one of `internal/scenarios/`, with the finding or the words of its line.
+
+| Bug | Test |
+|---|---|
+| An int argument named `limit` always became the runner's `--limit`, so `searchProducts(limit)` (a price cap) lost its meaning; an argument named like any other translation flag failed generation ("clashes with a global flag"). | app `freight` ("arguments keep the runner's names") |
+| `--all` followed a server that repeated its next cursor until `Paging.MaxItems`, printing the same items again and again. | `TestPagesStop` |
+| `--limit N` above a paged command's `max` sent `first: N`, which the server refuses. | `TestPageSizeIsCapped` |
+| A relay override with named parts did not select `pageInfo`, so its `next` path read nothing. | `TestPagesGiveEveryItem`, `commandgen` `TestSample` |
+| An argument named `_` (or only underscores) got an empty flag (`--`, and `---json` for an input object), so a required one could not be given. | `commandgen` `TestRegressionGeneratedCode` |
+| A hook that wrapped a `commands.Exit` error with `%w` exited 1 (`hook_failed`); the partial-answer checks also used a type assertion, so a wrapped exit-11 error became a failure. | `TestRegressionExits`, app `orchard` (`probe err wrapped`) |
+| A page-number API whose first page is 0 skipped page 0: a `Start` of 0 was read as "not set" and became 1. | app `pager` ("pages counted from 0") |
+| A misspelt format name in `Output.Default` or a command's `Formats`, or `Formats` without the format of a plain run, generated fine and then failed every run of the command with exit 2. | `commandgen` `TestConflicts` (C13) |
+| `--select 'v: value'` printed a secret under its alias; so did a secret field the default selection does not have (`owner { token }`) and one whose value is an object. In the mask mode, `api graphql` had the same hole. | `TestAnswersAreMasked`, `TestSecretOfAnyJSON` |
+| A misspelt `Secrets.Fields` entry masked nothing, silently; a field read through an interface and a secret root scalar were not masked either. | `commandgen` `TestConflicts` (C14), `TestSecretsInListsOfLists`, app `freight` ("masked in an interface answer") |
+| A secret typed at the prompt lost the spaces around it. | `TestRegressionPrompts` |
+| An unknown `-o` format or a `--jq` that does not parse was found when the answer was printed: the mutation had already run, and the command failed with exit 2. | `TestSampleRefuses` |
+| Numbers read for jq, a table, a template or a lookup were float64s: ids above 2^53 were rounded, and 123456789 printed as `1.23456789e+08`, which a number argument filled by a lookup then refused. | `internal/jqx` `TestRun`, `internal/output` `TestFormats` |
+| A number inside a JSON argument or an `api graphql --var` was sent rounded; `--near NaN` failed while encoding the request. | `TestRegressionValues`, app `bits` ("numbers") |
+| `--limit 0` and `--limit -1` printed every item. | `TestSampleRefuses`, app `users` |
+| A paged command whose schema requires the page size or the position asked the person for it, `--all` included. | `commandgen` `TestGeneratedRuns` |
+| Two flags with one name or short form, `-h`, a two-letter short on a custom flag, or a nil entry generated fine; the app then panicked in pflag at start-up. | `commandgen` `TestConflicts` (C8), `commandgen` `TestRegressionSettingsRefused` |
+| An API argument named like the app's own persistent flag (`host`) hid it on that command, and the app's `Send` read the argument as its server address. | `TestMountRefuses` |
+| A table with `Output.From` was empty with `--all` and `--jq .rows`: the path was looked up inside the rows themselves. | `TestPagesInFormats`, app `pager` (J28) |
+| The `shell` style printed an answer's keys unchecked: a key such as `B=1; some-command; C` ran under `eval`. Line breaks and escape codes in a value broke table rows and reached the terminal. | `internal/output` `TestFormatsRefuse`, `TestFormats` |
+| Ctrl-C at a prompt did nothing until Enter was pressed: the signal only cancelled the context. | `TestHiddenPrompt` |
+| A second prompt, or a second read for the same flag, got empty input: each read made its own buffer. | `TestRegressionPrompts` |
+| Two union members with a secret field of one name, one with a `Secrets.When` condition and one without, shared the condition, so the second could print. | `commandgen` `TestRegressionGeneratedCode` |
+| The confirmation question printed a secret argument its message named, on the terminal and in `--dry-run`. | `commandgen` `TestConflicts` (C10) |
+| A list-of-lists argument (`[[Int!]!]`) could not be given: each use was read as one number. | `commandgen` `TestGeneratedRuns` |
+| `--tags ""` sent `null`, and a carriage return inside a list item was lost: list flags were read back through a line of CSV. | `TestRegressionValues` |
+| A default a hook set on an optional argument showed in the help and was not sent. | `commandgen` `TestGeneratedRuns` |
+| A default above 2^53 was rounded in the generated code. | app `kinds` (K53) |
+| `--all` ignored `--offset`, `--page` and the page-size flag and started at the first page. | `TestPagesGiveEveryItem` |
+| Numbered pages with `--limit`: the last request asked for a smaller page, which moves where page N starts, so items were repeated or skipped. | `TestPagesGiveEveryItem` |
+| `--limit` above the page size given, or on an API with no page-size argument, printed one page only. | `TestPagesGiveEveryItem` |
+| `--all` failed with exit 11 and no output when one page had data and errors. | `TestPagesStop` |
+| A misspelt paging path, or one whose field a filter dropped, read as "no more pages": every listing ended after its first page, silently. | `commandgen` `TestConflicts` (C7) |
+| An app command with its own `PersistentPreRunE` (cobra then skips the root's) that failed printed "invalid arguments for acme login" with exit 2, hiding its real error. | `TestRegressionExits` |
+| A time argument given as an age took `NaNd`, `Infw` or `1e300d` and sent an arbitrary time: the float was converted to a `time.Duration` unchecked. | `TestRegressionValues` |
+| An error map (`Errors.Exact`, `Prefix`, `Segment`, `HTTP`) refused `ExitInterrupted` (130): the check took exits 0 to 11 from the constants' order. | `commandgen` `TestRegressionGeneratedCode` |
+| `Model.Select` left a list's default table columns at the item type's fields: a table kept an empty column for a field no longer fetched and had none for a selected one. A table run with `--select` kept the command's columns the same way. | `commandgen` `TestRegressionGeneratedCode`, app `probe` ("columns follow the selection") |
+| `Ctx.Query` sent its request under `--dry-run`, so a custom command's mutation ran in a dry run. | app `freight` ("nothing is sent on a dry run") |
+| `--jq` on a list on a terminal sent each jq result through the table's columns and failed (`expected an object`). | `TestJQOnATerminal` |
+| `Invert.Flag` and `BoolMap.Flag` were never read: the flag kept `Arg.Flag`'s name, so `Invert{Flag: "open"}` left `--done`, sending the opposite of what its name said. | app `clinic` (F5, F9) |
+| `--until 7d` sent a past date and `-7d` the future; there was no date kind; help did not name a time flag's forms (G3, G4, G17). | app `users` (B6, B18) |
+| A bare group ran its list command without that command's own flags (`item -p demo` refused) (G30). | `TestSampleSends` |
+| An added command ran with words it does not take (`whoami extra`) and had no required, choices, duration or comma-list flags (G16). | app `agent` ("a custom command's required flag"), app `users` ("choices are checked", "extra words") |
+| A secret inside `--input-json` went in argv and the dry run (G1). | `TestSampleRefuses`, `TestVarStdinIsHidden` |
+| A required input object and its required object fields were never checked; the server answered exit 9 (G2). | `TestSampleRefuses` |
+| A custom command's raw `c.Print` and the key-value, dotenv, lines, template and Go formats printed secret fields unmasked (G26, G27). | `TestSecretInGo`, app `users` ("masked in ...") |
+| Rows with no plain field printed blank lines, exit 0 (G5). | `internal/output` `TestFormatsRefuse` |
+| A `--jq` result not fitting the table ended as exit 1 `api_error` (G15). | apps `probe` (F64), `library` (C6) |
+| `help nope` exited 0 with no error line (G19). | `TestCobrasOwnCommands` |
+| Flag settings were not validated: a rename onto `--dry-run`, shared shorts, a two-letter short (a panic at start-up), `--q` (G31). | `commandgen` `TestRegressionSettingsRefused` |
+| `m.Positional` removed the argument's flag, so `run-job abc` worked and `run-job --id abc` was an unknown flag (G52). | `TestSampleSends` |
+| A paged command without `--all` gave `-o names`, templates and key-value formats the page object, so `Path: .name` printed nothing, while `-o table` printed the items (B2). | app `users` (B2), `TestPagesInFormats` |
+| Plain `describe` printed the same JSON as `describe --json` while its help offered `--json` as the machine-readable form; `describe --json --llms`, `api graphql --query --file` and `--json -o yaml` each ran with one flag silently dropped (B13). | `TestRegressionExits`, `TestHandlers`, app `kinds` |
+| A `--jq` error quoted the whole expression and gojq's reason quoted the answer's value; a bool flag's error repeated the value through strconv's message; `describe` repeated any word it was given; an unknown command was not named (B14). | `TestHandlers`, `internal/jqx` `TestRun`, app `users` (B14) |
+| Two stdin readers in one run (`--password-stdin` with `--input-json -`): `--input-json` parsed stdin first, so the error depended on what stdin held and quoted the secret's first character (`invalid character 'p'`) (B7). | app `users` (B7) |
+| `--input-json '[1]'` with `--password-stdin` was refused as "holds the secret input.password"; `[1]` from stdin was sent as the input object (B15). | app `users` (B15) |
+| A required field inside list items of an input object (`phones[].number`, a list inside an item, lists of lists) or under an optional object was not in `Arg.Needs` nor checked: the call was sent and the server refused it (exit 9 or 1 instead of 2) (B4). | app `users` (B4), app `library` (C10) |
+| The generator reference listed the `Config.Scalars` kinds without `ArgDate`, so a `Date` scalar was mapped to `ArgTime` and sent `2026-12-01T00:00:00Z`, which a date scalar refuses (B6). | app `users` (B6) |
+| Error lines repeated answer values, secrets under `--show-secrets` included: gojq's reason after "(details not shown)" stripping still held `tonumber cannot be applied to "key_demo_1"`, a lines `Path` or column over a string printed `got: string ("...")`, a template `range` the value, a key-value key the key, a Go renderer its own text (C2). | `internal/output` `TestFormatsRefuse`, `internal/jqx` `TestRun`, `TestNoWayOutShowsASecret` |
+| A custom command's `c.Print` skipped the format checks: `-o ids` over rows without `id` printed nothing with exit 0, a key-value key the rows lack was exit 2 after the requests ran, a lines `Path` over a string was exit 1; a `--jq` result without the field printed nothing or `<no value>` with exit 0; one object of objects (counts per user) made a row per key in a table, but not through `--jq` (C6). | app `library` (C6) |
+| An unknown-flag error repeated a value given in the same argv word (`"--password hunter2"` gave `unknown flag: --password hunter2`); unknown short clusters (`-xSECRET`), `--=SECRET`, `---SECRET` and a pasted `--SECRET` were quoted whole too (C3, blind test 2). | `TestRegressionExits`, `TestUnknownFlagHidesItsValue`, app `library` (C3) |
+| Where only a translation flag's long name clashed with an API argument (`deleteBranch(force:)` against a renamed, `Everywhere` `--force`/`-f`), the runner's flag became `--x-force` and lost its free `-f`, so a script passing `-f` everywhere got exit 2 there (C8, blind test 2). | app `library` (C8) |
+| Parallel paths for input checks: each way a value comes in had its own checker (flag text, Call vars and JSON fields, `--<flag>-stdin`, the prompt, `--limit`, a custom command's flags), so each blind round found a way that missed a rule; a page size below 1 in Call vars was sent when `--limit` fills the argument, and a bool flag's text was read by pflag while every other way trimmed it (structure pass, input). | `TestPageSizeOfOneRequest`, `TestValuesAsTheyAreTyped` |
+| Parallel paths for error text (structure pass after blind test 2): flag errors (`safeFlagError`), cobra's argument errors (`argsError`), the `--jq` reason (`jqx.ValueFree`, `Error.Safe`), the output stage's wording and each `usage(...)` with `%q` of a word cleaned their own text, and the server's, a Sender's, a hook's, a handler's and `commands.Exit`'s messages went out as written, so a server that repeats a variable (`got invalid value "..."`), an unreachable `--host` URL or a resolver's `NotFound` put a typed or sent value on stderr. | `TestNoWayOutShowsASecret`, app `orbit` (F3) |
+| Two ways in still bypassed the input stage (structure pass, errors): a custom command's `int` and `bool` flags were parsed by pflag (base 0, no trimming, pflag's wording) and `api graphql --var` was read in `builtins.go` with no name check. | app `trap` ("what each refuses"), `TestSampleRefuses` |
+| A real app replayed after blind test 3: a command's `Output.From: "choices"` (a field name without its dot) made every `-o table` run exit 12; with the D10 check generation failed with only `function not defined: choices/0`. | `commandgen` `TestConflicts` (C12) |
+| `--select 'id } mutation { cancel(id: "s9") '` closed the item's braces and sent a mutation after them: the check parsed `{ ` + it + ` }` as a document (blind test 3, D22). | app `freight` (D22) |
+| `--all` ended with exit 0 and a cut list when the server said more pages follow but gave no next cursor or an empty page; `"oops"` as the items printed as an item per page, and `hasNextPage: "yes"` read as true (blind test 3, D12). | `TestPagesStop`, app `freight` (D12) |
+| `-o table --jq '.[0].id'` was exit 12 where a hook or the generator made the columns and printed the value where the runner did (blind test 3, D13). | app `freight` (D13) |
+| A `BigInt` mapped to `ArgInt` refused `99999999999999999999` with "takes a whole number" (blind test 3, D25). | `TestReaders`, app `freight` (D25) |
+| Numbers given as input lost their digits (blind test 3, D11 input side): a `Float` flag, a JSON or input-object value (inline, `@file`, stdin), an input field flag and `api graphql --var` sent `1.2345678901234567890123` as `1.2345678901234567`. | `TestRegressionValues`, `TestReaders` |
+| Blind test 5, F58: a switch given twice with different values kept the last silently, where every other one-value flag refuses a second value; the guard skipped switches. | app `probe` (F58) |
+| Blind test 5, F67: `--limit 2147483648` was sent to an `Int` page size: `--limit` skipped the input stage's checks when it filled the argument. | app `probe` (F67) |
+| Blind test 6, H52: one Ctrl-C in a bash loop stopped one delete and the next ones were sent, because bash goes on when a program only exits with 130. | `TestCtrlC` |
+| Blind test 6, H56: once the answer had arrived Ctrl-C did nothing: an endless `--jq` ran until killed, a big table printed to its end and exited 0; a read from a named pipe waited too. The line said "interrupted" also when the change had run. | `TestCtrlC` |
+| Blind test 6, H62: a script's background job (`cmd &`), which the shell starts with SIGINT ignored, died of the Ctrl-C meant for the foreground. | `TestRegressionBackgroundJobGoesOn` |
+| Blind test 6, found while replaying it: `Bool` and `Invert` on one argument passed generation, and `Invert` did nothing. | `commandgen` `TestConflicts` (C4) |
+| Blind test 7, I7: a hook's `Default` of `{"by":"cli"}` on a JSON argument was sent as a JSON string. `TestAppLiteralsAreReadAsFlags` had JSON only as a Go map, never as text. | app `repro` (I7) |
+| Blind test 7, I4: `{{printf "%.2f" .cpu}}` printed `%!f(int=3)` with exit 0, and `gt .cpu 1.0` was exit 12, on a row whose Float was a whole number. | app `repro` (I4), `internal/output` `TestFormats` |
+| Blind test 7, I10: a `Key` or `Value` that did not start with a dot (`"P_" + .key`) passed generation, was read as a field's name and failed every run. | `commandgen` `TestRegressionSettingsRefused` |
+| Blind test 7, I38 and I58: a table of a value with a key that is no plain word (`north-east`, `a b`, `7d`) was exit 12 after the request ran, and `a.b` an empty cell with exit 0. | apps `repro` (I38), `orchard` (I58) |
+| Blind test 7, I59: a Go column among the columns made a row with none of their fields print blank with exit 0. | app `orchard` (I59) |
+| Blind test 7, I61: `--help` on a full disk was exit 0 with no error, `--version` exit 2. | `TestRegressionExits`, app `orchard` (I61) |
+| Blind test 7, I7: a hook's Latin-1 `Default` was sent as U+FFFD with exit 0. Input was checked for UTF-8 in the runner only, never what the app sets. | `commandgen` `TestRegressionSettingsRefused` |
+| Blind test 7, I78: an id with an escape code rewrote the confirmation question on a terminal. Control characters were tried in tables and errors, not in questions. | app `orchard` (I78), `TestQuestions` |
+| Blind test 7, I42: a list taken by position without `...` took one word and sent it as no list; a JSON word was the whole list, its flag one item. Every test of a positional list had the dots. | app `repro` (I42) |
+| Blind test 7, I15: with an `Items` of more than one field name, `--select` replaced the whole page's selection, so `--all --select id` printed nothing, exit 0; so did one that dropped the field the next cursor is read from. | app `repro` (I15) |
+| Blind test 7, I67: a nil pointer as an `error` failed the run when its `Error` method had words for nil. | `TestNilErrorOfTheApp`, app `orchard` (I67) |
+| Blind test 7, I68: `commands.Exit(256, ...)` printed its error and exited 0. | app `orchard` (I68) |
+| Blind test 7, I49: a required flag or a flag group the app declares with cobra, when broken, was exit 1 `api_error` in cobra's words. | app `repro` (I49) |
+| Blind test 7, I77: a panic in the app's `Options.Stdin` crashed the program with a stack trace and the panic's value; one in `Options.Stderr` did too. | `TestStreamsThatPanic`, app `orchard` (I77) |
+| Blind test 7, I39 and I51: a secret used as an object's key printed, in the mask mode too. | apps `repro` (I39), `orchard` (I51) |
+| Blind test 8, J2: `--all` and `--limit` began at the first item where a hook or the schema gives the offset or page number a default, which help shows and a plain run uses. The paging matrix gave the position by its flag or not at all. | apps `pager`, `obs` (J2) |
+| Blind test 8, J24, J58: a paged run was refused for a page size, or an input object, that it fills itself: the call was checked before the pager put them in. The paging matrix had needed sizes only at the top level or with no start given. | app `pager` (J24, J58) |
+| Blind test 8, J59: a null node of an `edges` page was left out of `--all`, `--limit` and `--jq`, exit 0, where one in `nodes` counts and prints. `TestItems` held the drop as right. | app `pager` (J59) |
+| Blind test 8, J21: a paged command whose first answer is `null` printed nothing, or `null`, with exit 0; unpaged it is exit 5. `TestNoPagingFaultCutsTheListSilently` and `TestEveryFormatFitsOrIsRefused` took the exit 0 as right. | app `pager` (J21) |
+| Blind test 8, J5: the `Choices` of a text argument were matched by case, an enum's and a custom flag's were not. `TestAChoiceWrittenExactlyIsThatChoice` walked every way in, but only for an enum; `TestChoicesHoldByEveryWayIn` gave a text's choice only as it is written. | app `bits` (J5) |
+| Blind test 8, J7: `0` and `500ms` were ages, since Go's durations take them. The guard on the forms had the bare `7` only. | app `bits` (J7) |
+| Blind test 8, J36 and J52: an empty text on a list flag that splits at commas was sent as `[]`, and `a,,b` lost its middle. The guard on commas (`TestCommasInJSONItemsAreNotSplit`) and the one on empty flags (`TestAFlagGivenEmptyIsNotLeftOut`) each had no list with an empty item. | app `bits` (J36) |
+| Blind test 8, J54: a list of objects beside plain values printed nothing under a default table. The shapes of `TestEveryFormatFitsOrIsRefused` had one kind of row each. | app `bits` (J54) |
+| Blind test 8, J29: an alias or a `@skip` under the name of the cursor's field passed. The check looked for a key, not for the field. | `TestRegressionCursorsName` |
+| Blind test 8, J65: `-u=` sent `=`. The tests of flags given empty used long forms, or a short one with a word after it. | app `ties` (J65), `TestAShortFlagGivenEmpty` |
+| Blind test 8, J30: `HTTPSender` followed a redirect to another host with the app's key header and the run's variables, and made a GET without a body of a POST answered 301, 302 or 303. The redirect test (H55) looked at failed redirects' words only, never at what the next server got. | `TestRedirects` |
+| Blind test 8, J17: `c.Confirm` printed a secret the run knew. The guards of what a hook, a dry run and an error show never asked a question from a handler. | app `trap` (J17) |
+| Blind test 8, J4: `Secret` and `File` on one argument generated without a word; help asked for a file path on stdin, and the path itself was sent as the secret. The settings guard tried each setting with a wrong value, never two good ones together. | `commandgen` `TestConflicts` (C3), app `bits` (J4) |
+| Blind test 8, J8: `m.Errors.Exact = {"a": 0}` generated, and a failed mutation ended with exit 0; so did a `*commands.Error` with no `Exit`. The checks took every base code, 0 among them, and `TestAnExitCodeAlwaysFits` left 0 out of its codes. | apps `trap`, `bits` (J8) |
+| Blind test 8, J34: `Bool` and `Invert` on a list argument generated, and `--rep` panicked at every run. `sendsFit` compares the text sent with the type inside the list, `TestWhatAnArgumentSendsFitsItsType` listed the lists among the types a `BoolMap` fits, and no test ran what generation had taken. (`Bool` with `Choices` or `Secret`, named beside it, went with J4.) | app `bits` (J34) |
+| Blind test 8, J35: a hook's document with two operations, or with `$n: Int!` where `--n` is optional, generated. The checks read the first operation and asked only that some argument could give a variable, not that every run does. | `commandgen` `TestRegressionSettingsRefused` |
+| Blind test 8, J43: `--select` masked a public field that shares its name with a secret one. The guards of `--select` looked for secrets that print, never for a public value that does not. The walk made for it found more: a command's own selection missed secrets in an untyped or a named fragment, and behind a second interface. | `TestPublicFieldOfASecretsName`, app `trap` (J43) |
+| Blind test 8, J40: every page describes a list of input objects as one JSON list, and its flag refused one. The tests of such lists gave one object per flag, and one of a blind round kept the refusal as right. | app `bits` (J40) |
+| Blind test 8, J71: a secret number the server wrote as `1.25E7` was printed in clear by a handler under another name, as a key, and shown to a hook and in an error: its digits were counted, and looked for, in the server's spelling. A `float32` of it with 5 digits left was shown too. The tests' numbers had many digits in every spelling. | app `trap` (J71) |
+| Blind test 8, J28 (second half): `--select id` printed nothing, exit 0, where `Output.From` filters (`map(select(.live))`), and so under a format's own `From` and a template's `{{if .live}}`. The check and its guard knew a paged command's `Items` alone, and `Reads` calls a filter over a missing field an answer with no rows, not a fault. | app `pager` (J28), `TestSelectKeepsTheRowsOfATable` |
+| Blind test 8, J46: `v up 1 - -` (or `--files - --files -`) read stdin once and sent its text as two items, so a create ran twice. The check before stdin is read counted arguments, not each `-`, and the guard paired different arguments only. | app `bits` (J46) |
+| Blind test 8, J48 (second half): a document with two operations was sent, exit 0, though the request names none. The refusal was the generator's and the lookups' alone. | app `bits` (J48) |
+| Blind test 8, J77: `--in-json '{"doc":"thanks \ud83d"}'` sent U+FFFD, and `{"\ud83d":1,"\ud83e":2}` lost a key, in answers too. The UTF-8 checks read the bytes of the JSON, where the escape is ASCII; the decoder changed it later. | `TestRegressionValues`, `TestSampleRefuses` |
+| Blind test 8, J79: `Columns: {{Title: "X"}}` generated, and its table failed at every run with `missing query`; `Kind: json` on an `Int` sent `"x"`. A column was checked where its path has text, and the guard of settings asked for a wrong value of each, never for a missing one. | `commandgen` `TestRegressionSettingsRefused` |
+| Blind test 8, J80: `--at 2026-12-01T10:00:00.000Z` sent `...:00Z`, a fraction lost its digits past the ninth, and `T9:00:00Z`, `,5Z` and `+05:60` were taken and rewritten. `time.Parse` takes more than RFC 3339, and the time read was printed again, not the text; the tests sent a time that prints as it is typed. | `TestRegressionValues` |
+| Blind test 8, J81: a length in days took `1e1d`, `1_0d` and `0x1p4d`. `strconv.ParseFloat` reads Go's notations, and the ages alone had been checked for them (J7). | `TestRegressionValues` |
+| Blind test 9, K7: `station mute -s north`, whose lookup came back with the id and an error, ended with exit 11, `partial`, though nothing was printed and the change was never sent. A lookup's error went out as the API gave it, and the guard of partial codes asked for 11 wherever data came, not where it was handed on. | app `air` (K7), `TestALookupInPart` |
+| Blind test 9, K1: a required input object with only optional fields was refused although a value, a lookup or the app fills one of them. The object was judged before the app and the API were asked, and a field still awaited did not count. | app `fills` (K1) |
+| Blind test 9, K53, K56: a hook's default of a `Float` was rounded (`9007199254740993`), as was a decimal found by a lookup or in a JSON default; `5.0` for `[[Int!]!]` was taken as 5. A Go whole number went through a float64, a lookup's answer through `Plain`, and a JSON default through a float64 before its type was asked. | app `kinds` (K53, K56) |
+| Blind test 9, K52, K55: `api graphql --var 'f={"a":1'` of a scalar of kind `json` sent the broken JSON as a text, exit 0; `--var f=1` of a Boolean was refused where `--f=1` is true. The text was decoded before its type was asked, and `TestAVariableIsReadAsTheFlag` had custom scalars and an enum with a few texts each: no `json`, no built-in scalar, no list. | app `kinds` (K52, K55) |
+| Blind test 9, K30, K58: the columns a table makes itself were read off the rows: a custom scalar holding an object or a list had none (one object, `--select`), a list or an object that was null had one, and no rows had no header where the command's own columns print theirs. | app `pages` (K30, K58) |
+| Blind test 8, J26, J60, J61: a needed field of an optional input object that a value or a lookup fills was refused with `--in-json` alone, not the value's flag; with the whole object taken out by a hook it was sent without the field. J12's guard had fields of objects only as a table of lines, none refused for a value's sake. (The lookup that was never sent, and the typed flag dropped, are J12's.) | app `ties` (J26, J60, J61) |
+| Blind test 8, J48: `api graphql --query 'fragment F on W { id } mutation { ... }'` reached `Send` as a query, as did a mutation after a description or another operation, so a sender that retries queries ran it twice; a `Fallback` that is a mutation ran before the confirmation. `DocumentKind` read the first word, each caller passed a kind of its own, and `TestDocumentKind` had blanks and comments in front only. | app `trap` (J48) |
+| A required argument a hook gives a default and an inverted flag (an env app's `import`: `apply: Boolean!`, true unless `--preview`) showed `--preview (required)` in help and `required` in `describe` and llms.txt, though nobody passes it; with only `Default` set and no `SendDefault`, the runner refused the call ("--preview is required"), and a required secret with a default prompted. | `commandgen` `TestRegressionGeneratedCode` |
+| With `Options.Flags[FlagYes].Everywhere`, `-y` reached only the generated commands and `api graphql`: the app's own commands, groups that are no command, `describe` (`describe --llms -y`), `help`, `completion` and the bare root refused it with exit 2, while `describe --json` and `--llms` said every command takes it. The v0.1.1 tests checked only generated commands, and describe was checked against the same rule the runner used, so both agreed while both were wrong. | `TestCobrasOwnCommands`, `TestYesIsThereAtOnce` |
+| One value was accepted, refused or sent otherwise depending on the way it came in: `Ctx.Call`/`CallAll` vars skipped case-insensitive enums and choices (C11); an input object's JSON fields were not checked; a `null` item of `[ShelfInput!]!` was sent (C10), and so was `{}` for an optional object whose required field has its own flag; a required secret read empty from stdin was sent as `""` (C9); a page size below 1 through the page-size argument was replaced by `Max` under `--all` (C14); the secret prompt named `input.adminToken` (C13) (blind test 2). | app `library` (C9, C10, C14) |
+| Parallel paths for output (structure pass after blind test 2): generated commands, `--all` (collected and streamed), `c.Print` of a raw value and of a `*Result`, and `api graphql` each masked, took a page's items, checked the format and decided exit 12 in their own code (`print`, `printAs`, `runPaged`, the pager, `checkPrintable` and `checkValue`), so a rule fixed in one was missing in another: `--all` on a terminal never let a default table give way to JSON (exit 12), `c.CallAll` returned masked values, a list of one row was a row per key while two rows were refused. | `TestPagesInFormats`, `TestJQOnATerminal` |
+| Blind test 7, I22: `--level LOW` sent `low` with `enum Level { low LOW }`; so did JSON, lists, `Ctx.Call` and custom flags. No fixture had two values that differ only in case. | app `repro` (I22) |
+| Blind test 8, J53: a scalar given the kind `ArgString` was read as one with no kind in JSON, `c.Call` and `--var`, so any JSON went out. The guards on kinds in JSON walked `ArgInt` to `ArgDate` and left the text kind out. | app `bits` (J53) |
+| `--jq` under `--all` ran once per streamed item in a pipe (`length` printed 8 seven times, `map(.id)` was exit 2 after the request ran) but once over the whole list on a terminal or under `-o yaml`; with `Output.Unwrap` off JSON and YAML gave it `{"field": ...}` and the other formats the value (C1). | app `library` (C1), `TestPagesInFormats` |
+| Blind test 3, D10: an invalid `Confirm.When` (and every other jq path) passed generation; the command then failed on every run as `api_error`, and a When that fails when run was `api_error` too, the dry run leaving the question out. | `commandgen` `TestConflicts` (C12) |
+| A confirmation printed placeholders of arguments not given raw (`keeping {keepDays} days?`) and a misspelt one passed generation; `Confirm.When` saw null for an argument the server fills with its schema default (blind test 3, D14, D16). | `commandgen` `TestConflicts` (C10), `commandgen` `TestGeneratedRuns` |
 
 ## Bugs replayed by a scenario app
 
@@ -233,195 +374,135 @@ The apps of the blind test rounds are in `internal/scenarios/`. Each line they r
 | values and list lookups | Blind test 9, K24: `ErrDryRun` from `Options.Value` in a real run became the text `$lookup:org`, sent in a mutation, exit 0. `appValue` never asked whether the run was dry. |
 | values and list lookups | Blind test 9, K66: the text a list lookup found for a JSON argument was sent as text, where the flag and a fallback read it as JSON. |
 | values and list lookups | Blind test 9, K33: `Ctx.Call` of the replaced command with one field dropped the person's other typed fields of that object, and an object typed by its value's flag lost fields to the app's settings and to hook defaults. `TestPrecedence` had each source on a field alone and `TestAnObjectFromAValue` one field beside a filled object; no guard gave both a setting. |
+| Summary hints deleted | The summary hinted "looks destructive" at a mutation that already confirms. |
+| Ctx.Query deleted; api graphql's half is the DocumentKind row | `Ctx.Query` read a document's kind from its first bytes without trimming, so a mutation that began with a newline or a comment reached the app's `Send` as `Kind: query`. |
+| ModeReplace deleted | `--select` was in the help of a command whose handler replaces a generated one, and did nothing. |
+| Arg.HiddenFlag deleted | A hidden flag with the name of another argument's flag was dropped, so the argument could not be given. |
+| The scalar kind ArgDuration deleted | `commandspec.ArgDuration` was a documented flag kind (`Config.Scalars`) with no parser in the runner: any text was sent. |
+| A hook cannot change Command.Document | A hook's own `Command.Document` without the text `{ <SelectPlaceholder> }` made `--select` a silent no-op: the hook's selection was sent and the run exited 0. |
+| No list is generated | The generated code dropped a new `List` field (`GroupSummaries`), so `cmdlist.List()` differed from the model the hooks built (found with G12). |
+| A plain value has no header row | A scalar answer's table had a `VALUE` header and no `--no-headers` (G10). |
+| Such JSON comes from a file or stdin only (4.4) | An input object with a secret field refused any inline JSON, even JSON without that field when the field came from its own `--<field>-stdin` (found by the combination matrix) (G50). |
+| --confirm and Confirm.Match deleted; --yes answers every question | A confirmation could always be skipped by the plain yes flag, so a script or an agent passing `-y` everywhere deleted whatever it was pointed at (G53). |
+| Describe's "except" deleted | A translation flag dropped by `NoFlags` (`NoFlags: [jq]` on `loan renew`) was named neither in `describe --json`'s `except` nor in `llms.txt`; only a flag set `Everywhere` listed its drops (blind test 2, C5). |
+| Templates and the llms.txt file name deleted | Blind test 3, D19: template file names with a folder (`sub/notes.txt`, `../escape.txt`, absolute) were dropped without an error; `Agents.LlmsTxt` with a folder was not checked. |
+| Mount takes no list | Blind test 4, E8: `Mount` filled and trimmed the `*commandspec.List` it was given in place, so 16 goroutines mounting one list raced (`FillList`, `dropNil`). |
+| Templates deleted | Blind test 4, scenarios: the round 3 freight scenario's golden flickered: with two template file names that hold a folder, generation named whichever Go's map order gave first. |
+| A secret is a type | Blind test 5, F14: `c.Print` of a Go struct without `json` tags printed a secret: masking by name took `Codes` for another field than `codes`, which `c.Query` had decoded into it. |
+| Output.Pretty deleted | Blind test 5, F68: `PrettyAlways` did not indent a piped run with no `-o`. |
+| From on a format deleted | Blind test 5, found by the scenario suite: `From` on a lines or template format was accepted and ignored. |
+| No document from a hook; variables are typed | Blind test 6, H11: a hook's `Document` without a flag's variable (the flag did nothing), or needing one no argument sends (every run failed), passed generation. |
+| Agents.LlmsTxt is a switch | Blind test 6, H21: `Agents.LlmsTxt = "commands_gen.go"` wrote the page over the generated code |
+| Templates deleted | Blind test 6, H29: a misspelt template block (`{{define "heder"}}`) was dropped without a word |
+| App.Handle deleted; the compiler checks | Blind test 6, H60 and H24: two pages still said that an app whose registrations differ from its list panics. |
+| Summary.Changes deleted | Blind test 7, I14: one field removed from a filter that holds itself gave over 130 lines, one per path, and missed paths. |
+| Summary.Changes deleted | Blind test 7, I13: a value whose default or lookup went, so that each run without its flag is exit 2, was told as "not sent when left out" or not at all. |
+| The function gets a typed slice | Blind test 7, I55: a Go format got `null` for an empty Relay page. |
+| A wrap has no flags (C17) | Blind test 7, I29: flags declared on a wrapped command were in help and never checked, so the mutation ran without a required one. |
+| A wrap cannot be paged (C17) | Blind test 7, I66: a wrapped or replaced paged command printed one array in a pipe where help promised a line per item. |
+| Named hooks deleted | Blind test 7, I34: the documented names of lookups, `lookup` and `resolve <key>`, were refused as hook globs, so a hook could not be limited to lookups or kept off them. |
+| Mount takes no list | Blind test 7, I84: `commands.Mount` panicked on a command without a name and on a nil input field. No test tried a list with an empty part. |
+| A secret is a type | Blind test 7, I62: a secret whole number above 2^53, or one written `918273645.0`, printed in clear once a handler decoded it. |
+| A secret is a type; hooks deleted | Blind test 7, I47: a secret in a struct, a pointer or a typed map showed in dry runs, hooks and error lines. |
+| Jq in Paging.Items deleted | Blind test 8, J22: `Items: "[.rows[] |
+| Values and lookups deleted | Blind test 8, J13: a lookup's value was no flag of the command unless the hook listed it in `Command.Values`, and the error still said to give it with `--project`. Every lookup test listed the values. |
+| Fill with Secret fails (C5) | Blind test 8, J14, J63: `m.Fill` on a secret argument took `--<argument>-stdin` away with the flag, though the guide says it gives the value for one run. The secret tests set the `Source` by hand. |
+| Paging.Items cannot filter | Blind test 8, J28: `--select` without a field `Items` filters by printed no rows, exit 0; the check ran for `--all` and `--limit` only, and so did its test. |
+| Jq in Paging.Items deleted | Blind test 8, J22, its nested lists: `Items: "[.orders[].lines[] |
+| Summary.Changes deleted | Blind test 8, J1: the first regeneration over a list v0.14.4 wrote named changes that never happened (`tags in the answer is a list, was one value`; `--id added, required` beside the word `ID`) as breaking. `TestChangesOfAnOlderList` took one fact away at a time, and an answer's lists are in two (`List.Outputs`, `Command.Answer`). |
+| A clash with a root flag fails at Mount (N6); --output stays the argument's | Blind test 8, J3: the flag a positional argument keeps stopped an app whose root has one of that name (`--key clashes with a flag of the app`, at every start), and took the runner's (`export w1 csv --output yaml` was refused). |
+| Fill on an argument that paging writes fails (C6) | Blind test 8, hook order: `m.Fill` on the page size before `m.Page` with the offset style failed ("does not have the offset shape"); the other order worked. No test ran two helpers in both orders. |
+| Fill with Secret fails (C5) | Blind test 8, J63 (second half): "pin is not set; give it with the app's settings" where `--pin-stdin` works. The error was built from the value's own sources; the argument it was for was not asked. |
+| Paging.Items cannot filter | Blind test 8, new in round 8: `Items: "[.rows[] \| select(.live)]"` over `rows: null` was exit 1, `cannot iterate over: null`; the plain path gives an empty page. jq has no items of null. |
+| Fill with Default fails (C5) | Blind test 9, K3: a hook's `Default` was never used for a required argument with a source. "Required" stood for "the source must give it". |
+| Values deleted | Blind test 9, K4: `--zone z1`, a flag that an argument and the value filling it both have by name, was always "nothing to fill", since J47's `refuseTwice` counted one flag as two; no page said that it is needed. J47's guard gave the two flags different names. |
+| A hook cannot change Command.Document | Blind test 9, K16: with a document a hook wrote, the pages gave the schema's default, the run and its confirmation the document's. `LeftOut` read `Arg.Default` alone. |
+| A hook cannot change Arg.Required | Blind test 9, K18: `Required` taken off a non-null argument passed generation, and each bare run was a server error. `alwaysSent` let go of all that the schema requires, for objects left to their field flags. |
+| Paging arguments are named by path | Blind test 9, K59: with a filter that has `after` or `limit` before the operation's own, `--all` wrote the cursor or the page size into the filter: repeated rows, or 5 of 7 with exit 0. `matchArg` took the first argument with one of the names, and every schema of the paging tests had each name once. |
+| A fill has the argument's exact type | Blind test 9, K51: a value that fills a `[[Int!]!]`, `[[Color!]!]` or `[JSON!]` argument sent `[["x"]]`, `{}`, `red` or a null unchecked (exit 9). The text of a list given whole was decoded and not walked over its type; `TestEveryWayInChecksAlike` has one-word kinds by a value and lists by the flags alone. |
+| Values and lookups deleted | Blind test 9, K13: `team` was looked up with the org or without it, by what the run had looked up before. A nullable variable took whatever the cache held. |
+| Arg.Source and Command.Values deleted | Blind test 9, K64 and K20: after the documented `Arg.Source = nil` the command still offered `--org` (help, `describe`), took it and dropped it: `m.FillAll` had put the value into `Command.Values`, and nothing took it out. With another `Source`, a mutation went to another org than the one typed. No guard asked whether every flag a help page offers has a reader. |
+| Values and lookups deleted | Blind test 9, K28: `Uses` named a value nothing in the lookup reads (a constant left in the query), and the flag typed for it changed nothing. Only an unknown name was refused. |
+| Values deleted; one reader per flag | Blind test 9, K22: a value typed as `@note.txt` gave its argument the file's text and a lookup the name. Each reader read the flag for itself. |
+| Values deleted | Blind test 9, K21: `--region` filled an enum argument from a value and nothing said what it takes: help, `describe`, `llms.txt` and completion read an argument's own flag only. K10's guard missed it: it compared how a list is given, not what else a flag takes. |
+| Errors.CodePath deleted | Blind test 8, J64: `CodePath: ".code"` read nothing of `{"errors":[{"message","code"}]}`, and any path but the default lost the code of a body that is not GraphQL, so mapped errors ended with exit 1. The runner kept only `message`, `path` and `extensions`, and put a plain body's code where the default path reads it; every test of `CodePath` had a path in `extensions` and a GraphQL error. |
+| Ctx.Call deleted | A handler that counted users with `c.Call("user list", nil)` got the first page (20 of 25) with no hint; the guide did not say `Call` sends one request, and the example paged by hand (B9). |
+| Named hooks deleted; a short page ends nothing (N8) | Blind test 7, I32: an after hook that dropped rows, or a before hook that lowered the page size, made a page look short, and `--all` ended there with exit 0. |
+| Answers are decoded into generated types | Blind test 9, K26: the guide's after hook and any handler that decoded into maps (`c.Query`, `Result.Decode`) printed id `9007199254740993` as `9007199254740992`, and the next `c.Call` acted on that row. The runner kept digits wherever it decoded an answer itself; what it handed to Go code went through `json.Unmarshal`, and the number guards read only what the runner prints. |
+| Every paging part is named (C7) | Blind test 8, J16: the offset and cursor styles took the first list of an answer, so `--all` printed the page's `warnings` and never an order, exit 0; the hint said to do so. Every paging test had an answer with one list. |
+| Summary hints deleted | Blind test 8, J15: the hint the acme example prints failed generation, since its items were the edges and the example's columns read the nodes. `TestEveryHintIsALineThatGenerates` had no offset page of edges and no output of the app's that reads one. |
+| Arg.Kind is not a hook's to set | Blind test 8, J33: `Kind: "object"` on a `String`, `float` on an `Int` and `enum` with no `Choices` generated, though no value of the flag can be taken; `json` on a scalar gave no hint. The check compared text, number and boolean only, and its test took `json`, which sends anything, as fitting every type and never tried `object`, `float` or `date`. |
 
 ## Bugs without a named test
 
-The test each of these had went with the old code, and no test was matched to it yet. Some cannot happen any more by construction, and some are covered by a test that does not say so. Move a row to the first part when you know its test.
+The owner chose not to write tests for wording and layout, so most of these rows are about texts, help and the look of the output. The few about a request, a secret or an exit code have no test yet. Move a row to the first part when you know its test.
 
 | Bug |
 |---|
 | Input-object field flags carried the argument as a prefix (`--input-text`, `--input-user-id`). |
 | A translation flag could clash with the app's own flag or command (after the restructure). |
 | A secret prompt without a terminal said "value: needs input". |
-| An int argument named `limit` always became the runner's `--limit`, so `searchProducts(limit)` (a price cap) lost its meaning; an argument named like any other translation flag failed generation ("clashes with a global flag"). |
-| `--all` followed a server that repeated its next cursor until `Paging.MaxItems`, printing the same items again and again. |
-| `--limit N` above a paged command's `max` sent `first: N`, which the server refuses. |
 | APIs with page numbers (`pageNo`/`totalPages`, `page`/`hasMore`) could not be paged. |
-| A relay override with named parts did not select `pageInfo`, so its `next` path read nothing. |
-| The summary hinted "looks destructive" at a mutation that already confirms. |
 | Generation failed on a mutation with no verb, on two operations that name one command, and on two arguments whose flags are one name (`user_id`, `userId`), so some schemas gave no command line with no settings. |
-| An argument named `_` (or only underscores) got an empty flag (`--`, and `---json` for an input object), so a required one could not be given. |
 | Paging a command could rename it (`events` read as `event get`, then `event list` once paged). |
 | A note made before the hooks went stale after a hook acted: a paged command's `--limit` was still "the API's argument", a command a hook renamed was still "renamed because taken". |
 | Two flags with one name made by a hook (an argument renamed to another's flag) would reach the runner. |
 | `describe --json` did not list a command's `--cli-<name>` flags (`refund approve --cli-yes`, `document render --cli-output`). |
-| A hook that wrapped a `commands.Exit` error with `%w` exited 1 (`hook_failed`); the partial-answer checks also used a type assertion, so a wrapped exit-11 error became a failure. |
-| `Ctx.Query` read a document's kind from its first bytes without trimming, so a mutation that began with a newline or a comment reached the app's `Send` as `Kind: query`. |
-| A page-number API whose first page is 0 skipped page 0: a `Start` of 0 was read as "not set" and became 1. |
 | A hook that changed `m.Field("x")` after the schema renamed the field crashed `go run ./gen` with a nil dereference; so did `m.Page` and the other helpers given that nil. |
 | Settings a hook could change with no effect: `Flags.InputObjects` and `Output.Table.MaxColumns` were read before the hooks, `Flags.Case`, `Flags.Lists.Repeat`, `ListBinding.FlagOverride`, `CustomSpec.Replaces` and `Wraps` by nothing. |
-| A misspelt format name in `Output.Default` or a command's `Formats`, or `Formats` without the format of a plain run, generated fine and then failed every run of the command with exit 2. |
-| `--select 'v: value'` printed a secret under its alias; so did a secret field the default selection does not have (`owner { token }`) and one whose value is an object. In the mask mode, `api graphql` had the same hole. |
-| A misspelt `Secrets.Fields` entry masked nothing, silently; a field read through an interface and a secret root scalar were not masked either. |
-| A secret typed at the prompt lost the spaces around it. |
-| `--select` was in the help of a command whose handler replaces a generated one, and did nothing. |
-| An unknown `-o` format or a `--jq` that does not parse was found when the answer was printed: the mutation had already run, and the command failed with exit 2. |
-| Numbers read for jq, a table, a template or a lookup were float64s: ids above 2^53 were rounded, and 123456789 printed as `1.23456789e+08`, which a number argument filled by a lookup then refused. |
-| A number inside a JSON argument or an `api graphql --var` was sent rounded; `--near NaN` failed while encoding the request. |
-| `--limit 0` and `--limit -1` printed every item. |
-| A paged command whose schema requires the page size or the position asked the person for it, `--all` included. |
 | With a translation flag turned off, llms.txt told the reader to pass `--`. |
-| Two flags with one name or short form, `-h`, a two-letter short on a custom flag, or a nil entry generated fine; the app then panicked in pflag at start-up. |
-| An API argument named like the app's own persistent flag (`host`) hid it on that command, and the app's `Send` read the argument as its server address. |
 | A wrapped command's declared flags and a secret's short form were in llms.txt and `describe` but not on the command. |
-| A table with `Output.From` was empty with `--all` and `--jq .rows`: the path was looked up inside the rows themselves. |
 | Every table cell parsed and compiled its column's jq path again. |
-| The `shell` style printed an answer's keys unchecked: a key such as `B=1; some-command; C` ran under `eval`. Line breaks and escape codes in a value broke table rows and reached the terminal. |
-| Ctrl-C at a prompt did nothing until Enter was pressed: the signal only cancelled the context. |
-| A second prompt, or a second read for the same flag, got empty input: each read made its own buffer. |
 | A union whose members answer one field name with two types (`String` and `String!` are two) made a document no server accepts, so generation failed. |
-| Two union members with a secret field of one name, one with a `Secrets.When` condition and one without, shared the condition, so the second could print. |
-| The confirmation question printed a secret argument its message named, on the terminal and in `--dry-run`. |
-| A list-of-lists argument (`[[Int!]!]`) could not be given: each use was read as one number. |
-| `--tags ""` sent `null`, and a carriage return inside a list item was lost: list flags were read back through a line of CSV. |
-| A default a hook set on an optional argument showed in the help and was not sent. |
-| A default above 2^53 was rounded in the generated code. |
-| `--all` ignored `--offset`, `--page` and the page-size flag and started at the first page. |
-| Numbered pages with `--limit`: the last request asked for a smaller page, which moves where page N starts, so items were repeated or skipped. |
-| `--limit` above the page size given, or on an API with no page-size argument, printed one page only. |
-| `--all` failed with exit 11 and no output when one page had data and errors. |
-| A misspelt paging path, or one whose field a filter dropped, read as "no more pages": every listing ended after its first page, silently. |
-| A hidden flag with the name of another argument's flag was dropped, so the argument could not be given. |
 | The fields of an input argument named `_` got flags that start with a hyphen (`---token`), and generation failed. |
-| An app command with its own `PersistentPreRunE` (cobra then skips the root's) that failed printed "invalid arguments for acme login" with exit 2, hiding its real error. |
-| `commandspec.ArgDuration` was a documented flag kind (`Config.Scalars`) with no parser in the runner: any text was sent. |
-| A time argument given as an age took `NaNd`, `Infw` or `1e300d` and sent an arbitrary time: the float was converted to a `time.Duration` unchecked. |
 | `api graphql` mounted its translation flags with the error dropped: a clash with an app's persistent flag left it half-mounted while generated commands failed `Mount`. |
-| An error map (`Errors.Exact`, `Prefix`, `Segment`, `HTTP`) refused `ExitInterrupted` (130): the check took exits 0 to 11 from the constants' order. |
 | Comments, messages and docs still named settings of the removed JSON config by their key paths and JSON phrasing (the pretty setting, the error messages, conditional secrets, a command's secrets set to show), which a list of literal old keys in three copies of one test missed. |
-| `Model.Select` left a list's default table columns at the item type's fields: a table kept an empty column for a field no longer fetched and had none for a selected one. A table run with `--select` kept the command's columns the same way. |
-| A hook's own `Command.Document` without the text `{ <SelectPlaceholder> }` made `--select` a silent no-op: the hook's selection was sent and the run exited 0. |
-| `Ctx.Query` sent its request under `--dry-run`, so a custom command's mutation ran in a dry run. |
-| `--jq` on a list on a terminal sent each jq result through the table's columns and failed (`expected an object`). |
-| `Invert.Flag` and `BoolMap.Flag` were never read: the flag kept `Arg.Flag`'s name, so `Invert{Flag: "open"}` left `--done`, sending the opposite of what its name said. |
 | `llms.txt` said every command prints JSON in a pipe and `--all` streams, whatever the pipe format, `ListStream` and a command's own formats; in mask mode it said `--show-secrets` unmasks; a `SecretsShow` command was described as masked (G22, G23, G24). |
-| `--until 7d` sent a past date and `-7d` the future; there was no date kind; help did not name a time flag's forms (G3, G4, G17). |
 | `describe --json` described the runner's `--limit` with the API argument's text (G7). |
 | `NoFlags: [limit]` dropped the page-size argument's flag while describe still listed it (G32). |
-| A bare group ran its list command without that command's own flags (`item -p demo` refused) (G30). |
-| An added command ran with words it does not take (`whoami extra`) and had no required, choices, duration or comma-list flags (G16). |
-| The generated code dropped a new `List` field (`GroupSummaries`), so `cmdlist.List()` differed from the model the hooks built (found with G12). |
 | `Model.Field` could not tell a query and a mutation of one name apart; a paged list's default selection left out the page's total; no shell completion of enum values or `-o` formats (G46, G47, G48). |
-| A secret inside `--input-json` went in argv and the dry run (G1). |
-| A required input object and its required object fields were never checked; the server answered exit 9 (G2). |
 | `--show-secrets` on every custom command and `api graphql` with no secret fields declared (G9). |
-| A custom command's raw `c.Print` and the key-value, dotenv, lines, template and Go formats printed secret fields unmasked (G26, G27). |
-| Rows with no plain field printed blank lines, exit 0 (G5). |
 | `describe --json` did not list a command's runner flags (G8). |
-| A scalar answer's table had a `VALUE` header and no `--no-headers` (G10). |
 | `describe COMMAND` refused built-ins, groups and the app's commands; `describe --llms COMMAND` ignored COMMAND (G11). |
 | A group of only hidden commands was shown in help (G13). |
-| A `--jq` result not fitting the table ended as exit 1 `api_error` (G15). |
 | `llms.txt` repeated the summary as the doc's first sentence (G18). |
-| `help nope` exited 0 with no error line (G19). |
-| Flag settings were not validated: a rename onto `--dry-run`, shared shorts, a two-letter short (a panic at start-up), `--q` (G31). |
-| An input object with a secret field refused any inline JSON, even JSON without that field when the field came from its own `--<field>-stdin` (found by the combination matrix) (G50). |
 | Value completion registered each flag in cobra's process-wide map at `Mount`; the map keeps the flag, whose value points into the app, so every mounted app stayed in memory (125 KB a mount) and the fuzz runs ran out of memory (G51). |
-| `m.Positional` removed the argument's flag, so `run-job abc` worked and `run-job --id abc` was an unknown flag (G52). |
-| A confirmation could always be skipped by the plain yes flag, so a script or an agent passing `-y` everywhere deleted whatever it was pointed at (G53). |
-| A paged command without `--all` gave `-o names`, templates and key-value formats the page object, so `Path: .name` printed nothing, while `-o table` printed the items (B2). |
 | The G5 fix refused `-o table` on rows with no plain field only for generated commands with default columns; `api graphql` and a `--select` that picked only objects still sent the request, then failed (B3). |
 | An unknown word under cobra's `completion` (and under a group the app added after `Mount`) printed help and exited 0 (B11). |
-| Plain `describe` printed the same JSON as `describe --json` while its help offered `--json` as the machine-readable form; `describe --json --llms`, `api graphql --query --file` and `--json -o yaml` each ran with one flag silently dropped (B13). |
-| A `--jq` error quoted the whole expression and gojq's reason quoted the answer's value; a bool flag's error repeated the value through strconv's message; `describe` repeated any word it was given; an unknown command was not named (B14). |
 | `describe --json` of a bare group built its flags from cobra's flag set: an enum or time flag was `"type": "string"` with no `arg`, `kind`, `choices` or `forms`, unlike the list command it runs (B17). |
 | A guide dated a change by the runner version expected next, not yet tagged, which is wrong the day the tag gets another number (B20). |
 | Ctrl-C at a prompt printed the error on the prompt's line (`^Cacme: interrupted`); a table the runner makes from the rows (a single object, a list under `--select`) took its columns in the answer's key order, unlike the generated list columns (B21). |
-| Two stdin readers in one run (`--password-stdin` with `--input-json -`): `--input-json` parsed stdin first, so the error depended on what stdin held and quoted the secret's first character (`invalid character 'p'`) (B7). |
-| `--input-json '[1]'` with `--password-stdin` was refused as "holds the secret input.password"; `[1]` from stdin was sent as the input object (B15). |
 | `describe --json` and `llms.txt` described a secret's `--key-stdin` switch as a string flag, and "required" though a terminal asks for it, so an agent wrote `--key-stdin VALUE` (B8). |
 | `api graphql` offered `-y, --yes  answer yes to confirmations` and `describe` listed it, but it asks nothing and ran a delete without a word (B12). |
 | `llms.txt` said "pass --yes for commands that ask" beside a command whose `--yes` does not skip a typed-back confirmation; its scope lines (`--yes` on commands that confirm, `--show-secrets` on commands with secret fields) did not say a custom command takes both, and no entry said which commands take `--show-secrets`; `--input-json` did not say inline JSON may not hold the secret field (B16). |
-| A required field inside list items of an input object (`phones[].number`, a list inside an item, lists of lists) or under an optional object was not in `Arg.Needs` nor checked: the call was sent and the server refused it (exit 9 or 1 instead of 2) (B4). |
-| The generator reference listed the `Config.Scalars` kinds without `ArgDate`, so a `Date` scalar was mapped to `ArgTime` and sent `2026-12-01T00:00:00Z`, which a date scalar refuses (B6). |
 | Help said a date flag takes `YYYY-MM-DD` though it takes a full time too, a bare day on a time flag was sent as UTC midnight unsaid, and the age units were not listed (B18). |
 | Where the runner's `--limit` filled a page-size argument named `limit`, help, `describe` and `llms.txt` said only "stop after N items"; the API's own text and default (20) were lost, so nobody could tell why a plain `user list` stopped at 20, and `llms.txt` did not list the argument (B10). |
 | A bare group's help copied its list command's positional notes (`--role` "(or the word ROLE)", `--project` "(required: the word PROJECT or this flag)"), though a group refuses words (B17, its help side). |
 | `describe --json books list` (a group alias) described a generated or custom command as the app's own: `kind` `app`, cobra's flag types, no positional, required or confirmation (blind test 2, C4). |
-| A translation flag dropped by `NoFlags` (`NoFlags: [jq]` on `loan renew`) was named neither in `describe --json`'s `except` nor in `llms.txt`; only a flag set `Everywhere` listed its drops (blind test 2, C5). |
 | Polish of help and `llms.txt` (blind test 2, C13): a custom command's positional showed lower-case (`book card id`) beside a generated `ID`; exit codes listed 130 before the app's 70; `llms.txt` headed its flag list "Flags of every generated command" though custom commands and `api graphql` take `-o`, `--jq` and `--dry-run` too. |
-| Error lines repeated answer values, secrets under `--show-secrets` included: gojq's reason after "(details not shown)" stripping still held `tonumber cannot be applied to "key_demo_1"`, a lines `Path` or column over a string printed `got: string ("...")`, a template `range` the value, a key-value key the key, a Go renderer its own text (C2). |
-| A custom command's `c.Print` skipped the format checks: `-o ids` over rows without `id` printed nothing with exit 0, a key-value key the rows lack was exit 2 after the requests ran, a lines `Path` over a string was exit 1; a `--jq` result without the field printed nothing or `<no value>` with exit 0; one object of objects (counts per user) made a row per key in a table, but not through `--jq` (C6). |
 | output.md Step 1 and the agents guide's Pitfalls said a `--jq` result the table cannot show is exit 2; the runner gives exit 12 (C7). |
-| An unknown-flag error repeated a value given in the same argv word (`"--password hunter2"` gave `unknown flag: --password hunter2`); unknown short clusters (`-xSECRET`), `--=SECRET`, `---SECRET` and a pasted `--SECRET` were quoted whole too (C3, blind test 2). |
-| Where only a translation flag's long name clashed with an API argument (`deleteBranch(force:)` against a renamed, `Everywhere` `--force`/`-f`), the runner's flag became `--x-force` and lost its free `-f`, so a script passing `-f` everywhere got exit 2 there (C8, blind test 2). |
 | Parallel paths for a command's translation flags: the mount (`translationFlags`, `mountEverywhere`), describe (`runnerFlags`, `clashFlags`, `flagGaps`), `llms.txt` (`runnerFlags`) and `ListFlagGaps` each worked out scope, `NoFlags`, the clash name and the short form on their own, and drifted: describe's clash flags lacked the short form the mount kept, and a bare group whose list command drops `--yes` by `NoFlags` got the `Everywhere` `--yes` while `llms.txt` said it had none (structure pass, blind test 2). |
-| Parallel paths for input checks: each way a value comes in had its own checker (flag text, Call vars and JSON fields, `--<flag>-stdin`, the prompt, `--limit`, a custom command's flags), so each blind round found a way that missed a rule; a page size below 1 in Call vars was sent when `--limit` fills the argument, and a bool flag's text was read by pflag while every other way trimmed it (structure pass, input). |
-| Parallel paths for error text (structure pass after blind test 2): flag errors (`safeFlagError`), cobra's argument errors (`argsError`), the `--jq` reason (`jqx.ValueFree`, `Error.Safe`), the output stage's wording and each `usage(...)` with `%q` of a word cleaned their own text, and the server's, a Sender's, a hook's, a handler's and `commands.Exit`'s messages went out as written, so a server that repeats a variable (`got invalid value "..."`), an unreachable `--host` URL or a resolver's `NotFound` put a typed or sent value on stderr. |
-| Two ways in still bypassed the input stage (structure pass, errors): a custom command's `int` and `bool` flags were parsed by pflag (base 0, no trimming, pflag's wording) and `api graphql --var` was read in `builtins.go` with no name check. |
 | Blind test 3, D21: the summary listed a mutation answering a list as "not paged". |
 | Blind test 3, D20: a `ListVerb` or `Hooks` glob that matched no command passed generation. |
-| A real app replayed after blind test 3: a command's `Output.From: "choices"` (a field name without its dot) made every `-o table` run exit 12; with the D10 check generation failed with only `function not defined: choices/0`. |
-| Blind test 3, D19: template file names with a folder (`sub/notes.txt`, `../escape.txt`, absolute) were dropped without an error; `Agents.LlmsTxt` with a folder was not checked. |
-| `--select 'id } mutation { cancel(id: "s9") '` closed the item's braces and sent a mutation after them: the check parsed `{ ` + it + ` }` as a document (blind test 3, D22). |
-| `--all` ended with exit 0 and a cut list when the server said more pages follow but gave no next cursor or an empty page; `"oops"` as the items printed as an item per page, and `hasNextPage: "yes"` read as true (blind test 3, D12). |
-| `-o table --jq '.[0].id'` was exit 12 where a hook or the generator made the columns and printed the value where the runner did (blind test 3, D13). |
-| A `BigInt` mapped to `ArgInt` refused `99999999999999999999` with "takes a whole number" (blind test 3, D25). |
-| Numbers given as input lost their digits (blind test 3, D11 input side): a `Float` flag, a JSON or input-object value (inline, `@file`, stdin), an input field flag and `api graphql --var` sent `1.2345678901234567890123` as `1.2345678901234567`. |
 | Tables padded cells by rune count (text/tabwriter), so a row holding `Sür 🚚` or `東京` pushed its next column out of line, and a column `Width` cut by runes (blind test 3, D25). |
-| Blind test 4, E8: `Mount` filled and trimmed the `*commandspec.List` it was given in place, so 16 goroutines mounting one list raced (`FillList`, `dropNil`). |
-| Blind test 4, scenarios: the round 3 freight scenario's golden flickered: with two template file names that hold a folder, generation named whichever Go's map order gave first. |
 | Blind test 5, F69: `api graphql --var` with a value of the wrong type said "--var takes a whole number" and not which of several variables. |
-| Blind test 5, F58: a switch given twice with different values kept the last silently, where every other one-value flag refuses a second value; the guard skipped switches. |
-| Blind test 5, F67: `--limit 2147483648` was sent to an `Int` page size: `--limit` skipped the input stage's checks when it filled the argument. |
-| Blind test 5, F14: `c.Print` of a Go struct without `json` tags printed a secret: masking by name took `Codes` for another field than `codes`, which `c.Query` had decoded into it. |
-| Blind test 5, F68: `PrettyAlways` did not indent a piped run with no `-o`. |
 | Blind test 5, F66: with `Flatten` 0 the one flag was `--input`, whatever `WholeFlag` said, and `c.Whole("input")` was nil. |
 | Blind test 5, F66 follow-up: with `Flatten` 0 a hook's `m.Positional(c, "input")` (and `m.Fill`) failed with "no argument input" once an input object's one argument was the whole-object one. |
-| Blind test 5, found by the scenario suite: `From` on a lines or template format was accepted and ignored. |
 | Blind test 6, H23: the guide called `*Ctx` a `context.Context`; code that follows it does not compile. |
-| Blind test 6, H11: a hook's `Document` without a flag's variable (the flag did nothing), or needing one no argument sends (every run failed), passed generation. |
 | Blind test 6, H15: `Mode: add` on a generated command dropped its arguments |
 | Blind test 6, H19: names nobody can type passed (a blank or `$` in an alias, a short form `-`, a format `a b`, a negative `Width`, a `Short` without its flag) |
-| Blind test 6, H21: `Agents.LlmsTxt = "commands_gen.go"` wrote the page over the generated code |
 | Blind test 6, H26: a Go keyword as `Config.Package` printed the whole generated file |
-| Blind test 6, H29: a misspelt template block (`{{define "heder"}}`) was dropped without a word |
-| Blind test 6, H52: one Ctrl-C in a bash loop stopped one delete and the next ones were sent, because bash goes on when a program only exits with 130. |
-| Blind test 6, H56: once the answer had arrived Ctrl-C did nothing: an endless `--jq` ran until killed, a big table printed to its end and exited 0; a read from a named pipe waited too. The line said "interrupted" also when the change had run. |
-| Blind test 6, H62: a script's background job (`cmd &`), which the shell starts with SIGINT ignored, died of the Ctrl-C meant for the foreground. |
-| Blind test 6, H60 and H24: two pages still said that an app whose registrations differ from its list panics. |
 | Blind test 6, H64: 40 MB of text piped to an argument that takes JSON took 2.6 GB and 10 seconds to be refused: the search of an error line for the run's values cut every input and answer into pieces and kept each, and all of stdin was read first. A server's error after a big secret took up to 750 times its size. |
-| Blind test 6, found while replaying it: `Bool` and `Invert` on one argument passed generation, and `Invert` did nothing. |
-| Blind test 7, I14: one field removed from a filter that holds itself gave over 130 lines, one per path, and missed paths. |
-| Blind test 7, I13: a value whose default or lookup went, so that each run without its flag is exit 2, was told as "not sent when left out" or not at all. |
-| Blind test 7, I7: a hook's `Default` of `{"by":"cli"}` on a JSON argument was sent as a JSON string. `TestAppLiteralsAreReadAsFlags` had JSON only as a Go map, never as text. |
 | Blind test 7, I16: `Confirm.Message` called `{spec.ports}` no input field of the command, while `When` read it. The refusal was tested with typos only. |
-| Blind test 7, I4: `{{printf "%.2f" .cpu}}` printed `%!f(int=3)` with exit 0, and `gt .cpu 1.0` was exit 12, on a row whose Float was a whole number. |
-| Blind test 7, I10: a `Key` or `Value` that did not start with a dot (`"P_" + .key`) passed generation, was read as a field's name and failed every run. |
 | Blind test 7, I5: a message said "(Node has it: select it to read it)" of an interface without the field. |
-| Blind test 7, I38 and I58: a table of a value with a key that is no plain word (`north-east`, `a b`, `7d`) was exit 12 after the request ran, and `a.b` an empty cell with exit 0. |
-| Blind test 7, I59: a Go column among the columns made a row with none of their fields print blank with exit 0. |
 | Blind test 7, I54: `-o json --json` on a terminal printed indented JSON. |
-| Blind test 7, I55: a Go format got `null` for an empty Relay page. |
 | Blind test 7, I40: a handler's nil slice printed `null`. |
-| Blind test 7, I61: `--help` on a full disk was exit 0 with no error, `--version` exit 2. |
-| Blind test 7, I7: a hook's Latin-1 `Default` was sent as U+FFFD with exit 0. Input was checked for UTF-8 in the runner only, never what the app sets. |
 | Blind test 7, I48: `app --json widget list` was `unknown command "list"`: cobra looks for the command with the root's flags alone. `TestUnknownVerbBeforeFlags` put flags behind a group's word only. |
 | Blind test 7, I82: `--workspace "$WS"` with `WS` not set ran a delete in the workspace of the lookup: an empty value flag was read as none. Tests of empty input had arguments only. |
-| Blind test 7, I78: an id with an escape code rewrote the confirmation question on a terminal. Control characters were tried in tables and errors, not in questions. |
-| Blind test 7, I42: a list taken by position without `...` took one word and sent it as no list; a JSON word was the whole list, its flag one item. Every test of a positional list had the dots. |
 | Blind test 7, I43: `api graphql --var` sent an enum in the wrong case, a value the enum has not, and `7d` for a time as text. Only built-in scalars and input objects were known; a comment left the rest to the server. |
 | Blind test 7, I41: a field's default sent an optional object on every run, and help, `describe` and `llms.txt` said "required when input is given" of the field every run then needs. The pages were compared with each other, not with a run. |
-| Blind test 7, I29: flags declared on a wrapped command were in help and never checked, so the mutation ran without a required one. |
 | Blind test 7, I60: a streamed page that failed to print did not say that an earlier page had errors. |
-| Blind test 7, I66: a wrapped or replaced paged command printed one array in a pipe where help promised a line per item. |
-| Blind test 7, I15: with an `Items` of more than one field name, `--select` replaced the whole page's selection, so `--all --select id` printed nothing, exit 0; so did one that dropped the field the next cursor is read from. |
-| Blind test 7, I34: the documented names of lookups, `lookup` and `resolve <key>`, were refused as hook globs, so a hook could not be limited to lookups or kept off them. |
 | Blind test 7, I64: each request of a handler's dry run listed the lookups of the requests before it again. |
-| Blind test 7, I67: a nil pointer as an `error` failed the run when its `Error` method had words for nil. |
-| Blind test 7, I68: `commands.Exit(256, ...)` printed its error and exited 0. |
-| Blind test 7, I49: a required flag or a flag group the app declares with cobra, when broken, was exit 1 `api_error` in cobra's words. |
-| Blind test 7, I77: a panic in the app's `Options.Stdin` crashed the program with a stack trace and the panic's value; one in `Options.Stderr` did too. |
 | Blind test 7, I31: a hook could name a command `completion`, and shell completion was gone without a word. `TestNameClashes` tried only a command the app adds, which may be. |
 | Blind test 7, I20: one operation with nothing to select failed the generation of the whole app. |
 | Blind test 7, I21: the enum values of a list of lists were in no page. |
@@ -431,126 +512,52 @@ The test each of these had went with the old code, and no test was matched to it
 | Blind test 7, I70: help, `describe` and `llms.txt` said `-o json` after the app renamed `-o`. The guards compared which flags are mounted, not the ones a flag's text speaks of. |
 | Blind test 7, I81: Tab offered the folder's files after a command that takes no word. `TestCompletionCoversEveryFlag` tried words only on commands with a positional argument. |
 | Blind test 7, I26: `--select "{ id }"` was refused without saying why. |
-| Blind test 7, I84: `commands.Mount` panicked on a command without a name and on a nil input field. No test tried a list with an empty part. |
-| Blind test 7, I62: a secret whole number above 2^53, or one written `918273645.0`, printed in clear once a handler decoded it. |
-| Blind test 7, I39 and I51: a secret used as an object's key printed, in the mask mode too. |
 | Blind test 7, I52 and I57: hiding secrets from a hook or in an error line took time with the square of their number. |
 | Blind test 7, I56: Ctrl-C waited for the search for secrets, and the run could end with the server's exit. |
-| Blind test 7, I47: a secret in a struct, a pointer or a typed map showed in dry runs, hooks and error lines. |
 | Blind test 7, I72: a secret read from an endless stdin took all the memory. |
 | Blind test 7, I71: SIGTERM or SIGHUP at a no-echo prompt left the terminal without echo. |
 | Blind test 7, I85: Go's own log printed the rest of an answer longer than its `Content-Length`, secrets in clear. |
 | Blind test 7, I21 (follow-up): the values of an enum deeper in an input object, below the fields with flags, were on no page. `TestFactsAgreeEverywhere` compared the pages with each other, and an input object there had no enum. |
 | Blind test 7, I21 (follow-up): completion offered an enum's values for its flag and nothing for its positional word. |
-| Blind test 8, J2: `--all` and `--limit` began at the first item where a hook or the schema gives the offset or page number a default, which help shows and a plain run uses. The paging matrix gave the position by its flag or not at all. |
-| Blind test 8, J22: `Items: "[.rows[] |
-| Blind test 8, J24, J58: a paged run was refused for a page size, or an input object, that it fills itself: the call was checked before the pager put them in. The paging matrix had needed sizes only at the top level or with no start given. |
-| Blind test 8, J59: a null node of an `edges` page was left out of `--all`, `--limit` and `--jq`, exit 0, where one in `nodes` counts and prints. `TestItems` held the drop as right. |
-| Blind test 8, J21: a paged command whose first answer is `null` printed nothing, or `null`, with exit 0; unpaged it is exit 5. `TestNoPagingFaultCutsTheListSilently` and `TestEveryFormatFitsOrIsRefused` took the exit 0 as right. |
-| Blind test 8, J13: a lookup's value was no flag of the command unless the hook listed it in `Command.Values`, and the error still said to give it with `--project`. Every lookup test listed the values. |
-| Blind test 8, J14, J63: `m.Fill` on a secret argument took `--<argument>-stdin` away with the flag, though the guide says it gives the value for one run. The secret tests set the `Source` by hand. |
-| Blind test 8, J5: the `Choices` of a text argument were matched by case, an enum's and a custom flag's were not. `TestAChoiceWrittenExactlyIsThatChoice` walked every way in, but only for an enum; `TestChoicesHoldByEveryWayIn` gave a text's choice only as it is written. |
-| Blind test 8, J7: `0` and `500ms` were ages, since Go's durations take them. The guard on the forms had the bare `7` only. |
-| Blind test 8, J36 and J52: an empty text on a list flag that splits at commas was sent as `[]`, and `a,,b` lost its middle. The guard on commas (`TestCommasInJSONItemsAreNotSplit`) and the one on empty flags (`TestAFlagGivenEmptyIsNotLeftOut`) each had no list with an empty item. |
 | Blind test 8, J55: the refusal of a null told the person to give it in the flag it was in; the goldens had taken the words as they were. |
 | Blind test 8, J23: a wrong pattern in `test("(")` was blamed on the value. `TestReadsTellsWhatEveryRunDoes` asked whether an expression fails, with right arguments only, and never why. |
 | Blind test 8, J6: JSON on stdin that starts wrong was refused only after 512 bytes or the end. `TestStdinThatIsNoJSONIsRefusedAtOnce` gave 2 MB in one piece. |
-| Blind test 8, J54: a list of objects beside plain values printed nothing under a default table. The shapes of `TestEveryFormatFitsOrIsRefused` had one kind of row each. |
 | Blind test 8, J11: the output page said that `--select ""` restores the default; no test read an empty `--select` beside the page. |
-| Blind test 8, J28: `--select` without a field `Items` filters by printed no rows, exit 0; the check ran for `--all` and `--limit` only, and so did its test. |
-| Blind test 8, J29: an alias or a `@skip` under the name of the cursor's field passed. The check looked for a key, not for the field. |
-| Blind test 8, J65: `-u=` sent `=`. The tests of flags given empty used long forms, or a short one with a word after it. |
-| Blind test 8, J30: `HTTPSender` followed a redirect to another host with the app's key header and the run's variables, and made a GET without a body of a POST answered 301, 302 or 303. The redirect test (H55) looked at failed redirects' words only, never at what the next server got. |
 | Blind test 8, J19: help, `describe` and `llms.txt` gave a field's flag its type's default (`--days (default 30)`) where the argument has a default object of its own (`opts: Opts = {days: 0}`), which a run with no flags uses. `TestConfirmConditionSeesEveryDefault` had such an argument, but looked at the confirmation only; no test compared a page's default with the server's. |
-| Blind test 8, J17: `c.Confirm` printed a secret the run knew. The guards of what a hook, a dry run and an error show never asked a question from a handler. |
 | Blind test 8, J18: the guide said a secret in a longer text shows as `Bearer [redacted]`; the whole text is replaced. |
 | Blind test 8, J66 and J67: a confirmation's `{id}` showed an input object's field where the command has an argument `id`, and `<nil>` for a null. The tests of the question never had one name in two places, nor a null. |
-| Blind test 8, J22, its nested lists: `Items: "[.orders[].lines[] |
-| Blind test 8, J1: the first regeneration over a list v0.14.4 wrote named changes that never happened (`tags in the answer is a list, was one value`; `--id added, required` beside the word `ID`) as breaking. `TestChangesOfAnOlderList` took one fact away at a time, and an answer's lists are in two (`List.Outputs`, `Command.Answer`). |
-| Blind test 8, J3: the flag a positional argument keeps stopped an app whose root has one of that name (`--key clashes with a flag of the app`, at every start), and took the runner's (`export w1 csv --output yaml` was refused). |
-| Blind test 8, J4: `Secret` and `File` on one argument generated without a word; help asked for a file path on stdin, and the path itself was sent as the secret. The settings guard tried each setting with a wrong value, never two good ones together. |
-| Blind test 8, J8: `m.Errors.Exact = {"a": 0}` generated, and a failed mutation ended with exit 0; so did a `*commands.Error` with no `Exit`. The checks took every base code, 0 among them, and `TestAnExitCodeAlwaysFits` left 0 out of its codes. |
 | Blind test 8, J9: the `Kind` row of the generator reference listed an argument's kinds without `date`. Only the translation flags had a check of page against code. |
 | Blind test 8, J25: `describe --json` listed a runner flag under its clash name among the command's own `flags`, with `runner` and no `kind`. It was put there before `runnerFlags` existed, and the guard over every command compared the two lists together with cobra's flags, never which flag is in which. |
 | Blind test 8, J51: help, `describe` and `llms.txt` said what a list of lists holds for an argument, not for an input field of the same type. The generator filled `Items` only without a field, and the parity guard of arguments and fields compared what they take, not what is said of them. |
 | Blind test 8, J56: `m.Select(m.Field("conn"), "id")` on a connection that is not paged asked the connection for `id`, and generation failed. An unpaged answer had no wrap for one item's selection, and every connection a test selected on was paged or was given the whole answer's. |
 | Blind test 8, J57: `__complete items --x ''` offered no values for an enum argument called `x`, and another flag's where one had `-x`. cobra reads one letter as a short flag in both `--x V` and `--x=V`; every completion test had longer names. |
-| Blind test 8, J34: `Bool` and `Invert` on a list argument generated, and `--rep` panicked at every run. `sendsFit` compares the text sent with the type inside the list, `TestWhatAnArgumentSendsFitsItsType` listed the lists among the types a `BoolMap` fits, and no test ran what generation had taken. (`Bool` with `Choices` or `Secret`, named beside it, went with J4.) |
-| Blind test 8, J35: a hook's document with two operations, or with `$n: Int!` where `--n` is optional, generated. The checks read the first operation and asked only that some argument could give a variable, not that every run does. |
-| Blind test 8, J43: `--select` masked a public field that shares its name with a secret one. The guards of `--select` looked for secrets that print, never for a public value that does not. The walk made for it found more: a command's own selection missed secrets in an untyped or a named fragment, and behind a second interface. |
 | Blind test 8, J39: a description of several lines went into `llms.txt` as it was, so its headings became sections and its open fence took the rest of the page. The page's tests had descriptions of one plain line. |
-| Blind test 8, J40: every page describes a list of input objects as one JSON list, and its flag refused one. The tests of such lists gave one object per flag, and one of a blind round kept the refusal as right. |
 | Blind test 8, J42: the paging page said a paging path whose field a filter dropped fails generation; a nested one was asked for and printed without a word, and only a top-level one failed. No test filtered a field that paging reads. |
-| Blind test 8, hook order: `m.Fill` on the page size before `m.Page` with the offset style failed ("does not have the offset shape"); the other order worked. No test ran two helpers in both orders. |
 | Blind test 8, nil options: a nil `Hook` or `Filter` (one an app builds only sometimes) panicked in `go run ./gen`. No test gave an option nil. |
 | Blind test 8, a word twice: a wrong choice failed generation with `Choices: "ten" "ten" is not a whole number`. The reason names the value, and the place named it too. |
-| Blind test 8, J71: a secret number the server wrote as `1.25E7` was printed in clear by a handler under another name, as a key, and shown to a hook and in an error: its digits were counted, and looked for, in the server's spelling. A `float32` of it with 5 digits left was shown too. The tests' numbers had many digits in every spelling. |
 | Blind test 8, J74: the summary named a command `api-query`, and `m.Command("api-query")` in a hook was nil; `m.Command("a-b")` was one of two with no word. The clash names were given after the hooks, and no test asked a hook for one. |
-| Blind test 8, J28 (second half): `--select id` printed nothing, exit 0, where `Output.From` filters (`map(select(.live))`), and so under a format's own `From` and a template's `{{if .live}}`. The check and its guard knew a paged command's `Items` alone, and `Reads` calls a filter over a missing field an answer with no rows, not a fault. |
 | Blind test 8, J75: a secret written as HTML twice by an encoder that writes every symbol as a number showed in an error line. `entity` took a result that ends in `;` for an entity read in part (`&ampfoo;`), the semicolon itself too. |
-| Blind test 8, J63 (second half): "pin is not set; give it with the app's settings" where `--pin-stdin` works. The error was built from the value's own sources; the argument it was for was not asked. |
-| Blind test 8, new in round 8: `Items: "[.rows[] \| select(.live)]"` over `rows: null` was exit 1, `cannot iterate over: null`; the plain path gives an empty page. jq has no items of null. |
-| Blind test 8, J46: `v up 1 - -` (or `--files - --files -`) read stdin once and sent its text as two items, so a create ran twice. The check before stdin is read counted arguments, not each `-`, and the guard paired different arguments only. |
 | Blind test 8, J68: with `item list` hidden and `item get` visible, `acme item` still ran the list and took `--cli-json`, which `describe --llms` said and the generated `llms.txt` did not. The generator's walk left a bare group out with its hidden list command; the mount hides a group only when every command in it is hidden. The guard compared the pages over one list, whose only hidden command was in no group. |
-| Blind test 8, J48 (second half): a document with two operations was sent, exit 0, though the request names none. The refusal was the generator's and the lookups' alone. |
 | Blind test 8, J69: a `--jq` that fails over every answer (`.name \| @tvs`, `. \| @csv`, `.name - "a"`, `-.name`, `1/0`, `.name \| todate`) was sent, the change ran and its answer was lost to exit 12; `.b \| length` of a nullable boolean was refused. The check had a hand-written list of a few functions, took a `String` for any plain value and knew nothing of null. |
 | Blind test 8, J70: `test("(")`, `splits(1)`, `ltrimstr(1)`, a wrong flag were blamed on the answer's value, or with no cause. |
-| Blind test 8, J77: `--in-json '{"doc":"thanks \ud83d"}'` sent U+FFFD, and `{"\ud83d":1,"\ud83e":2}` lost a key, in answers too. The UTF-8 checks read the bytes of the JSON, where the escape is ASCII; the decoder changed it later. |
-| Blind test 8, J79: `Columns: {{Title: "X"}}` generated, and its table failed at every run with `missing query`; `Kind: json` on an `Int` sent `"x"`. A column was checked where its path has text, and the guard of settings asked for a wrong value of each, never for a missing one. |
-| Blind test 8, J80: `--at 2026-12-01T10:00:00.000Z` sent `...:00Z`, a fraction lost its digits past the ninth, and `T9:00:00Z`, `,5Z` and `+05:60` were taken and rewritten. `time.Parse` takes more than RFC 3339, and the time read was printed again, not the text; the tests sent a time that prints as it is typed. |
-| Blind test 8, J81: a length in days took `1e1d`, `1_0d` and `0x1p4d`. `strconv.ParseFloat` reads Go's notations, and the ages alone had been checked for them (J7). |
 | Blind test 8, J82: of `enum E { low Low HIGH }` with `Choices` `low` and `HIGH`, `--e Low` sent `low`. The word was matched against the `Choices` alone, where `Low` is `low` in another case; no test had an enum with two such values and `Choices`. |
-| Blind test 9, K7: `station mute -s north`, whose lookup came back with the id and an error, ended with exit 11, `partial`, though nothing was printed and the change was never sent. A lookup's error went out as the API gave it, and the guard of partial codes asked for 11 wherever data came, not where it was handed on. |
 | Blind test 9, K9, K68: help, `describe`, `llms.txt` and the error of a time flag showed the ages as `7d ago, +7d ahead`, and neither is a value it takes. The guard of the forms had the sentence as text to find and ran forms of its own. |
-| Blind test 9, K1: a required input object with only optional fields was refused although a value, a lookup or the app fills one of them. The object was judged before the app and the API were asked, and a field still awaited did not count. |
 | Blind test 9, K2: help, `describe` and `llms.txt` called such an object's flag required where a run with nothing given works. `AlwaysNeeded` read the argument alone, the run the fields too; no guard ran a command bare. |
-| Blind test 9, K3: a hook's `Default` was never used for a required argument with a source. "Required" stood for "the source must give it". |
-| Blind test 9, K4: `--zone z1`, a flag that an argument and the value filling it both have by name, was always "nothing to fill", since J47's `refuseTwice` counted one flag as two; no page said that it is needed. J47's guard gave the two flags different names. |
 | Blind test 9, K5: `Bool` or `Invert` on an argument with a `Source` failed generation with "Bool.Flag differs from Flag", and its value was read as true or false. `flagFromMapping` skipped a filled argument, `admitText` read all text as the switch's. |
-| Blind test 9, K16: with a document a hook wrote, the pages gave the schema's default, the run and its confirmation the document's. `LeftOut` read `Arg.Default` alone. |
-| Blind test 9, K18: `Required` taken off a non-null argument passed generation, and each bare run was a server error. `alwaysSent` let go of all that the schema requires, for objects left to their field flags. |
-| Blind test 9, K59: with a filter that has `after` or `limit` before the operation's own, `--all` wrote the cursor or the page size into the filter: repeated rows, or 5 of 7 with exit 0. `matchArg` took the first argument with one of the names, and every schema of the paging tests had each name once. |
-| Blind test 9, K51: a value that fills a `[[Int!]!]`, `[[Color!]!]` or `[JSON!]` argument sent `[["x"]]`, `{}`, `red` or a null unchecked (exit 9). The text of a list given whole was decoded and not walked over its type; `TestEveryWayInChecksAlike` has one-word kinds by a value and lists by the flags alone. |
-| Blind test 9, K53, K56: a hook's default of a `Float` was rounded (`9007199254740993`), as was a decimal found by a lookup or in a JSON default; `5.0` for `[[Int!]!]` was taken as 5. A Go whole number went through a float64, a lookup's answer through `Plain`, and a JSON default through a float64 before its type was asked. |
-| Blind test 9, K52, K55: `api graphql --var 'f={"a":1'` of a scalar of kind `json` sent the broken JSON as a text, exit 0; `--var f=1` of a Boolean was refused where `--f=1` is true. The text was decoded before its type was asked, and `TestAVariableIsReadAsTheFlag` had custom scalars and an enum with a few texts each: no `json`, no built-in scalar, no list. |
 | Blind test 9, K54: `app --archived --color RED crate create` was "unknown command for app" when `crate list` takes `--archived TEXT`. A flag of two kinds was taken to have a value unless the very next word was a command, and `TestAFlagMayStandBeforeTheCommand` has one such flag, tried alone or before `--json`. |
-| Blind test 9, K13: `team` was looked up with the org or without it, by what the run had looked up before. A nullable variable took whatever the cache held. |
-| Blind test 9, K64 and K20: after the documented `Arg.Source = nil` the command still offered `--org` (help, `describe`), took it and dropped it: `m.FillAll` had put the value into `Command.Values`, and nothing took it out. With another `Source`, a mutation went to another org than the one typed. No guard asked whether every flag a help page offers has a reader. |
-| Blind test 9, K28: `Uses` named a value nothing in the lookup reads (a constant left in the query), and the flag typed for it changed nothing. Only an unknown name was refused. |
-| Blind test 9, K22: a value typed as `@note.txt` gave its argument the file's text and a lookup the name. Each reader read the flag for itself. |
 | Blind test 9, K10: nothing an agent reads said that a list flag repeats, or whether it splits at commas, so `--tags a,b` was two items in one app and one in another; a JSON list given to `--ids` was sent as one ID. The guards compared what the pages said with each other, not with how a list is read. |
 | Blind test 9, K31: 20 parallel calls that waited for one lookup sent it 20 times after it failed: a lock let the next one through, and only an answer was kept. |
 | Blind test 9, K23: "when auth is given" was the argument `auth` on one flag and the field `o.auth` on the next, and `needsWhen` gave "tls" for `auth.tls` beside an argument `tls`. `requiredWhen` put the argument's name before the path, `needsWhen` did not; `TestNeedsConditionsFollowed` had one argument, whose name no field has, and took both. "must hold" also named fields with a flag of their own. |
-| Blind test 9, K21: `--region` filled an enum argument from a value and nothing said what it takes: help, `describe`, `llms.txt` and completion read an argument's own flag only. K10's guard missed it: it compared how a list is given, not what else a flag takes. |
 | Blind test 9, K63: the time of a run, of help and of generation grew with the square of the arguments, fields, words and enum items (500 to 2000 defaults: 16 times as long). Each rule about one argument (`NeedsOf`, `LeftOut`, `YieldFlags`, `TypeNamed`) read the whole command, its document or the list again. The guards for wide input compared answers and secrets only. |
-| Blind test 9, K30, K58: the columns a table makes itself were read off the rows: a custom scalar holding an object or a list had none (one object, `--select`), a list or an object that was null had one, and no rows had no header where the command's own columns print theirs. |
 | Blind test 9, K32: a value, a lookup, the app, a hook's default or paging that filled one field of an input object dropped the object's default, which every page still showed. `TestObjectDefaultsAreTheOnesTheRunUses` had no field filled by the app, and took a field for given when the request held it. |
-| Blind test 8, J26, J60, J61: a needed field of an optional input object that a value or a lookup fills was refused with `--in-json` alone, not the value's flag; with the whole object taken out by a hook it was sent without the field. J12's guard had fields of objects only as a table of lines, none refused for a value's sake. (The lookup that was never sent, and the typed flag dropped, are J12's.) |
-| Blind test 8, J48: `api graphql --query 'fragment F on W { id } mutation { ... }'` reached `Send` as a query, as did a mutation after a description or another operation, so a sender that retries queries ran it twice; a `Fallback` that is a mutation ran before the confirmation. `DocumentKind` read the first word, each caller passed a kind of its own, and `TestDocumentKind` had blanks and comments in front only. |
 | Blind test 9, K29: a value with the short form `o` took `-o` from `--output` with no note, as did a value's or a custom command's flag and a format flag: the notes asked for the names of argument flags alone, and `llms.txt` called each "the API's argument". |
-| A required argument a hook gives a default and an inverted flag (an env app's `import`: `apply: Boolean!`, true unless `--preview`) showed `--preview (required)` in help and `required` in `describe` and llms.txt, though nobody passes it; with only `Default` set and no `SendDefault`, the runner refused the call ("--preview is required"), and a required secret with a default prompted. |
 | `describe --json` listed a paged command's page size as `--limit` after the app renamed the flag with `Options.Flags`. |
-| With `Options.Flags[FlagYes].Everywhere`, `-y` reached only the generated commands and `api graphql`: the app's own commands, groups that are no command, `describe` (`describe --llms -y`), `help`, `completion` and the bare root refused it with exit 2, while `describe --json` and `--llms` said every command takes it. The v0.1.1 tests checked only generated commands, and describe was checked against the same rule the runner used, so both agreed while both were wrong. |
-| Blind test 8, J64: `CodePath: ".code"` read nothing of `{"errors":[{"message","code"}]}`, and any path but the default lost the code of a body that is not GraphQL, so mapped errors ended with exit 1. The runner kept only `message`, `path` and `extensions`, and put a plain body's code where the default path reads it; every test of `CodePath` had a path in `extensions` and a GraphQL error. |
 | Blind test 8, hook pairs: `m.Fill` then `m.Positional` failed, and the other order dropped the word without one; a `Flag`, `Short` or `HiddenFlag` was lost the same way, as was a `Short` under `m.Page`. `TestHookOrder` left out the steps that speak of one argument. |
-| A handler that counted users with `c.Call("user list", nil)` got the first page (20 of 25) with no hint; the guide did not say `Call` sends one request, and the example paged by hand (B9). |
-| One value was accepted, refused or sent otherwise depending on the way it came in: `Ctx.Call`/`CallAll` vars skipped case-insensitive enums and choices (C11); an input object's JSON fields were not checked; a `null` item of `[ShelfInput!]!` was sent (C10), and so was `{}` for an optional object whose required field has its own flag; a required secret read empty from stdin was sent as `""` (C9); a page size below 1 through the page-size argument was replaced by `Max` under `--all` (C14); the secret prompt named `input.adminToken` (C13) (blind test 2). |
-| Parallel paths for output (structure pass after blind test 2): generated commands, `--all` (collected and streamed), `c.Print` of a raw value and of a `*Result`, and `api graphql` each masked, took a page's items, checked the format and decided exit 12 in their own code (`print`, `printAs`, `runPaged`, the pager, `checkPrintable` and `checkValue`), so a rule fixed in one was missing in another: `--all` on a terminal never let a default table give way to JSON (exit 12), `c.CallAll` returned masked values, a list of one row was a row per key while two rows were refused. |
-| Blind test 7, I22: `--level LOW` sent `low` with `enum Level { low LOW }`; so did JSON, lists, `Ctx.Call` and custom flags. No fixture had two values that differ only in case. |
 | Blind test 7, I63: `--dry-run` of an added command that asks had no `confirm`, and a handler's `c.Call` of a command that asks showed a question no run asks. Only generated, replaced and wrapped commands were tested. |
-| Blind test 8, J53: a scalar given the kind `ArgString` was read as one with no kind in JSON, `c.Call` and `--var`, so any JSON went out. The guards on kinds in JSON walked `ArgInt` to `ArgDate` and left the text kind out. |
-| `--jq` under `--all` ran once per streamed item in a pipe (`length` printed 8 seven times, `map(.id)` was exit 2 after the request ran) but once over the whole list on a terminal or under `-o yaml`; with `Output.Unwrap` off JSON and YAML gave it `{"field": ...}` and the other formats the value (C1). |
-| Blind test 7, I32: an after hook that dropped rows, or a before hook that lowered the page size, made a page look short, and `--all` ended there with exit 0. |
-| Blind test 9, K26: the guide's after hook and any handler that decoded into maps (`c.Query`, `Result.Decode`) printed id `9007199254740993` as `9007199254740992`, and the next `c.Call` acted on that row. The runner kept digits wherever it decoded an answer itself; what it handed to Go code went through `json.Unmarshal`, and the number guards read only what the runner prints. |
 | Blind test 9, K15: the runner dropped the unselected fields from the sender's own `*Response`, and a hook with `NeedsSecrets` wrote into its errors: an answer the app keeps had lost them at its second use, exit 0. Only the list was compared after a run (`TestMountLeavesTheListAlone`). |
 | Blind test 9, K62: a secret list field printed as a list of masks by its command and as one text by `api graphql` with the same document, a `c.Query` print and a key an after hook added; a hook saw one text for it. The guard of round 8 walked a handler's `c.Call` alone. |
 | The no-terminal confirmation message always said `--yes`, also when `Options.Flags` renamed or turned it off; `--jq`, `--select`, `--all` and the `--limit` hint were named the same way. |
 | Input objects that reach one type twice, nested deep (a fuzzed schema), made `Arg.Needs` and the secret-field hints walk 2^depth paths: the fuzz runs were killed for memory (G49). |
-| Blind test 8, J16: the offset and cursor styles took the first list of an answer, so `--all` printed the page's `warnings` and never an order, exit 0; the hint said to do so. Every paging test had an answer with one list. |
-| Blind test 8, J15: the hint the acme example prints failed generation, since its items were the edges and the example's columns read the nodes. `TestEveryHintIsALineThatGenerates` had no offset page of edges and no output of the app's that reads one. |
-| Blind test 8, J33: `Kind: "object"` on a `String`, `float` on an `Int` and `enum` with no `Choices` generated, though no value of the flag can be taken; `json` on a scalar gave no hint. The check compared text, number and boolean only, and its test took `json`, which sends anything, as fitting every type and never tried `object`, `float` or `date`. |
 | Blind test 8, J45: with `input Step { password: String next: Step }` and the hint for `step.password` applied, `next.password` was still taken inline and shown in a dry run, and no hint said so; the required fields and the enum values that only the JSON gives were left out of help the same way. Each walk stopped at a type it had met, also where the first one had flags of its own; the guards' self-holding types had their first level alone. |
 | `--all --dry-run` showed variables the real run never sent; `Ctx.Call` of a replaced command ignored `--all`/`--limit`; a wrapper never saw the answer under `--all` (G14, G28, G29). |
 | Shell completion: `__complete describe ''` offered nothing; date and time flags and `--confirm` fell back to file names (blind test 2, C15). |
-| Blind test 3, D10: an invalid `Confirm.When` (and every other jq path) passed generation; the command then failed on every run as `api_error`, and a When that fails when run was `api_error` too, the dry run leaving the question out. |
-| A confirmation printed placeholders of arguments not given raw (`keeping {keepDays} days?`) and a misspelt one passed generation; `Confirm.When` saw null for an argument the server fills with its schema default (blind test 3, D14, D16). |
