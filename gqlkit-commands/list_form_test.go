@@ -85,6 +85,10 @@ type Query { ls(ids: [ID!], tags: [String!], moods: [Mood!], nums: [Int!], days:
 			_, section, _ := strings.Cut(page.stdout, "\n### `acme "+command)
 			section, _, _ = strings.Cut(section, "\n### ")
 			llms := lineWith(section, "--"+flag+"`")
+			if strings.Contains(llms, "value "+flag) && !strings.Contains(llms, "repeat") {
+				// Alike on every command: said once, with the value.
+				llms = lineWith(page.stdout, "- `"+flag+"` (")
+			}
 			says("llms.txt", llms)
 			described, _ := run("describe", "--json", command)
 			var d struct {

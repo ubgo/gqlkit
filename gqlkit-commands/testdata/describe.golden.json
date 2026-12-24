@@ -230,13 +230,17 @@
           "flag": "env",
           "short": "e",
           "app": true,
-          "default": "dev"
+          "default": "dev",
+          "type": "String",
+          "kind": "string"
         },
         {
           "name": "project",
           "flag": "project",
           "short": "p",
           "app": true,
+          "type": "String",
+          "kind": "string",
           "required": true
         },
         {
@@ -351,6 +355,8 @@
           "flag": "project",
           "short": "p",
           "app": true,
+          "type": "String",
+          "kind": "string",
           "required": true,
           "orFlags": [
             "environment-id"
@@ -944,6 +950,8 @@
           "flag": "project",
           "short": "p",
           "app": true,
+          "type": "String",
+          "kind": "string",
           "required": true,
           "orFlags": [
             "environment-id"
@@ -1032,6 +1040,8 @@
           "flag": "project",
           "short": "p",
           "app": true,
+          "type": "String",
+          "kind": "string",
           "required": true,
           "orFlags": [
             "environment-id"
@@ -1179,6 +1189,8 @@
           "flag": "project",
           "short": "p",
           "app": true,
+          "type": "String",
+          "kind": "string",
           "required": true,
           "orFlags": [
             "environment-id"

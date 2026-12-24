@@ -49,7 +49,7 @@ func YieldFlags(in MountInput, appHas func(name string) bool) []Yielded {
 			// without this one.
 			a.Flag = ""
 			if slices.ContainsFunc(MountFlags(in).Mounted(), func(f MountedFlag) bool { return f.Name == name }) {
-				by = "the runner's flag"
+				by = runnersFlag
 			}
 			a.Flag = name
 		}

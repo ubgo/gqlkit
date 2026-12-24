@@ -72,12 +72,9 @@ func (inv *invocation) noteJSONEnums(root *cobra.Command, args []string) {
 	if c == nil {
 		return
 	}
+	facts := commandspec.FactsOf(inv.list, c)
 	for a, notes := range commandspec.JSONEnumNotes(inv.list, c) {
-		name := a.Flag
-		if a.Secret {
-			name += "-stdin"
-		}
-		if f := cc.Flags().Lookup(name); f != nil {
+		if f := cc.Flags().Lookup(facts.ShownFlag(a)); f != nil {
 			// The help of a JSON flag always ends with its notes.
 			f.Usage = strings.TrimSuffix(f.Usage, ")") + "; " + strings.Join(notes, "; ") + ")"
 		}

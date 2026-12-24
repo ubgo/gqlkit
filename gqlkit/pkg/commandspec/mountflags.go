@@ -3,6 +3,7 @@ package commandspec
 import (
 	"maps"
 	"slices"
+	"strings"
 )
 
 // This file is the one place that decides which translation flags a
@@ -61,6 +62,10 @@ type MountedFlag struct {
 	// argument keeps it). Mounted with OwnName means Name has the clash
 	// prefix.
 	OwnName bool
+	// NameOwner and ShortOwner are the command's own flags that have AppName
+	// and AppShort, as the list names what they are from ("argument org",
+	// "value org"); "" for none. The generator notes both.
+	NameOwner, ShortOwner string
 	// Refused: the flag fits but its name and its clash name are both the
 	// command's own; the runner's Mount fails naming both.
 	Refused bool
@@ -131,12 +136,12 @@ func MountFlags(in MountInput) FlagMount {
 	if clashPrefix == "" {
 		clashPrefix = ClashPrefix
 	}
-	names, shorts := map[string]bool{}, map[string]bool{}
+	names, shorts := map[string]string{}, map[string]string{} // by what has it
 	if in.Command != nil {
 		for _, f := range ownFlags(in.List, in.Command) {
-			names[f.name] = true
+			names[f.name] = f.from
 			if f.short != "" {
-				shorts[f.short] = true
+				shorts[f.short] = f.from
 			}
 		}
 	}
@@ -157,30 +162,46 @@ func MountFlags(in MountInput) FlagMount {
 			continue
 		}
 		f.Claimed = flagInScope(in.List, in.Command, key, in.Flags)
-		f.OwnName = names[name]
+		f.NameOwner, f.ShortOwner = names[name], shorts[short]
+		f.OwnName = f.NameOwner != ""
 		if !f.Claimed || in.Command.drops(key) {
 			m.Flags = append(m.Flags, f)
 			continue
 		}
 		if f.OwnName {
 			name = clashPrefix + name
-			if names[name] {
+			if names[name] != "" {
 				f.Name, f.Refused = name, true
 				m.Flags = append(m.Flags, f)
 				continue
 			}
 		}
-		if short != "" && shorts[short] {
+		if f.ShortOwner != "" {
 			short = ""
 		}
-		names[name] = true
+		names[name] = runnersFlag
 		if short != "" {
-			shorts[short] = true
+			shorts[short] = runnersFlag
 		}
 		f.Name, f.Short, f.Mounted = name, short, true
 		m.Flags = append(m.Flags, f)
 	}
 	return m
+}
+
+// runnersFlag is the owner of a flag the runner has put on a command.
+const runnersFlag = "the runner's flag"
+
+// ownerWords is an owner of MountedFlag for a person: "the API's argument",
+// "value org's flag", "the command's own flag".
+func ownerWords(owner string) string {
+	switch {
+	case strings.HasPrefix(owner, "argument "):
+		return "the API's argument"
+	case strings.HasPrefix(owner, "value "):
+		return owner + "'s flag"
+	}
+	return "the command's own flag"
 }
 
 // drops reports whether a command goes without a translation flag its scope

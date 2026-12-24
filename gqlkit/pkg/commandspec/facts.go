@@ -22,6 +22,8 @@ type CommandFacts struct {
 	inputs   InputFields
 	vars     map[string]documentVar  // nil until asked for
 	byValue  map[string][]sourceNeed // nil until asked for
+	uses     map[string]*valueUse    // nil until asked for (valueUses)
+	named    func(name string) *InputField
 }
 
 // objectFacts is what the arguments of one variable say together.

@@ -253,7 +253,7 @@ stdout:
   |       --input-from-name string       (required)
   |       --input-grid stringArray       (each value int; repeat the flag; JSON: one item, @file or -)
   |       --input-hazards stringArray    (one of NONE|FLAMMABLE|FRAGILE; repeat the flag, or separate with commas)
-  |       --input-json string            The whole ShipmentInput; field flags override its fields (must hold parcels, parcels[].items, parcels[].items[].qty, parcels[].items[].sku, parcels[].label; must hold parcels[].customs.code, parcels[].customs.value when parcels[].customs is given; must hold parcels[].items[].dims.lengthMm when parcels[].items[].dims is given; JSON, @file or -; inline JSON may not hold apiKey: give it with - or a file)
+  |       --input-json string            The whole ShipmentInput; field flags override its fields (must hold parcels, parcels[].items, parcels[].items[].qty, parcels[].items[].sku, parcels[].label; must hold parcels[].customs.code, parcels[].customs.value when input.parcels[].customs is given; must hold parcels[].items[].dims.lengthMm when input.parcels[].items[].dims is given; JSON, @file or -; inline JSON may not hold apiKey: give it with - or a file)
   |       --input-notes string           (JSON, @file or -)
   |       --input-reference string       (required)
   |       --input-serials stringArray    (each value string; repeat the flag; JSON: one item, @file or -)
@@ -1290,7 +1290,7 @@ stdout:
   | - `--input-serials` list of json, each value string, repeat the flag, JSON: one item, @file or -
   | - `--input-api-key-stdin` no value: pipe the text on stdin, secret
   | - `--input-notes` JSON, @file or -
-  | - `--input-json` must hold parcels, parcels[].items, parcels[].items[].qty, parcels[].items[].sku, parcels[].label, must hold parcels[].customs.code, parcels[].customs.value when parcels[].customs is given, must hold parcels[].items[].dims.lengthMm when parcels[].items[].dims is given, JSON, @file or -, inline JSON may not hold apiKey: give it with - or a file: The whole ShipmentInput; field flags override its fields
+  | - `--input-json` must hold parcels, parcels[].items, parcels[].items[].qty, parcels[].items[].sku, parcels[].label, must hold parcels[].customs.code, parcels[].customs.value when input.parcels[].customs is given, must hold parcels[].items[].dims.lengthMm when input.parcels[].items[].dims is given, JSON, @file or -, inline JSON may not hold apiKey: give it with - or a file: The whole ShipmentInput; field flags override its fields
   | 
   | Scoped runner flags here: `--fields`, `--reveal`, `--bare`.
   | 

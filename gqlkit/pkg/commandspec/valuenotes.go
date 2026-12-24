@@ -58,14 +58,14 @@ func ArgDefaults(c *CommandFacts, name string) map[string]any {
 }
 
 // ValueNotes is what a person must know to give a value on c beside its
-// description: how a list is given, and what a run without it uses, or that it
-// needs one.
+// description: what its flag takes (ValueTakesNotes), and what a run without
+// it uses, or that it needs one.
 func ValueNotes(c *CommandFacts, name string) []string {
 	v := c.list.Values[name]
 	if v == nil {
 		return nil
 	}
-	return appendNotes(appendNotes(nil, ValueListForm(c.list, c.Command, name)), leftOutNotes(c, v, name)...)
+	return append(ValueTakesNotes(c, name), leftOutNotes(c, v, name)...)
 }
 
 // leftOutNotes say what a run without the value's flag uses.

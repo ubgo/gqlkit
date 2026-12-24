@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -117,26 +118,14 @@ func (inv *invocation) describeArg(c *commandspec.CommandFacts, a *commandspec.A
 	f.Set("type", strings.TrimSuffix(a.Type, "!"))
 	inv.describeKind(f, c, a)
 	inv.describeNeeds(f, c, a)
-	if len(a.Choices) > 0 && !a.Switch() {
-		f.Set("choices", a.Choices)
+	if w, needed, _ := commandspec.FlagNeeded(c, a); needed && w != "" {
+		f.Set("requiredWhen", w)
 	}
-	describeItems(f, a)
-	if form := commandspec.ListForm(inv.list, a); form != "" {
-		f.Set("listForm", form)
-	}
+	inv.describeTakes(f, a, commandspec.ListForm(inv.list, a), commandspec.JSONForm(inv.list, a))
 	inv.describeSends(f, c, a)
 	inv.describeDefaults(f, c, a)
 	if a.Secret {
 		f.Set("secret", true)
-	}
-	if a.File && !a.Switch() {
-		f.Set("file", true)
-	}
-	if k := a.FlagKind(); k == commandspec.ArgTime || k == commandspec.ArgDate {
-		f.Set("forms", commandspec.TimeForms(inv.list, a.Kind))
-	}
-	if form := commandspec.JSONForm(inv.list, a); form != "" && !a.Secret {
-		f.Set("forms", "JSON: "+form)
 	}
 	if a.HiddenFlag {
 		f.Set("hidden", true)
@@ -192,18 +181,65 @@ func (inv *invocation) describeDefaults(f *output.Object, c *commandspec.Command
 	}
 }
 
+// describeTakes sets what a flag that is no switch takes, for an argument's
+// own flag and for a value's (describeValueTakes) alike: its choices, the
+// items of a list of lists, how a list is given, that it names a file, and
+// the forms of a time or of a list's JSON.
+func (inv *invocation) describeTakes(f *output.Object, a *commandspec.Arg, listForm, jsonForm string) {
+	if len(a.Choices) > 0 && !a.Switch() {
+		f.Set("choices", a.Choices)
+	}
+	describeItems(f, a)
+	if listForm != "" {
+		f.Set("listForm", listForm)
+	}
+	if a.File && !a.Switch() {
+		f.Set("file", true)
+	}
+	if k := a.FlagKind(); k == commandspec.ArgTime || k == commandspec.ArgDate {
+		f.Set("forms", commandspec.TimeForms(inv.list, a.Kind))
+	}
+	if jsonForm != "" && !a.Secret {
+		f.Set("forms", "JSON: "+jsonForm)
+	}
+}
+
+// describeValueTakes sets what the flag of the value called name takes on c,
+// with the keys an argument's own flag has; nothing where it has no flag, or
+// fills no argument.
+func (inv *invocation) describeValueTakes(d *output.Object, c *commandspec.CommandFacts, name string) {
+	t := commandspec.ValueTakes(c, name)
+	if t == nil || commandspec.OrDefault(inv.list.Values[name].Flag, "") == "" {
+		return
+	}
+	if t.Type != "" {
+		d.Set("type", strings.TrimSuffix(t.Type, "!"))
+	}
+	d.Set("kind", t.Kind)
+	if c.ValueRepeats(name) {
+		d.Set("list", true)
+	}
+	inv.describeNeeds(d, c, c.FilledBy(name)...)
+	if commandspec.NothingFits(c, name) {
+		d.Set("choices", []string{}) // no text fits all it fills
+	}
+	inv.describeTakes(d, t, commandspec.ValueListForm(inv.list, c.Command, name), commandspec.ValueJSONForm(inv.list, t))
+}
+
 // describeNeeds sets the required fields only this flag's JSON gives:
 // needs, those of every call, and needsWhen, those of an optional object
-// with the object they go with; and requiredWhen, the optional object that
-// makes a field's own flag required.
-func (inv *invocation) describeNeeds(f *output.Object, c *commandspec.CommandFacts, a *commandspec.Arg) {
+// with the object they go with.
+func (inv *invocation) describeNeeds(f *output.Object, c *commandspec.CommandFacts, args ...*commandspec.Arg) {
 	var always []string
 	var when []commandspec.Need
-	for _, n := range commandspec.NeedsOf(c, a) {
-		if n.When == "" {
-			always = append(always, n.Field)
-		} else {
-			when = append(when, n)
+	for _, a := range args { // several where a value fills them
+		for _, n := range commandspec.NeedsOf(c, a) {
+			switch {
+			case n.When != "":
+				when = append(when, n)
+			case !slices.Contains(always, n.Field):
+				always = append(always, n.Field)
+			}
 		}
 	}
 	if always != nil {
@@ -211,9 +247,6 @@ func (inv *invocation) describeNeeds(f *output.Object, c *commandspec.CommandFac
 	}
 	if when != nil {
 		f.Set("needsWhen", when)
-	}
-	if w, needed, _ := commandspec.FlagNeeded(c, a); needed && w != "" {
-		f.Set("requiredWhen", w)
 	}
 }
 
