@@ -185,10 +185,10 @@ func behaviour(m *commandgen.Model) error {
 | `Document` | `query($a: T) { field(a: $a) { selection } }` | The document sent; a hook's own is validated against the schema and must keep `{ <SelectPlaceholder> }` ([why](hooks.md#pitfalls)). |
 | `SelectPlaceholder` | the item selection | What `--select` replaces; set with `m.Select`. |
 | `Args` | one per argument | See [argument fields](#argument-fields). |
-| `Values` | values its arguments use | Values the command reads (their flags are added). |
-| `Confirm` | nil | `&commandspec.Confirm{Message: "Delete todo {id}?"}` asks before running (default `Run <command>?`). `When` (jq over the variables and defaults, [checked](#checks-after-the-hooks); failing when run is exit 1, `internal`) or `If` (a Go `func(vars map[string]any) bool`, wins) asks only when true ("May ask" in `llms.txt`). `{name}`: [placeholders](hooks.md#step-5--ask-before-data-is-lost). `Match: "id"` asks for that argument's value; `--yes` does not skip it, `--confirm <value>` answers it without a terminal (a string, int or enum; no secret, list or file). An added command takes only `Message`, asked first. |
-| `Output` | default columns for a list of objects | `Default` (format), `FormatFlag` and `FormatShort` (an extra flag that sets `-o`), `Formats` (allowed names), `Define` (formats for this command only), `Columns`, `From` (jq to the list a table shows). |
-| `Secrets` | `mask` | `commandspec.SecretsMask` or `SecretsShow` for this command's secret answer fields. |
+| `Values` | values its arguments use | Values the command reads (adding their flags). |
+| `Confirm` | nil | `&commandspec.Confirm{Message: "Delete todo {id}?"}` asks before running (default `Run <command>?`). `When` (jq over the variables and defaults, [checked](#checks-after-the-hooks); failing when run is exit 1, `internal`) or `If` (a Go `func(vars map[string]any) bool`, wins) asks only when true ("May ask" in `llms.txt`). `{name}`: [placeholders](hooks.md#step-5--ask-before-data-is-lost). `Match: "id"` asks for that argument's value; `--yes` does not skip it, `--confirm <value>` answers it without a terminal (a string, int or enum; no secret, list or file); a run without one is exit 2. An added command takes only `Message`, asked first. |
+| `Output` | default columns for a list of objects | `Default` (format), `FormatFlag` and `FormatShort` (an extra flag that sets `-o`), `Formats` (allowed names), `Define` (this command's formats), `Columns`, `From` (jq to a table's list). |
+| `Secrets` | `mask` | `commandspec.SecretsMask` or `SecretsShow` for this command's secret fields. |
 | `SecretPaths`, `SecretWhen`, `SelectSecrets` | computed after the hooks | From `m.Secrets`. |
 | `Answer` | computed likewise | Selected lists and custom scalars, to check answers. |
 | `Paging` | nil | Set with `m.Page`. |

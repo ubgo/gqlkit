@@ -305,6 +305,9 @@ func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
 		} else {
 			line += "it ends with exit 10."
 		}
+		if OpenMatch(p.l, c) != nil {
+			line += " It may be left out: a run that asks without it is exit 2."
+		}
 		if yes := here(FlagYes); yes != "" {
 			line += " " + yes + " does not skip it."
 		}

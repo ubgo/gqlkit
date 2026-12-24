@@ -152,6 +152,19 @@ func (l *List) pathOf(c *Command, a *Arg) (p fieldPath, own any) {
 	return p, own
 }
 
+// mayLack reports whether a run may have no value for field argument a, given
+// nothing or another field of an object above it: neither its default nor
+// that of the object holds it then.
+func (l *List) mayLack(c *Command, a *Arg) bool {
+	whole := wholeOf(c, a.Var)
+	p, own := l.pathOf(c, a)
+	steps := p.steps(l, c, whole, own)
+	if AlwaysNeeded(l, whole) {
+		steps = steps[1:] // no run leaves the object out
+	}
+	return slices.ContainsFunc(steps, func(s step) bool { return !s.there || s.d.None || s.d.Value == nil })
+}
+
 // step is what the server uses for a field left out once the object when is
 // in the request. there is false where nothing gives an object that could
 // hold the field.

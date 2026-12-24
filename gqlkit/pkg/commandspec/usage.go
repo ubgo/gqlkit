@@ -92,7 +92,7 @@ func CommandArgNotes(l *List, c *Command, a *Arg) []string {
 	if a.Secret {
 		notes = append(notes, "no value: pipe the "+StdinValue(a)+" on stdin")
 	}
-	notes = append(appendNotes(notes, requiredNotes(l, c, a)...), needsNotes(l, a)...)
+	notes = append(appendNotes(appendNotes(notes, requiredNotes(l, c, a)...), matchNote(l, c, a)), needsNotes(l, a)...)
 	defaults := LeftOut(l, c, a)
 	if a.Switch() && !a.Secret {
 		// A switch takes no word: the argument's choices, file and forms

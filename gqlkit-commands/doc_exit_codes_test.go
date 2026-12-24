@@ -207,7 +207,7 @@ func docExits() []docExit {
 	return []docExit{
 		{exit: commandspec.ExitConfirmationRequired, unsent: true, run: shopRun(nil, "order", "cancel", "o1"), claims: []docClaim{
 			{"README.md", "![What an agent sees: "}, {"README.md", "Confirmations (`--yes`, "}, {"agents.md", "without it they "},
-			{"agents.md", "sends nothing (but lookups) and "}, {"example-walkthrough.md", "`todo complete-all` "}, {"getting-started.md", "in a script.** Without a terminal it "},
+			{"agents.md", "sends only lookups and "}, {"example-walkthrough.md", "`todo complete-all` "}, {"getting-started.md", "in a script.** Without a terminal it "},
 			{"hooks.md", "are the arguments' values. Without a terminal it "}, {"hooks.md", "otherwise the command "}, {"llms.txt", "A command marked to confirm is not sent and "},
 		}},
 		{exit: commandspec.ExitConfirmationRequired, unsent: true, run: func(t *testing.T) (int, int) {
@@ -216,6 +216,11 @@ func docExits() []docExit {
 			}, nil)
 			return runIn(e, "", "drop", "--id", "i1", "--confirm", "i2")
 		}, claims: []docClaim{{"flags.md", "That value, without a terminal; another is "}, {"hooks.md", "and another value is always "}}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(func(m *commandgen.Model) {
+			m.Field("items").Confirm = &commandspec.Confirm{Match: "color"}
+		}, nil, "", "items"), claims: []docClaim{
+			{"hooks.md", "With no such value, a run that asks is "}, {"agents.md", "asking without its `match` is "}, {"generator.md", "a run without one is "},
+		}},
 		{exit: commandspec.ExitNotFound, run: shopRun(answer("order", `{"data":{"order":null}}`), "order", "get", "o1"), claims: []docClaim{
 			{"README.md", "and a get that finds nothing ("}, {"agents.md", "a query for one object answered `null` is "}, {"agents.md", "Ask for something missing ("},
 			{"example-walkthrough.md", "comes back `null` is "}, {"getting-started.md", "single nullable object that comes back `null` "}, {"llms.txt", "A single nullable object answered `null` "},

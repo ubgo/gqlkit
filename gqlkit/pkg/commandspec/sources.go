@@ -187,6 +187,48 @@ func FlagNeeded(l *List, c *Command, a *Arg) (when string, needed, unlessApp boo
 	return when, when != "", false
 }
 
+// OpenMatch is the argument that c's confirmation asks to be typed back
+// (Confirm.Match) where a run may have no value for it, nil otherwise: nothing
+// requires it, and no default always gives it (a lookup may find nothing). A
+// run that asks is then refused, so the pages say that the confirmation needs
+// it.
+func OpenMatch(l *List, c *Command) *Arg {
+	a := c.MatchArg()
+	switch {
+	case a == nil || AlwaysNeeded(l, a) || l.alwaysFills(a):
+		return nil
+	case a.Field == "":
+		if a.Required || ServerDefault(c, a) != nil {
+			return nil
+		}
+	default:
+		if when, needed := l.neededWhen(c, a); needed && when == "" || !l.mayLack(c, a) {
+			return nil
+		}
+	}
+	return a
+}
+
+// matchNote says of argument a that c's confirmation needs it (OpenMatch), ""
+// where it does not.
+func matchNote(l *List, c *Command, a *Arg) string {
+	if c == nil || a != OpenMatch(l, c) {
+		return ""
+	}
+	note := "needed to confirm"
+	if c.Confirm.Condition() != "" {
+		note = "needed when it asks to confirm"
+	}
+	switch {
+	case a.Source == nil:
+	case l.sourceGives(a, true):
+		note += " where the lookup finds nothing"
+	default:
+		note += ", unless the app's settings give it"
+	}
+	return note
+}
+
 // fillers are the fields of an input object that a source fills once the
 // person or the app gives its value.
 func (l *List) fillers(c *Command, whole *Arg) []*Arg {
