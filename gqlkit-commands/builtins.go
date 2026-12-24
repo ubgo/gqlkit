@@ -59,6 +59,9 @@ func (a *App) apiCommand() *cobra.Command {
 			}
 			return usage("the document holds %d operations (%s), and a request is one", len(q.Operations), cmpText(strings.Join(names, ", "), "none"))
 		}
+		if f := c.flags; f.output.text == commandspec.FormatTable && !f.jq.given && tableless(q.Operations[0].SelectionSet, "") {
+			return usage("the document asks for objects and lists alone, which no table shows; use -o json")
+		}
 		in := &rawInput{c: c, op: q.Operations[0], doc: q, vars: map[string]any{}}
 		if err := in.read(vars, secret, query.given); err != nil {
 			return err

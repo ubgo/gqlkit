@@ -302,7 +302,7 @@ func probeOutput() []h.Step {
 		h.Ln("ok: a table aligns and strips control characters", "items -o table").Answer(wide).Exits(0).Never("\x1b", "\t"),
 		h.Ln("ok: --no-headers", "items -o table --no-headers").Answer(wide).Exits(0).Never("NAME"),
 		h.Ln("ok: --select", "item 1").Answer(h.Data("item", full)).Each(
-			h.V("--select 'id }'").Exits(2).Sends(), h.V("--select 'owner { id }' -o table").Exits(12)),
+			h.V("--select 'id }'").Exits(2).Sends(), h.V("--select 'owner { id }' -o table").Exits(2).Sends()),
 		h.Ln("ok: columns follow the selection", "item 1 --select 'n: name id' -o table").Answer(h.Data("item", `{"n":"N","id":"1"}`)).Exits(0).Prints("N  ID\nN  1\n"),
 		h.Ln("ok: a selection only the server can judge", "item 1").Each(h.V("--select 'id @skip(if: $id)'").Exits(9), h.V("--select bogus").Exits(9)),
 		h.Ln("ok: paging fields stay under --select", "relay --limit 12 --select id -o table").Exits(0).Sends("", ""),

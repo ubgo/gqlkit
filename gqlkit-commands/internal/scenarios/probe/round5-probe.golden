@@ -986,10 +986,9 @@ server answers: {"data":{"item":{"id":"1","name":"N","price":1.10,"big":98765432
   stderr:
   | {"code":"usage","message":"--select is no GraphQL selection: give fields without outer braces, like 'id name'","exit":2}
 + --select 'owner { id }' -o table
-  exit 12
+  exit 2
   stderr:
-  | {"code":"output_failed","message":"the answer came, but printing it failed: the rows have no plain fields to show in a table; use -o json","exit":12}
-  request 1 variables: {"id":"1"}
+  | {"code":"usage","message":"--select asks for objects and lists alone, which no table shows; add a plain field, or use -o json","exit":2}
 
 ## ok: columns follow the selection
 $ probe item 1 --select 'n: name id' -o table

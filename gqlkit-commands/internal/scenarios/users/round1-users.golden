@@ -76,54 +76,39 @@ request 1: query($limit: Int, $offset: Int, $role: Role, $createdAfter: DateTime
 
 ## B3: -o table on rows with no plain field
 $ acme user get u1 --select 'address { city }' -o table
-exit: 12
+exit: 2
 stderr:
-  | {"code":"output_failed","message":"the answer came, but printing it failed: the rows have no plain fields to show in a table; use -o json","exit":12}
-request 1: query($id: ID!) { user(id: $id) { address { city } } }
-  variables: {"id":"u1"}
+  | {"code":"usage","message":"--select asks for objects and lists alone, which no table shows; add a plain field, or use -o json","exit":2}
 
 ## B3
 $ acme user get u2 --select 'address { city }' -o table
-exit: 0
-stdout:
-  | ADDRESS
-  | 
-request 1: query($id: ID!) { user(id: $id) { address { city } } }
-  variables: {"id":"u2"}
+exit: 2
+stderr:
+  | {"code":"usage","message":"--select asks for objects and lists alone, which no table shows; add a plain field, or use -o json","exit":2}
 
 ## B3
 $ acme user list --limit 2 --select 'address { city }' -o table
-exit: 0
-stdout:
-  | ADDRESS
-  | {"city":"Springfield"}
-  | 
-request 1: query($limit: Int, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { address { city } } totalCount } }
-  variables: {"limit":2,"offset":0}
+exit: 2
+stderr:
+  | {"code":"usage","message":"--select asks for objects and lists alone, which no table shows; add a plain field, or use -o json","exit":2}
 
 ## B3
 $ acme api graphql --query '{ users(limit:2) { items { id apiKey } } }' -o table
-exit: 12
+exit: 2
 stderr:
-  | {"code":"output_failed","message":"the answer came, but printing it failed: the rows have no plain fields to show in a table; use -o json","exit":12}
-request 1: { users(limit:2) { items { id apiKey } } }
-  variables: null
+  | {"code":"usage","message":"the document asks for objects and lists alone, which no table shows; use -o json","exit":2}
 
 ## B3
 $ acme api graphql --query '{ teams { slug name } }' -o table
-exit: 12
+exit: 2
 stderr:
-  | {"code":"output_failed","message":"the answer came, but printing it failed: the rows have no plain fields to show in a table; use -o json","exit":12}
-request 1: { teams { slug name } }
-  variables: null
+  | {"code":"usage","message":"the document asks for objects and lists alone, which no table shows; use -o json","exit":2}
 
 ## B3: a mutation through api graphql -o table
 $ acme api graphql --query 'mutation { setApiKey(id:"u1", key:null) { id } }' -o table
-exit: 9
+exit: 2
 stderr:
-  | {"code":"GRAPHQL_VALIDATION_FAILED","message":"Expected value of type \"String!\", found null.","exit":9}
-request 1: mutation { setApiKey(id:"u1", key:null) { id } }
-  variables: null
+  | {"code":"usage","message":"the document asks for objects and lists alone, which no table shows; use -o json","exit":2}
 
 ## B4: required fields inside list items are checked
 $ acme user create --name Carol --phrase-stdin --input-json @«tmp»/in.json

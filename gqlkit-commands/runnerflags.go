@@ -220,6 +220,9 @@ var plainRows = regexp.MustCompile(`^(\.[A-Za-z_]\w*(\[\])?)+$`)
 func (f *runnerFlags) rowsSelected(set ast.SelectionSet) error {
 	rows := f.out.spec.Rows
 	if rows == "" || plainRows.MatchString(rows) {
+		if f.named() && tableless(set, rows) {
+			return usage("--%s asks for objects and lists alone, which no table shows; add a plain field, or use -o json", f.sel.name)
+		}
 		return nil
 	}
 	for _, name := range jqx.Fields(rows) {
@@ -228,6 +231,28 @@ func (f *runnerFlags) rowsSelected(set ast.SelectionSet) error {
 		}
 	}
 	return nil
+}
+
+// tableless is whether the rows of a selection have no plain field. rows is the
+// path to them, where the selection starts above.
+func tableless(set ast.SelectionSet, rows string) bool {
+	for _, name := range strings.FieldsFunc(rows, func(r rune) bool { return strings.ContainsRune(".[]", r) }) {
+		for _, s := range set {
+			if f, ok := s.(*ast.Field); ok && f.Alias == name {
+				set = f.SelectionSet
+				break
+			}
+		}
+	}
+	return len(set) > 0 && !slices.ContainsFunc(set, func(s ast.Selection) bool {
+		switch s := s.(type) {
+		case *ast.Field:
+			return len(s.SelectionSet) == 0
+		case *ast.InlineFragment:
+			return !tableless(s.SelectionSet, "")
+		}
+		return true // a fragment by its name: the answer tells
+	})
 }
 
 // selects is whether a selection has a field by the name it answers with, at

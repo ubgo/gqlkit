@@ -58,6 +58,7 @@ Why: a program that reads a command line needs to know what it takes, what it se
 - Calls of one lookup at a time share its failure too, where each sent the request again.
 - What a server sends past its `Content-Length` is no longer written to stderr by Go's logger, which printed it as it came, secrets too.
 - A secret that an error quotes as HTML entities is hidden, by name or number, and escaped twice too.
+- `-o table` with a `--select`, or a document of `api graphql`, that asks for objects and lists alone is exit 2 before anything is sent; the request ran and then failed to print, a change too. A field that is an object in one row is no column for a null in another.
 - An answer with thousands of secrets takes a time that grows with their number, not with its square, and Ctrl-C ends the run while they are read.
 
 ## [0.1.2] — 2026-12-23

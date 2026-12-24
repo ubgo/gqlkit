@@ -395,3 +395,42 @@ func (b *syncBuffer) Write(p []byte) (int, error) {
 }
 
 func (b *syncBuffer) String() string { b.mu.Lock(); defer b.mu.Unlock(); return b.text.String() }
+
+// B3: a table that a selection leaves no column for is refused while nothing has
+// run, and a field that is an object in one row is no column for a null.
+func TestRegressionTableOfObjects(t *testing.T) {
+	t.Parallel()
+	for name, args := range map[string][]string{
+		"a change":            {"widget", "create", "--name", "A", "--select", "owner { id }", "-o", "table"},
+		"a list":              {"widget", "list", "--select", "owner { id }", "-o", "table"},
+		"every page":          {"widget", "list", "--all", "--select", "o: owner { id }", "-o", "table"},
+		"in a fragment":       {"widget", "get", "w1", "--select", "... on Widget { owner { id } }", "-o", "table"},
+		"a raw change":        {"api", "graphql", "-o", "table", "--query", `mutation { shareWidget(id: "1") { id } }`},
+		"a raw list of a few": {"api", "graphql", "-o", "table", "--query", "{ widgets { nodes { id } } }"},
+	} {
+		s := &session{t: t}
+		if code := s.run(args...); code != 2 || len(s.requests) > 0 || !strings.Contains(s.failure().Message, "no table shows") {
+			t.Errorf("%s: exit %d, %d requests: %s", name, code, len(s.requests), s.stderr.String())
+		}
+	}
+	const rows = `{"nodes":[{"id":"1","owner":{"id":"u"}},{"id":"2","owner":null}],"pageInfo":{"hasNextPage":false,"endCursor":null}}`
+	for line, want := range map[string]string{
+		"widget list -o table --select":                    "ID\n1\n2\n",
+		"widget list -o table --jq .nodes --select":        "ID\n1\n2\n",
+		"api graphql -o table --jq .widgets.nodes --query": "ID\n1\n2\n",
+	} {
+		s := &session{t: t, answer: func(a asked) string {
+			if a.field() == "widgets" {
+				return data("widgets", rows)
+			}
+			return ""
+		}}
+		selection := "id owner { id }"
+		if strings.HasPrefix(line, "api") {
+			selection = "{ widgets { nodes { " + selection + " } } }"
+		}
+		if code := s.run(append(strings.Fields(line), selection)...); code != 0 || s.stdout.String() != want {
+			t.Errorf("%s: exit %d, printed %q, want %q: %s", line, code, s.stdout.String(), want, s.stderr.String())
+		}
+	}
+}

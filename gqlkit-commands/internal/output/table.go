@@ -101,16 +101,26 @@ func writeLines(w io.Writer, lines [][]string, cols int) error {
 
 // plainColumns are the fields of the rows that hold no object and no list, in
 // the order they first appear: rows of several types show the fields of each.
+// One that holds an object in any row has no column, though it is null in others.
 func plainColumns(rows []any) []Column {
 	var cols []Column
 	seen := map[string]bool{}
+	for _, r := range rows {
+		if obj, ok := asObject(r); ok {
+			for k, v := range obj.Values {
+				if _, list := v.([]any); list || isObject(v) {
+					seen[k] = true
+				}
+			}
+		}
+	}
 	for _, r := range rows {
 		obj, ok := asObject(r)
 		if !ok {
 			continue
 		}
 		for _, k := range obj.Keys {
-			if _, list := obj.Values[k].([]any); list || seen[k] || isObject(obj.Values[k]) {
+			if seen[k] {
 				continue
 			}
 			seen[k] = true

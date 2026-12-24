@@ -209,6 +209,7 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Blind test 7, I85: Go's own log printed the rest of an answer longer than its `Content-Length`, secrets in clear. | `TestRegressionLongAnswerIsNotLogged` |
 | Blind test 8, J75: a secret written as HTML twice by an encoder that writes every symbol as a number showed in an error line. `entity` took a result that ends in `;` for an entity read in part (`&ampfoo;`), the semicolon itself too. | `TestRegressionSecretInHTMLTwice` |
 | Blind test 7, I56: Ctrl-C waited for the search for secrets, and the run could end with the server's exit. | `TestRegressionCtrlCWhileSecretsAreRead`, `TestRegressionManySecrets` |
+| The G5 fix refused `-o table` on rows with no plain field only for generated commands with default columns; `api graphql` and a `--select` that picked only objects still sent the request, then failed (B3). | `TestRegressionTableOfObjects`, app `users` (B3) |
 
 ## Bugs replayed by a scenario app
 
@@ -476,7 +477,6 @@ The owner chose not to write tests for wording and layout, so most of these rows
 | A group of only hidden commands was shown in help (G13). |
 | `llms.txt` repeated the summary as the doc's first sentence (G18). |
 | Value completion registered each flag in cobra's process-wide map at `Mount`; the map keeps the flag, whose value points into the app, so every mounted app stayed in memory (125 KB a mount) and the fuzz runs ran out of memory (G51). |
-| The G5 fix refused `-o table` on rows with no plain field only for generated commands with default columns; `api graphql` and a `--select` that picked only objects still sent the request, then failed (B3). |
 | `describe --json` of a bare group built its flags from cobra's flag set: an enum or time flag was `"type": "string"` with no `arg`, `kind`, `choices` or `forms`, unlike the list command it runs (B17). |
 | A guide dated a change by the runner version expected next, not yet tagged, which is wrong the day the tag gets another number (B20). |
 | Ctrl-C at a prompt printed the error on the prompt's line (`^Cacme: interrupted`); a table the runner makes from the rows (a single object, a list under `--select`) took its columns in the answer's key order, unlike the generated list columns (B21). |
