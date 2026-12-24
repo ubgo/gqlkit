@@ -111,6 +111,10 @@ func TestGeneratedRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 	goIn(t, dir, "build", "-o", "acme", ".")
+	// What Generate does before it writes, with the library in go.mod.
+	if err := res.vet(filepath.Join(dir, "list")); err != nil {
+		t.Error(err)
+	}
 	for _, tc := range []struct{ name, args, sent, says string }{
 		{"required paging starts at the first page", "pages", `{"page":1,"size":100}`, ""},
 		{"a page of the person's", "pages --page 3 --size 5 --q x", `{"page":3,"size":5,"q":"x"}`, ""},

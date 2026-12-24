@@ -15,9 +15,6 @@ const (
 	KindCustom   = "custom"
 )
 
-// KindValues lists every operation kind.
-var KindValues = []string{KindQuery, KindMutation, KindCustom}
-
 // Argument kinds: how a flag value is parsed.
 const (
 	ArgString = "string"
@@ -31,9 +28,6 @@ const (
 	ArgJSON   = "json"
 	ArgObject = "object"
 )
-
-// ArgKindValues lists every argument kind.
-var ArgKindValues = []string{ArgString, ArgInt, ArgFloat, ArgBool, ArgEnum, ArgTime, ArgDate, ArgJSON, ArgObject}
 
 // ScalarKinds are the kinds a custom scalar may map to (commandgen.Config.Scalars).
 var ScalarKinds = []string{ArgString, ArgInt, ArgFloat, ArgBool, ArgTime, ArgDate, ArgJSON}
@@ -64,9 +58,6 @@ const (
 	FormatGo       = "go"
 )
 
-// FormatKindValues lists every format kind.
-var FormatKindValues = []string{FormatJSON, FormatYAML, FormatTable, FormatKeyValue, FormatTemplate, FormatGo}
-
 // Key-value styles (Format.Style of a FormatKeyValue format).
 const (
 	KVDotenv = "dotenv"
@@ -78,12 +69,6 @@ const (
 
 // KVStyleValues lists every key-value style.
 var KVStyleValues = []string{KVDotenv, KVPlain, KVJSON, KVYAML, KVShell}
-
-// NamesVariables reports whether a key-value style writes each key as a
-// variable's name ("" is dotenv), which starts with a letter or a "_".
-func NamesVariables(style string) bool {
-	return style == "" || style == KVDotenv || style == KVShell
-}
 
 // Secret display rules (Command.Secrets).
 const (
@@ -102,23 +87,12 @@ const (
 	PagingPage   = "page"
 )
 
-// PagingValues are the shapes the generator can recognise from the schema
-// and names in its hints (Operation.Paging). Nothing is paged unless a
-// hook says so.
-var PagingValues = []string{PagingRelay, PagingCursor, PagingOffset}
-
 // PagingStyleValues are the styles a command may be paged with:
-// the recognisable ones plus page (page-number paging), which is named in
-// full by the hook.
+// each names its parts in full.
 var PagingStyleValues = []string{PagingRelay, PagingCursor, PagingOffset, PagingPage}
 
 // DefaultPageStart is the number of the first page for the page style.
 const DefaultPageStart = 1
-
-// ClashPrefix is put before a translation flag's name on a command whose
-// own API argument already takes that name (--cli-output beside the API's
-// --output): the API's argument always keeps its name.
-const ClashPrefix = "cli-"
 
 // Custom command modes (CustomSpec.Mode).
 const (
