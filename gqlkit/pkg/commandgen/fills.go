@@ -99,16 +99,15 @@ func (g *generator) checkAlwaysSent(c *commandspec.Command, a *commandspec.Arg, 
 	if a.Fill != nil {
 		other = "use FillWhenGiven"
 	}
-	for _, o := range g.objectsOver(c, a) {
-		if o.required {
-			continue
-		}
-		if o.defaults {
-			return fmt.Errorf("argument %s: %s always sends %s, which replaces the default the schema gives the whole object; %s", a.Name, by, o.path, other)
-		}
-		if missing := g.stillNeeded(c, o, a); missing != "" {
-			return fmt.Errorf("argument %s: %s always sends the optional object %s, which also requires %s; %s", a.Name, by, o.path, missing, other)
-		}
+	o := g.objectsOver(c, a)[0] // the only one: checkArg refuses a deeper field
+	if o.required {
+		return nil
+	}
+	if o.defaults {
+		return fmt.Errorf("argument %s: %s always sends %s, which replaces the default the schema gives the whole object; %s", a.Name, by, o.path, other)
+	}
+	if missing := g.stillNeeded(c, o, a); missing != "" {
+		return fmt.Errorf("argument %s: %s always sends the optional object %s, which also requires %s; %s", a.Name, by, o.path, missing, other)
 	}
 	return nil
 }
@@ -118,7 +117,7 @@ func (g *generator) checkAlwaysSent(c *commandspec.Command, a *commandspec.Arg, 
 func (g *generator) stillNeeded(c *commandspec.Command, o object, a *commandspec.Arg) string {
 	for _, f := range o.def.Fields {
 		path := o.path + "." + f.Name
-		if !f.Type.NonNull || f.DefaultValue != nil || a.Name == path || strings.HasPrefix(a.Name, path+".") {
+		if !f.Type.NonNull || f.DefaultValue != nil || a.Name == path {
 			continue
 		}
 		if x := c.Arg(path); x != nil && g.alwaysSent(x) {

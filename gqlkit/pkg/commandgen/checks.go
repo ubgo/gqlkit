@@ -3,7 +3,6 @@ package commandgen
 import (
 	"errors"
 	"fmt"
-	"reflect"
 	"slices"
 	"strings"
 
@@ -26,7 +25,13 @@ func (g *generator) checkArgs(c *commandspec.Command) []error {
 			errs = append(errs, g.readSettings(c, a)...)
 		}
 	}
+	optional := ""
 	for i, a := range c.PositionalArgs() {
+		if !g.needed(a) {
+			optional = commandspec.EnvName(a.Name)
+		} else if optional != "" {
+			errs = append(errs, fmt.Errorf("argument %s is required and stands after the optional word %s; name it first in m.Positional", a.Name, optional))
+		}
 		if a.Positional != i+1 {
 			errs = append(errs, fmt.Errorf("argument %s: Positional is %d, and the words before it are %d; use m.Positional, which counts them", a.Name, a.Positional, i))
 		}
@@ -68,11 +73,10 @@ func (g *generator) checkArg(c *commandspec.Command, a *commandspec.Arg) []error
 	if a.Required != g.required[a] {
 		return []error{fmt.Errorf("argument %s: Required is the schema's, %s; a hook cannot change it", a.Name, a.Type)}
 	}
-	hookDefault := a.Default != nil && !reflect.DeepEqual(a.Default, g.defaults[a])
 	secret := setting{"Secret", a.Secret}
 	file, boolMap, invert := setting{"File", a.File}, setting{"Bool", a.Bool != nil}, setting{"Invert", a.Invert != nil}
 	positional := setting{"Positional", a.Positional > 0}
-	def := setting{"Default", hookDefault}
+	def := setting{"Default", g.chosen[a]}
 	choices := setting{"Choices", !slices.Equal(a.Choices, g.ownChoices(c, a))}
 	fill, set := setting{"Fill", a.Fill != nil}, setting{"Set", a.Set != nil}
 	if a.Fill != nil {
@@ -89,6 +93,18 @@ func (g *generator) checkArg(c *commandspec.Command, a *commandspec.Arg) []error
 	errs = append(errs, pairs(a, []setting{fill}, []setting{set})...)
 	bad := func(format string, args ...any) {
 		errs = append(errs, fmt.Errorf("argument "+a.Name+": "+format, args...))
+	}
+	for _, s := range []setting{fill, set, def} {
+		if whole := a.Var + "." + parentOf(a); s.on && strings.Contains(a.Field, ".") {
+			bad("%s is for a field one object deep at most: further down, null and an object left out could not be told from one the app gives. Give the object from the app's Go, m.Fill(c, %q, ...), with no flags for its fields, or write a command of your own (ModeAdd)", s.name, whole)
+		}
+	}
+	for _, by := range []setting{fill, set} {
+		for _, s := range []setting{choices, file, boolMap, invert} {
+			if by.on && s.on && a.Flag == "" && mappedFlag(a) == "" && (fill.on || !choices.on) {
+				bad("%s and %s, and no flag it could be for; set Flag too, or leave %s out", by.name, s.name, s.name)
+			}
+		}
 	}
 	if why := unfit(a, choices.on); why != "" {
 		bad("%s", why)
@@ -155,6 +171,9 @@ func (g *generator) readSettings(c *commandspec.Command, a *commandspec.Arg) []e
 	var errs []error
 	read := func(name string, v any) any {
 		x, err := g.readValue(c, a, v)
+		if at := g.secretGiven(c, a, x); err == nil && at != "" {
+			err = fmt.Errorf("gives %s, which is secret: the value would stand in the code and in help; give it from the app's Go with m.Fill", at)
+		}
 		if err != nil {
 			errs = append(errs, fmt.Errorf("argument %s: %s %w", a.Name, name, err))
 		}
@@ -181,7 +200,7 @@ func (g *generator) readSettings(c *commandspec.Command, a *commandspec.Arg) []e
 			a.Default, g.sent[a], a.Set = a.Set, a.Set, nil // a person may give another
 		}
 	}
-	if a.Default != nil && g.sent[a] == nil && !reflect.DeepEqual(a.Default, g.defaults[a]) {
+	if g.chosen[a] && g.sent[a] == nil {
 		if x := read("Default", a.Default); x != nil {
 			a.Default, g.sent[a] = x, x
 		}
@@ -250,7 +269,7 @@ func (g *generator) checkObjects(c *commandspec.Command) []error {
 		if a.Field == "" {
 			continue
 		}
-		if a.Fill != nil && a.Fill.WhenGiven && !slices.ContainsFunc(g.objectsOver(c, a), func(o object) bool { return !o.required }) {
+		if a.Fill != nil && a.Fill.WhenGiven && g.objectsOver(c, a)[0].required {
 			a.Fill.WhenGiven = false // the object is always there
 		}
 		if by := g.givenBy(a); by != "" && g.alwaysSent(a) {
@@ -260,6 +279,11 @@ func (g *generator) checkObjects(c *commandspec.Command) []error {
 		}
 	}
 	return errs
+}
+
+// needed is whether the command line has to give an argument.
+func (g *generator) needed(a *commandspec.Arg) bool {
+	return a.Required && g.givenBy(a) == "" && g.pageStart[a] == nil
 }
 
 // givenBy is the setting that gives an argument its value without the

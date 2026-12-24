@@ -35,7 +35,7 @@ type Mutation {
 type Page { rows: [Item!]! more: Boolean! }
 type Item { id: ID! }
 type Kept { added: [String!]! }
-input Make { title: String! box: Box! note: String style: Style count: Int! }
+input Make { title: String! box: Box! note: String style: Style count: Int! source: String weight: Int }
 input Drop { reason: String note: String }
 input Box { team: ID size: Int! = 1 }
 input Seal { by: ID text: String }
@@ -50,15 +50,16 @@ func runHook(m *Model) error {
 	if err := steps(
 		m.Page(m.Field("pages"), commandspec.PagingSpec{Style: commandspec.PagingPage, Page: "page", Limit: "size", HasNext: "more", Items: "rows"}),
 		m.Positional(makes, "input.title"),
-		m.Fill(makes, "input.box.team", "Team"),
+		m.Fill(makes, "input.box", "Crate"),
 		m.Fill(makes, "input.count", "Count"),
-		m.Set(makes, "input.style.tone", "calm"),
+		m.Set(makes, "input.source", "cli"),
 		m.FillWhenGiven(boxes, "box.team", "Team"),
 	); err != nil {
 		return err
 	}
 	makes.Arg("input.count").Flag = "count"
-	makes.Arg("input.style.depth").Default = 2
+	makes.Arg("input.weight").Default = 2
+	makes.Arg("input.box.team").Flag, makes.Arg("input.box.size").Flag = "", ""
 	makes.Confirm = &commandspec.Confirm{Message: "Make {title} at {level}, {input.style.border}, {input.note}?", If: "Asks"}
 	move.Arg("n").Default = 9
 	move.Arg("tags").Default = []string{"a", "b"}
@@ -95,6 +96,7 @@ import (
 func main() {
 	root := &cobra.Command{Use: "acme", SilenceUsage: true}
 	app := list.MustMount(root, list.Code{
+		Crate: func(*commands.Ctx) (list.Box, error) { return list.Box{Team: commands.Some[commands.ID]("t1")}, nil },
 		Team:  func(*commands.Ctx) (commands.ID, error) { return "t1", nil },
 		Sealer: func(*commands.Ctx) (commands.ID, error) { return commands.ID(os.Getenv("SEALER")), nil },
 		Count: func(*commands.Ctx) (int, error) { return 7, nil },
@@ -123,34 +125,15 @@ func main() {
 // TestGeneratedRuns builds a generated program and looks at what it sends.
 func TestGeneratedRuns(t *testing.T) {
 	t.Parallel()
-	schema := filepath.Join(t.TempDir(), "schema.graphql")
-	dir := module(t)
-	if err := cmpErrs(os.WriteFile(schema, []byte(runSDL), 0o600), os.WriteFile(filepath.Join(dir, "main.go"), []byte(runMain), 0o600)); err != nil {
-		t.Fatal(err)
-	}
-	res, err := Build(Config{
-		Schema: []string{schema}, Package: "list", InputObjects: InputObjects{Flatten: commandspec.Ptr(2)},
-		Scalars: map[string]string{"JSON": commandspec.ArgJSON, "Day": commandspec.ArgDate},
-	}, Hook(runHook))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, fault := range walk(res) {
-		t.Error(fault)
-	}
-	if err := res.write(filepath.Join(dir, "list")); err != nil {
-		t.Fatal(err)
-	}
-	goIn(t, dir, "build", "-o", "acme", ".")
-	// What Generate does before it writes, with the library in go.mod.
-	if err := res.vet(filepath.Join(dir, "list")); err != nil {
-		t.Error(err)
-	}
+	bin := program(t, runSDL, runMain, Config{
+		InputObjects: InputObjects{Flatten: commandspec.Ptr(2)},
+		Scalars:      map[string]string{"JSON": commandspec.ArgJSON, "Day": commandspec.ArgDate},
+	}, runHook)
 	file := filepath.Join(t.TempDir(), "values.env")
 	if err := os.WriteFile(file, []byte("A=1\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, tc := range []struct{ name, args, sent, says string }{
+	runCases(t, bin, []runCase{
 		{"required paging starts at the first page", "pages", `{"page":1,"size":100}`, ""},
 		{"a page of the person's", "pages --page 3 --size 5 --q x", `{"page":3,"size":5,"q":"x"}`, ""},
 		{"an optional object nobody fills", "mark --note n", `{"note":"n"}`, ""},
@@ -159,16 +142,19 @@ func TestGeneratedRuns(t *testing.T) {
 		{"the defaults of an object left out", "wipe", "", "wipes 0 true 1\n{\"code\":\"confirmation_required\",\"message\":\"Wipe 0 true 1 (none)?"},
 		{"of one that is given", "wipe --days 5", "", "wipes 5 true 1\n{\"code\":\"confirmation_required\",\"message\":\"Wipe 5 true 1 x?"},
 		{"of the one in it", "wipe --times 5", "", "wipes 30 false 5\n{\"code\":\"confirmation_required\",\"message\":\"Wipe 30 false 5 (none)?"},
-		{"the word, the fills, Set and Default", "make a", `{"input":{"title":"a","box":{"team":"t1"},"style":{"tone":"calm","depth":2},"count":7}}`, "asked a LOW HIGH"},
-		{"the flag beside a fill", "make --title a --count 0 --size 4", `{"input":{"title":"a","box":{"team":"t1","size":4},"style":{"tone":"calm","depth":2},"count":0}}`, ""},
-		{"JSON beside a fill, null kept", `make --input-json {"title":"j","count":1,"note":null,"style":{"depth":5}}`, `{"input":{"title":"j","box":{"team":"t1"},"note":null,"style":{"tone":"calm","depth":5},"count":1}}`, ""},
-		{"JSON for what a hook sets", `make a --input-json {"style":{"tone":"loud"}}`, "", "input.style.tone"},
-		{"JSON for what a hook fills", `make a --box-json {"team":"t2"}`, "", "input.box.team"},
-		{"null for an object a hook sets a field of", `make a --input-json {"style":null}`, "", "input.style"},
+		{"the word, the fills, Set and Default", "make a", `{"input":{"title":"a","box":{"team":"t1"},"source":"cli","weight":2,"count":7}}`, "asked a LOW \n"},
+		{"the flag beside a fill", "make --title a --count 0 --weight 4", `{"input":{"title":"a","box":{"team":"t1"},"source":"cli","weight":4,"count":0}}`, ""},
+		{"JSON beside a fill, null kept", `make --input-json {"title":"j","count":1,"note":null,"weight":null,"style":{"depth":5}}`, `{"input":{"title":"j","box":{"team":"t1"},"note":null,"style":{"depth":5},"count":1,"source":"cli","weight":null}}`, ""},
+		{"flags two objects deep", "make a --border low --depth 3", `{"input":{"title":"a","box":{"team":"t1"},"style":{"border":"LOW","depth":3},"source":"cli","weight":2,"count":7}}`, "asked a LOW LOW"},
+		{"null for an object of the person's", `make a --input-json {"style":null}`, `{"input":{"title":"a","box":{"team":"t1"},"style":null,"source":"cli","weight":2,"count":7}}`, ""},
+		{"null for it and a flag of its field", `make a --input-json {"style":null} --depth 3`, "", "--input-json gives no object at input.style"},
+		{"JSON for what a hook sets", `make a --input-json {"source":"loud"}`, "", "input.source"},
+		{"JSON for what a hook fills", `make a --input-json {"box":{"team":"t2"}}`, "", "input.box, which the command itself fills"},
+		{"null for an object a hook fills", `make a --input-json {"box":null}`, "", "input.box, which the command itself fills"},
 		{"the word and the JSON", `make a --input-json {"title":"b"}`, "", "both give input.title"},
 		{"no title", "make", "", "TITLE (or --title, or title in --input-json)"},
-		{"the question shows defaults", "make ask", "", "Make ask at LOW, HIGH, (none)?"},
-		{"the question shows what is given", "make ask --level high --note hi --border low --yes", `{"input":{"title":"ask","box":{"team":"t1"},"note":"hi","style":{"tone":"calm","border":"LOW","depth":2},"count":7},"level":"HIGH"}`, "asked ask HIGH LOW"},
+		{"the question shows defaults", "make ask", "", "Make ask at LOW, (none), (none)?"},
+		{"the question shows what is given", "make ask --level high --note hi --border low --yes", `{"input":{"title":"ask","box":{"team":"t1"},"note":"hi","style":{"border":"LOW"},"source":"cli","weight":2,"count":7},"level":"HIGH"}`, "asked ask HIGH LOW"},
 		{"defaults of a hook", "move --at [[1,2],[3]]", `{"at":[[1,2],[3]],"extra":{"k":1},"tags":["a","b"],"n":9}`, ""},
 		{"values over the defaults", "move --at [] --price 5 --prices 1 --prices x --extra null --tags c --on 2026-01-31 --n 0", `{"at":[],"price":"5","prices":["1","x"],"extra":null,"tags":["c"],"on":"2026-01-31","n":0}`, ""},
 		{"a list that is none", "move --at 5", "", "--at must be a JSON list"},
@@ -188,11 +174,52 @@ func TestGeneratedRuns(t *testing.T) {
 		{"a table with nothing to show", "keep --key a -o table", "", "there is no format"},
 		{"no such file", "load-box " + file + ".none", "", "TEXT cannot be read"},
 		{"no file", "load-box", "", "TEXT"},
-	} {
+	})
+}
+
+// program builds a command line from a schema, hooks and a main, and gives its
+// path.
+func program(t *testing.T, sdl, main string, cfg Config, hook func(*Model) error) string {
+	t.Helper()
+	schema := filepath.Join(t.TempDir(), "schema.graphql")
+	dir := module(t)
+	if err := cmpErrs(os.WriteFile(schema, []byte(sdl), 0o600), os.WriteFile(filepath.Join(dir, "main.go"), []byte(main), 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	cfg.Schema, cfg.Package = []string{schema}, "list"
+	res, err := Build(cfg, Hook(hook))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fault := range walk(res) {
+		t.Error(fault)
+	}
+	if err := res.write(filepath.Join(dir, "list")); err != nil {
+		t.Fatal(err)
+	}
+	goIn(t, dir, "build", "-o", "acme", ".")
+	// What Generate does before it writes, with the library in go.mod.
+	if err := res.vet(filepath.Join(dir, "list")); err != nil {
+		t.Error(err)
+	}
+	return filepath.Join(dir, "acme")
+}
+
+// runCase is a command line, the variables it sends ("" where it is refused)
+// and a part of what it says.
+type runCase struct{ name, args, sent, says string }
+
+func runCases(t *testing.T, bin string, cases []runCase) {
+	t.Helper()
+	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			var out, errs strings.Builder
-			cmd := exec.CommandContext(t.Context(), filepath.Join(dir, "acme"), strings.Fields(tc.args)...)
+			args := strings.Fields(tc.args)
+			for i := range args {
+				args[i] = strings.Trim(args[i], "'") // '' is an empty text
+			}
+			cmd := exec.CommandContext(t.Context(), bin, args...)
 			cmd.Stdin, cmd.Stdout, cmd.Stderr = strings.NewReader("in"), &out, &errs
 			failed := cmd.Run() != nil
 			sent, _, _ := strings.Cut(out.String(), "\n")

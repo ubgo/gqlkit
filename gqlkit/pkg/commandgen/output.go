@@ -199,6 +199,9 @@ func (g *generator) checkOutput(c *commandspec.Command) error {
 			bad("NoFlags drops --%s, and Output has the formats %s, which nobody could choose", key, strings.Join(g.formatsOf(c), ", "))
 		}
 	}
+	if asks(c) && g.cfg.Flags[commandspec.FlagYes].Off {
+		bad("Config.Flags turns off --yes, which Confirm needs: without a terminal nobody could answer")
+	}
 	if c.Output == nil {
 		return errors.Join(errs...)
 	}

@@ -42,6 +42,8 @@ func (g *generator) checkConfirm(c *commandspec.Command) error {
 			bad("Confirm.Message: {%s} may be %s or %s; write the whole name", name, args[0].Name, args[1].Name)
 		case args[0].Secret || len(args[0].SecretFields) > 0 || len(g.secretsIn(c, args[0])) > 0:
 			bad("Confirm.Message: {%s} is a secret, which a question must not show", name)
+		case g.pagedWord(c, args[0]) != "":
+			bad("Confirm.Message: {%s} is written by the paging (Paging.%s) after the question is asked; leave the word out", name, g.pagedWord(c, args[0]))
 		}
 	}
 	for _, name := range sortedKeys(q.With) {

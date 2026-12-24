@@ -284,8 +284,9 @@ func build(cfg Config, opts []Option) (*Result, error) {
 func isPackageName(name string) bool { return token.IsIdentifier(name) && name != "_" }
 
 // checkScalars refuses a Config.Scalars entry that names no scalar of the
-// schema: its kind would apply to nothing, without a word. An enum may be
-// read as another kind, and an input object as JSON, as it is.
+// schema: its kind would apply to nothing, without a word. GraphQL's own
+// and enums have a kind, whose checks another one would drop. An input object may
+// be read as JSON, as it is.
 func checkScalars(schema *ast.Schema, scalars map[string]string) error {
 	for _, name := range sortedKeys(scalars) {
 		def := schema.Types[name]
@@ -298,7 +299,9 @@ func checkScalars(schema *ast.Schema, scalars map[string]string) error {
 				}
 			}
 			return fmt.Errorf("Config.Scalars[%q]: the schema has no scalar of that name; it has %s", name, someNames(custom))
-		case def.Kind == ast.Scalar || def.Kind == ast.Enum || def.Kind == ast.InputObject && scalars[name] == commandspec.ArgJSON:
+		case def.BuiltIn:
+			return fmt.Errorf("Config.Scalars[%q]: %s is GraphQL's own, whose kind is known; name a custom scalar", name, name)
+		case def.Kind == ast.Scalar || def.Kind == ast.InputObject && scalars[name] == commandspec.ArgJSON:
 		default:
 			return fmt.Errorf("Config.Scalars[%q]: %s is an %s type, not a scalar", name, name, strings.ToLower(strings.ReplaceAll(string(def.Kind), "_", " ")))
 		}

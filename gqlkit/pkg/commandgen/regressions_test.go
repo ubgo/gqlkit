@@ -36,6 +36,9 @@ func TestRegressionSettingsRefused(t *testing.T) {
 	flags := func(key string, f commandspec.FlagSetting) func(*Config) {
 		return func(c *Config) { c.Flags = map[string]commandspec.FlagSetting{key: f} }
 	}
+	scalar := func(name, kind string) func(*Config) {
+		return func(c *Config) { c.Scalars[name] = kind }
+	}
 	custom := func(flags map[string]*commandspec.CustomFlag) func(*Model) error {
 		return func(m *Model) error {
 			m.Add(&commandspec.Command{Name: "x", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Flags: flags}})
@@ -58,6 +61,16 @@ func TestRegressionSettingsRefused(t *testing.T) {
 		{"G31: two runner flags of one letter", flags(commandspec.FlagYes, commandspec.FlagSetting{Short: "o"}), noHook, "-o"},
 		{"G31: a letter that is two", flags(commandspec.FlagYes, commandspec.FlagSetting{Short: "yy"}), noHook, `"yy"`},
 		{"G31: a name with its hyphens", flags(commandspec.FlagJQ, commandspec.FlagSetting{Name: "--q"}), noHook, `"--q"`},
+		{"C25: --yes turned off where a command asks", flags(commandspec.FlagYes, commandspec.FlagSetting{Off: true}), func(m *Model) error {
+			m.Field("deleteWidget").Confirm = &commandspec.Confirm{}
+			return nil
+		}, "command widget delete: Config.Flags turns off --yes, which Confirm needs"},
+		{"L5: a kind for a scalar of GraphQL's own", scalar("String", commandspec.ArgInt), noHook, `Config.Scalars["String"]: String is GraphQL's own`},
+		{"L5: a kind for an enum", scalar("Color", commandspec.ArgString), noHook, `Config.Scalars["Color"]: Color is an enum`},
+		{"L6: Naming.Flag gives no flag", func(c *Config) { c.Naming.Flag = func(s string) string { return "--" + s + " y" } }, noHook, `argument id: Config.Naming.Flag gives "--id y"`},
+		{"L9: an argument that is not there", nil, func(m *Model) error { m.Field("deleteWidget").Arg("nota").Secret = true; return nil }, `regressions_test.go:`},
+		{"L9: which one", nil, func(m *Model) error { m.Field("deleteWidget").Arg("nota").Secret = true; return nil }, `Arg("nota").Secret = true`},
+		{"L9: a command that is not there", nil, func(m *Model) error { m.Field("delWidget").Hidden = true; return nil }, `m.Field("delWidget").Hidden = true`},
 		{"-h on a custom flag", nil, custom(map[string]*commandspec.CustomFlag{"a": short("h")}), "-h"},
 		{"two letters on a custom flag", nil, custom(map[string]*commandspec.CustomFlag{"a": short("ab")}), "ab"},
 		{"one letter on two custom flags", nil, custom(map[string]*commandspec.CustomFlag{"a": short("x"), "b": short("x")}), "-x"},
@@ -73,6 +86,42 @@ func TestRegressionSettingsRefused(t *testing.T) {
 			t.Parallel()
 			if _, err := buildFront(t, tc.change, tc.hook); err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Errorf("err = %v, want %q in it", err, tc.want)
+			}
+		})
+	}
+}
+
+// C22: a value for a secret field would stand in the code and in help, and the
+// generated type hides it, so it was sent as nothing.
+func TestSecretInAFixedValue(t *testing.T) {
+	t.Parallel()
+	step := map[string]any{"name": "a", "password": "FIXED"}
+	for _, tc := range []struct {
+		name string
+		hook func(m *Model) error
+		want string
+	}{
+		{"Set of a list", func(m *Model) error { return m.Set(m.Field("replace"), "steps", []any{step}) }, "argument steps: Set gives steps.password"},
+		{"Default of a list", func(m *Model) error { m.Field("replace").Arg("steps").Default = []any{step}; return nil }, "argument steps: Default gives steps.password"},
+		{"deeper", func(m *Model) error {
+			return m.Set(m.Field("replace"), "steps", []any{map[string]any{"more": []any{map[string]any{"step": step}}}})
+		}, "Set gives steps.more.step.password"},
+		{"an object inside another", func(m *Model) error { return m.Set(m.Field("replace"), "i.next", step) }, "argument i.next: Set gives i.next.password"},
+		{"the field itself", func(m *Model) error { return m.Set(m.Field("replace"), "i.password", "FIXED") }, "argument i.password: Set gives i.password"},
+		{"its default", func(m *Model) error { m.Field("replace").Arg("i.password").Default = "FIXED"; return nil }, "i.password has both Secret and Default"},
+		{"none", func(m *Model) error { return m.Set(m.Field("replace"), "steps", []any{map[string]any{"name": "a"}}) }, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := front(t, regressionSDL, Config{}, Hook(named), Hook(func(m *Model) error {
+				m.Field("put").Arg("i.password").Secret = true
+				return nil
+			}), Hook(tc.hook))
+			switch {
+			case tc.want == "" && err != nil, tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)):
+				t.Errorf("err = %v, want %q", err, tc.want)
+			case err != nil && strings.Contains(err.Error(), "FIXED"):
+				t.Errorf("the message shows the value: %v", err)
 			}
 		})
 	}

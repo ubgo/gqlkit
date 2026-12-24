@@ -125,6 +125,10 @@ func mappedFlag(a *commandspec.Arg) string {
 func (g *generator) nameGenerated(c *commandspec.Command, t *flagTable, a *commandspec.Arg) {
 	who := flagOwner{what: "argument " + a.Name}
 	name := typedFlag(a)
+	if !commandWord.MatchString(name) {
+		t.errs = append(t.errs, fmt.Errorf("argument %s: Config.Naming.Flag gives %q, which is no flag name: letters, digits, '-', '_' and '.', without the leading dashes", a.Name, a.Flag))
+		return
+	}
 	was, taken := t.names[name]
 	switch {
 	case !taken || was.runner != "":
