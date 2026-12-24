@@ -66,78 +66,6 @@ func decimal(s string) (json.Number, bool) {
 	return json.Number(sign + whole + part + exp), true
 }
 
-// ReadTime reads a time (ArgTime) or a date (ArgDate) as the text to send.
-// A time takes RFC 3339, a date or, with relative (List.Flags.Time), an
-// age: "24h", "7d", "2w" (or "-7d") mean that long before now, "+7d" that
-// long after it. A date takes the same and sends the day (YYYY-MM-DD).
-func ReadTime(s, kind string, relative bool, now time.Time) (string, bool) {
-	layout := time.RFC3339
-	if kind == ArgDate {
-		layout = time.DateOnly
-	}
-	if t, err := time.Parse(time.RFC3339Nano, s); err == nil {
-		if kind == ArgTime {
-			layout = time.RFC3339Nano
-		}
-		return t.Format(layout), true
-	}
-	if t, err := time.Parse(time.DateOnly, s); err == nil {
-		return t.Format(layout), true
-	}
-	if !relative {
-		return "", false
-	}
-	t, ok := relativeTime(s, now)
-	return t.Format(layout), ok
-}
-
-// ageText is an age as TimeForms names it: hours, minutes and seconds
-// ("1h30m"), or a number of days or weeks alone. A Go duration takes more: a
-// bare 0 (an unset counter would mean now) and units below a second.
-var ageText = regexp.MustCompile(`^(?:(?:(?:\d+\.?\d*|\.\d+)[hms])+|(?:\d+\.?\d*|\.\d+)[dw])$`)
-
-// relativeTime reads an age: no sign or "-" is that long ago, "+" that long
-// ahead. A second sign is refused, so "--24h" cannot mean the future.
-func relativeTime(s string, now time.Time) (time.Time, bool) {
-	sign := time.Duration(-1)
-	switch {
-	case strings.HasPrefix(s, "+"):
-		sign, s = 1, s[1:]
-	case strings.HasPrefix(s, "-"):
-		s = s[1:]
-	}
-	d, ok := ReadAge(s)
-	if !ok || !ageText.MatchString(s) {
-		return time.Time{}, false
-	}
-	return now.Add(sign * d).UTC(), true
-}
-
-// ageUnits are the suffixes of an age that time.ParseDuration does not know.
-var ageUnits = map[string]time.Duration{"d": 24 * time.Hour, "w": 7 * 24 * time.Hour}
-
-// ReadAge reads a length of time: a Go duration (0 and "500ms" too) or a
-// number of days ("7d") or weeks ("2w"). An age (ReadTime) takes fewer forms.
-// A number of days that is not finite or does not fit a time.Duration is
-// refused: converting it would give an arbitrary time.
-func ReadAge(s string) (time.Duration, bool) {
-	if d, err := time.ParseDuration(s); err == nil {
-		return d, true
-	}
-	for suffix, unit := range ageUnits {
-		n, ok := strings.CutSuffix(s, suffix)
-		if !ok {
-			continue
-		}
-		v, err := strconv.ParseFloat(n, 64)
-		if err != nil || math.IsNaN(v) || math.Abs(v*float64(unit)) >= math.MaxInt64 {
-			return 0, false
-		}
-		return time.Duration(v * float64(unit)), true
-	}
-	return 0, false
-}
-
 // literals checks what the app wrote into the list for argument a: its
 // Choices, its Default where the runner sends it, and the Default of a
 // value that fills it. One that no run could send fails here, not on every
@@ -345,8 +273,8 @@ func MatchChoice(choices []string, s string, fold bool) (string, bool) {
 // TakesChoice is the choice of argument a that s, a text of its kind, names
 // (s itself where it has none), and whether there is one: a text's or an
 // enum's in any case where the list says so (MatchChoice), any other kind's
-// by its value, however it is written (05 and 5, an age and the time it
-// means at now).
+// by its value, however it is written (05 and 5, a time in another zone, an
+// age and the time it means at now).
 func TakesChoice(l *List, a *Arg, s string, now time.Time) (choice string, ok bool) {
 	if len(a.Choices) == 0 {
 		return s, true
@@ -358,7 +286,7 @@ func TakesChoice(l *List, a *Arg, s string, now time.Time) (choice string, ok bo
 		t, isTime := ReadTime(s, a.Kind, relative, now)
 		same = func(ch string) bool {
 			u, ok := ReadTime(ch, a.Kind, relative, now)
-			return isTime && ok && t == u
+			return isTime && ok && timeKey(t) == timeKey(u)
 		}
 	case ArgInt, ArgFloat:
 		v, isNumber := ReadWord(a.Kind, s)

@@ -89,11 +89,14 @@ var waysByKind = func() string {
 	return b.String()
 }()
 
-// waysAnswer answers every field of waysSDL.
+// waysAnswer answers every field of waysSDL, and of asTypedSDL with null.
 var waysAnswer = func() json.RawMessage {
 	data := map[string]any{"books": map[string]any{"edges": []any{}, "pageInfo": map[string]any{"hasNextPage": false, "endCursor": nil}}}
 	for _, f := range []string{"probeS", "probeI", "probeF", "probeB", "probeE", "probeL", "probeT", "probeD", "probeJ", "probeSecret", "probeInput", "probeToken", "probeFilter", "probeId", "probeRef"} {
 		data[f] = map[string]any{"id": "1"}
+	}
+	for _, k := range []string{"T", "D", "E", "S"} {
+		data["one"+k], data["many"+k], data["filled"+k], data["object"] = nil, nil, nil, nil
 	}
 	for k := range waysKinds {
 		for _, way := range waysWays(k) {
