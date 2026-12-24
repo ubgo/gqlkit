@@ -32,7 +32,7 @@ func branchCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	nameFlag := commands.StringFlag(cmd, "name", "(required) The branch's name.")
 	opensFlag := commands.StringFlag(cmd, "opens", "Opening time of day (HH:MM).")
 	adminTokenFlag := commands.SecretFlag(cmd, "admin-token", "(required) The admin token (secret).")
-	shelvesFlag := commands.JSONListFlag(cmd, "shelves", "(required) The shelves. a ShelfInput (must hold label, sections): JSON, @file or - for stdin (repeat it)")
+	shelvesFlag := commands.JSONListFlag(cmd, "shelves", "(required) The shelves. a ShelfInput or a list of them (must hold label, sections): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{

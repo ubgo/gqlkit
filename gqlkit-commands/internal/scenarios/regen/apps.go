@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/agent"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/bits"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/clinic"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/db"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/examples"
@@ -43,5 +44,6 @@ func apps() map[string][]harness.List {
 		"orchard":  orchard.Lists(),
 		"relay":    relay.Lists(),
 		"repro":    repro.Lists(),
+		"bits":     bits.Lists(),
 	}
 }

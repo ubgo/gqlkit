@@ -555,7 +555,7 @@ var InsertUsersOp = &commands.Operation[InsertUsersVars, *int]{
 
 func insertUsersCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "insert-users", Short: "Insert users", Args: commands.Words(0)}
-	objectsFlag := commands.JSONListFlag(cmd, "objects", "(required) a NewUser (must hold email): JSON, @file or - for stdin (repeat it)")
+	objectsFlag := commands.JSONListFlag(cmd, "objects", "(required) a NewUser or a list of them (must hold email): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -1250,7 +1250,7 @@ var PortsOp = &commands.Operation[PortsVars, *int]{
 
 func portsCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "ports", Short: "Run the ports mutation", Args: commands.Words(0)}
-	pFlag := commands.JSONListFlag(cmd, "p", "(required) a Port (must hold n): JSON, @file or - for stdin (repeat it)")
+	pFlag := commands.JSONListFlag(cmd, "p", "(required) a Port or a list of them (must hold n): JSON, @file or - for stdin (repeat it)")
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{

@@ -42,7 +42,7 @@ Create a connection.
 - `--name` string: (from the app when left out)
 - `--url` string, required: (required)
 - `--auth-json` object: the whole AuthInput (must hold user, pin): JSON, @file or - for stdin
-- `--headers` object, a list: a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
+- `--headers` object, a list: a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 
@@ -135,7 +135,7 @@ Import a connection as one object.
 - `--name` string, required: (required)
 - `--url` string, required: (required)
 - `--auth-json` object: the whole AuthInput (must hold user, pin): JSON, @file or - for stdin
-- `--headers` object, a list: a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
+- `--headers` object, a list: a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 

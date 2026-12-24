@@ -101,7 +101,7 @@ func shipmentCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	inputToLine1Flag := commands.StringFlag(cmd, "input-to-line1", "(required)")
 	inputToCityFlag := commands.StringFlag(cmd, "input-to-city", "(required)")
 	inputToCountryFlag := commands.StringFlag(cmd, "input-to-country", "(required)")
-	inputParcelsFlag := commands.JSONListFlag(cmd, "input-parcels", "(required) a ParcelInput (must hold label, items): JSON, @file or - for stdin (repeat it)")
+	inputParcelsFlag := commands.JSONListFlag(cmd, "input-parcels", "(required) a ParcelInput or a list of them (must hold label, items): JSON, @file or - for stdin (repeat it)")
 	inputCarriersFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "input-carriers", "of FASTCO|SLOWCO|AIRCO|SEACO (repeat it, or split at commas)", CarrierFastco, CarrierSlowco, CarrierAirco, CarrierSeaco))
 	inputHazardsFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "input-hazards", "of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)", HazardNone, HazardFlammable, HazardFragile))
 	inputGridFlag := commands.JSONFlag(cmd, "input-grid", "the whole list as JSON, @file or - for stdin; each value int")

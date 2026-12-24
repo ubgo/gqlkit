@@ -175,7 +175,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 Insert users
 
-- `--objects` object, a list, required: (required) a NewUser (must hold email): JSON, @file or - for stdin (repeat it)
+- `--objects` object, a list, required: (required) a NewUser or a list of them (must hold email): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 
@@ -372,7 +372,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 
 Run the ports mutation
 
-- `--p` object, a list, required: (required) a Port (must hold n): JSON, @file or - for stdin (repeat it)
+- `--p` object, a list, required: (required) a Port or a list of them (must hold n): JSON, @file or - for stdin (repeat it)
 
 May ask before it runs; pass --yes without a terminal (else exit 10).
 

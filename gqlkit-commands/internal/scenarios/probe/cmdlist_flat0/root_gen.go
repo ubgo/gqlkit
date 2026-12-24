@@ -1866,7 +1866,7 @@ var PutManyOp = &commands.Operation[PutManyVars, *bool]{
 
 func putManyCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "put-many", Short: "Put many", Args: commands.Words(0)}
-	inputsFlag := commands.JSONListFlag(cmd, "inputs", "(required) a Size (must hold w): JSON, @file or - for stdin (repeat it)")
+	inputsFlag := commands.JSONListFlag(cmd, "inputs", "(required) a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -1945,7 +1945,7 @@ var PutOptOp = &commands.Operation[PutOptVars, *bool]{
 func putOptCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "put-opt", Short: "Put an opt", Args: commands.Words(0)}
 	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole Size (must hold w): JSON, @file or - for stdin")
-	inputsFlag := commands.JSONListFlag(cmd, "inputs", "a Size (must hold w): JSON, @file or - for stdin (repeat it)")
+	inputsFlag := commands.JSONListFlag(cmd, "inputs", "a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

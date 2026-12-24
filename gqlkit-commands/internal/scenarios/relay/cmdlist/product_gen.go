@@ -35,7 +35,7 @@ var ProductAddMediaOp = &commands.Operation[ProductAddMediaVars, ProductAddMedia
 func productAddMediaCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "add-media", Short: "Product a media add", Args: commands.Words(0)}
 	productIDFlag := commands.IDFlag(cmd, "product-id", "(required)")
-	mediaFlag := commands.JSONListFlag(cmd, "media", "(required) a MediaInput (must hold url): JSON, @file or - for stdin (repeat it)")
+	mediaFlag := commands.JSONListFlag(cmd, "media", "(required) a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{
@@ -95,7 +95,7 @@ func productCreateCommand(app *commands.App, code Code) *cobra.Command {
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it; default [])"))
 	publishedOnFlag := commands.DateFlag(cmd, "published-on", "a day (YYYY-MM-DD) or an age (7d)")
 	metadataFlag := commands.JSONFlag(cmd, "metadata", "JSON, @file or - for stdin")
-	mediaFlag := commands.JSONListFlag(cmd, "media", "a MediaInput (must hold url): JSON, @file or - for stdin (repeat it)")
+	mediaFlag := commands.JSONListFlag(cmd, "media", "a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)")
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
@@ -441,7 +441,7 @@ func productUpdateCommand(app *commands.App, _ Code) *cobra.Command {
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it; default [])"))
 	publishedOnFlag := commands.DateFlag(cmd, "published-on", "a day (YYYY-MM-DD) or an age (7d)")
 	metadataFlag := commands.JSONFlag(cmd, "metadata", "JSON, @file or - for stdin")
-	mediaFlag := commands.JSONListFlag(cmd, "media", "a MediaInput (must hold url): JSON, @file or - for stdin (repeat it)")
+	mediaFlag := commands.JSONListFlag(cmd, "media", "a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{

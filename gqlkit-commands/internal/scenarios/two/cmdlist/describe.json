@@ -568,13 +568,21 @@
             "limit": 3,
             "q": "d"
           },
-          "doc": "the whole Filter: JSON, @file or - for stdin (default {\"limit\":3,\"q\":\"d\"})"
+          "doc": "the whole Filter: JSON, @file or - for stdin (default {\"limit\":3,\"q\":\"d\"}, which any field flag replaces)"
         },
         {
           "flag": "limit",
           "arg": "f.limit",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "default": 3,
+          "defaultWhen": [
+            {
+              "when": "f",
+              "default": null
+            }
+          ],
+          "doc": "(default 3, or none once another field of f is given)"
         },
         {
           "flag": "json",
@@ -613,8 +621,14 @@
           "arg": "f.q",
           "type": "String",
           "kind": "string",
-          "default": "z",
-          "doc": "(default z)"
+          "default": "d",
+          "defaultWhen": [
+            {
+              "when": "f",
+              "default": "z"
+            }
+          ],
+          "doc": "(default d, or z once another field of f is given)"
         },
         {
           "flag": "user-name",

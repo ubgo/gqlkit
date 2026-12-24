@@ -99,8 +99,8 @@ var InvoicesDeleteManyOp = &commands.Operation[InvoicesDeleteManyVars, *Invoices
 func invoicesDeleteManyCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "delete-many", Short: "Delete invoices", Args: commands.Words(0)}
 	whereJSONFlag := commands.JSONFlag(cmd, "where-json", "the whole invoices_bool_exp: JSON, @file or - for stdin")
-	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "an invoices_bool_exp: JSON, @file or - for stdin (repeat it)")
-	whereOrFlag := commands.JSONListFlag(cmd, "where-or", "an invoices_bool_exp: JSON, @file or - for stdin (repeat it)")
+	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
+	whereOrFlag := commands.JSONListFlag(cmd, "where-or", "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
 	whereNotJSONFlag := commands.JSONFlag(cmd, "where-not-json", "the whole invoices_bool_exp: JSON, @file or - for stdin")
 	whereTenantIDJSONFlag := commands.JSONFlag(cmd, "where-tenant-id-json", "the whole Int_comparison_exp: JSON, @file or - for stdin")
 	whereNumberJSONFlag := commands.JSONFlag(cmd, "where-number-json", "the whole Int_comparison_exp: JSON, @file or - for stdin")
@@ -324,7 +324,7 @@ var InvoicesInsertManyOp = &commands.Operation[InvoicesInsertManyVars, *Invoices
 
 func invoicesInsertManyCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "insert-many", Short: "Insert invoices", Args: commands.Words(0)}
-	objectsFlag := commands.JSONListFlag(cmd, "objects", "(required) an invoices_insert_input: JSON, @file or - for stdin (repeat it)")
+	objectsFlag := commands.JSONListFlag(cmd, "objects", "(required) an invoices_insert_input or a list of them: JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{
@@ -370,15 +370,15 @@ var InvoicesListOp = &commands.Operation[InvoicesListVars, []InvoicesListRow]{
 func invoicesListCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "List invoices", Args: commands.Words(0)}
 	whereJSONFlag := commands.JSONFlag(cmd, "where-json", "the whole invoices_bool_exp: JSON, @file or - for stdin")
-	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "an invoices_bool_exp: JSON, @file or - for stdin (repeat it)")
-	whereOrFlag := commands.JSONListFlag(cmd, "where-or", "an invoices_bool_exp: JSON, @file or - for stdin (repeat it)")
+	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
+	whereOrFlag := commands.JSONListFlag(cmd, "where-or", "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
 	whereNotJSONFlag := commands.JSONFlag(cmd, "where-not-json", "the whole invoices_bool_exp: JSON, @file or - for stdin")
 	whereTenantIDJSONFlag := commands.JSONFlag(cmd, "where-tenant-id-json", "the whole Int_comparison_exp: JSON, @file or - for stdin")
 	whereNumberJSONFlag := commands.JSONFlag(cmd, "where-number-json", "the whole Int_comparison_exp: JSON, @file or - for stdin")
 	whereUserIDJSONFlag := commands.JSONFlag(cmd, "where-user-id-json", "the whole uuid_comparison_exp: JSON, @file or - for stdin")
 	whereTotalJSONFlag := commands.JSONFlag(cmd, "where-total-json", "the whole numeric_comparison_exp: JSON, @file or - for stdin")
 	whereMemoJSONFlag := commands.JSONFlag(cmd, "where-memo-json", "the whole String_comparison_exp: JSON, @file or - for stdin")
-	orderByFlag := commands.JSONListFlag(cmd, "order-by", "an invoices_order_by: JSON, @file or - for stdin (repeat it)")
+	orderByFlag := commands.JSONListFlag(cmd, "order-by", "an invoices_order_by or a list of them: JSON, @file or - for stdin (repeat it)")
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
 	allFlag := commands.AllFlag(cmd, app)
 	offsetFlag := commands.IntFlag(cmd, "offset", "start here")
@@ -478,8 +478,8 @@ var InvoicesStatsOp = &commands.Operation[InvoicesStatsVars, InvoicesStatsResult
 func invoicesStatsCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "stats", Short: "Get an invoices aggregate", Args: commands.Words(0)}
 	whereJSONFlag := commands.JSONFlag(cmd, "where-json", "the whole invoices_bool_exp: JSON, @file or - for stdin")
-	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "an invoices_bool_exp: JSON, @file or - for stdin (repeat it)")
-	whereOrFlag := commands.JSONListFlag(cmd, "where-or", "an invoices_bool_exp: JSON, @file or - for stdin (repeat it)")
+	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
+	whereOrFlag := commands.JSONListFlag(cmd, "where-or", "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
 	whereNotJSONFlag := commands.JSONFlag(cmd, "where-not-json", "the whole invoices_bool_exp: JSON, @file or - for stdin")
 	whereTenantIDJSONFlag := commands.JSONFlag(cmd, "where-tenant-id-json", "the whole Int_comparison_exp: JSON, @file or - for stdin")
 	whereNumberJSONFlag := commands.JSONFlag(cmd, "where-number-json", "the whole Int_comparison_exp: JSON, @file or - for stdin")
@@ -674,8 +674,8 @@ var InvoicesUpdateManyOp = &commands.Operation[InvoicesUpdateManyVars, *Invoices
 func invoicesUpdateManyCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "update-many", Short: "Update invoices", Args: commands.Words(0)}
 	whereJSONFlag := commands.JSONFlag(cmd, "where-json", "the whole invoices_bool_exp: JSON, @file or - for stdin")
-	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "an invoices_bool_exp: JSON, @file or - for stdin (repeat it)")
-	whereOrFlag := commands.JSONListFlag(cmd, "where-or", "an invoices_bool_exp: JSON, @file or - for stdin (repeat it)")
+	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
+	whereOrFlag := commands.JSONListFlag(cmd, "where-or", "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
 	whereNotJSONFlag := commands.JSONFlag(cmd, "where-not-json", "the whole invoices_bool_exp: JSON, @file or - for stdin")
 	whereTenantIDJSONFlag := commands.JSONFlag(cmd, "where-tenant-id-json", "the whole Int_comparison_exp: JSON, @file or - for stdin")
 	whereNumberJSONFlag := commands.JSONFlag(cmd, "where-number-json", "the whole Int_comparison_exp: JSON, @file or - for stdin")

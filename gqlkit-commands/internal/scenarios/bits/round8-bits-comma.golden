@@ -1,0 +1,12 @@
+# Scenario round8-bits-comma: rewritten by go test -update; review every change.
+
+## generator summary
+
+## ok: a list of text split at commas
+$ bits echo --tags a,b
+exit: 0
+stdout:
+  | "echo-1"
+request 1: query($mode: String, $at: Time, $on: Day, $kind: Kind, $kinds: [Kind!], $tags: [String!], $ns: [Int!], $times: [Time!], $n: Int, $price: Decimal) { echo(mode: $mode, at: $at, on: $on, kind: $kind, kinds: $kinds, tags: $tags, ns: $ns, times: $times, n: $n, price: $price) }
+  variables: {"tags":["a","b"]}
+

@@ -40,7 +40,7 @@ func serviceCreateCommand(app *commands.App, code Code) *cobra.Command {
 	envFlag := commands.EnumFlag(cmd, "env", "(required) one of DEV|STAG|PROD", EnvDev, EnvStag, EnvProd)
 	imageFlag := commands.StringFlag(cmd, "image", "(required)")
 	replicasFlag := commands.IntFlag(cmd, "replicas", "(default 1)")
-	portsFlag := commands.JSONListFlag(cmd, "ports", "a PortInput (must hold container): JSON, @file or - for stdin (repeat it)")
+	portsFlag := commands.JSONListFlag(cmd, "ports", "a PortInput or a list of them (must hold container): JSON, @file or - for stdin (repeat it)")
 	healthCheckJSONFlag := commands.JSONFlag(cmd, "health-check-json", "the whole HealthCheck: JSON, @file or - for stdin")
 	pathFlag := commands.StringFlag(cmd, "path", "(required with another field of healthCheck)")
 	intervalFlag := commands.StringFlag(cmd, "interval", "(default 10s)")

@@ -97,7 +97,7 @@ func visitDosesCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "doses", Short: "Record the doses given in a visit.", Args: commands.Words(0)}
 	clinicFlag := commands.IDFlag(cmd, "clinic,c", "clinic id (from the app when left out)")
 	visitIDFlag := commands.IDFlag(cmd, "visit-id", "(required)")
-	dosesFlag := commands.JSONListFlag(cmd, "doses", "(required) a DoseInput (must hold drug, mg): JSON, @file or - for stdin (repeat it)")
+	dosesFlag := commands.JSONListFlag(cmd, "doses", "(required) a DoseInput or a list of them (must hold drug, mg): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{

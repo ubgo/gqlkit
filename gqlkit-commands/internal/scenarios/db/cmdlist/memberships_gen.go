@@ -91,7 +91,7 @@ var MembershipsDeleteManyOp = &commands.Operation[MembershipsDeleteManyVars, *Me
 func membershipsDeleteManyCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "delete-many", Short: "Delete memberships", Args: commands.Words(0)}
 	whereJSONFlag := commands.JSONFlag(cmd, "where-json", "the whole memberships_bool_exp: JSON, @file or - for stdin")
-	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "a memberships_bool_exp: JSON, @file or - for stdin (repeat it)")
+	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "a memberships_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
 	whereTenantIDJSONFlag := commands.JSONFlag(cmd, "where-tenant-id-json", "the whole Int_comparison_exp: JSON, @file or - for stdin")
 	whereUserIDJSONFlag := commands.JSONFlag(cmd, "where-user-id-json", "the whole uuid_comparison_exp: JSON, @file or - for stdin")
 	whereRoleJSONFlag := commands.JSONFlag(cmd, "where-role-json", "the whole String_comparison_exp: JSON, @file or - for stdin")
@@ -271,7 +271,7 @@ var MembershipsListOp = &commands.Operation[MembershipsListVars, []MembershipsLi
 func membershipsListCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "List memberships", Args: commands.Words(0)}
 	whereJSONFlag := commands.JSONFlag(cmd, "where-json", "the whole memberships_bool_exp: JSON, @file or - for stdin")
-	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "a memberships_bool_exp: JSON, @file or - for stdin (repeat it)")
+	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "a memberships_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
 	whereTenantIDJSONFlag := commands.JSONFlag(cmd, "where-tenant-id-json", "the whole Int_comparison_exp: JSON, @file or - for stdin")
 	whereUserIDJSONFlag := commands.JSONFlag(cmd, "where-user-id-json", "the whole uuid_comparison_exp: JSON, @file or - for stdin")
 	whereRoleJSONFlag := commands.JSONFlag(cmd, "where-role-json", "the whole String_comparison_exp: JSON, @file or - for stdin")

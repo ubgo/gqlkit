@@ -2349,7 +2349,7 @@
           "list": true,
           "required": true,
           "listForm": "repeat the flag",
-          "doc": "(required) an OrderInput (must hold sku, qty): JSON, @file or - for stdin (repeat it)"
+          "doc": "(required) an OrderInput or a list of them (must hold sku, qty): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "runnerFlags": [
@@ -4425,7 +4425,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a VoyageFilter: JSON, @file or - for stdin (repeat it)"
+          "doc": "a VoyageFilter or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "page-json",
@@ -4644,11 +4644,11 @@
       "label": "String!",
       "state": "VesselState = MOORED",
       "lengthM": "Float",
-      "builtOn": "Date",
+      "builtOn": "Date (date)",
       "tags": "[String!]",
       "home": "GeoInput",
       "contact": "ContactInput!",
-      "meta": "JSON",
+      "meta": "JSON (any JSON)",
       "type": "String"
     },
     "VesselPatch": {
@@ -4656,13 +4656,13 @@
       "state": "VesselState",
       "lengthM": "Float",
       "home": "GeoInput",
-      "meta": "JSON",
+      "meta": "JSON (any JSON)",
       "tags": "[String!]"
     },
     "VoyageFilter": {
       "from": "String",
       "to": "String",
-      "after": "DateTime",
+      "after": "DateTime (time)",
       "state": "[VesselState!]",
       "limit": "Int",
       "and": "[VoyageFilter!]"

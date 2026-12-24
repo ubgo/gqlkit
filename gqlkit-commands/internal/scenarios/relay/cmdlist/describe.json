@@ -1257,7 +1257,7 @@
           "list": true,
           "required": true,
           "listForm": "repeat the flag",
-          "doc": "(required) a LineItemInput (must hold sku): JSON, @file or - for stdin (repeat it)"
+          "doc": "(required) a LineItemInput or a list of them (must hold sku): JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "note",
@@ -1610,7 +1610,7 @@
           "list": true,
           "required": true,
           "listForm": "repeat the flag",
-          "doc": "(required) a MediaInput (must hold url): JSON, @file or - for stdin (repeat it)"
+          "doc": "(required) a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "runnerFlags": [
@@ -1756,7 +1756,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a MediaInput (must hold url): JSON, @file or - for stdin (repeat it)"
+          "doc": "a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "runnerFlags": [
@@ -2419,7 +2419,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a MediaInput (must hold url): JSON, @file or - for stdin (repeat it)"
+          "doc": "a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "runnerFlags": [
@@ -3277,27 +3277,27 @@
       "quantity": "Int! = 1"
     },
     "MediaInput": {
-      "url": "URL!",
+      "url": "URL! (any JSON)",
       "kind": "MediaKind! = IMAGE",
       "alt": "String"
     },
     "MoneyInput": {
-      "amount": "Decimal!",
+      "amount": "Decimal! (any JSON)",
       "currency": "CurrencyCode! = USD"
     },
     "OrderFilter": {
       "status": "[FulfillmentStatus!]",
-      "createdAfter": "DateTime",
+      "createdAfter": "DateTime (time)",
       "customerId": "ID",
-      "minTotal": "Decimal"
+      "minTotal": "Decimal (any JSON)"
     },
     "ProductInput": {
       "title": "String!",
       "vendor": "String",
       "price": "MoneyInput!",
       "tags": "[String!] = []",
-      "publishedOn": "Date",
-      "metadata": "JSON",
+      "publishedOn": "Date (date)",
+      "metadata": "JSON (any JSON)",
       "media": "[MediaInput!]"
     }
   },

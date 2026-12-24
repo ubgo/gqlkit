@@ -135,7 +135,7 @@ Run the find query
 - `--filter-size-h` int
 - `--filter-size-unit` string: (default cm)
 - `--filter-size-at` time: a time (RFC 3339), a day or an age (7d)
-- `--filter-sizes` object, a list: a Size (must hold w): JSON, @file or - for stdin (repeat it)
+- `--filter-sizes` object, a list: a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 - `--filter-next-json` object: the whole Thing: JSON, @file or - for stdin
 - `--filter-next-s` string
 - `--filter-next-sd` string: (default dflt)
@@ -165,7 +165,7 @@ Run the find query
 - `--filter-next-sgrid` json: the whole list as JSON, @file or - for stdin; each value string
 - `--filter-next-egrid` json: the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue
 - `--filter-next-size-json` object: the whole Size (must hold w): JSON, @file or - for stdin
-- `--filter-next-sizes` object, a list: a Size (must hold w): JSON, @file or - for stdin (repeat it)
+- `--filter-next-sizes` object, a list: a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 - `--filter-next-next-json` object: the whole Thing: JSON, @file or - for stdin
 - `--want` enum: one of RED|GREEN|BLUE|deep_blue
 
@@ -611,7 +611,7 @@ Run the put mutation
 - `--input-size-h` int
 - `--input-size-unit` string: (default cm)
 - `--input-size-at` time: a time (RFC 3339), a day or an age (7d)
-- `--input-sizes` object, a list: a Size (must hold w): JSON, @file or - for stdin (repeat it)
+- `--input-sizes` object, a list: a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 - `--input-next-json` object: the whole Thing: JSON, @file or - for stdin
 - `--input-next-s` string
 - `--input-next-sd` string: (default dflt)
@@ -641,7 +641,7 @@ Run the put mutation
 - `--input-next-sgrid` json: the whole list as JSON, @file or - for stdin; each value string
 - `--input-next-egrid` json: the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue
 - `--input-next-size-json` object: the whole Size (must hold w): JSON, @file or - for stdin
-- `--input-next-sizes` object, a list: a Size (must hold w): JSON, @file or - for stdin (repeat it)
+- `--input-next-sizes` object, a list: a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 - `--input-next-next-json` object: the whole Thing: JSON, @file or - for stdin
 
 Formats: json, table, yaml.
@@ -652,7 +652,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 
 Put many
 
-- `--inputs` object, a list, required: (required) a Size (must hold w): JSON, @file or - for stdin (repeat it)
+- `--inputs` object, a list, required: (required) a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 
@@ -677,7 +677,7 @@ Put an opt
 - `--input-h` int
 - `--input-unit` string: (default cm)
 - `--input-at` time: a time (RFC 3339), a day or an age (7d)
-- `--inputs` object, a list: a Size (must hold w): JSON, @file or - for stdin (repeat it)
+- `--inputs` object, a list: a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 

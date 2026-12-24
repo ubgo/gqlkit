@@ -415,7 +415,7 @@ stdout:
   | - `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required) The first phrase.
   | - `--role` enum: The role. one of ADMIN|MEMBER|VIEWER
   | - `--address-json` object: The postal address. the whole AddressInput (must hold street, city): JSON, @file or - for stdin
-  | - `--phones` object, a list, required: (required) the phones. a PhoneInput (must hold number): JSON, @file or - for stdin (repeat it)
+  | - `--phones` object, a list, required: (required) the phones. a PhoneInput or a list of them (must hold number): JSON, @file or - for stdin (repeat it)
   | 
   | Formats: json, table, yaml.
   | 
@@ -1029,7 +1029,7 @@ stdout:
   | - `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required) The first phrase.
   | - `--role` enum: The role. one of ADMIN|MEMBER|VIEWER
   | - `--address-json` object: The postal address. the whole AddressInput (must hold street, city): JSON, @file or - for stdin
-  | - `--phones` object, a list, required: (required) the phones. a PhoneInput (must hold number): JSON, @file or - for stdin (repeat it)
+  | - `--phones` object, a list, required: (required) the phones. a PhoneInput or a list of them (must hold number): JSON, @file or - for stdin (repeat it)
   | 
   | Formats: json, table, yaml.
   | 

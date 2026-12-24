@@ -1291,12 +1291,12 @@
       "status": "PlantStatus = SEEDLING",
       "organic": "Boolean",
       "height": "Float",
-      "price": "Decimal",
-      "count": "Long",
-      "plantedAt": "DateTime",
-      "harvestOn": "Date",
+      "price": "Decimal (any JSON)",
+      "count": "Long (int)",
+      "plantedAt": "DateTime (time)",
+      "harvestOn": "Date (date)",
       "labels": "[String!]",
-      "meta": "JSON",
+      "meta": "JSON (any JSON)",
       "bedId": "ID"
     }
   },

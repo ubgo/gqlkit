@@ -278,7 +278,7 @@ var PlaceOrdersOp = &commands.Operation[PlaceOrdersVars, []PlaceOrdersRow]{
 
 func placeOrdersCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "place-orders", Short: "Place orders", Args: commands.Words(0)}
-	ordersFlag := commands.JSONListFlag(cmd, "orders", "(required) an OrderInput (must hold sku, qty): JSON, @file or - for stdin (repeat it)")
+	ordersFlag := commands.JSONListFlag(cmd, "orders", "(required) an OrderInput or a list of them (must hold sku, qty): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{

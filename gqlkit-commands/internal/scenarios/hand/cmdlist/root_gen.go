@@ -413,7 +413,7 @@ var SetVariablesOp = &commands.Operation[SetVariablesVars, int]{
 func setVariablesCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "set-variables", Short: "Set variables", Args: commands.Words(0)}
 	projectIDFlag := commands.IDFlag(cmd, "project-id", "(from the app when left out)")
-	variablesFlag := commands.JSONListFlag(cmd, "variables", "(required) a VariableInput (must hold key, value): JSON, @file or - for stdin (repeat it)")
+	variablesFlag := commands.JSONListFlag(cmd, "variables", "(required) a VariableInput or a list of them (must hold key, value): JSON, @file or - for stdin (repeat it)")
 	replaceFlag := commands.SwitchFlag(cmd, "replace", "--replace is replace, --replace=false is merge (default merge)", "replace", "merge")
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{

@@ -96,7 +96,7 @@ Create a connection.
 - `--private-key-stdin` string, read from stdin: Private key of the client certificate. (required with another field of auth.tls)
 - `--phrase-stdin` string, read from stdin
 - `--server-name` string
-- `--headers` object, a list: a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
+- `--headers` object, a list: a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 
@@ -116,7 +116,7 @@ Import a connection as one object.
 - `--private-key-stdin` string, read from stdin: Private key of the client certificate. (required with another field of auth.tls)
 - `--phrase-stdin` string, read from stdin
 - `--server-name` string
-- `--headers` object, a list: a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
+- `--headers` object, a list: a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 

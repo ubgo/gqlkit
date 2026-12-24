@@ -121,7 +121,7 @@ Record the doses given in a visit.
 
 - `-c, --clinic` string: clinic id (from the app when left out)
 - `--visit-id` string, required: (required)
-- `--doses` object, a list, required: (required) a DoseInput (must hold drug, mg): JSON, @file or - for stdin (repeat it)
+- `--doses` object, a list, required: (required) a DoseInput or a list of them (must hold drug, mg): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 

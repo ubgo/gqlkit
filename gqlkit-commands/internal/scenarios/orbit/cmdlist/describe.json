@@ -460,7 +460,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)"
+          "doc": "a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "runnerFlags": [
@@ -608,7 +608,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)"
+          "doc": "a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "runnerFlags": [

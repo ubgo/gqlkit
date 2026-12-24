@@ -1210,7 +1210,7 @@
           "list": true,
           "required": true,
           "listForm": "repeat the flag",
-          "doc": "(required) a ParcelInput (must hold label, items): JSON, @file or - for stdin (repeat it)"
+          "doc": "(required) a ParcelInput or a list of them (must hold label, items): JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "input-carriers",
@@ -1799,7 +1799,7 @@
       "grid": "[[Int!]!]",
       "serials": "[[String!]!]",
       "apiKey": "String",
-      "notes": "JSON"
+      "notes": "JSON (any JSON)"
     }
   },
   "enums": {

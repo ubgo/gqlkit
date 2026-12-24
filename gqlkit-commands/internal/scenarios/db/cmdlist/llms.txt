@@ -73,7 +73,7 @@ List events
 - `--where-json` object: the whole events_bool_exp: JSON, @file or - for stdin
 - `--where-id-json` object: the whole bigint_comparison_exp: JSON, @file or - for stdin
 - `--where-kind-json` object: the whole String_comparison_exp: JSON, @file or - for stdin
-- `--order-by` object, a list: an events_order_by: JSON, @file or - for stdin (repeat it; default [{"id":"desc"}])
+- `--order-by` object, a list: an events_order_by or a list of them: JSON, @file or - for stdin (repeat it; default [{"id":"desc"}])
 - `--offset` int: start here
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
@@ -100,8 +100,8 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 Delete invoices
 
 - `--where-json` object: the whole invoices_bool_exp: JSON, @file or - for stdin
-- `--where-and` object, a list: an invoices_bool_exp: JSON, @file or - for stdin (repeat it)
-- `--where-or` object, a list: an invoices_bool_exp: JSON, @file or - for stdin (repeat it)
+- `--where-and` object, a list: an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+- `--where-or` object, a list: an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
 - `--where-not-json` object: the whole invoices_bool_exp: JSON, @file or - for stdin
 - `--where-tenant-id-json` object: the whole Int_comparison_exp: JSON, @file or - for stdin
 - `--where-number-json` object: the whole Int_comparison_exp: JSON, @file or - for stdin
@@ -148,7 +148,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 
 Insert invoices
 
-- `--objects` object, a list, required: (required) an invoices_insert_input: JSON, @file or - for stdin (repeat it)
+- `--objects` object, a list, required: (required) an invoices_insert_input or a list of them: JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 
@@ -159,15 +159,15 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 List invoices
 
 - `--where-json` object: the whole invoices_bool_exp: JSON, @file or - for stdin
-- `--where-and` object, a list: an invoices_bool_exp: JSON, @file or - for stdin (repeat it)
-- `--where-or` object, a list: an invoices_bool_exp: JSON, @file or - for stdin (repeat it)
+- `--where-and` object, a list: an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+- `--where-or` object, a list: an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
 - `--where-not-json` object: the whole invoices_bool_exp: JSON, @file or - for stdin
 - `--where-tenant-id-json` object: the whole Int_comparison_exp: JSON, @file or - for stdin
 - `--where-number-json` object: the whole Int_comparison_exp: JSON, @file or - for stdin
 - `--where-user-id-json` object: the whole uuid_comparison_exp: JSON, @file or - for stdin
 - `--where-total-json` object: the whole numeric_comparison_exp: JSON, @file or - for stdin
 - `--where-memo-json` object: the whole String_comparison_exp: JSON, @file or - for stdin
-- `--order-by` object, a list: an invoices_order_by: JSON, @file or - for stdin (repeat it)
+- `--order-by` object, a list: an invoices_order_by or a list of them: JSON, @file or - for stdin (repeat it)
 - `--offset` int: start here
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
@@ -181,8 +181,8 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--d
 Get an invoices aggregate
 
 - `--where-json` object: the whole invoices_bool_exp: JSON, @file or - for stdin
-- `--where-and` object, a list: an invoices_bool_exp: JSON, @file or - for stdin (repeat it)
-- `--where-or` object, a list: an invoices_bool_exp: JSON, @file or - for stdin (repeat it)
+- `--where-and` object, a list: an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+- `--where-or` object, a list: an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
 - `--where-not-json` object: the whole invoices_bool_exp: JSON, @file or - for stdin
 - `--where-tenant-id-json` object: the whole Int_comparison_exp: JSON, @file or - for stdin
 - `--where-number-json` object: the whole Int_comparison_exp: JSON, @file or - for stdin
@@ -218,8 +218,8 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 Update invoices
 
 - `--where-json` object: the whole invoices_bool_exp: JSON, @file or - for stdin
-- `--where-and` object, a list: an invoices_bool_exp: JSON, @file or - for stdin (repeat it)
-- `--where-or` object, a list: an invoices_bool_exp: JSON, @file or - for stdin (repeat it)
+- `--where-and` object, a list: an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+- `--where-or` object, a list: an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
 - `--where-not-json` object: the whole invoices_bool_exp: JSON, @file or - for stdin
 - `--where-tenant-id-json` object: the whole Int_comparison_exp: JSON, @file or - for stdin
 - `--where-number-json` object: the whole Int_comparison_exp: JSON, @file or - for stdin
@@ -256,7 +256,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 Delete memberships
 
 - `--where-json` object: the whole memberships_bool_exp: JSON, @file or - for stdin
-- `--where-and` object, a list: a memberships_bool_exp: JSON, @file or - for stdin (repeat it)
+- `--where-and` object, a list: a memberships_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
 - `--where-tenant-id-json` object: the whole Int_comparison_exp: JSON, @file or - for stdin
 - `--where-user-id-json` object: the whole uuid_comparison_exp: JSON, @file or - for stdin
 - `--where-role-json` object: the whole String_comparison_exp: JSON, @file or - for stdin
@@ -296,7 +296,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 List memberships
 
 - `--where-json` object: the whole memberships_bool_exp: JSON, @file or - for stdin
-- `--where-and` object, a list: a memberships_bool_exp: JSON, @file or - for stdin (repeat it)
+- `--where-and` object, a list: a memberships_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
 - `--where-tenant-id-json` object: the whole Int_comparison_exp: JSON, @file or - for stdin
 - `--where-user-id-json` object: the whole uuid_comparison_exp: JSON, @file or - for stdin
 - `--where-role-json` object: the whole String_comparison_exp: JSON, @file or - for stdin
@@ -374,8 +374,8 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 Delete users
 
 - `--where-json` object: the whole users_bool_exp: JSON, @file or - for stdin
-- `--where-and` object, a list: a users_bool_exp: JSON, @file or - for stdin (repeat it)
-- `--where-or` object, a list: a users_bool_exp: JSON, @file or - for stdin (repeat it)
+- `--where-and` object, a list: a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+- `--where-or` object, a list: a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
 - `--where-not-json` object: the whole users_bool_exp: JSON, @file or - for stdin
 - `--where-id-json` object: the whole uuid_comparison_exp: JSON, @file or - for stdin
 - `--where-email-json` object: the whole String_comparison_exp: JSON, @file or - for stdin
@@ -426,7 +426,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 
 Insert users
 
-- `--objects` object, a list, required: (required) a users_insert_input: @file or - for stdin, it holds a secret (repeat it)
+- `--objects` object, a list, required: (required) a users_insert_input or a list of them: @file or - for stdin, it holds a secret (repeat it)
 - `--on-conflict-json` object: the whole users_on_conflict: JSON, @file or - for stdin
 - `--on-conflict-constraint` enum: one of users_pkey|users_email_key (required with another field of on_conflict)
 - `--on-conflict-update-columns` enum, a list: of email|name|balance (repeat it, or split at commas; default [])
@@ -441,8 +441,8 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 fetch data from the table: users
 
 - `--where-json` object: the whole users_bool_exp: JSON, @file or - for stdin
-- `--where-and` object, a list: a users_bool_exp: JSON, @file or - for stdin (repeat it)
-- `--where-or` object, a list: a users_bool_exp: JSON, @file or - for stdin (repeat it)
+- `--where-and` object, a list: a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+- `--where-or` object, a list: a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
 - `--where-not-json` object: the whole users_bool_exp: JSON, @file or - for stdin
 - `--where-id-json` object: the whole uuid_comparison_exp: JSON, @file or - for stdin
 - `--where-email-json` object: the whole String_comparison_exp: JSON, @file or - for stdin
@@ -450,7 +450,7 @@ fetch data from the table: users
 - `--where-balance-json` object: the whole numeric_comparison_exp: JSON, @file or - for stdin
 - `--where-login-count-json` object: the whole bigint_comparison_exp: JSON, @file or - for stdin
 - `--where-invoices-json` object: the whole invoices_bool_exp: JSON, @file or - for stdin
-- `--order-by` object, a list: a users_order_by: JSON, @file or - for stdin (repeat it)
+- `--order-by` object, a list: a users_order_by or a list of them: JSON, @file or - for stdin (repeat it)
 - `--offset` int: start here
 - `--distinct-on` enum, a list: of email|name|balance (repeat it, or split at commas)
 
@@ -465,8 +465,8 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--d
 Get a users aggregate
 
 - `--where-json` object: the whole users_bool_exp: JSON, @file or - for stdin
-- `--where-and` object, a list: a users_bool_exp: JSON, @file or - for stdin (repeat it)
-- `--where-or` object, a list: a users_bool_exp: JSON, @file or - for stdin (repeat it)
+- `--where-and` object, a list: a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+- `--where-or` object, a list: a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
 - `--where-not-json` object: the whole users_bool_exp: JSON, @file or - for stdin
 - `--where-id-json` object: the whole uuid_comparison_exp: JSON, @file or - for stdin
 - `--where-email-json` object: the whole String_comparison_exp: JSON, @file or - for stdin
@@ -474,7 +474,7 @@ Get a users aggregate
 - `--where-balance-json` object: the whole numeric_comparison_exp: JSON, @file or - for stdin
 - `--where-login-count-json` object: the whole bigint_comparison_exp: JSON, @file or - for stdin
 - `--where-invoices-json` object: the whole invoices_bool_exp: JSON, @file or - for stdin
-- `--order-by` object, a list: a users_order_by: JSON, @file or - for stdin (repeat it)
+- `--order-by` object, a list: a users_order_by or a list of them: JSON, @file or - for stdin (repeat it)
 - `--limit` int
 - `--offset` int
 
@@ -511,8 +511,8 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 Update users
 
 - `--where-json` object: the whole users_bool_exp: JSON, @file or - for stdin
-- `--where-and` object, a list: a users_bool_exp: JSON, @file or - for stdin (repeat it)
-- `--where-or` object, a list: a users_bool_exp: JSON, @file or - for stdin (repeat it)
+- `--where-and` object, a list: a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+- `--where-or` object, a list: a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
 - `--where-not-json` object: the whole users_bool_exp: JSON, @file or - for stdin
 - `--where-id-json` object: the whole uuid_comparison_exp: JSON, @file or - for stdin
 - `--where-email-json` object: the whole String_comparison_exp: JSON, @file or - for stdin

@@ -1433,7 +1433,7 @@
           "list": true,
           "required": true,
           "listForm": "repeat the flag",
-          "doc": "(required) a PortInput (must hold container): JSON, @file or - for stdin (repeat it)"
+          "doc": "(required) a PortInput or a list of them (must hold container): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "runnerFlags": [
@@ -2185,7 +2185,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a PortInput (must hold container): JSON, @file or - for stdin (repeat it)"
+          "doc": "a PortInput or a list of them (must hold container): JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "health-check-json",
@@ -2888,7 +2888,7 @@
           "list": true,
           "required": true,
           "listForm": "repeat the flag",
-          "doc": "(required) a VariableInput (must hold key, value): JSON, @file or - for stdin (repeat it)"
+          "doc": "(required) a VariableInput or a list of them (must hold key, value): JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "replace",
@@ -3931,7 +3931,7 @@
   "inputs": {
     "HealthCheck": {
       "path": "String!",
-      "interval": "Duration = \"10s\"",
+      "interval": "Duration (any JSON) = \"10s\"",
       "tls": "TLSInput"
     },
     "PortInput": {
@@ -3946,7 +3946,7 @@
       "replicas": "Int = 1",
       "ports": "[PortInput!]",
       "healthCheck": "HealthCheck",
-      "labels": "Labels",
+      "labels": "Labels (any JSON)",
       "cpu": "Float",
       "matrix": "[[Int!]!]"
     },
@@ -3955,8 +3955,8 @@
       "key": "String!"
     },
     "UsageFilter": {
-      "from": "Day!",
-      "to": "Day",
+      "from": "Day! (date)",
+      "to": "Day (date)",
       "project": "String"
     },
     "VariableInput": {

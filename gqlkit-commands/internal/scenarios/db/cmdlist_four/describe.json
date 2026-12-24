@@ -86,7 +86,7 @@
               "id": "desc"
             }
           ],
-          "doc": "an events_order_by: JSON, @file or - for stdin (repeat it; default [{\"id\":\"desc\"}])"
+          "doc": "an events_order_by or a list of them: JSON, @file or - for stdin (repeat it; default [{\"id\":\"desc\"}])"
         },
         {
           "flag": "limit",
@@ -186,9 +186,9 @@
       "_is_null": "Boolean"
     },
     "bigint_comparison_exp": {
-      "_eq": "bigint",
-      "_gt": "bigint",
-      "_in": "[bigint!]"
+      "_eq": "bigint (int)",
+      "_gt": "bigint (int)",
+      "_in": "[bigint!] (int)"
     },
     "events_bool_exp": {
       "id": "bigint_comparison_exp",

@@ -362,7 +362,7 @@ Runner flags: `--output`, `--json`, `--query`, `--yes`, `--dry-run`.
 
 Place orders
 
-- `--orders` object, a list, required: (required) an OrderInput (must hold sku, qty): JSON, @file or - for stdin (repeat it)
+- `--orders` object, a list, required: (required) an OrderInput or a list of them (must hold sku, qty): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 
@@ -631,7 +631,7 @@ Find voyages.
 - `--after` time: a time (RFC 3339), a day or an age (7d)
 - `--state` enum, a list: of AT_SEA|MOORED|DRY_DOCK|RETIRED (repeat it, or split at commas)
 - `--filter-limit` int
-- `--and` object, a list: a VoyageFilter: JSON, @file or - for stdin (repeat it)
+- `--and` object, a list: a VoyageFilter or a list of them: JSON, @file or - for stdin (repeat it)
 - `--page-json` object: the whole PageInput: JSON, @file or - for stdin
 - `--page-limit` int: (default 20)
 - `--offset` int: (default 0)

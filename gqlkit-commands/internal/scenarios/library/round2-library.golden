@@ -233,7 +233,7 @@ stdout:
   | - `--name` string, required: (required) The branch's name.
   | - `--opens` string: Opening time of day (HH:MM).
   | - `--admin-token-stdin` string, required, read from stdin, a terminal asks for it: (required) The admin token (secret).
-  | - `--shelves` object, a list, required: (required) The shelves. a ShelfInput (must hold label, sections): JSON, @file or - for stdin (repeat it)
+  | - `--shelves` object, a list, required: (required) The shelves. a ShelfInput or a list of them (must hold label, sections): JSON, @file or - for stdin (repeat it)
   | 
   | Formats: json, table, yaml.
   | 

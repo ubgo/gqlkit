@@ -765,7 +765,7 @@
           "list": true,
           "required": true,
           "listForm": "repeat the flag",
-          "doc": "(required) a DoseInput (must hold drug, mg): JSON, @file or - for stdin (repeat it)"
+          "doc": "(required) a DoseInput or a list of them (must hold drug, mg): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "filled": [
@@ -1444,7 +1444,7 @@
     "DoseInput": {
       "drug": "String!",
       "mg": "Float!",
-      "times": "[Time!]"
+      "times": "[Time!] (time)"
     },
     "InsuranceInput": {
       "company": "String!",

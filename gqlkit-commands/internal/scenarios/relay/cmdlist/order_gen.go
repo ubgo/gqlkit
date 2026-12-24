@@ -195,7 +195,7 @@ var OrderCreateOp = &commands.Operation[OrderCreateVars, OrderCreateResult]{
 func orderCreateCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "create", Short: "Order a create", Args: commands.Words(0)}
 	customerIDFlag := commands.IDFlag(cmd, "customer-id", "")
-	lineItemsFlag := commands.JSONListFlag(cmd, "line-items", "(required) a LineItemInput (must hold sku): JSON, @file or - for stdin (repeat it)")
+	lineItemsFlag := commands.JSONListFlag(cmd, "line-items", "(required) a LineItemInput or a list of them (must hold sku): JSON, @file or - for stdin (repeat it)")
 	noteFlag := commands.StringFlag(cmd, "note", "")
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{

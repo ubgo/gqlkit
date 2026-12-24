@@ -29,7 +29,7 @@ func eventsListCommand(app *commands.App, _ Code) *cobra.Command {
 	whereJSONFlag := commands.JSONFlag(cmd, "where-json", "the whole events_bool_exp: JSON, @file or - for stdin")
 	whereIDJSONFlag := commands.JSONFlag(cmd, "where-id-json", "the whole bigint_comparison_exp: JSON, @file or - for stdin")
 	whereKindJSONFlag := commands.JSONFlag(cmd, "where-kind-json", "the whole String_comparison_exp: JSON, @file or - for stdin")
-	orderByFlag := commands.JSONListFlag(cmd, "order-by", "an events_order_by: JSON, @file or - for stdin (repeat it; default [{\"id\":\"desc\"}])")
+	orderByFlag := commands.JSONListFlag(cmd, "order-by", "an events_order_by or a list of them: JSON, @file or - for stdin (repeat it; default [{\"id\":\"desc\"}])")
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages; one page without it (default 20)")
 	allFlag := commands.AllFlag(cmd, app)
 	offsetFlag := commands.IntFlag(cmd, "offset", "start here")

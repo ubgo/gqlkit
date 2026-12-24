@@ -341,7 +341,7 @@
               "id": "desc"
             }
           ],
-          "doc": "an events_order_by: JSON, @file or - for stdin (repeat it; default [{\"id\":\"desc\"}])"
+          "doc": "an events_order_by or a list of them: JSON, @file or - for stdin (repeat it; default [{\"id\":\"desc\"}])"
         },
         {
           "flag": "limit",
@@ -569,7 +569,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "an invoices_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-or",
@@ -578,7 +578,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "an invoices_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-not-json",
@@ -956,7 +956,7 @@
           "list": true,
           "required": true,
           "listForm": "repeat the flag",
-          "doc": "(required) an invoices_insert_input: JSON, @file or - for stdin (repeat it)"
+          "doc": "(required) an invoices_insert_input or a list of them: JSON, @file or - for stdin (repeat it)"
         }
       ],
       "runnerFlags": [
@@ -1030,7 +1030,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "an invoices_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-or",
@@ -1039,7 +1039,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "an invoices_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-not-json",
@@ -1090,7 +1090,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "an invoices_order_by: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_order_by or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "limit",
@@ -1224,7 +1224,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "an invoices_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-or",
@@ -1233,7 +1233,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "an invoices_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-not-json",
@@ -1521,7 +1521,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "an invoices_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-or",
@@ -1530,7 +1530,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "an invoices_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-not-json",
@@ -1795,7 +1795,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a memberships_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "a memberships_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-tenant-id-json",
@@ -2079,7 +2079,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a memberships_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "a memberships_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-tenant-id-json",
@@ -2651,7 +2651,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a users_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-or",
@@ -2660,7 +2660,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a users_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-not-json",
@@ -3071,7 +3071,7 @@
           "required": true,
           "listForm": "repeat the flag",
           "secret": true,
-          "doc": "(required) a users_insert_input: @file or - for stdin, it holds a secret (repeat it)"
+          "doc": "(required) a users_insert_input or a list of them: @file or - for stdin, it holds a secret (repeat it)"
         },
         {
           "flag": "on-conflict-json",
@@ -3185,7 +3185,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a users_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-or",
@@ -3194,7 +3194,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a users_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-not-json",
@@ -3252,7 +3252,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a users_order_by: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_order_by or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "limit",
@@ -3400,7 +3400,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a users_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-or",
@@ -3409,7 +3409,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a users_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-not-json",
@@ -3467,7 +3467,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a users_order_by: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_order_by or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "limit",
@@ -3742,7 +3742,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a users_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-or",
@@ -3751,7 +3751,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a users_bool_exp: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "where-not-json",
@@ -3926,9 +3926,9 @@
       "_is_null": "Boolean"
     },
     "bigint_comparison_exp": {
-      "_eq": "bigint",
-      "_gt": "bigint",
-      "_in": "[bigint!]"
+      "_eq": "bigint (int)",
+      "_gt": "bigint (int)",
+      "_in": "[bigint!] (int)"
     },
     "events_bool_exp": {
       "id": "bigint_comparison_exp",
@@ -3936,7 +3936,7 @@
     },
     "events_insert_input": {
       "kind": "String",
-      "payload": "jsonb"
+      "payload": "jsonb (any JSON)"
     },
     "events_order_by": {
       "id": "order_by",
@@ -3956,16 +3956,16 @@
       "memo": "String_comparison_exp"
     },
     "invoices_inc_input": {
-      "total": "numeric"
+      "total": "numeric (float)"
     },
     "invoices_insert_input": {
       "tenant_id": "Int",
       "number": "Int",
-      "user_id": "uuid",
+      "user_id": "uuid (any JSON)",
       "status": "invoice_status",
-      "total": "numeric",
-      "due": "date",
-      "lines": "jsonb",
+      "total": "numeric (float)",
+      "due": "date (date)",
+      "lines": "jsonb (any JSON)",
       "memo": "String"
     },
     "invoices_order_by": {
@@ -3980,8 +3980,8 @@
     },
     "invoices_set_input": {
       "status": "invoice_status",
-      "total": "numeric",
-      "due": "date",
+      "total": "numeric (float)",
+      "due": "date (date)",
       "memo": "String"
     },
     "memberships_bool_exp": {
@@ -3992,27 +3992,27 @@
     },
     "memberships_insert_input": {
       "tenant_id": "Int",
-      "user_id": "uuid",
+      "user_id": "uuid (any JSON)",
       "role": "String"
     },
     "memberships_pk_columns_input": {
       "tenant_id": "Int!",
-      "user_id": "uuid!"
+      "user_id": "uuid! (any JSON)"
     },
     "memberships_set_input": {
       "role": "String"
     },
     "numeric_comparison_exp": {
-      "_eq": "numeric",
-      "_gt": "numeric",
-      "_lte": "numeric"
+      "_eq": "numeric (float)",
+      "_gt": "numeric (float)",
+      "_lte": "numeric (float)"
     },
     "search_users_args": {
       "term": "String = \"\"",
-      "min_balance": "numeric"
+      "min_balance": "numeric (float)"
     },
     "users_append_input": {
-      "settings": "jsonb"
+      "settings": "jsonb (any JSON)"
     },
     "users_bool_exp": {
       "_and": "[users_bool_exp!]",
@@ -4026,16 +4026,16 @@
       "invoices": "invoices_bool_exp"
     },
     "users_inc_input": {
-      "balance": "numeric",
-      "login_count": "bigint"
+      "balance": "numeric (float)",
+      "login_count": "bigint (int)"
     },
     "users_insert_input": {
-      "id": "uuid",
+      "id": "uuid (any JSON)",
       "email": "String",
       "name": "String",
-      "balance": "numeric",
-      "login_count": "bigint",
-      "settings": "jsonb",
+      "balance": "numeric (float)",
+      "login_count": "bigint (int)",
+      "settings": "jsonb (any JSON)",
       "api_key": "String",
       "invoices": "invoices_arr_rel_insert_input"
     },
@@ -4052,18 +4052,18 @@
       "created_at": "order_by"
     },
     "users_pk_columns_input": {
-      "id": "uuid!"
+      "id": "uuid! (any JSON)"
     },
     "users_set_input": {
       "email": "String",
       "name": "String",
-      "balance": "numeric",
-      "settings": "jsonb",
+      "balance": "numeric (float)",
+      "settings": "jsonb (any JSON)",
       "api_key": "String"
     },
     "uuid_comparison_exp": {
-      "_eq": "uuid",
-      "_in": "[uuid!]",
+      "_eq": "uuid (any JSON)",
+      "_in": "[uuid!] (any JSON)",
       "_is_null": "Boolean"
     }
   },

@@ -514,7 +514,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 
 Put many
 
-- `--inputs` object, a list, required: (required) a Size (must hold w): JSON, @file or - for stdin (repeat it)
+- `--inputs` object, a list, required: (required) a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 
@@ -535,7 +535,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 Put an opt
 
 - `--input-json` object: the whole Size (must hold w): JSON, @file or - for stdin
-- `--inputs` object, a list: a Size (must hold w): JSON, @file or - for stdin (repeat it)
+- `--inputs` object, a list: a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 

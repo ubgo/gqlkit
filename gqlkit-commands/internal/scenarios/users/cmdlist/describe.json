@@ -340,7 +340,7 @@
           "list": true,
           "required": true,
           "listForm": "repeat the flag",
-          "doc": "(required) the phones. a PhoneInput (must hold number): JSON, @file or - for stdin (repeat it)"
+          "doc": "(required) the phones. a PhoneInput or a list of them (must hold number): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "runnerFlags": [

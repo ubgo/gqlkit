@@ -83,7 +83,7 @@ func voyageListCommand(app *commands.App, _ Code) *cobra.Command {
 	afterFlag := commands.TimeFlag(cmd, "after", "a time (RFC 3339), a day or an age (7d)")
 	stateFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "state", "of AT_SEA|MOORED|DRY_DOCK|RETIRED (repeat it, or split at commas)", VesselStateAtSea, VesselStateMoored, VesselStateDryDock, VesselStateRetired))
 	filterLimitFlag := commands.IntFlag(cmd, "filter-limit", "")
-	andFlag := commands.JSONListFlag(cmd, "and", "a VoyageFilter: JSON, @file or - for stdin (repeat it)")
+	andFlag := commands.JSONListFlag(cmd, "and", "a VoyageFilter or a list of them: JSON, @file or - for stdin (repeat it)")
 	pageJSONFlag := commands.JSONFlag(cmd, "page-json", "the whole PageInput: JSON, @file or - for stdin")
 	pageLimitFlag := commands.IntFlag(cmd, "page-limit", "(default 20)")
 	offsetFlag := commands.IntFlag(cmd, "offset", "(default 0)")

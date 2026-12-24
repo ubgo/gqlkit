@@ -40,7 +40,7 @@ func userCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	phraseFlag := commands.SecretFlag(cmd, "phrase", "(required) The first phrase.")
 	roleFlag := commands.EnumFlag(cmd, "role", "The role. one of ADMIN|MEMBER|VIEWER", RoleAdmin, RoleMember, RoleViewer)
 	addressJSONFlag := commands.JSONFlag(cmd, "address-json", "The postal address. the whole AddressInput (must hold street, city): JSON, @file or - for stdin")
-	phonesFlag := commands.JSONListFlag(cmd, "phones", "(required) the phones. a PhoneInput (must hold number): JSON, @file or - for stdin (repeat it)")
+	phonesFlag := commands.JSONListFlag(cmd, "phones", "(required) the phones. a PhoneInput or a list of them (must hold number): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{

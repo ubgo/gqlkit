@@ -2699,8 +2699,8 @@
       "name": "String!",
       "species": "Species!",
       "heightCm": "Int = 100",
-      "price": "Decimal",
-      "plantedAt": "DateTime",
+      "price": "Decimal (float)",
+      "plantedAt": "DateTime (time)",
       "tags": "[String!]",
       "address": "AddressInput"
     },

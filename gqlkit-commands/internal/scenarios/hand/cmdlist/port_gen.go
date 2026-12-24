@@ -25,7 +25,7 @@ var PortSetOp = &commands.Operation[PortSetVars, bool]{
 func portSetCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "set", Short: "Set ports", Args: commands.Words(0)}
 	serviceFlag := commands.IDFlag(cmd, "service", "(required)")
-	portsFlag := commands.JSONListFlag(cmd, "ports", "(required) a PortInput (must hold container): JSON, @file or - for stdin (repeat it)")
+	portsFlag := commands.JSONListFlag(cmd, "ports", "(required) a PortInput or a list of them (must hold container): JSON, @file or - for stdin (repeat it)")
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{

@@ -89,8 +89,8 @@ var UsersDeleteManyOp = &commands.Operation[UsersDeleteManyVars, *UsersDeleteMan
 func usersDeleteManyCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "delete-many", Short: "Delete users", Args: commands.Words(0)}
 	whereJSONFlag := commands.JSONFlag(cmd, "where-json", "the whole users_bool_exp: JSON, @file or - for stdin")
-	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "a users_bool_exp: JSON, @file or - for stdin (repeat it)")
-	whereOrFlag := commands.JSONListFlag(cmd, "where-or", "a users_bool_exp: JSON, @file or - for stdin (repeat it)")
+	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
+	whereOrFlag := commands.JSONListFlag(cmd, "where-or", "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
 	whereNotJSONFlag := commands.JSONFlag(cmd, "where-not-json", "the whole users_bool_exp: JSON, @file or - for stdin")
 	whereIDJSONFlag := commands.JSONFlag(cmd, "where-id-json", "the whole uuid_comparison_exp: JSON, @file or - for stdin")
 	whereEmailJSONFlag := commands.JSONFlag(cmd, "where-email-json", "the whole String_comparison_exp: JSON, @file or - for stdin")
@@ -337,7 +337,7 @@ var UsersInsertManyOp = &commands.Operation[UsersInsertManyVars, *UsersInsertMan
 
 func usersInsertManyCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "insert-many", Short: "Insert users", Args: commands.Words(0)}
-	objectsFlag := commands.JSONListFlag(cmd, "objects", "(required) a users_insert_input: @file or - for stdin, it holds a secret (repeat it)").Secrets("api_key")
+	objectsFlag := commands.JSONListFlag(cmd, "objects", "(required) a users_insert_input or a list of them: @file or - for stdin, it holds a secret (repeat it)").Secrets("api_key")
 	onConflictJSONFlag := commands.JSONFlag(cmd, "on-conflict-json", "the whole users_on_conflict: JSON, @file or - for stdin")
 	onConflictConstraintFlag := commands.EnumFlag(cmd, "on-conflict-constraint", "one of users_pkey|users_email_key (required with another field of on_conflict)", Users_constraintUsersPkey, Users_constraintUsersEmailKey)
 	onConflictUpdateColumnsFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "on-conflict-update-columns", "of email|name|balance (repeat it, or split at commas; default [])", Users_update_columnEmail, Users_update_columnName, Users_update_columnBalance))
@@ -410,8 +410,8 @@ var UsersListOp = &commands.Operation[UsersListVars, []UsersListRow]{
 func usersListCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "fetch data from the table: users", Args: commands.Words(0)}
 	whereJSONFlag := commands.JSONFlag(cmd, "where-json", "the whole users_bool_exp: JSON, @file or - for stdin")
-	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "a users_bool_exp: JSON, @file or - for stdin (repeat it)")
-	whereOrFlag := commands.JSONListFlag(cmd, "where-or", "a users_bool_exp: JSON, @file or - for stdin (repeat it)")
+	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
+	whereOrFlag := commands.JSONListFlag(cmd, "where-or", "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
 	whereNotJSONFlag := commands.JSONFlag(cmd, "where-not-json", "the whole users_bool_exp: JSON, @file or - for stdin")
 	whereIDJSONFlag := commands.JSONFlag(cmd, "where-id-json", "the whole uuid_comparison_exp: JSON, @file or - for stdin")
 	whereEmailJSONFlag := commands.JSONFlag(cmd, "where-email-json", "the whole String_comparison_exp: JSON, @file or - for stdin")
@@ -419,7 +419,7 @@ func usersListCommand(app *commands.App, _ Code) *cobra.Command {
 	whereBalanceJSONFlag := commands.JSONFlag(cmd, "where-balance-json", "the whole numeric_comparison_exp: JSON, @file or - for stdin")
 	whereLoginCountJSONFlag := commands.JSONFlag(cmd, "where-login-count-json", "the whole bigint_comparison_exp: JSON, @file or - for stdin")
 	whereInvoicesJSONFlag := commands.JSONFlag(cmd, "where-invoices-json", "the whole invoices_bool_exp: JSON, @file or - for stdin")
-	orderByFlag := commands.JSONListFlag(cmd, "order-by", "a users_order_by: JSON, @file or - for stdin (repeat it)")
+	orderByFlag := commands.JSONListFlag(cmd, "order-by", "a users_order_by or a list of them: JSON, @file or - for stdin (repeat it)")
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
 	allFlag := commands.AllFlag(cmd, app)
 	offsetFlag := commands.IntFlag(cmd, "offset", "start here")
@@ -523,8 +523,8 @@ var UsersStatsOp = &commands.Operation[UsersStatsVars, UsersStatsResult]{
 func usersStatsCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "stats", Short: "Get a users aggregate", Args: commands.Words(0)}
 	whereJSONFlag := commands.JSONFlag(cmd, "where-json", "the whole users_bool_exp: JSON, @file or - for stdin")
-	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "a users_bool_exp: JSON, @file or - for stdin (repeat it)")
-	whereOrFlag := commands.JSONListFlag(cmd, "where-or", "a users_bool_exp: JSON, @file or - for stdin (repeat it)")
+	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
+	whereOrFlag := commands.JSONListFlag(cmd, "where-or", "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
 	whereNotJSONFlag := commands.JSONFlag(cmd, "where-not-json", "the whole users_bool_exp: JSON, @file or - for stdin")
 	whereIDJSONFlag := commands.JSONFlag(cmd, "where-id-json", "the whole uuid_comparison_exp: JSON, @file or - for stdin")
 	whereEmailJSONFlag := commands.JSONFlag(cmd, "where-email-json", "the whole String_comparison_exp: JSON, @file or - for stdin")
@@ -532,7 +532,7 @@ func usersStatsCommand(app *commands.App, _ Code) *cobra.Command {
 	whereBalanceJSONFlag := commands.JSONFlag(cmd, "where-balance-json", "the whole numeric_comparison_exp: JSON, @file or - for stdin")
 	whereLoginCountJSONFlag := commands.JSONFlag(cmd, "where-login-count-json", "the whole bigint_comparison_exp: JSON, @file or - for stdin")
 	whereInvoicesJSONFlag := commands.JSONFlag(cmd, "where-invoices-json", "the whole invoices_bool_exp: JSON, @file or - for stdin")
-	orderByFlag := commands.JSONListFlag(cmd, "order-by", "a users_order_by: JSON, @file or - for stdin (repeat it)")
+	orderByFlag := commands.JSONListFlag(cmd, "order-by", "a users_order_by or a list of them: JSON, @file or - for stdin (repeat it)")
 	limitFlag := commands.IntFlag(cmd, "limit", "")
 	offsetFlag := commands.IntFlag(cmd, "offset", "")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -773,8 +773,8 @@ var UsersUpdateManyOp = &commands.Operation[UsersUpdateManyVars, *UsersUpdateMan
 func usersUpdateManyCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "update-many", Short: "Update users", Args: commands.Words(0)}
 	whereJSONFlag := commands.JSONFlag(cmd, "where-json", "the whole users_bool_exp: JSON, @file or - for stdin")
-	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "a users_bool_exp: JSON, @file or - for stdin (repeat it)")
-	whereOrFlag := commands.JSONListFlag(cmd, "where-or", "a users_bool_exp: JSON, @file or - for stdin (repeat it)")
+	whereAndFlag := commands.JSONListFlag(cmd, "where-and", "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
+	whereOrFlag := commands.JSONListFlag(cmd, "where-or", "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)")
 	whereNotJSONFlag := commands.JSONFlag(cmd, "where-not-json", "the whole users_bool_exp: JSON, @file or - for stdin")
 	whereIDJSONFlag := commands.JSONFlag(cmd, "where-id-json", "the whole uuid_comparison_exp: JSON, @file or - for stdin")
 	whereEmailJSONFlag := commands.JSONFlag(cmd, "where-email-json", "the whole String_comparison_exp: JSON, @file or - for stdin")

@@ -406,11 +406,11 @@ $ orchard tag list
 + -o ''
   exit 2
   stderr:
-  | {"code":"usage","message":"there is no format \"\" here; use one of json, table, yaml","exit":2}
+  | {"code":"usage","message":"--output is empty","exit":2}
 + --jq ''
   exit 2
   stderr:
-  | {"code":"usage","message":"--jq: missing query (try \".\")","exit":2}
+  | {"code":"usage","message":"--jq is empty","exit":2}
 
 ## I83: a date far away in a table
 $ orchard tree list -o table --select 'id plantedAt'

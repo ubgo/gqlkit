@@ -59,7 +59,7 @@ func createConnectionCommand(app *commands.App, _ Code) *cobra.Command {
 	nameFlag := commands.StringFlag(cmd, "name", "(required)")
 	urlFlag := commands.StringFlag(cmd, "url", "(required)")
 	authJSONFlag := commands.JSONFlag(cmd, "auth-json", "the whole AuthInput (must hold user, pin): JSON, @file or - for stdin")
-	headersFlag := commands.JSONListFlag(cmd, "headers", "a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)")
+	headersFlag := commands.JSONListFlag(cmd, "headers", "a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{
@@ -439,7 +439,7 @@ func importConnectionCommand(app *commands.App, _ Code) *cobra.Command {
 	nameFlag := commands.StringFlag(cmd, "name", "(required)")
 	urlFlag := commands.StringFlag(cmd, "url", "(required)")
 	authJSONFlag := commands.JSONFlag(cmd, "auth-json", "the whole AuthInput (must hold user, pin): JSON, @file or - for stdin")
-	headersFlag := commands.JSONListFlag(cmd, "headers", "a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)")
+	headersFlag := commands.JSONListFlag(cmd, "headers", "a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{

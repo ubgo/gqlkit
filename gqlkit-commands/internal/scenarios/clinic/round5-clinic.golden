@@ -290,7 +290,7 @@ stdout:
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
   | - `--visit-id` string, required: (required)
-  | - `--doses` object, a list, required: (required) a DoseInput (must hold drug, mg): JSON, @file or - for stdin (repeat it)
+  | - `--doses` object, a list, required: (required) a DoseInput or a list of them (must hold drug, mg): JSON, @file or - for stdin (repeat it)
   | 
   | Formats: json, table, yaml.
   | 
@@ -442,7 +442,7 @@ stdout:
   | 
   | Flags:
   |   -c, --clinic string     clinic id (from the app when left out)
-  |       --doses json        (required) a DoseInput (must hold drug, mg): JSON, @file or - for stdin (repeat it)
+  |       --doses json        (required) a DoseInput or a list of them (must hold drug, mg): JSON, @file or - for stdin (repeat it)
   |       --dry-run           print the request and send nothing
   |   -h, --help              help for doses
   |       --jq string         jq expression over the answer
@@ -457,7 +457,7 @@ stdout:
 $ clinic describe --json visit doses
 exit: 0
 stdout:
-  | {"app":"clinic","version":"v1.0.0","command":{"name":"visit doses","kind":"mutation","operation":"recordDoses","summary":"Record the doses given in a visit.","flags":[{"flag":"clinic","short":"c","arg":"clinicId","type":"ID","kind":"string","doc":"clinic id (from the app when left out)"},{"flag":"visit-id","arg":"visitId","type":"ID","kind":"string","required":true,"doc":"(required)"},{"flag":"doses","arg":"doses","type":"[DoseInput!]","kind":"object","list":true,"required":true,"listForm":"repeat the flag","doc":"(required) a DoseInput (must hold drug, mg): JSON, @file or - for stdin (repeat it)"}],"filled":["clinicId"],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"dry-run","flag":"dry-run"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"],"columns":[{"title":"ID","path":".id"},{"title":"AT","path":".at"},{"title":"STATE","path":".state"},{"title":"PRICE CENTS","path":".priceCents"},{"title":"NOTES","path":".notes"},{"title":"ACCESS CODE","path":".accessCode"}],"secretPaths":[".pet.owner.portalPhrase",".accessCode"],"secrets":"mask"},"returns":"Visit!"},"inputs":{"DoseInput":{"drug":"String!","mg":"Float!","times":"[Time!]"}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","71":"clinic_closed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+  | {"app":"clinic","version":"v1.0.0","command":{"name":"visit doses","kind":"mutation","operation":"recordDoses","summary":"Record the doses given in a visit.","flags":[{"flag":"clinic","short":"c","arg":"clinicId","type":"ID","kind":"string","doc":"clinic id (from the app when left out)"},{"flag":"visit-id","arg":"visitId","type":"ID","kind":"string","required":true,"doc":"(required)"},{"flag":"doses","arg":"doses","type":"[DoseInput!]","kind":"object","list":true,"required":true,"listForm":"repeat the flag","doc":"(required) a DoseInput or a list of them (must hold drug, mg): JSON, @file or - for stdin (repeat it)"}],"filled":["clinicId"],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"dry-run","flag":"dry-run"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"],"columns":[{"title":"ID","path":".id"},{"title":"AT","path":".at"},{"title":"STATE","path":".state"},{"title":"PRICE CENTS","path":".priceCents"},{"title":"NOTES","path":".notes"},{"title":"ACCESS CODE","path":".accessCode"}],"secretPaths":[".pet.owner.portalPhrase",".accessCode"],"secrets":"mask"},"returns":"Visit!"},"inputs":{"DoseInput":{"drug":"String!","mg":"Float!","times":"[Time!] (time)"}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","71":"clinic_closed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## F11: an unknown field
 $ clinic visit doses --visit-id v1 --doses '{"name":"x","mg":1}'
@@ -730,7 +730,7 @@ stdout:
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
   | - `--visit-id` string, required: (required)
-  | - `--doses` object, a list, required: (required) a DoseInput (must hold drug, mg): JSON, @file or - for stdin (repeat it)
+  | - `--doses` object, a list, required: (required) a DoseInput or a list of them (must hold drug, mg): JSON, @file or - for stdin (repeat it)
   | 
   | Formats: json, table, yaml.
   | 

@@ -572,7 +572,7 @@ stdout:
   | Flags:
   |       --dry-run         print the request and send nothing
   |   -h, --help            help for put-many
-  |       --inputs json     (required) a Size (must hold w): JSON, @file or - for stdin (repeat it)
+  |       --inputs json     (required) a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
   |       --jq string       jq expression over the answer
   |       --json            compact JSON (-o json on one line)
   |   -o, --output string   output format: json, table, yaml

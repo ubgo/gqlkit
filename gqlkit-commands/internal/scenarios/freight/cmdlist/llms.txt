@@ -212,7 +212,7 @@ Create a shipment
 - `--input-to-line1` string, required: (required)
 - `--input-to-city` string, required: (required)
 - `--input-to-country` string, required: (required)
-- `--input-parcels` object, a list, required: (required) a ParcelInput (must hold label, items): JSON, @file or - for stdin (repeat it)
+- `--input-parcels` object, a list, required: (required) a ParcelInput or a list of them (must hold label, items): JSON, @file or - for stdin (repeat it)
 - `--input-carriers` enum, a list: of FASTCO|SLOWCO|AIRCO|SEACO (repeat it, or split at commas)
 - `--input-hazards` enum, a list: of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)
 - `--input-grid` json: the whole list as JSON, @file or - for stdin; each value int

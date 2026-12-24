@@ -795,7 +795,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a Size (must hold w): JSON, @file or - for stdin (repeat it)"
+          "doc": "a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "next-json",
@@ -3618,7 +3618,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a Size (must hold w): JSON, @file or - for stdin (repeat it)"
+          "doc": "a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "next-json",
@@ -3713,7 +3713,7 @@
           "list": true,
           "required": true,
           "listForm": "repeat the flag",
-          "doc": "(required) a Size (must hold w): JSON, @file or - for stdin (repeat it)"
+          "doc": "(required) a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "runnerFlags": [
@@ -3838,7 +3838,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a Size (must hold w): JSON, @file or - for stdin (repeat it)"
+          "doc": "a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "runnerFlags": [
@@ -4550,7 +4550,7 @@
       "w": "Int!",
       "h": "Int",
       "unit": "String = \"cm\"",
-      "at": "DateTime"
+      "at": "DateTime (time)"
     },
     "Thing": {
       "s": "String",
@@ -4560,12 +4560,12 @@
       "f": "Float",
       "b": "Boolean",
       "e": "Color",
-      "t": "DateTime",
-      "d": "Date",
-      "big": "BigInt",
-      "dec": "Decimal",
-      "j": "JSON",
-      "slug": "Slug",
+      "t": "DateTime (time)",
+      "d": "Date (date)",
+      "big": "BigInt (int)",
+      "dec": "Decimal (float)",
+      "j": "JSON (any JSON)",
+      "slug": "Slug (any JSON)",
       "ss": "[String!]",
       "sn": "[String]",
       "ii": "[Int!]",
@@ -4573,10 +4573,10 @@
       "bb": "[Boolean!]",
       "ee": "[Color!]",
       "ids": "[ID!]",
-      "tt": "[DateTime!]",
-      "dd": "[Date!]",
-      "bigs": "[BigInt!]",
-      "jj": "[JSON]",
+      "tt": "[DateTime!] (time)",
+      "dd": "[Date!] (date)",
+      "bigs": "[BigInt!] (int)",
+      "jj": "[JSON] (any JSON)",
       "grid": "[[Int!]!]",
       "sgrid": "[[String]]",
       "egrid": "[[Color!]!]",

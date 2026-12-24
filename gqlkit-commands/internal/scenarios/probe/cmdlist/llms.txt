@@ -146,7 +146,7 @@ Run the find query
 - `--sgrid` json: the whole list as JSON, @file or - for stdin; each value string
 - `--egrid` json: the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue
 - `--size-json` object: the whole Size (must hold w): JSON, @file or - for stdin
-- `--sizes` object, a list: a Size (must hold w): JSON, @file or - for stdin (repeat it)
+- `--sizes` object, a list: a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 - `--next-json` object: the whole Thing: JSON, @file or - for stdin
 - `--want` enum: one of RED|GREEN|BLUE|deep_blue
 
@@ -587,7 +587,7 @@ Run the put mutation
 - `--sgrid` json: the whole list as JSON, @file or - for stdin; each value string
 - `--egrid` json: the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue
 - `--size-json` object: the whole Size (must hold w): JSON, @file or - for stdin
-- `--sizes` object, a list: a Size (must hold w): JSON, @file or - for stdin (repeat it)
+- `--sizes` object, a list: a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 - `--next-json` object: the whole Thing: JSON, @file or - for stdin
 
 Formats: json, table, yaml.
@@ -598,7 +598,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 
 Put many
 
-- `--inputs` object, a list, required: (required) a Size (must hold w): JSON, @file or - for stdin (repeat it)
+- `--inputs` object, a list, required: (required) a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 
@@ -623,7 +623,7 @@ Put an opt
 - `--h` int
 - `--unit` string: (default cm)
 - `--at` time: a time (RFC 3339), a day or an age (7d)
-- `--inputs` object, a list: a Size (must hold w): JSON, @file or - for stdin (repeat it)
+- `--inputs` object, a list: a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 

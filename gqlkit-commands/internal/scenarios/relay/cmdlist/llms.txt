@@ -199,7 +199,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
 Order a create
 
 - `--customer-id` string
-- `--line-items` object, a list, required: (required) a LineItemInput (must hold sku): JSON, @file or - for stdin (repeat it)
+- `--line-items` object, a list, required: (required) a LineItemInput or a list of them (must hold sku): JSON, @file or - for stdin (repeat it)
 - `--note` string
 
 May ask before it runs; pass --yes without a terminal (else exit 10).
@@ -243,7 +243,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--y
 Product a media add
 
 - `--product-id` string, required: (required)
-- `--media` object, a list, required: (required) a MediaInput (must hold url): JSON, @file or - for stdin (repeat it)
+- `--media` object, a list, required: (required) a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 
@@ -262,7 +262,7 @@ Product a create
 - `--tags` string, a list: (repeat it; default [])
 - `--published-on` date: a day (YYYY-MM-DD) or an age (7d)
 - `--metadata` json: JSON, @file or - for stdin
-- `--media` object, a list: a MediaInput (must hold url): JSON, @file or - for stdin (repeat it)
+- `--media` object, a list: a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)
 
 May ask before it runs; pass --yes without a terminal (else exit 10).
 
@@ -352,7 +352,7 @@ Product an update
 - `--tags` string, a list: (repeat it; default [])
 - `--published-on` date: a day (YYYY-MM-DD) or an age (7d)
 - `--metadata` json: JSON, @file or - for stdin
-- `--media` object, a list: a MediaInput (must hold url): JSON, @file or - for stdin (repeat it)
+- `--media` object, a list: a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 

@@ -321,7 +321,7 @@ func findCommand(app *commands.App, _ Code) *cobra.Command {
 	filterSizeHFlag := commands.IntFlag(cmd, "filter-size-h", "")
 	filterSizeUnitFlag := commands.StringFlag(cmd, "filter-size-unit", "(default cm)")
 	filterSizeAtFlag := commands.TimeFlag(cmd, "filter-size-at", "a time (RFC 3339), a day or an age (7d)")
-	filterSizesFlag := commands.JSONListFlag(cmd, "filter-sizes", "a Size (must hold w): JSON, @file or - for stdin (repeat it)")
+	filterSizesFlag := commands.JSONListFlag(cmd, "filter-sizes", "a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)")
 	filterNextJSONFlag := commands.JSONFlag(cmd, "filter-next-json", "the whole Thing: JSON, @file or - for stdin")
 	filterNextSFlag := commands.StringFlag(cmd, "filter-next-s", "")
 	filterNextSdFlag := commands.StringFlag(cmd, "filter-next-sd", "(default dflt)")
@@ -351,7 +351,7 @@ func findCommand(app *commands.App, _ Code) *cobra.Command {
 	filterNextSgridFlag := commands.JSONFlag(cmd, "filter-next-sgrid", "the whole list as JSON, @file or - for stdin; each value string")
 	filterNextEgridFlag := commands.JSONFlag(cmd, "filter-next-egrid", "the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue")
 	filterNextSizeJSONFlag := commands.JSONFlag(cmd, "filter-next-size-json", "the whole Size (must hold w): JSON, @file or - for stdin")
-	filterNextSizesFlag := commands.JSONListFlag(cmd, "filter-next-sizes", "a Size (must hold w): JSON, @file or - for stdin (repeat it)")
+	filterNextSizesFlag := commands.JSONListFlag(cmd, "filter-next-sizes", "a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)")
 	filterNextNextJSONFlag := commands.JSONFlag(cmd, "filter-next-next-json", "the whole Thing: JSON, @file or - for stdin")
 	wantFlag := commands.EnumFlag(cmd, "want", "one of RED|GREEN|BLUE|deep_blue", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue)
 	out := app.Output(cmd, commands.OutputSpec{
@@ -2144,7 +2144,7 @@ func putCommand(app *commands.App, _ Code) *cobra.Command {
 	inputSizeHFlag := commands.IntFlag(cmd, "input-size-h", "")
 	inputSizeUnitFlag := commands.StringFlag(cmd, "input-size-unit", "(default cm)")
 	inputSizeAtFlag := commands.TimeFlag(cmd, "input-size-at", "a time (RFC 3339), a day or an age (7d)")
-	inputSizesFlag := commands.JSONListFlag(cmd, "input-sizes", "a Size (must hold w): JSON, @file or - for stdin (repeat it)")
+	inputSizesFlag := commands.JSONListFlag(cmd, "input-sizes", "a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)")
 	inputNextJSONFlag := commands.JSONFlag(cmd, "input-next-json", "the whole Thing: JSON, @file or - for stdin")
 	inputNextSFlag := commands.StringFlag(cmd, "input-next-s", "")
 	inputNextSdFlag := commands.StringFlag(cmd, "input-next-sd", "(default dflt)")
@@ -2174,7 +2174,7 @@ func putCommand(app *commands.App, _ Code) *cobra.Command {
 	inputNextSgridFlag := commands.JSONFlag(cmd, "input-next-sgrid", "the whole list as JSON, @file or - for stdin; each value string")
 	inputNextEgridFlag := commands.JSONFlag(cmd, "input-next-egrid", "the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue")
 	inputNextSizeJSONFlag := commands.JSONFlag(cmd, "input-next-size-json", "the whole Size (must hold w): JSON, @file or - for stdin")
-	inputNextSizesFlag := commands.JSONListFlag(cmd, "input-next-sizes", "a Size (must hold w): JSON, @file or - for stdin (repeat it)")
+	inputNextSizesFlag := commands.JSONListFlag(cmd, "input-next-sizes", "a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)")
 	inputNextNextJSONFlag := commands.JSONFlag(cmd, "input-next-next-json", "the whole Thing: JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
@@ -2415,7 +2415,7 @@ var PutManyOp = &commands.Operation[PutManyVars, *bool]{
 
 func putManyCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "put-many", Short: "Put many", Args: commands.Words(0)}
-	inputsFlag := commands.JSONListFlag(cmd, "inputs", "(required) a Size (must hold w): JSON, @file or - for stdin (repeat it)")
+	inputsFlag := commands.JSONListFlag(cmd, "inputs", "(required) a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -2498,7 +2498,7 @@ func putOptCommand(app *commands.App, _ Code) *cobra.Command {
 	inputHFlag := commands.IntFlag(cmd, "input-h", "")
 	inputUnitFlag := commands.StringFlag(cmd, "input-unit", "(default cm)")
 	inputAtFlag := commands.TimeFlag(cmd, "input-at", "a time (RFC 3339), a day or an age (7d)")
-	inputsFlag := commands.JSONListFlag(cmd, "inputs", "a Size (must hold w): JSON, @file or - for stdin (repeat it)")
+	inputsFlag := commands.JSONListFlag(cmd, "inputs", "a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

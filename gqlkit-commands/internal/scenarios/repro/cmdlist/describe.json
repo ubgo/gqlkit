@@ -806,7 +806,7 @@
           "list": true,
           "required": true,
           "listForm": "repeat the flag",
-          "doc": "(required) a NewUser (must hold email): JSON, @file or - for stdin (repeat it)"
+          "doc": "(required) a NewUser or a list of them (must hold email): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "runnerFlags": [
@@ -1852,7 +1852,7 @@
           "list": true,
           "required": true,
           "listForm": "repeat the flag",
-          "doc": "(required) a Port (must hold n): JSON, @file or - for stdin (repeat it)"
+          "doc": "(required) a Port or a list of them (must hold n): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "runnerFlags": [
@@ -3048,8 +3048,8 @@
       "force": "Boolean"
     },
     "Entry": {
-      "v": "Dt",
-      "n": "Big"
+      "v": "Dt (time)",
+      "n": "Big (int)"
     },
     "Mark": {
       "level": "Level"

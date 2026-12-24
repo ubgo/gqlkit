@@ -97,13 +97,13 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--d
 
 Get a def obj
 
-- `--f-json` object: the whole Filter: JSON, @file or - for stdin (default {"limit":3,"q":"d"})
-- `--limit` int
+- `--f-json` object: the whole Filter: JSON, @file or - for stdin (default {"limit":3,"q":"d"}, which any field flag replaces)
+- `--limit` int: (default 3, or none once another field of f is given)
 - `--json` string
 - `--all` bool
 - `--mode` enum: one of FAST|SLOW (default FAST)
 - `--range-json` object: the whole Range (must hold from): JSON, @file or - for stdin
-- `--q` string: (default z)
+- `--q` string: (default d, or z once another field of f is given)
 - `--user-name` string
 - `--user-id` string
 - `--id` string

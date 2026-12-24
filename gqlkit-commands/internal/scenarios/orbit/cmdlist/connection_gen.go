@@ -36,7 +36,7 @@ func connectionCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	privateKeyFlag := commands.SecretFlag(cmd, "private-key", "Private key of the client certificate. (required with another field of auth.tls)").NotAsked()
 	phraseFlag := commands.SecretFlag(cmd, "phrase", "").NotAsked()
 	serverNameFlag := commands.StringFlag(cmd, "server-name", "")
-	headersFlag := commands.JSONListFlag(cmd, "headers", "a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)")
+	headersFlag := commands.JSONListFlag(cmd, "headers", "a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{
@@ -130,7 +130,7 @@ func connectionImportCommand(app *commands.App, _ Code) *cobra.Command {
 	privateKeyFlag := commands.SecretFlag(cmd, "private-key", "Private key of the client certificate. (required with another field of auth.tls)").NotAsked()
 	phraseFlag := commands.SecretFlag(cmd, "phrase", "").NotAsked()
 	serverNameFlag := commands.StringFlag(cmd, "server-name", "")
-	headersFlag := commands.JSONListFlag(cmd, "headers", "a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)")
+	headersFlag := commands.JSONListFlag(cmd, "headers", "a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{

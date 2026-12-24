@@ -302,13 +302,13 @@ var DefObjOp = &commands.Operation[DefObjVars, DefObjResult]{
 
 func defObjCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "def-obj", Short: "Get a def obj", Args: commands.Words(0)}
-	fJSONFlag := commands.JSONFlag(cmd, "f-json", "the whole Filter: JSON, @file or - for stdin (default {\"limit\":3,\"q\":\"d\"})")
-	limitFlag := commands.IntFlag(cmd, "limit", "")
+	fJSONFlag := commands.JSONFlag(cmd, "f-json", "the whole Filter: JSON, @file or - for stdin (default {\"limit\":3,\"q\":\"d\"}, which any field flag replaces)")
+	limitFlag := commands.IntFlag(cmd, "limit", "(default 3, or none once another field of f is given)")
 	jsonFlag := commands.StringFlag(cmd, "json", "")
 	allFlag := commands.BoolFlag(cmd, "all", "")
 	modeFlag := commands.EnumFlag(cmd, "mode", "one of FAST|SLOW (default FAST)", ModeFast, ModeSlow)
 	rangeJSONFlag := commands.JSONFlag(cmd, "range-json", "the whole Range (must hold from): JSON, @file or - for stdin")
-	qFlag := commands.StringFlag(cmd, "q", "(default z)")
+	qFlag := commands.StringFlag(cmd, "q", "(default d, or z once another field of f is given)")
 	userNameFlag := commands.StringFlag(cmd, "user-name", "")
 	userIDFlag := commands.IDFlag(cmd, "user-id", "")
 	idFlag := commands.StringFlag(cmd, "id", "")
