@@ -105,7 +105,7 @@ A taken name (another command, a group or a built-in has it) becomes the field i
 | `Operation` field | Meaning |
 |---|---|
 | `Name` | The root field (`setVariable`). |
-| `Kind` | `commandspec.KindQuery` or `KindMutation`. Subscriptions never become commands. |
+| `Kind` | `commandspec.KindQuery` or `KindMutation`. Subscriptions become none. |
 | `Field` | The schema's `*ast.FieldDefinition`. |
 | `ListLike` | The answer is a list, a connection or a recognised page shape. |
 | `Paging` | The paging style the answer looks like (`relay`, `cursor`, `offset`), or `""`. A hint only. |
@@ -339,15 +339,15 @@ A failing template, any other block no template calls, text outside a block and 
 
 ## The summary
 
-`Summary` says what the generator decided; `Summary.Text()` renders it ([an example](paging.md#the-summary)).
+`Summary` says what the generator decided; `Summary.Text()` renders it ([example](paging.md#the-summary)).
 
 | Part | Lists |
 |---|---|
-| `Paged` | Paged commands and their style. |
-| `Unpaged` | List-like queries left unpaged. |
-| `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`), gone once acted on. Its line of Go works as is, or it says why none would. |
+| `Paged` | Paged commands, their style. |
+| `Unpaged` | List-like queries not paged. |
+| `Hints` | What a hook could switch on (`paging`, `table`: a page's items as rows, `confirm`, `secret`, `scalar`), gone once acted on. Its line of Go works as is, or it says why none would. |
 | `Notes` | Renamed flags and commands, names given to verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, commands with only `__typename` to select, skipped subscriptions, files no longer generated. |
-| `Changes` | From `Generate`: what changed since the list in `Output`, once per command or app setting: first what may break a script (`Breaks`: names gone, runner flags renamed or off, inputs now required, other types, values, defaults, lookups, positions, confirmations, formats (a table's columns by title), paging, exit codes; answer fields gone, retyped, nullable, masked or unmasked), then additions, a second way to give an argument and wider types. Not compared: facts an older list lacks, help texts, your Go code. |
+| `Changes` | From `Generate`: changes since the list in `Output`, once per command or setting: first what may break a script (`Breaks`: names gone, runner flags renamed or off, inputs now required, other types, values, defaults, lookups, positions, confirmations, formats (a table's columns by title), paging, exit codes; answer fields gone, retyped, nullable, masked or unmasked), then additions, a second way to give an argument and wider types. Not compared: facts an older list lacks, help texts, your Go code. |
 
 ## Checks after the hooks
 

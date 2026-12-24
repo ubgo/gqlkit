@@ -10,7 +10,6 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
-	"github.com/vektah/gqlparser/v2/parser"
 )
 
 // hintFunc adds one hint of a kind about a command.
@@ -27,10 +26,8 @@ func (g *generator) hintShape(op *Operation, c *commandspec.Command, sh shape, h
 			hint(c, HintPaging, fmt.Sprintf("%s looks like %s paging; %s", op.Name, op.Paging, g.pageHint(op, c, *found)))
 		}
 	case c.Paging == nil && sh.itemType != nil && g.isConnection(sh.itemType) && (c.Output == nil || c.Output.From == ""):
-		from, _ := g.connectionItems(sh.itemType)
-		text := op.Name + " returns a connection; table its items in a hook: "
-		if line, ok := g.rowsLine(c, from); ok {
-			hint(c, HintTable, text+line)
+		if line, ok := g.itemsLine(op, c, g.likelyItems(op.Field, nil)); ok {
+			hint(c, HintTable, op.Name+" returns a connection; table its items in a hook: "+line)
 		}
 	}
 }
@@ -149,85 +146,6 @@ func (g *generator) hookField(op *Operation) string {
 	return fmt.Sprintf("m.%s(%q)", helper, op.Name)
 }
 
-// rowsLine is the line of a hook that makes a table's rows the items at
-// from; ok is false where generation would refuse it.
-func (g *generator) rowsLine(c *commandspec.Command, from string) (line string, ok bool) {
-	line = fmt.Sprintf("c.Output = &commandspec.CommandOutput{From: %q}", from)
-	if c.Output != nil {
-		line = fmt.Sprintf("c.Output.From = %q", from)
-	}
-	return line, g.refuses(c, func(x *commandspec.Command) {
-		if x.Output == nil {
-			x.Output = &commandspec.CommandOutput{}
-		}
-		x.Output.From = from
-	}) == ""
-}
-
-// columnsLine is the line of a hook that gives the rows of a command one
-// column: the first plain field of an object in its selection, or a list of
-// plain values. from is Output.From where the rows need one (itemRows).
-// ok is false where there is none.
-func (g *generator) columnsLine(c *commandspec.Command, from string) (line string, ok bool) {
-	q, err := parser.ParseQuery(&ast.Source{Input: c.SelectionText()})
-	if err != nil || len(q.Operations) == 0 {
-		return "", false
-	}
-	var paths []string
-	var walk func(prefix string, set ast.SelectionSet)
-	walk = func(prefix string, set ast.SelectionSet) {
-		for _, s := range set {
-			if f, isField := s.(*ast.Field); isField {
-				if len(f.SelectionSet) == 0 {
-					paths = append(paths, prefix+"."+f.Alias)
-				}
-				walk(prefix+"."+f.Alias, f.SelectionSet)
-			}
-		}
-	}
-	walk("", q.Operations[0].SelectionSet)
-	for _, path := range paths {
-		columns := fmt.Sprintf("commandspec.Columns(%q)", path)
-		switch {
-		case c.Output == nil && from == "":
-			line = "c.Output = &commandspec.CommandOutput{Columns: " + columns + "}"
-		case c.Output == nil:
-			line = fmt.Sprintf("c.Output = &commandspec.CommandOutput{From: %q, Columns: %s}", from, columns)
-		case from == "":
-			line = "c.Output.Columns = " + columns
-		default:
-			line = fmt.Sprintf("c.Output.From, c.Output.Columns = %q, %s", from, columns)
-		}
-		if g.refuses(c, func(x *commandspec.Command) {
-			if x.Output == nil {
-				x.Output = &commandspec.CommandOutput{}
-			}
-			x.Output.From, x.Output.Columns = from, commandspec.Columns(path)
-		}) == "" {
-			return line, true
-		}
-	}
-	return "", false
-}
-
-// itemRows is the Output.From that makes every item of a list of lists a
-// row, "" for any other answer: its rows are lists, which no column path
-// reads. A list inside that may be null is passed over.
-func itemRows(c *commandspec.Command, t *ast.Type) string {
-	if c.Paging != nil || t.Elem == nil || t.Elem.Elem == nil {
-		return ""
-	}
-	from := ".[]"
-	for t = t.Elem; t.Elem != nil; t = t.Elem {
-		if t.NonNull {
-			from += "[]"
-		} else {
-			from += " | values | .[]"
-		}
-	}
-	return "[" + from + "]"
-}
-
 // refuses says why generation would refuse a command a hook set further
 // with set, "" when it would not: a hint names a line only when the line
 // works. The command itself is not changed.
@@ -258,59 +176,6 @@ func (g *generator) refuses(c *commandspec.Command, set func(x *commandspec.Comm
 		}
 	}
 	return ""
-}
-
-// hintRows hints at a command whose rows have no plain field to show in a
-// table (every field it selects is an object or a list) and that no hook
-// gave columns or a row path: the runner prints JSON on a terminal instead
-// and refuses -o table. A single object whose every field is an object is
-// not one: the runner tables it by key, a row per field. Nor are a union's
-// or an interface's rows, nor a command a paging or connection hint is
-// about.
-func (g *generator) hintRows(op *Operation, c *commandspec.Command, hint hintFunc) {
-	sh, ok := g.shapes[c]
-	// A union's or an interface's rows have each type's fields; a paging
-	// or connection hint already names what gives the rows.
-	if !ok || sh.itemType == nil || sh.itemType.Kind != ast.Object || c.SelectPlaceholder == "" {
-		return
-	}
-	if c.Paging == nil && (op.Paging != "" || g.isConnection(sh.itemType)) {
-		return
-	}
-	if c.Paging != nil && sh.otherRows {
-		return // the rows' type is not known here
-	}
-	if o := c.Output; o != nil && (len(o.Columns) > 0 || o.From != "") {
-		return
-	}
-	table := false
-	for _, name := range commandspec.FormatNames(g.list, c) {
-		if f, ok := commandspec.FormatDef(g.list, c, name); ok && f.Kind == commandspec.FormatTable {
-			table = true
-		}
-	}
-	if !table || len(g.defaultColumns(sh, g.selects[c])) > 0 {
-		return
-	}
-	rows := sh.list || c.Paging != nil
-	if !rows {
-		for _, f := range g.selectable(sh.itemType) {
-			if f.Type.Elem != nil {
-				rows = true
-			}
-		}
-	}
-	if rows {
-		how := "give them columns (Output.Columns, a jq path each) or other rows (Output.From) in a hook"
-		from, give := itemRows(c, op.Field.Type), "give them columns, a jq path each"
-		if from != "" {
-			give = "make every item a row, with columns, a jq path each"
-		}
-		if line, ok := g.columnsLine(c, from); ok {
-			how = give + ", in a hook: " + line
-		}
-		hint(c, HintTable, op.Name+" answers rows with no plain field, so a terminal prints JSON and -o table is refused; "+how)
-	}
 }
 
 // hintSecrets hints at arguments named like a secret. A paging token

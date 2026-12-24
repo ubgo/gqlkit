@@ -26,6 +26,11 @@ type shape struct {
 	// values, lists, items at a path the generator does not follow), so its
 	// fields make no columns: the runner reads them off the rows.
 	otherRows bool
+	// followed: otherRows by a path the generator does follow, to itemType's
+	// objects (followItems).
+	followed bool
+	// grid is the type of the page's list where its rows are lists.
+	grid *ast.Type
 	// wrap builds the full selection around the item selection; nil means
 	// the item selection is the whole selection.
 	wrap func(itemSel string) string
@@ -47,6 +52,11 @@ func (g *generator) plainShape(f *ast.FieldDefinition) shape {
 // and default columns from a shape. sel is the item selection ("" for the
 // generated default).
 func (g *generator) applyShape(cmd *commandspec.Command, sh shape, sel string) {
+	if sh.paging != nil {
+		if sh.grid = g.pageGrid(g.ops[cmd].Field, sh.paging.Items); sh.grid != nil {
+			sh.otherRows = true
+		}
+	}
 	g.shapes[cmd] = sh
 	itemSel := cmp.Or(sel, sh.itemSel)
 	if itemSel == "" && sh.itemType != nil {
@@ -77,6 +87,26 @@ func (g *generator) applyShape(cmd *commandspec.Command, sh shape, sel string) {
 		g.columns[cmd] = slices.Clone(cmd.Output.Columns)
 	}
 	dropEmptyOutput(cmd)
+}
+
+// pageGrid is the type of the list a page of root field f keeps at items (the
+// answer itself, or at a path of fields) where its rows are lists, else nil.
+func (g *generator) pageGrid(f *ast.FieldDefinition, items string) *ast.Type {
+	t, def := f.Type, g.schema.Types[f.Type.Name()]
+	for _, name := range strings.FieldsFunc(items, func(r rune) bool { return r == '.' }) {
+		if def == nil || t.Elem != nil {
+			return nil
+		}
+		in := def.Fields.ForName(name)
+		if in == nil {
+			return nil // jq of another form
+		}
+		t, def = in.Type, g.schema.Types[in.Type.Name()]
+	}
+	if t.Elem == nil || t.Elem.Elem == nil {
+		return nil
+	}
+	return t
 }
 
 // dropEmptyOutput takes away an Output with nothing set.

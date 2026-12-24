@@ -14,9 +14,9 @@
   | hints (nothing changed; a hook can switch these on):
   |   scalar Decimal: arguments take it as a string; set Config.Scalars["Decimal"] (one of string, int, float, bool, time, date, json) to parse it
   |   scalar URL: arguments take it as a string; set Config.Scalars["URL"] (one of string, int, float, bool, time, date, json) to parse it
-  |   access-token create: accessTokenCreate answers rows with no plain field, so a terminal prints JSON and -o table is refused; give them columns, a jq path each, in a hook: c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns(".accessToken.id")}
-  |   tag add: tagsAdd answers rows with no plain field, so a terminal prints JSON and -o table is refused; give them columns, a jq path each, in a hook: c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns(".node.__typename")}
-  |   tag rm: tagsRemove answers rows with no plain field, so a terminal prints JSON and -o table is refused; give them columns, a jq path each, in a hook: c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns(".node.__typename")}
+  |   access-token create: accessTokenCreate answers one object with no plain field, so a terminal prints JSON and -o table is refused; give it columns, a jq path each, in a hook: c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns(".accessToken.id")}
+  |   tag add: tagsAdd answers one object with no plain field, so a terminal prints JSON and -o table is refused; give it columns, a jq path each, in a hook: c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns(".node.__typename")}
+  |   tag rm: tagsRemove answers one object with no plain field, so a terminal prints JSON and -o table is refused; give it columns, a jq path each, in a hook: c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns(".node.__typename")}
   | notes:
   |   command api-version list: query apiVersions has no known verb (rename it in a hook to choose)
   |   subscription orderChanged: skipped (subscriptions are not commands)
