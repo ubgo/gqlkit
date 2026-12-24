@@ -1,0 +1,935 @@
+# Scenario round8-obs: rewritten by go test -run TestScenarios/round8-obs -update; review every change.
+
+## generator summary
+  | paged:
+  |   frame list (frames): cursor
+  |   log list (logs): offset
+  |   proposal get (proposals): page
+  |   target list (targets): relay
+  | not paged (fetched once, as the server answers):
+  |   credential list (credentials)
+  |   night list (nights)
+  |   person list (people)
+  |   setting list (settings)
+  |   telescope list (telescopes)
+  | hints (nothing changed; a hook can switch these on):
+  |   setting set: argument key may be secret; a hook cannot mark it so as it is: a secret cannot be positional (a secret never comes from argv)
+  | notes:
+  |   command night list: --limit is the API's argument filter.limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+  |   proposal submit: input.budget.amount, input.budget.currency are required when input.budget is given and only --input-json gives them
+  |   proposal submit: input.team[].personId is required when input.team is given and only --input-json gives it
+  |   target create: input.coords, input.coords.dec, input.coords.ra are required and only --input-json gives them
+
+## J2: every run starts at the default help shows
+$ obs log list
++ --help
+  exit 0
+  | Log lines.
+  | 
+  | Usage:
+  |   obs log list [flags]
+  | 
+  | Flags:
+  |       --all             follow every page
+  |   -n, --dry-run         print the request and send nothing
+  |   -h, --help            help for list
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |       --limit int       page size and stop: API argument limit, default 10
+  |       --offset int      (default 2)
+  |   -o, --output string   output format: card, ids, json, line, table, yaml
+  | 
+  | Global Flags:
+  |       --host string   API address
++ 
+  exit 0
+  | ["line 3","line 4","line 5","line 6","line 7","line 8","line 9","line 10","line 11","line 12"]
+  request 1 variables: {"offset":2}
++ --limit 3
+  exit 0
+  | "line 3"
+  | "line 4"
+  | "line 5"
+  request 1 variables: {"limit":3,"offset":2}
++ --all
+  exit 0
+  | "line 3"
+  | "line 4"
+  | "line 5"
+  | "line 6"
+  | "line 7"
+  | "line 8"
+  | "line 9"
+  | "line 10"
+  | "line 11"
+  | "line 12"
+  | "line 13"
+  | "line 14"
+  | "line 15"
+  | "line 16"
+  | "line 17"
+  request 1 variables: {"limit":10,"offset":2}
+  request 2 variables: {"limit":10,"offset":12}
++ --offset 0 --limit 1
+  exit 0
+  | "line 1"
+  request 1 variables: {"limit":1,"offset":0}
++ --all --offset 15
+  exit 0
+  | "line 16"
+  | "line 17"
+  request 1 variables: {"limit":10,"offset":15}
+
+## J3: a flag of the app's of a word's name
+$ obs target delete g1
++ 
+  exit 0
+  | true
+  request 1 variables: {"id":"g1"}
++ --id caller
+  exit 0
+  | true
+  request 1 variables: {"id":"g1"}
+
+## J3: with none, the word's flag is a second way
+$ obs telescope get
++ t1
+  exit 0
+  | {"id":"t1","name":"Big Eye","band":"VISIBLE","apertureM":8.2,"online":true,"owner":{"id":"p1","name":"Ada","email":"ada@example.com","role":"PI"},"dome":{"id":"d1","name":"North","heightM":12.5},"installedOn":"2020-03-04","accessKey":"••••••"}
+  request 1 variables: null
+  request 2 variables: {"id":"t1","siteId":"site_main"}
++ --id t1
+  exit 0
+  | {"id":"t1","name":"Big Eye","band":"VISIBLE","apertureM":8.2,"online":true,"owner":{"id":"p1","name":"Ada","email":"ada@example.com","role":"PI"},"dome":{"id":"d1","name":"North","heightM":12.5},"installedOn":"2020-03-04","accessKey":"••••••"}
+  request 1 variables: null
+  request 2 variables: {"id":"t1","siteId":"site_main"}
+
+## ok: a list
+$ obs telescope list
++ 
+  exit 0
+  | [{"id":"t1","name":"Big Eye","band":"VISIBLE","apertureM":8.2,"online":true,"owner":{"id":"p1","name":"Ada","email":"ada@example.com","role":"PI"},"dome":{"id":"d1","name":"North","heightM":12.5},"installedOn":"2020-03-04","accessKey":"••••••"},{"id":"t2","name":"Dish","band":"RADIO","apertureM":25,"online":false,"owner":null,"dome":{"id":"d2","name":"South","heightM":9},"installedOn":null,"accessKey":null}]
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
++ -o table
+  exit 0
+  | ID  NAME     OWNER  INSTALLED ON  DOME
+  | t1  Big Eye  Ada    2020-03-04    North (12.5 m)
+  | t2  Dish                          South (9 m)
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
++ -o ids
+  exit 0
+  | t1
+  | t2
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
++ -o card
+  exit 0
+  | [t1] Big Eye
+  | [t2] Dish
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
++ -o line
+  exit 0
+  | t1=Big Eye
+  | t2=Dish
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
++ --jq '.[].name'
+  exit 0
+  | "Big Eye"
+  | "Dish"
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
++ -o table --jq '.[0].name'
+  exit 0
+  | Big Eye
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
+
+## ok: a wrong line sends nothing
+$ obs telescope list
++ --json -o yaml
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--json and --output (-o) choose different formats; pass one of them","exit":2}
++ -o nope
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown output format; use one of card, ids, json, line, table, yaml","exit":2}
++ --jq '.['
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq: not a jq expression: it ends before it is complete","exit":2}
++ --bogus
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown flag: --bogus","exit":2}
+
+## ok: a group's other names
+$ obs 
++ telescope ls -o ids
+  exit 0
+  | t1
+  | t2
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
++ scope get t1 --jq .id
+  exit 0
+  | "t1"
+  request 1 variables: null
+  request 2 variables: {"id":"t1","siteId":"site_main"}
++ t -o ids
+  exit 0
+  | t1
+  | t2
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
++ telescope -o ids
+  exit 0
+  | t1
+  | t2
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
+
+## ok: names nobody has
+$ obs 
++ telescope bogus
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command \"bogus\" for obs telescope; run `obs telescope --help` to list them","exit":2}
++ bogus
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command \"bogus\" for obs; run `obs --help` to list them","exit":2}
++ help bogus
+  exit 2
+  stderr:
+  | {"code":"usage","message":"no help topic \"bogus\"; run `obs --help` to list the commands","exit":2}
++ people list
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command \"people\" for obs; run `obs --help` to list them","exit":2}
+
+## ok: nobody of that id
+$ obs t get t9
+exit: 5
+stderr:
+  | {"code":"not_found","message":"telescope get found nothing","exit":5}
+request 1: query { currentSite { id } }
+  variables: null
+request 2: query($siteId: ID!, $id: ID!) { telescope(siteId: $siteId, id: $id) { id name band apertureM online owner { id name email role } dome { id name heightM } installedOn accessKey } }
+  variables: {"id":"t9","siteId":"site_main"}
+
+## ok: an enum in any case
+$ obs telescope list --band radio -o ids
+exit: 0
+stdout:
+  | t2
+request 1: query { currentSite { id } }
+  variables: null
+request 2: query($siteId: ID!, $band: Band) { telescopes(siteId: $siteId, band: $band) { id name band apertureM online owner { id name email role } dome { id name heightM } installedOn accessKey } }
+  variables: {"band":"RADIO","siteId":"site_main"}
+
+## ok: a secret under any name
+$ obs telescope get t1 --select 'id accessKey k: accessKey'
+exit: 0
+stdout:
+  | {"id":"t1","accessKey":"••••••","k":"••••••"}
+request 1: query { currentSite { id } }
+  variables: null
+request 2: query($siteId: ID!, $id: ID!) { telescope(siteId: $siteId, id: $id) { id accessKey k: accessKey } }
+  variables: {"id":"t1","siteId":"site_main"}
+
+## ok: a secret asked for
+$ obs telescope get t1 --show-secrets --jq .accessKey
+exit: 0
+stdout:
+  | "«scope»"
+request 1: query { currentSite { id } }
+  variables: null
+request 2: query($siteId: ID!, $id: ID!) { telescope(siteId: $siteId, id: $id) { id name band apertureM online owner { id name email role } dome { id name heightM } installedOn accessKey } }
+  variables: {"id":"t1","siteId":"site_main"}
+
+## ok: a dome by its name
+$ obs telescope move t1
++ --dome South
+  exit 0
+  | {"id":"t1","name":"Big Eye","band":"VISIBLE","apertureM":8.2,"online":true,"owner":{"id":"p1","name":"Ada","email":"ada@example.com","role":"PI"},"dome":{"id":"d2","name":"South","heightM":9},"installedOn":"2020-03-04","accessKey":"••••••"}
+  request 1 variables: null
+  request 2 variables: {"dome":"South","site":"site_main"}
+  request 3 variables: {"domeId":"d2","id":"t1","siteId":"site_main"}
++ --dome Nope
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"no dome (not shown) on (not shown)","exit":5}
+  request 1 variables: null
+  request 2 variables: {"dome":"Nope","site":"site_main"}
++ --dome South --dry-run
+  exit 0
+  | {"lookups":[{"document":"query { currentSite { id } }","fallback":"site"},{"document":"query($site: ID!, $dome: String!) { domeByName(siteId: $site, name: $dome) { id } }","resolve":"domeId","variables":{"dome":"South","site":"$fallback:site"}}],"operation":"moveTelescope","kind":"mutation","document":"mutation($siteId: ID!, $id: ID!, $domeId: ID!) { moveTelescope(siteId: $siteId, id: $id, domeId: $domeId) { id name band apertureM online owner { id name email role } dome { id name heightM } installedOn accessKey } }","variables":{"domeId":"$resolved:domeId","id":"t1","siteId":"$fallback:site"}}
++ --dome-id d1 -n
+  exit 0
+  | {"lookups":[{"document":"query { currentSite { id } }","fallback":"site"}],"operation":"moveTelescope","kind":"mutation","document":"mutation($siteId: ID!, $id: ID!, $domeId: ID!) { moveTelescope(siteId: $siteId, id: $id, domeId: $domeId) { id name band apertureM online owner { id name email role } dome { id name heightM } installedOn accessKey } }","variables":{"domeId":"d1","id":"t1","siteId":"$fallback:site"}}
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"dome is not set; give it with --dome, or the app's settings","exit":2}
+
+## ok: nights
+$ obs night
++ list --state open --since 7d --dry-run
+  exit 0
+  | {"lookups":[{"document":"query { currentSite { id } }","fallback":"site"}],"operation":"nights","kind":"query","document":"query($siteId: ID!, $filter: NightFilter) { nights(siteId: $siteId, filter: $filter) { id date state opensAt notes telescope { id name band apertureM online owner { id name email role } dome { id name heightM } installedOn accessKey } frames } }","variables":{"filter":{"since":"2026-12-16T12:00:00Z","state":"OPEN"},"siteId":"$fallback:site"}}
++ list --limit 3 -n
+  exit 0
+  | {"lookups":[{"document":"query { currentSite { id } }","fallback":"site"}],"operation":"nights","kind":"query","document":"query($siteId: ID!, $filter: NightFilter) { nights(siteId: $siteId, filter: $filter) { id date state opensAt notes telescope { id name band apertureM online owner { id name email role } dome { id name heightM } installedOn accessKey } frames } }","variables":{"filter":{"limit":3},"siteId":"$fallback:site"}}
++ get n1 --jq .state
+  exit 0
+  | "CLOSED"
+  request 1 variables: {"id":"n1"}
++ close n1 --reason wind --jq .id
+  exit 0
+  | "n1"
+  stderr:
+  | closing
+  request 1 variables: {"id":"n1","reason":"wind"}
++ open n1 --at 2026-12-01 -n
+  exit 0
+  | {"operation":"openNight","kind":"mutation","document":"mutation($id: ID!, $at: DateTime) { openNight(id: $id, at: $at) { id date state opensAt notes telescope { id name band apertureM online owner { id name email role } dome { id name heightM } installedOn accessKey } frames } }","variables":{"at":"2026-12-01T00:00:00Z","id":"n1"}}
+
+## ok: a night's words
+$ obs night
++ get
+  exit 2
+  stderr:
+  | {"code":"usage","message":"night get: ID (or --id) is required","exit":2}
++ get n1 n2
+  exit 2
+  stderr:
+  | {"code":"usage","message":"night get takes 1 argument(s), got 2","exit":2}
++ close n1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"night close: --reason is required","exit":2}
+
+## ok: no such night
+$ obs night open n9
+exit: 5
+stderr:
+  | {"code":"record.NOT_FOUND","message":"no night (not shown)","exit":5}
+request 1: mutation($id: ID!, $at: DateTime) { openNight(id: $id, at: $at) { id date state opensAt notes telescope { id name band apertureM online owner { id name email role } dome { id name heightM } installedOn accessKey } frames } }
+  variables: {"id":"n9"}
+
+## ok: settings
+$ obs setting list
++ 
+  exit 0
+  | SITE_URL=https://obs.example.com
+  | DOOR='••••••'
+  | EMPTY=''
+  stderr:
+  | the env format writes a null value as empty text (1 of them here)
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
++ -f json
+  exit 0
+  | {"SITE_URL":"https://obs.example.com","DOOR":"••••••","EMPTY":null}
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
++ -o json
+  exit 0
+  | {"SITE_URL":"https://obs.example.com","DOOR":"••••••","EMPTY":null}
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
++ -f table
+  exit 0
+  | KEY       VALUE                    SECRET
+  | SITE_URL  https://obs.example.com  false
+  | DOOR      ••••••                   true
+  | EMPTY                              false
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
++ --format json --json
+  exit 0
+  | {"SITE_URL":"https://obs.example.com","DOOR":"••••••","EMPTY":null}
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
+
+## ok: settings shown
+$ obs setting list --show-secrets
+exit: 0
+stdout:
+  | SITE_URL=https://obs.example.com
+  | DOOR=«setting»
+  | EMPTY=''
+stderr:
+  | the env format writes a null value as empty text (1 of them here)
+request 1: query { currentSite { id } }
+  variables: null
+request 2: query($siteId: ID!, $prefix: String) { settings(siteId: $siteId, prefix: $prefix) { key value secret } }
+  variables: {"siteId":"site_main"}
+
+## ok: one row or value as a table
+$ obs 
++ whoami --jq .name -o table
+  exit 0
+  | Ada
+  request 1 variables: null
++ report usage --from 2026-12-01 -o table
+  exit 0
+  | BAND     NIGHTS  HOURS
+  | RADIO    3       20.5
+  | VISIBLE  1       8
+  request 1 variables: null
+  request 2 variables: {"from":"2026-12-01T00:00:00Z","siteId":"site_main"}
+
+## ok: no --limit where nothing is paged
+$ obs person list --limit 1
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --limit","exit":2}
+
+## ok: a selection that names nothing
+$ obs whoami --select 'id name { }'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--select is not a GraphQL selection: it does not read as field names, as in 'id owner { name }' (text not shown)","exit":2}
+
+## ok: a hidden command runs
+$ obs dome find --name South
+exit: 0
+stdout:
+  | {"id":"d2","name":"South","heightM":9}
+request 1: query { currentSite { id } }
+  variables: null
+request 2: query($siteId: ID!, $name: String!) { domeByName(siteId: $siteId, name: $name) { id name heightM } }
+  variables: {"name":"South","siteId":"site_main"}
+
+## ok: a list of lists takes one list a flag
+$ obs seeing get
++ --grid '[1,2]' --grid '[3]'
+  exit 0
+  | 1.25
+  request 1 variables: {"grid":[[1,2],[3]]}
++ --grid '[[1,2],[3]]'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--grid[0][0] takes a number","exit":2}
+
+## ok: the site from the API, or a flag
+$ obs weather
++ 
+  exit 0
+  | "clear over site_main"
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
++ -s a
+  exit 0
+  | "clear over a"
+  request 1 variables: {"siteId":"a"}
++ -o table
+  exit 0
+  | clear over site_main
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
+
+## ok: a flag given empty or twice
+$ obs weather
++ --site ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--site is empty: give a value, or leave the flag out","exit":2}
++ -s a -s b
+  exit 2
+  stderr:
+  | {"code":"usage","message":"\"-s, --site\" flag is given twice; give it once","exit":2}
+
+## ok: from the app
+$ obs weather
+env: SITE=site_b
+exit: 0
+stdout:
+  | "clear over site_b"
+request 1: query($siteId: ID!) { sky(siteId: $siteId) }
+  variables: {"siteId":"site_b"}
+
+## ok: which knows it empty
+$ obs weather
+env: SITE=
+exit: 0
+stdout:
+  | "clear over site_main"
+request 1: query { currentSite { id } }
+  variables: null
+request 2: query($siteId: ID!) { sky(siteId: $siteId) }
+  variables: {"siteId":"site_main"}
+
+## ok: a Relay list
+$ obs target list
++ --first 3 --jq '.edges | length'
+  exit 0
+  | 3
+  request 1 variables: {"first":3}
++ --limit 3 -o ids
+  exit 0
+  | g1
+  | g2
+  | g3
+  request 1 variables: {"first":3}
++ --all --limit 2 -o ids
+  exit 0
+  | g1
+  | g2
+  request 1 variables: {"first":2}
++ --all --json
+  exit 11
+  | {"id":"g1","name":"Target 1","magnitude":0.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g2","name":"Target 2","magnitude":1,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g3","name":"Target 3","magnitude":1.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g4","name":"Target 4","magnitude":2,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g5","name":"Target 5","magnitude":2.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g6","name":"Target 6","magnitude":3,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g7","name":"Target 7","magnitude":3.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g8","name":"Target 8","magnitude":4,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g9","name":"Target 9","magnitude":4.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g10","name":"Target 10","magnitude":5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g11","name":"Target 11","magnitude":5.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g12","name":"Target 12","magnitude":6,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g13","name":"Target 13","magnitude":6.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g14","name":"Target 14","magnitude":7,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g15","name":"Target 15","magnitude":7.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g16","name":"Target 16","magnitude":8,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g17","name":"Target 17","magnitude":8.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g18","name":"Target 18","magnitude":9,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g19","name":"Target 19","magnitude":9.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g20","name":"Target 20","magnitude":10,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g21","name":"Target 21","magnitude":10.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g22","name":"Target 22","magnitude":11,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g23","name":"Target 23","magnitude":11.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g24","name":"Target 24","magnitude":12,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g25","name":"Target 25","magnitude":12.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g26","name":"Target 26","magnitude":13,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g27","name":"Target 27","magnitude":13.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g28","name":"Target 28","magnitude":14,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g29","name":"Target 29","magnitude":14.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g30","name":"Target 30","magnitude":15,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g31","name":"Target 31","magnitude":15.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g32","name":"Target 32","magnitude":16,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g33","name":"Target 33","magnitude":16.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g34","name":"Target 34","magnitude":17,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g35","name":"Target 35","magnitude":17.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g36","name":"Target 36","magnitude":18,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g37","name":"Target 37","magnitude":18.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g38","name":"Target 38","magnitude":19,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g39","name":"Target 39","magnitude":19.5,"ra":"1h","dec":"+2","tags":["a","b"]}
+  | {"id":"g40","name":"Target 40","magnitude":20,"ra":"1h","dec":"+2","tags":["a","b"]}
+  stderr:
+  | {"code":"paging_capped","message":"target list: stopped at 40 items, the most one run collects, and more items follow; pass --limit N to read up to N items","exit":11}
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"g10","first":10}
+  request 3 variables: {"after":"g20","first":10}
+  request 4 variables: {"after":"g30","first":10}
++ --all --jq length
+  exit 11
+  | 40
+  stderr:
+  | {"code":"paging_capped","message":"target list: stopped at 40 items, the most one run collects, and more items follow; pass --limit N to read up to N items","exit":11}
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"g10","first":10}
+  request 3 variables: {"after":"g20","first":10}
+  request 4 variables: {"after":"g30","first":10}
++ --limit 45 --jq length
+  exit 0
+  | 45
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"g10","first":10}
+  request 3 variables: {"after":"g20","first":10}
+  request 4 variables: {"after":"g30","first":10}
+  request 5 variables: {"after":"g40","first":5}
+
+## ok: a cursor list
+$ obs frame list
++ --limit 2 -o ids
+  exit 0
+  | f1
+  | f2
+  request 1 variables: {"limit":2}
++ --all -o ids
+  exit 0
+  | f1
+  | f2
+  | f3
+  | f4
+  | f5
+  | f6
+  | f7
+  | f8
+  | f9
+  | f10
+  | f11
+  | f12
+  | f13
+  | f14
+  | f15
+  | f16
+  | f17
+  | f18
+  | f19
+  | f20
+  | f21
+  | f22
+  | f23
+  request 1 variables: {"limit":10}
+  request 2 variables: {"after":"f10","limit":10}
+  request 3 variables: {"after":"f20","limit":10}
+
+## ok: a numbered list
+$ obs proposal get
++ --all --jq length
+  exit 0
+  | 12
+  request 1 variables: {"page":1,"perPage":10}
+  request 2 variables: {"page":2,"perPage":10}
++ --page 2 --all --jq '.[0].id'
+  exit 0
+  | "pr6"
+  request 1 variables: {"page":2}
+  request 2 variables: {"page":3}
++ -o ids
+  exit 0
+  | pr1
+  | pr2
+  | pr3
+  | pr4
+  | pr5
+  request 1 variables: null
+
+## ok: a target
+$ obs target create
++ --input-json '{"name":"M31","coords":{"ra":"1","dec":"2"}}' --magnitude 3.4
+  exit 0
+  | {"id":"g0","name":"M31","magnitude":3.4,"ra":"1h","dec":"+2","tags":["a","b"]}
+  request 1 variables: {"input":{"coords":{"dec":"2","ra":"1"},"magnitude":3.4,"name":"M31"}}
++ --input-json '{"name":"M31","coords":{"ra":"1","dec":"2"}}' --name M32
+  exit 0
+  | {"id":"g0","name":"M32","magnitude":0,"ra":"1h","dec":"+2","tags":["a","b"]}
+  request 1 variables: {"input":{"coords":{"dec":"2","ra":"1"},"name":"M32"}}
++ --name M31
+  exit 2
+  stderr:
+  | {"code":"usage","message":"target create: needs input.coords: give it in --input-json","exit":2}
++ --name M31 --input-json '{"name":"x"}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"target create: needs input.coords: give it in --input-json","exit":2}
+
+## ok: lists split at commas
+$ obs target update g1 --tags a,b --tags c
+exit: 0
+stdout:
+  | {"id":"g1","name":"Target 1","magnitude":0.5,"ra":"1h","dec":"+2","tags":["a","b","c"]}
+request 1: mutation($id: ID!, $name: String, $magnitude: Float, $tags: [String!]) { updateTarget(id: $id, name: $name, magnitude: $magnitude, tags: $tags) { id name magnitude ra dec tags } }
+  variables: {"id":"g1","tags":["a","b","c"]}
+
+## ok: a question of the app's code
+$ obs target delete
++ g1
+  exit 0
+  | true
+  request 1 variables: {"id":"g1"}
++ g1 --force
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"target delete changes data; pass --yes to run it without a terminal.","exit":10}
++ g1 --force --yes
+  exit 0
+  | true
+  request 1 variables: {"force":true,"id":"g1"}
++ ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"ID (or --id) is empty; it is a required ID","exit":2}
+
+## ok: its words on a terminal
+$ obs target delete g1 --force
+tty: in,out,err
++  stdin "y\n"
+  exit 0
+  | true
+  stderr:
+  | Delete target g1 for good? [y/N]  ⏎(no newline)
+  request 1 variables: {"force":true,"id":"g1"}
++  stdin "n\n"
+  exit 10
+  stderr:
+  | Delete target g1 for good? [y/N] obs: not confirmed; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed; nothing was sent","exit":10}
+
+## ok: one with a list in it
+$ obs setting delete A,B C
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"setting delete changes data; pass --yes to run it without a terminal.","exit":10}
+  request 1 variables: null
++ --yes
+  exit 0
+  | 3
+  request 1 variables: null
+  request 2 variables: {"keys":["A","B","C"],"siteId":"site_main"}
++ -n
+  exit 0
+  | {"lookups":[{"document":"query { currentSite { id } }","fallback":"site"}],"operation":"deleteSettings","kind":"mutation","document":"mutation($siteId: ID!, $keys: [String!]!) { deleteSettings(siteId: $siteId, keys: $keys) }","variables":{"keys":["A","B","C"],"siteId":"$fallback:site"},"confirm":"Delete [\"A\",\"B\",\"C\"]?"}
+
+## ok: one with a condition
+$ obs credential revoke
++ c1
+  exit 0
+  | 1
+  request 1 variables: {"ids":["c1"]}
++ c1 c2
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"credential revoke changes data; pass --yes to run it without a terminal.","exit":10}
++ c1,c2 -y
+  exit 0
+  | 2
+  request 1 variables: {"ids":["c1","c2"]}
+
+## ok: a secret from stdin
+$ obs setting set DOOR
+stdin: "«typed»\n"
++ --value-stdin
+  exit 0
+  | {"key":"DOOR","value":"••••••","secret":true}
+  request 1 variables: null
+  request 2 variables: {"key":"DOOR","siteId":"site_main","value":"«typed»"}
++ --value x
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--value is secret and cannot be given on the command line; use --value-stdin or run on a terminal to be asked.","exit":2}
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"no terminal to ask for the value; pass it with --value-stdin","exit":2}
+
+## ok: a handler's secret
+$ obs credential rotate c1 --key-stdin
+stdin: "«typed»\n"
++ -y
+  exit 0
+  | {"id":"c1","len":14}
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"credential rotate changes data; pass --yes to run it without a terminal.","exit":10}
+
+## ok: a login, hidden from a hook
+$ obs login --user bot --pin-stdin
+stdin: "«typed»\n"
+env: AUDIT=1
+exit: 0
+stdout:
+  | "session of bot"
+stderr:
+  | audit login {"input":{"pin":"[redacted]","user":"bot"}}
+request 1: mutation($input: LoginInput!) { login(input: $input) }
+  variables: {"input":{"pin":"«typed»","user":"bot"}}
+
+## ok: no secret in inline JSON
+$ obs login --input-json '{"user":"b","pin":"p"}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json holds the secret input.pin and cannot be given inline on the command line; use --input-json - (stdin) or a file, or --pin-stdin for the field.","exit":2}
+
+## ok: proposals
+$ obs proposal
++ submit --input-json '{"title":"T","hours":4,"budget":{"currency":"EUR"}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"proposal submit: needs input.budget.amount: give it in --input-json","exit":2}
++ approve pr1 --commit --note hi --jq .approved
+  exit 0
+  | true
+  request 1 variables: {"dryRun":false,"id":"pr1","note":"hi"}
++ approve pr1
+  exit 0
+  | {"id":"pr1","title":"Survey","pi":{"id":"p1","name":"Ada","email":"ada@example.com","role":"PI"},"hours":4,"approved":true,"budget":{"currency":"EUR","amount":1.5}}
+  request 1 variables: {"id":"pr1"}
+
+## ok: a file
+$ obs catalog import --content
++ «tmp»/cat.csv --replace
+  exit 0
+  | 2
+  request 1 variables: {"content":"a\nb\n","mode":"replace"}
++ «tmp»/none.csv
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--content: cannot read the file","exit":2}
+
+## ok: JSON
+$ obs frame tag f1 --meta '{"a":1}' --jq .meta
+exit: 0
+stdout:
+  | {"a":1}
+request 1: mutation($id: ID!, $meta: JSON!) { tagFrame(id: $id, meta: $meta) { id takenAt exposureS target { id name magnitude ra dec tags } meta } }
+  variables: {"id":"f1","meta":{"a":1}}
+
+## ok: a credential shown once
+$ obs credential create robot
++ 
+  exit 0
+  | {"id":"c9","label":"robot","token":"«fresh»","codes":[],"createdAt":"2026-12-20T00:00:00Z"}
+  request 1 variables: {"label":"robot"}
++ -o table
+  exit 0
+  | ID  LABEL  TOKEN   CREATED
+  | c9  robot  ••••••  3d ago
+  request 1 variables: {"label":"robot"}
++ --expires-at 30d -n
+  exit 0
+  | {"operation":"createCredential","kind":"mutation","document":"mutation($label: String!, $expiresAt: DateTime) { createCredential(label: $label, expiresAt: $expiresAt) { id label token codes createdAt } }","variables":{"expiresAt":"2026-11-23T12:00:00Z","label":"robot"}}
+
+## ok: and masked in the agent's mode
+$ obs credential create robot
+env: AGENT=1
+exit: 0
+stdout:
+  | {"id":"c9","label":"robot","token":"••••••","codes":[],"createdAt":"2026-12-20T00:00:00Z"}
+request 1: mutation($label: String!, $expiresAt: DateTime) { createCredential(label: $label, expiresAt: $expiresAt) { id label token codes createdAt } }
+  variables: {"label":"robot"}
+
+## ok: credentials
+$ obs 
++ credential list
+  exit 0
+  | [{"id":"c1","label":"robot","token":"••••••","codes":["••••••"],"createdAt":"2026-11-01T00:00:00Z"}]
+  request 1 variables: null
++ credential list -o table
+  exit 0
+  | ID  LABEL  TOKEN   CREATED
+  | c1  robot  ••••••  52d ago
+  request 1 variables: null
++ raw
+  exit 0
+  | {"credentials":[{"id":"c1","token":"••••••","codes":"••••••"}]}
+  request 1 variables: null
++ api graphql --query '{ credentials { token } }'
+  exit 0
+  | {"credentials":[{"token":"••••••"}]}
+  request 1 variables: null
+
+## ok: the API's codes
+$ obs fail get --code
++ dome.closed --message rain
+  exit 70
+  stderr:
+  | {"code":"dome.closed","message":"the dome is closed: (not shown)","exit":70}
+  request 1 variables: {"code":"dome.closed","message":"rain"}
++ x.NOT_FOUND --message m
+  exit 5
+  stderr:
+  | {"code":"x.NOT_FOUND","message":"(not shown)","exit":5}
+  request 1 variables: {"code":"x.NOT_FOUND","message":"m"}
++ auth.expired --message m
+  exit 3
+  stderr:
+  | {"code":"auth.expired","message":"(not shown)","exit":3}
+  request 1 variables: {"code":"auth.expired","message":"m"}
++ other --message 'value of dome.closed'
+  exit 1
+  stderr:
+  | {"code":"other","message":"(not shown)","exit":1}
+  request 1 variables: {"code":"other","message":"value of dome.closed"}
+
+## ok: a target
+$ obs target get
++ g404
+  exit 5
+  stderr:
+  | {"code":"record.NOT_FOUND","message":"target (not shown) does not exist","exit":5}
+  request 1 variables: {"id":"g404"}
++ g5 -o yaml
+  exit 0
+  | id: g5
+  | name: Target 5
+  | magnitude: 2.5
+  | ra: 1h
+  | dec: "+2"
+  | tags:
+  | - a
+  | - b
+  request 1 variables: {"id":"g5"}
+
+## ok: a handler's flags
+$ obs stats
++ --min 3 --only a,b
+  exit 0
+  | {"args":[],"min":3,"only":["a","b"],"site":"site_main","source":"fallback","targets":20}
+  request 1 variables: null
+  request 2 variables: null
++ extra words
+  exit 2
+  stderr:
+  | {"code":"usage","message":"stats takes no arguments; got 2","exit":2}
++ -n
+  exit 0
+  | {"lookups":[{"document":"query { currentSite { id } }","fallback":"site"}],"operation":"targets","kind":"query","document":"query($first: Int = 20, $after: String, $search: String) { targets(first: $first, after: $after, search: $search) { edges { node { id name magnitude ra dec tags } cursor } pageInfo { hasNextPage endCursor } totalCount } }","variables":{}}
+
+## ok: documents of one's own
+$ obs api graphql
++ --query '{ me { id name } }'
+  exit 0
+  | {"me":{"id":"p1","name":"Ada"}}
+  request 1 variables: null
++ --query 'mutation { deleteTarget(id: "g1") }' --yes
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown flag: --yes","exit":2}
++ --query 'query($id: ID!) { target(id: $id) { id } }' --var id=g4
+  exit 0
+  | {"target":{"id":"g4"}}
+  request 1 variables: {"id":"g4"}
+
+## ok: --yes on every command
+$ obs 
+env: EVERY=1
++ telescope list -y --jq length
+  exit 0
+  | 2
+  request 1 variables: null
+  request 2 variables: {"siteId":"site_main"}
++ api graphql --query '{ me { id } }' -y
+  exit 0
+  | {"me":{"id":"p1"}}
+  request 1 variables: null
+
+## ok: an after hook
+$ obs telescope get t1 --jq .name
+env: SHOUT=1
+exit: 0
+stdout:
+  | "BIG EYE"
+stderr:
+  | after {"telescope":{"id":"t1","name":"BIG EYE","band":"VISIBLE","apertureM":8.2,"online":true,"owner":{"id":"p1","name":"Ada","email":"ada@example.com","role":"PI"},"dome":{"id":"d1","name":"North","heightM":12.5},"installedOn":"2020-03-04","accessKey":"[redacted:1]"}}
+request 1: query { currentSite { id } }
+  variables: null
+request 2: query($siteId: ID!, $id: ID!) { telescope(siteId: $siteId, id: $id) { id name band apertureM online owner { id name email role } dome { id name heightM } installedOn accessKey } }
+  variables: {"id":"t1","siteId":"site_main"}
+
+## ok: a server that is not there
+$ obs telescope list
+host: http://ADDR/query
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"failed to execute request: Post \"«closed»\": dial tcp «closed»: connect: connection refused","exit":8}
+
+## ok: two pages of describe
+$ obs describe --json --llms
+exit: 2
+stderr:
+  | {"code":"usage","message":"--json and --llms choose different pages; pass one of them","exit":2}
+
