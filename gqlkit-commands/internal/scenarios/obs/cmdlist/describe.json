@@ -1,0 +1,3191 @@
+{
+  "app": "obs",
+  "summary": "Telescopes, nights and proposals",
+  "flags": [
+    {
+      "flag": "-o, --output",
+      "doc": "output format"
+    },
+    {
+      "flag": "--json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "flag": "--jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "flag": "--select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "flag": "--all",
+      "doc": "follow every page"
+    },
+    {
+      "flag": "--limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "flag": "-n, --dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "flag": "--show-secrets",
+      "doc": "print secret fields unmasked"
+    },
+    {
+      "flag": "--no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "catalog",
+      "summary": "Commands for catalog"
+    },
+    {
+      "name": "credential",
+      "summary": "Commands for credential",
+      "runs": "credential list"
+    },
+    {
+      "name": "fail",
+      "summary": "Commands for fail"
+    },
+    {
+      "name": "frame",
+      "summary": "Commands for frame",
+      "runs": "frame list"
+    },
+    {
+      "name": "log",
+      "summary": "Commands for log",
+      "runs": "log list"
+    },
+    {
+      "name": "night",
+      "summary": "Commands for night",
+      "runs": "night list"
+    },
+    {
+      "name": "person",
+      "summary": "Commands for person",
+      "runs": "person list"
+    },
+    {
+      "name": "proposal",
+      "summary": "Commands for proposal",
+      "runs": "proposal list"
+    },
+    {
+      "name": "report",
+      "summary": "Commands for report"
+    },
+    {
+      "name": "seeing",
+      "summary": "Commands for seeing"
+    },
+    {
+      "name": "setting",
+      "summary": "Commands for setting",
+      "runs": "setting list"
+    },
+    {
+      "name": "site",
+      "summary": "Commands for site"
+    },
+    {
+      "name": "target",
+      "aliases": [
+        "tg"
+      ],
+      "summary": "Commands for target",
+      "runs": "target list"
+    },
+    {
+      "name": "telescope",
+      "aliases": [
+        "scope",
+        "t"
+      ],
+      "summary": "Commands for telescope",
+      "runs": "telescope list"
+    }
+  ],
+  "commands": [
+    {
+      "name": "catalog import",
+      "kind": "mutation",
+      "operation": "importCatalog",
+      "summary": "Import a catalog file.",
+      "flags": [
+        {
+          "flag": "content",
+          "arg": "content",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "file": true,
+          "doc": "(required) a file, or - for stdin"
+        },
+        {
+          "flag": "replace",
+          "arg": "mode",
+          "type": "String",
+          "kind": "bool",
+          "falseForm": "--replace=false",
+          "sends": {
+            "true": "replace",
+            "false": "merge"
+          },
+          "default": false,
+          "doc": "--replace is replace, --replace=false is merge (default merge)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "credential create",
+      "kind": "mutation",
+      "operation": "createCredential",
+      "summary": "Create a credential.",
+      "positional": [
+        "label"
+      ],
+      "flags": [
+        {
+          "flag": "label",
+          "arg": "label",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word LABEL or this flag)",
+          "positional": 1
+        },
+        {
+          "flag": "expires-at",
+          "arg": "expiresAt",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "LABEL",
+            "path": ".label"
+          },
+          {
+            "title": "TOKEN",
+            "path": ".token"
+          },
+          {
+            "title": "CREATED",
+            "path": ".createdAt"
+          }
+        ],
+        "secretPaths": [
+          ".token",
+          ".codes[]"
+        ],
+        "secrets": "show"
+      },
+      "returns": "Credential!"
+    },
+    {
+      "name": "credential list",
+      "kind": "query",
+      "operation": "credentials",
+      "summary": "Credentials.",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "LABEL",
+            "path": ".label"
+          },
+          {
+            "title": "TOKEN",
+            "path": ".token"
+          },
+          {
+            "title": "CREATED",
+            "path": ".createdAt"
+          }
+        ],
+        "secretPaths": [
+          ".[].token",
+          ".[].codes[]"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "[Credential!]!"
+    },
+    {
+      "name": "credential revoke",
+      "kind": "mutation",
+      "operation": "revokeCredentials",
+      "summary": "Revoke credentials.",
+      "positional": [
+        "ids"
+      ],
+      "flags": [
+        {
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]",
+          "kind": "string",
+          "list": true,
+          "required": true,
+          "listForm": "repeat the flag, or separate with commas",
+          "doc": "(required: the words IDS or this flag, repeated)",
+          "positional": 1
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        }
+      ],
+      "confirm": {
+        "message": "Revoke {ids}?",
+        "asks": "sometimes",
+        "if": "Several"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "credential rotate",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Run credential rotate",
+      "positional": [
+        "ID"
+      ],
+      "flags": [
+        {
+          "flag": "key-stdin",
+          "kind": "bool",
+          "doc": "key from stdin"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "dome find",
+      "kind": "query",
+      "operation": "domeByName",
+      "hidden": true,
+      "summary": "Get a dome by name",
+      "flags": [
+        {
+          "flag": "site",
+          "short": "s",
+          "arg": "siteId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "site id (from the app when left out)"
+        },
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "filled": [
+        "siteId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "HEIGHT M",
+            "path": ".heightM"
+          }
+        ]
+      },
+      "returns": "Dome"
+    },
+    {
+      "name": "fail get",
+      "kind": "query",
+      "operation": "fail",
+      "summary": "Fails with a code.",
+      "flags": [
+        {
+          "flag": "code",
+          "arg": "code",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "message",
+          "arg": "message",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String"
+    },
+    {
+      "name": "frame list",
+      "kind": "query",
+      "operation": "frames",
+      "summary": "Frames taken.",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "default": 10,
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "ids",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TAKEN",
+            "path": ".takenAt"
+          },
+          {
+            "title": "EXPOSURE S",
+            "path": ".exposureS"
+          },
+          {
+            "title": "META",
+            "path": ".meta"
+          }
+        ]
+      },
+      "paging": {
+        "style": "cursor",
+        "limit": "limit",
+        "cursor": "after",
+        "next": ".nextCursor",
+        "items": ".items",
+        "pageSize": 10,
+        "maxItems": 40
+      },
+      "returns": "FramePage!"
+    },
+    {
+      "name": "frame tag",
+      "kind": "mutation",
+      "operation": "tagFrame",
+      "summary": "Store metadata.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        },
+        {
+          "flag": "meta",
+          "arg": "meta",
+          "type": "JSON",
+          "kind": "json",
+          "required": true,
+          "doc": "(required) JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TAKEN",
+            "path": ".takenAt"
+          },
+          {
+            "title": "EXPOSURE S",
+            "path": ".exposureS"
+          },
+          {
+            "title": "META",
+            "path": ".meta"
+          }
+        ]
+      },
+      "returns": "Frame!"
+    },
+    {
+      "name": "log list",
+      "kind": "query",
+      "operation": "logs",
+      "summary": "Log lines.",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "default": 10,
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "default": 0,
+          "doc": "start here (default 0)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "paging": {
+        "style": "offset",
+        "limit": "limit",
+        "offset": "offset",
+        "items": ".",
+        "pageSize": 10,
+        "maxItems": 40
+      },
+      "returns": "[String!]!"
+    },
+    {
+      "name": "login",
+      "kind": "mutation",
+      "operation": "login",
+      "summary": "Sign in a robot.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "LoginInput",
+          "kind": "object",
+          "secret": true,
+          "doc": "the whole LoginInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "user",
+          "arg": "input.user",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "pin-stdin",
+          "arg": "input.pin",
+          "type": "String",
+          "kind": "bool",
+          "valueKind": "string",
+          "requiredWithoutTerminal": true,
+          "secret": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String!"
+    },
+    {
+      "name": "night close",
+      "kind": "mutation",
+      "custom": {
+        "mode": "wrap"
+      },
+      "operation": "closeNight",
+      "summary": "Close a night.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        },
+        {
+          "flag": "reason",
+          "arg": "reason",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "DATE",
+            "path": ".date"
+          },
+          {
+            "title": "STATE",
+            "path": ".state"
+          },
+          {
+            "title": "OPENS",
+            "path": ".opensAt"
+          },
+          {
+            "title": "NOTES",
+            "path": ".notes"
+          },
+          {
+            "title": "FRAMES",
+            "path": ".frames"
+          }
+        ],
+        "secretPaths": [
+          ".telescope.accessKey"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "Night!"
+    },
+    {
+      "name": "night get",
+      "kind": "query",
+      "operation": "night",
+      "summary": "Get a night",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "DATE",
+            "path": ".date"
+          },
+          {
+            "title": "STATE",
+            "path": ".state"
+          },
+          {
+            "title": "OPENS",
+            "path": ".opensAt"
+          },
+          {
+            "title": "NOTES",
+            "path": ".notes"
+          },
+          {
+            "title": "FRAMES",
+            "path": ".frames"
+          }
+        ],
+        "secretPaths": [
+          ".telescope.accessKey"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "Night"
+    },
+    {
+      "name": "night list",
+      "kind": "query",
+      "operation": "nights",
+      "summary": "Nights of a site.",
+      "flags": [
+        {
+          "flag": "site",
+          "short": "s",
+          "arg": "siteId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "site id (from the app when left out)"
+        },
+        {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "NightFilter",
+          "kind": "object",
+          "doc": "the whole NightFilter: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "state",
+          "arg": "filter.state",
+          "type": "NightState",
+          "kind": "enum",
+          "choices": [
+            "PLANNED",
+            "OPEN",
+            "CLOSED"
+          ],
+          "doc": "one of PLANNED|OPEN|CLOSED"
+        },
+        {
+          "flag": "since",
+          "arg": "filter.since",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d)"
+        },
+        {
+          "flag": "limit",
+          "arg": "filter.limit",
+          "type": "Int",
+          "kind": "int"
+        }
+      ],
+      "filled": [
+        "siteId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "DATE",
+            "path": ".date"
+          },
+          {
+            "title": "STATE",
+            "path": ".state"
+          },
+          {
+            "title": "OPENS",
+            "path": ".opensAt"
+          },
+          {
+            "title": "NOTES",
+            "path": ".notes"
+          },
+          {
+            "title": "FRAMES",
+            "path": ".frames"
+          }
+        ],
+        "secretPaths": [
+          ".[].telescope.accessKey"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "[Night!]!"
+    },
+    {
+      "name": "night open",
+      "kind": "mutation",
+      "operation": "openNight",
+      "summary": "Open a night.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        },
+        {
+          "flag": "at",
+          "arg": "at",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "DATE",
+            "path": ".date"
+          },
+          {
+            "title": "STATE",
+            "path": ".state"
+          },
+          {
+            "title": "OPENS",
+            "path": ".opensAt"
+          },
+          {
+            "title": "NOTES",
+            "path": ".notes"
+          },
+          {
+            "title": "FRAMES",
+            "path": ".frames"
+          }
+        ],
+        "secretPaths": [
+          ".telescope.accessKey"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "Night!"
+    },
+    {
+      "name": "person list",
+      "kind": "query",
+      "operation": "people",
+      "summary": "People of a site.",
+      "flags": [
+        {
+          "flag": "site",
+          "short": "s",
+          "arg": "siteId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "site id (from the app when left out)"
+        }
+      ],
+      "filled": [
+        "siteId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "EMAIL",
+            "path": ".email"
+          }
+        ]
+      },
+      "returns": "[Person!]!"
+    },
+    {
+      "name": "proposal approve",
+      "kind": "mutation",
+      "operation": "approveProposal",
+      "summary": "Approve a proposal.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        },
+        {
+          "flag": "commit",
+          "arg": "dryRun",
+          "type": "Boolean",
+          "kind": "bool",
+          "falseForm": "--commit=false",
+          "sends": {
+            "true": false,
+            "false": true
+          },
+          "default": true,
+          "doc": "sends the opposite of dryRun (default true)"
+        },
+        {
+          "flag": "note",
+          "arg": "note",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "HOURS",
+            "path": ".hours"
+          },
+          {
+            "title": "APPROVED",
+            "path": ".approved"
+          }
+        ]
+      },
+      "returns": "Proposal!"
+    },
+    {
+      "name": "proposal list",
+      "kind": "query",
+      "operation": "proposals",
+      "summary": "Proposals by page.",
+      "flags": [
+        {
+          "flag": "page",
+          "arg": "page",
+          "type": "Int",
+          "kind": "int",
+          "default": 1,
+          "doc": "start at this page (default 1)"
+        },
+        {
+          "flag": "per-page",
+          "arg": "perPage",
+          "type": "Int",
+          "kind": "int",
+          "default": 5,
+          "doc": "the page size (default 5)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "ids",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "HOURS",
+            "path": ".hours"
+          },
+          {
+            "title": "APPROVED",
+            "path": ".approved"
+          }
+        ]
+      },
+      "paging": {
+        "style": "page",
+        "limit": "perPage",
+        "page": "page",
+        "totalPages": ".totalPages",
+        "items": ".rows",
+        "pageSize": 10,
+        "maxItems": 40
+      },
+      "returns": "ProposalPage!"
+    },
+    {
+      "name": "proposal submit",
+      "kind": "mutation",
+      "operation": "submitProposal",
+      "summary": "Submit a proposal.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "ProposalInput",
+          "kind": "object",
+          "doc": "the whole ProposalInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "title",
+          "arg": "input.title",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "hours",
+          "arg": "input.hours",
+          "type": "Int",
+          "kind": "int",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "budget-json",
+          "arg": "input.budget",
+          "type": "BudgetInput",
+          "kind": "object",
+          "doc": "the whole BudgetInput (must hold currency, amount): JSON, @file or - for stdin"
+        },
+        {
+          "flag": "team",
+          "arg": "input.team",
+          "type": "[TeamInput!]",
+          "kind": "object",
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a TeamInput or a list of them (must hold personId): JSON, @file or - for stdin (repeat it)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "HOURS",
+            "path": ".hours"
+          },
+          {
+            "title": "APPROVED",
+            "path": ".approved"
+          }
+        ]
+      },
+      "returns": "Proposal!"
+    },
+    {
+      "name": "raw",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Run raw",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "report usage",
+      "kind": "query",
+      "operation": "usageReport",
+      "summary": "Hours per band.",
+      "flags": [
+        {
+          "flag": "site",
+          "short": "s",
+          "arg": "siteId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "site id (from the app when left out)"
+        },
+        {
+          "flag": "from",
+          "arg": "from",
+          "type": "Date",
+          "kind": "time",
+          "required": true,
+          "doc": "(required) a time (RFC 3339), a day or an age (7d)"
+        },
+        {
+          "flag": "to",
+          "arg": "to",
+          "type": "Date",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d)"
+        }
+      ],
+      "filled": [
+        "siteId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "BAND",
+            "path": ".band"
+          },
+          {
+            "title": "NIGHTS",
+            "path": ".nights"
+          },
+          {
+            "title": "HOURS",
+            "path": ".hours"
+          }
+        ]
+      },
+      "returns": "Report!"
+    },
+    {
+      "name": "seeing get",
+      "kind": "query",
+      "operation": "seeing",
+      "summary": "Matrix of seeing values.",
+      "flags": [
+        {
+          "flag": "grid",
+          "arg": "grid",
+          "type": "[[Float!]!]",
+          "kind": "json",
+          "list": true,
+          "required": true,
+          "items": {
+            "type": "Float",
+            "kind": "float"
+          },
+          "doc": "(required) the whole list as JSON, @file or - for stdin; each value float"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Float!"
+    },
+    {
+      "name": "setting delete",
+      "kind": "mutation",
+      "operation": "deleteSettings",
+      "summary": "Delete settings.",
+      "positional": [
+        "keys"
+      ],
+      "flags": [
+        {
+          "flag": "site",
+          "short": "s",
+          "arg": "siteId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "site id (from the app when left out)"
+        },
+        {
+          "flag": "keys",
+          "arg": "keys",
+          "type": "[String!]",
+          "kind": "string",
+          "list": true,
+          "required": true,
+          "listForm": "repeat the flag, or separate with commas",
+          "doc": "(required: the words KEYS or this flag, repeated)",
+          "positional": 1
+        }
+      ],
+      "filled": [
+        "siteId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        }
+      ],
+      "confirm": {
+        "message": "Delete {keys}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "setting list",
+      "kind": "query",
+      "operation": "settings",
+      "summary": "Settings of a site.",
+      "flags": [
+        {
+          "flag": "site",
+          "short": "s",
+          "arg": "siteId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "site id (from the app when left out)"
+        },
+        {
+          "flag": "prefix",
+          "arg": "prefix",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "format",
+          "short": "f",
+          "kind": "string",
+          "choices": [
+            "env",
+            "json",
+            "table",
+            "yaml"
+          ],
+          "doc": "output format"
+        }
+      ],
+      "filled": [
+        "siteId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "default": "env",
+        "columns": [
+          {
+            "title": "KEY",
+            "path": ".key"
+          },
+          {
+            "title": "VALUE",
+            "path": ".value"
+          },
+          {
+            "title": "SECRET",
+            "path": ".secret"
+          }
+        ],
+        "formatFlag": "format",
+        "formatShort": "f",
+        "secretPaths": [
+          ".[].value"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "[Setting!]!"
+    },
+    {
+      "name": "setting set",
+      "kind": "mutation",
+      "operation": "setSetting",
+      "summary": "Set a setting.",
+      "positional": [
+        "key"
+      ],
+      "flags": [
+        {
+          "flag": "site",
+          "short": "s",
+          "arg": "siteId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "site id (from the app when left out)"
+        },
+        {
+          "flag": "key",
+          "arg": "key",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word KEY or this flag)",
+          "positional": 1
+        },
+        {
+          "flag": "value-stdin",
+          "arg": "value",
+          "type": "String",
+          "kind": "bool",
+          "valueKind": "string",
+          "requiredWithoutTerminal": true,
+          "secret": true,
+          "doc": "(required)"
+        }
+      ],
+      "filled": [
+        "siteId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "KEY",
+            "path": ".key"
+          },
+          {
+            "title": "VALUE",
+            "path": ".value"
+          },
+          {
+            "title": "SECRET",
+            "path": ".secret"
+          }
+        ],
+        "secretPaths": [
+          ".value"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "Setting!"
+    },
+    {
+      "name": "site show",
+      "kind": "query",
+      "operation": "currentSite",
+      "summary": "The site of a key.",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "HEIGHT M",
+            "path": ".heightM"
+          }
+        ]
+      },
+      "returns": "Dome"
+    },
+    {
+      "name": "stats",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Run stats",
+      "flags": [
+        {
+          "flag": "deep",
+          "kind": "bool",
+          "doc": "count targets too"
+        },
+        {
+          "flag": "min",
+          "short": "m",
+          "kind": "int",
+          "doc": "least"
+        },
+        {
+          "flag": "only",
+          "kind": "string",
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas",
+          "doc": "names (repeat it, or split at commas)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "target create",
+      "kind": "mutation",
+      "operation": "createTarget",
+      "summary": "Create a target.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "TargetInput",
+          "kind": "object",
+          "doc": "the whole TargetInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "name",
+          "arg": "input.name",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "magnitude",
+          "arg": "input.magnitude",
+          "type": "Float",
+          "kind": "float"
+        },
+        {
+          "flag": "coords-json",
+          "arg": "input.coords",
+          "type": "Coords",
+          "kind": "object",
+          "doc": "the whole Coords (must hold ra, dec): JSON, @file or - for stdin"
+        },
+        {
+          "flag": "tags",
+          "arg": "input.tags",
+          "type": "[String!]",
+          "kind": "string",
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas",
+          "doc": "(repeat it, or split at commas)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "MAGNITUDE",
+            "path": ".magnitude"
+          },
+          {
+            "title": "RA",
+            "path": ".ra"
+          },
+          {
+            "title": "DEC",
+            "path": ".dec"
+          }
+        ]
+      },
+      "returns": "Target!"
+    },
+    {
+      "name": "target delete",
+      "kind": "mutation",
+      "operation": "deleteTarget",
+      "summary": "Delete a target.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        },
+        {
+          "flag": "force",
+          "arg": "force",
+          "type": "Boolean",
+          "kind": "bool",
+          "falseForm": "--force=false",
+          "default": false,
+          "doc": "(default false)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        }
+      ],
+      "confirm": {
+        "message": "Delete target {id} for good?",
+        "asks": "sometimes",
+        "if": "Forced"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "target get",
+      "kind": "query",
+      "operation": "target",
+      "summary": "Get a target",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "MAGNITUDE",
+            "path": ".magnitude"
+          },
+          {
+            "title": "RA",
+            "path": ".ra"
+          },
+          {
+            "title": "DEC",
+            "path": ".dec"
+          }
+        ]
+      },
+      "returns": "Target"
+    },
+    {
+      "name": "target list",
+      "kind": "query",
+      "operation": "targets",
+      "summary": "Targets, a page at a time.",
+      "flags": [
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "default": 20,
+          "doc": "the page size (default 20)"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        },
+        {
+          "flag": "search",
+          "arg": "search",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "ids",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "MAGNITUDE",
+            "path": ".magnitude"
+          },
+          {
+            "title": "RA",
+            "path": ".ra"
+          },
+          {
+            "title": "DEC",
+            "path": ".dec"
+          }
+        ]
+      },
+      "paging": {
+        "style": "relay",
+        "limit": "first",
+        "cursor": "after",
+        "items": ".edges[].node",
+        "max": 25,
+        "pageSize": 10,
+        "maxItems": 40
+      },
+      "returns": "TargetConnection!"
+    },
+    {
+      "name": "target update",
+      "kind": "mutation",
+      "operation": "updateTarget",
+      "summary": "Update a target.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        },
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "magnitude",
+          "arg": "magnitude",
+          "type": "Float",
+          "kind": "float"
+        },
+        {
+          "flag": "tags",
+          "arg": "tags",
+          "type": "[String!]",
+          "kind": "string",
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas",
+          "doc": "(repeat it, or split at commas)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "MAGNITUDE",
+            "path": ".magnitude"
+          },
+          {
+            "title": "RA",
+            "path": ".ra"
+          },
+          {
+            "title": "DEC",
+            "path": ".dec"
+          }
+        ]
+      },
+      "returns": "Target!"
+    },
+    {
+      "name": "telescope get",
+      "kind": "query",
+      "operation": "telescope",
+      "summary": "One telescope.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "site",
+          "short": "s",
+          "arg": "siteId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "site id (from the app when left out)"
+        },
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        }
+      ],
+      "filled": [
+        "siteId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "BAND",
+            "path": ".band"
+          },
+          {
+            "title": "APERTURE M",
+            "path": ".apertureM"
+          },
+          {
+            "title": "ONLINE",
+            "path": ".online"
+          },
+          {
+            "title": "INSTALLED ON",
+            "path": ".installedOn"
+          }
+        ],
+        "secretPaths": [
+          ".accessKey"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "Telescope"
+    },
+    {
+      "name": "telescope list",
+      "aliases": [
+        "ls"
+      ],
+      "kind": "query",
+      "operation": "telescopes",
+      "summary": "Telescopes of a site.",
+      "flags": [
+        {
+          "flag": "site",
+          "short": "s",
+          "arg": "siteId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "site id (from the app when left out)"
+        },
+        {
+          "flag": "band",
+          "arg": "band",
+          "type": "Band",
+          "kind": "enum",
+          "choices": [
+            "RADIO",
+            "INFRARED",
+            "VISIBLE",
+            "XRAY"
+          ],
+          "doc": "one of RADIO|INFRARED|VISIBLE|XRAY"
+        }
+      ],
+      "filled": [
+        "siteId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "card",
+          "ids",
+          "json",
+          "line",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "OWNER",
+            "path": ".owner.name"
+          },
+          {
+            "title": "INSTALLED ON",
+            "path": ".installedOn"
+          },
+          {
+            "title": "DOME"
+          }
+        ],
+        "secretPaths": [
+          ".[].accessKey"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "[Telescope!]!"
+    },
+    {
+      "name": "telescope move",
+      "kind": "mutation",
+      "operation": "moveTelescope",
+      "summary": "Move telescope to a dome.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "site",
+          "short": "s",
+          "arg": "siteId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "site id (from the app when left out)"
+        },
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        },
+        {
+          "flag": "dome-id",
+          "arg": "domeId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        }
+      ],
+      "filled": [
+        "siteId",
+        "domeId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "BAND",
+            "path": ".band"
+          },
+          {
+            "title": "APERTURE M",
+            "path": ".apertureM"
+          },
+          {
+            "title": "ONLINE",
+            "path": ".online"
+          },
+          {
+            "title": "INSTALLED ON",
+            "path": ".installedOn"
+          }
+        ],
+        "secretPaths": [
+          ".accessKey"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "Telescope!"
+    },
+    {
+      "name": "weather",
+      "kind": "query",
+      "operation": "sky",
+      "summary": "Weather now.",
+      "flags": [
+        {
+          "flag": "site",
+          "short": "s",
+          "arg": "siteId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "site id (from the app when left out)"
+        }
+      ],
+      "filled": [
+        "siteId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String!"
+    },
+    {
+      "name": "whoami",
+      "kind": "query",
+      "operation": "me",
+      "summary": "The signed-in person.",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "EMAIL",
+            "path": ".email"
+          },
+          {
+            "title": "ROLE",
+            "path": ".role"
+          }
+        ]
+      },
+      "returns": "Person!"
+    }
+  ],
+  "inputs": {
+    "BudgetInput": {
+      "currency": "String!",
+      "amount": "Float!"
+    },
+    "Coords": {
+      "ra": "String!",
+      "dec": "String!"
+    },
+    "LoginInput": {
+      "user": "String!",
+      "pin": "String!"
+    },
+    "NightFilter": {
+      "state": "NightState",
+      "since": "DateTime (time)",
+      "limit": "Int"
+    },
+    "ProposalInput": {
+      "title": "String!",
+      "hours": "Int!",
+      "budget": "BudgetInput",
+      "team": "[TeamInput!]"
+    },
+    "TargetInput": {
+      "name": "String!",
+      "magnitude": "Float",
+      "coords": "Coords!",
+      "tags": "[String!]"
+    },
+    "TeamInput": {
+      "personId": "ID!",
+      "role": "String"
+    }
+  },
+  "enums": {
+    "Band": [
+      "RADIO",
+      "INFRARED",
+      "VISIBLE",
+      "XRAY"
+    ],
+    "NightState": [
+      "PLANNED",
+      "OPEN",
+      "CLOSED"
+    ]
+  },
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "70": "dome_closed",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
+}

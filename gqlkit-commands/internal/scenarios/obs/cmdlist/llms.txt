@@ -1,0 +1,486 @@
+# obs
+
+> Telescopes, nights and proposals
+
+Sign-in, the server address and the app's own flags are described by `obs --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations
+- `-n, --dry-run`: print the request and send nothing
+- `--show-secrets`: print secret fields unmasked
+- `--no-headers`: tables without a header row
+
+## Groups
+
+- `obs catalog`: Commands for catalog
+- `obs credential`: Commands for credential; alone it runs `obs credential list`
+- `obs fail`: Commands for fail
+- `obs frame`: Commands for frame; alone it runs `obs frame list`
+- `obs log`: Commands for log; alone it runs `obs log list`
+- `obs night`: Commands for night; alone it runs `obs night list`
+- `obs person`: Commands for person; alone it runs `obs person list`
+- `obs proposal`: Commands for proposal; alone it runs `obs proposal list`
+- `obs report`: Commands for report
+- `obs seeing`: Commands for seeing
+- `obs setting`: Commands for setting; alone it runs `obs setting list`
+- `obs site`: Commands for site
+- `obs target` (also `tg`): Commands for target; alone it runs `obs target list`
+- `obs telescope` (also `scope`, `t`): Commands for telescope; alone it runs `obs telescope list`
+
+## Commands
+
+### `obs catalog import`
+
+Import a catalog file.
+
+- `--content` string, required: (required) a file, or - for stdin
+- `--replace` bool: --replace is replace, --replace=false is merge (default merge)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `obs credential create LABEL`
+
+Create a credential.
+
+- `LABEL` or `--label` string: (required: the word LABEL or this flag)
+- `--expires-at` time: a time (RFC 3339), a day or an age (7d)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `obs credential list`
+
+Credentials.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `obs credential revoke IDS...`
+
+Revoke credentials.
+
+- `IDS` or `--ids` string, a list: (required: the words IDS or this flag, repeated)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `obs credential rotate ID`
+
+Run credential rotate
+
+- `ID` word
+- `--key-stdin` bool: key from stdin
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--no-headers`.
+
+### `obs fail get`
+
+Fails with a code.
+
+- `--code` string, required: (required)
+- `--message` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `obs frame list`
+
+Frames taken.
+
+- `--after` string: start after this cursor
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: ids, json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `obs frame tag ID`
+
+Store metadata.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--meta` json, required: (required) JSON, @file or - for stdin
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `obs log list`
+
+Log lines.
+
+- `--offset` int: start here (default 0)
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--all`, `--limit`, `--dry-run`.
+
+### `obs login`
+
+Sign in a robot.
+
+- `--input-json` object: the whole LoginInput: JSON, @file or - for stdin
+- `--user` string, required: (required)
+- `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `obs night close ID`
+
+Close a night.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--reason` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `obs night get ID`
+
+Get a night
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `obs night list`
+
+Nights of a site.
+
+- `-s, --site` string: site id (from the app when left out)
+- `--filter-json` object: the whole NightFilter: JSON, @file or - for stdin
+- `--state` enum: one of PLANNED|OPEN|CLOSED
+- `--since` time: a time (RFC 3339), a day or an age (7d)
+- `--limit` int
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `obs night open ID`
+
+Open a night.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--at` time: a time (RFC 3339), a day or an age (7d)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `obs person list`
+
+People of a site.
+
+- `-s, --site` string: site id (from the app when left out)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `obs proposal approve ID`
+
+Approve a proposal.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--commit` bool: sends the opposite of dryRun (default true)
+- `--note` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `obs proposal list`
+
+Proposals by page.
+
+- `--page` int: start at this page (default 1)
+- `--per-page` int: the page size (default 5)
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: ids, json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `obs proposal submit`
+
+Submit a proposal.
+
+- `--input-json` object: the whole ProposalInput: JSON, @file or - for stdin
+- `--title` string, required: (required)
+- `--hours` int, required: (required)
+- `--budget-json` object: the whole BudgetInput (must hold currency, amount): JSON, @file or - for stdin
+- `--team` object, a list: a TeamInput or a list of them (must hold personId): JSON, @file or - for stdin (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `obs raw`
+
+Run raw
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--no-headers`.
+
+### `obs report usage`
+
+Hours per band.
+
+- `-s, --site` string: site id (from the app when left out)
+- `--from` time, required: (required) a time (RFC 3339), a day or an age (7d)
+- `--to` time: a time (RFC 3339), a day or an age (7d)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `obs seeing get`
+
+Matrix of seeing values.
+
+- `--grid` json, required: (required) the whole list as JSON, @file or - for stdin; each value float
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `obs setting delete KEYS...`
+
+Delete settings.
+
+- `-s, --site` string: site id (from the app when left out)
+- `KEYS` or `--keys` string, a list: (required: the words KEYS or this flag, repeated)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `obs setting list`
+
+Settings of a site.
+
+- `-s, --site` string: site id (from the app when left out)
+- `--prefix` string
+
+Formats: env, json, table, yaml; env without a flag; also --format.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `obs setting set KEY`
+
+Set a setting.
+
+- `-s, --site` string: site id (from the app when left out)
+- `KEY` or `--key` string: (required: the word KEY or this flag)
+- `--value-stdin` string, required, read from stdin, a terminal asks for it: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `obs site show`
+
+The site of a key.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `obs stats`
+
+Run stats
+
+- `--deep` bool: count targets too
+- `-m, --min` int: least
+- `--only` string, a list: names (repeat it, or split at commas)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`, `--no-headers`.
+
+### `obs target create`
+
+Create a target.
+
+- `--input-json` object: the whole TargetInput: JSON, @file or - for stdin
+- `--name` string, required: (required)
+- `--magnitude` float
+- `--coords-json` object: the whole Coords (must hold ra, dec): JSON, @file or - for stdin
+- `--tags` string, a list: (repeat it, or split at commas)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `obs target delete ID`
+
+Delete a target.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--force` bool: (default false)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `obs target get ID`
+
+Get a target
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `obs target list`
+
+Targets, a page at a time.
+
+- `--first` int: the page size (default 20)
+- `--after` string: start after this cursor
+- `--search` string
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: ids, json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `obs target update ID`
+
+Update a target.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--name` string
+- `--magnitude` float
+- `--tags` string, a list: (repeat it, or split at commas)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `obs telescope get ID`
+
+One telescope.
+
+- `-s, --site` string: site id (from the app when left out)
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `obs telescope list`
+
+Telescopes of a site.
+
+- `-s, --site` string: site id (from the app when left out)
+- `--band` enum: one of RADIO|INFRARED|VISIBLE|XRAY
+
+Formats: card, ids, json, line, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `obs telescope move ID`
+
+Move telescope to a dome.
+
+- `-s, --site` string: site id (from the app when left out)
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--dome-id` string: (from the app when left out)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `obs weather`
+
+Weather now.
+
+- `-s, --site` string: site id (from the app when left out)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `obs whoami`
+
+The signed-in person.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `obs api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 40 items; when more follow it is exit 11, paging_capped.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 70: dome_closed
+- 130: interrupted

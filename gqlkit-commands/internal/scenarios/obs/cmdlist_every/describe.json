@@ -1,0 +1,259 @@
+{
+  "app": "obs",
+  "summary": "",
+  "flags": [
+    {
+      "flag": "-o, --output",
+      "doc": "output format"
+    },
+    {
+      "flag": "--json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "flag": "--jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "flag": "--select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "flag": "--all",
+      "doc": "follow every page"
+    },
+    {
+      "flag": "--limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations (every command takes it)"
+    },
+    {
+      "flag": "-n, --dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "flag": "--no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "me",
+      "summary": "Commands for me"
+    },
+    {
+      "name": "telescope",
+      "summary": "Commands for telescope",
+      "runs": "telescope list"
+    }
+  ],
+  "commands": [
+    {
+      "name": "me get",
+      "kind": "query",
+      "operation": "me",
+      "summary": "The signed-in person.",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "EMAIL",
+            "path": ".email"
+          },
+          {
+            "title": "ROLE",
+            "path": ".role"
+          }
+        ]
+      },
+      "returns": "Person!"
+    },
+    {
+      "name": "telescope list",
+      "kind": "query",
+      "operation": "telescopes",
+      "summary": "Telescopes of a site.",
+      "flags": [
+        {
+          "flag": "site-id",
+          "arg": "siteId",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "band",
+          "arg": "band",
+          "type": "Band",
+          "kind": "enum",
+          "choices": [
+            "RADIO",
+            "INFRARED",
+            "VISIBLE",
+            "XRAY"
+          ],
+          "doc": "one of RADIO|INFRARED|VISIBLE|XRAY"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run",
+          "short": "n"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "BAND",
+            "path": ".band"
+          },
+          {
+            "title": "APERTURE M",
+            "path": ".apertureM"
+          },
+          {
+            "title": "ONLINE",
+            "path": ".online"
+          },
+          {
+            "title": "INSTALLED ON",
+            "path": ".installedOn"
+          },
+          {
+            "title": "ACCESS KEY",
+            "path": ".accessKey"
+          },
+          {
+            "title": "SERIAL",
+            "path": ".serial"
+          }
+        ]
+      },
+      "returns": "[Telescope!]!"
+    }
+  ],
+  "enums": {
+    "Band": [
+      "RADIO",
+      "INFRARED",
+      "VISIBLE",
+      "XRAY"
+    ]
+  },
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
+}

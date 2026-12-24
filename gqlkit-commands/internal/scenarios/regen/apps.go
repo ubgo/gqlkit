@@ -11,6 +11,7 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/harbor"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/harness"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/library"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/obs"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/orbit"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/orchard"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/probe"
@@ -45,5 +46,6 @@ func apps() map[string][]harness.List {
 		"relay":    relay.Lists(),
 		"repro":    repro.Lists(),
 		"bits":     bits.Lists(),
+		"obs":      obs.Lists(),
 	}
 }

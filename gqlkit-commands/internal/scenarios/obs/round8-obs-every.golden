@@ -1,0 +1,17 @@
+# Scenario round8-obs-every: rewritten by go test -update; review every change.
+
+## generator summary
+  | not paged (fetched once, as the server answers):
+  |   telescope list (telescopes)
+
+## ok: --yes on every command
+$ obs 
++ telescope list --site-id a -y --jq length
+  exit 0
+  | 2
+  request 1 variables: {"siteId":"a"}
++ api graphql --query '{ me { id } }' -y
+  exit 0
+  | {"me":{"id":"p1"}}
+  request 1 variables: null
+
