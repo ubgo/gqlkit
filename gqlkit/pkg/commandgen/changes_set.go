@@ -13,6 +13,8 @@ type changeSet struct {
 	command string
 	items   []*change
 	byField map[fieldFact]*change // the lines of addAt
+	// scalars are the types the app's own line says are read another way.
+	scalars map[string]kindPair
 }
 
 // fieldFact is what of a field of the schema changed.
@@ -60,7 +62,7 @@ func (s *changeSet) keeps(kind, format string, args ...any) {
 
 // addAt adds a change of what is at p, or p to the line that tells of it.
 func (s *changeSet) addAt(p place, d factDiff) {
-	if len(p.names) == 0 {
+	if _, told := s.scalars[d.scalar]; told || len(p.names) == 0 {
 		return
 	}
 	key := fieldFact{p.field, d.what}

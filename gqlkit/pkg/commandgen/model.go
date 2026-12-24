@@ -151,7 +151,9 @@ func (m *Model) Page(c *commandspec.Command, p commandspec.PagingSpec) error {
 // Select sets a generated command's item selection (for a paged or
 // connection answer, the selection of one item; the page's own fields are
 // kept around it): the fields printed by default, and what --select
-// replaces. "" goes back to the generated default. Where Paging.Items is jq
+// replaces. A connection that is not paged also takes a selection of the
+// whole answer ("nodes { id }", "totalCount"). "" goes back to the
+// generated default. Where Paging.Items is jq
 // that makes rows of its own ([.rows[] | {id}]), it is the whole page's
 // selection.
 func (m *Model) Select(c *commandspec.Command, selection string) error {
@@ -232,8 +234,9 @@ func (m *Model) FillAll(arg, value string) error {
 }
 
 // Positional makes arguments positional, in order. Each keeps its flag as
-// a second way in (`run-job abc` or `run-job --id abc`, not both); set
-// Arg.Flag to "" to take it away. A list that comes last takes every word
+// a second way in (`run-job abc` or `run-job --id abc`, not both), unless
+// the command, the runner or the app has another flag of that name
+// (Arg.FlagYields); set Arg.Flag to "" to take it away. A list that comes last takes every word
 // left; "..." after its name says so, and fails for anything else. A list
 // before another argument takes one word, one item.
 func (m *Model) Positional(c *commandspec.Command, names ...string) error {

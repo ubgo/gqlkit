@@ -12,15 +12,20 @@ import (
 // flagFacts is what one flag, word or field of an input object takes.
 type flagFacts struct {
 	arg    string // the argument's name, "" for a flag of the list's own
+	of     string // the argument of the API it belongs to
+	field  string // its path in that argument, an input object
+	word   string // the word or the value it also gives (surface.given)
 	needed need
 	sent   bool // a whole object every run sends, by its own flag or its fields'
 	fields bool // a whole object whose fields have flags too
 	typ    string
+	reads  string // how a plain value of it is read (readKind)
 	enum   bool
 	object bool   // its named type is an input object
 	splits bool   // each value is cut at its commas
 	how    string // how its value is given: a switch, a file, or ""
 	sends  string // what a switch sends when it is on
+	off    string // what one with two values sends when it is false
 	values []string
 	def    string // its default as JSON, "" for none
 	// appFills says that the app's own settings may give it (Options.Value).
@@ -47,6 +52,7 @@ func (n need) when() string {
 type factDiff struct {
 	kind, what, text string
 	breaks           bool
+	scalar           string // the type that is read another way, for that change
 }
 
 // factDiffs are the differences of one flag, word or field. A type an
@@ -56,14 +62,7 @@ func factDiffs(was, now flagFacts) []factDiff {
 	add := func(kind, what string, breaks bool, format string, args ...any) {
 		out = append(out, factDiff{kind: kind, what: what, breaks: breaks, text: fmt.Sprintf(format, args...)})
 	}
-	if now.needed != was.needed && !was.sent && (now.needed == always || now.needed != "" && was.needed == "" && was.typ != "") {
-		text := "is now required" + now.needed.when()
-		if now.fields {
-			text += ": it or its field flags"
-		}
-		if now.appFills {
-			text += ", unless the app's settings give it"
-		}
+	if text := nowNeeded(was, now); text != "" {
 		add(ChangeRequired, "required", true, "%s", text)
 	}
 	before, after := typeText(was), typeText(now)
@@ -76,6 +75,11 @@ func factDiffs(was, now flagFacts) []factDiff {
 		add(ChangeType, before+" > "+after, !takesOld, "takes %s, was %s", after, before)
 	case was.sends != now.sends:
 		add(ChangeValues, "sends", true, "sends %s, was %s", now.sends, was.sends)
+	case was.off != now.off && was.off != "" && now.off != "":
+		add(ChangeValues, "sends", true, "sends %s when false, was %s", now.off, was.off)
+	case readOtherwise(was, now):
+		add(ChangeType, "reads", was.reads != commandspec.ArgInt || now.reads != commandspec.ArgFloat, "is read as %s, was %s", readText(now.reads), readText(was.reads))
+		out[len(out)-1].scalar = commandspec.NamedType(now.typ)
 	}
 	if before != "" && after != "" && was.how == now.how && (same || takesOld) {
 		if text := goneValues(was, now); text != "" {
@@ -87,6 +91,26 @@ func factDiffs(was, now flagFacts) []factDiff {
 		add(ChangeDefault, "default", true, "is %s when left out, was %s", cmp.Or(now.def, "not sent"), cmp.Or(was.def, "not sent"))
 	}
 	return out
+}
+
+// readOtherwise reports whether a flag of one type is read as another kind.
+func readOtherwise(was, now flagFacts) bool {
+	return was.how == "" && was.reads != now.reads && was.reads != "" && now.reads != "" && typeText(was) == typeText(now)
+}
+
+// nowNeeded says that a value is required now, "" where it is not or was.
+func nowNeeded(was, now flagFacts) string {
+	if now.needed == was.needed || was.sent || now.needed != always && (now.needed == "" || was.needed != "" || was.typ == "") {
+		return ""
+	}
+	text := "is now required" + now.needed.when()
+	if now.fields {
+		text += ": it or its field flags"
+	}
+	if now.appFills {
+		text += ", unless the app's settings give it"
+	}
+	return text
 }
 
 // typeText is a fact's type without the marks that say it is required,

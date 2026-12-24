@@ -1,6 +1,7 @@
 package commandgen
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -133,9 +134,9 @@ func TestWhatAnArgumentSendsFitsItsType(t *testing.T) {
 	}{
 		{"nothing", func(*commandspec.Arg) {}, "id n f mode on text any tags modes in.mode in.count in.text in.on", ""},
 		{"File", func(a *commandspec.Arg) { a.File = true }, "id text any tags in.text", "File: it sends the file's text"},
-		{"Invert", func(a *commandspec.Arg) { a.Invert = &commandspec.Invert{Flag: a.Flag} }, "on any in.on", "Invert: it sends true or false"},
-		{"BoolMap of the enum", boolMap("REPLACE", "MERGE"), "id mode text any tags modes in.mode in.text", "Bool: it sends text"},
-		{"BoolMap of others", boolMap("REPLACES", "MERGE"), "id text any tags in.text", ""},
+		{"Invert", func(a *commandspec.Arg) { a.Invert = &commandspec.Invert{Flag: a.Flag} }, "on any in.on", "Invert: "},
+		{"BoolMap of the enum", boolMap("REPLACE", "MERGE"), "id mode text any in.mode in.text", "Bool: "},
+		{"BoolMap of others", boolMap("REPLACES", "MERGE"), "id text any in.text", ""},
 		{"Kind string", kind(commandspec.ArgString), "id mode text any tags modes in.mode in.text", "Kind string: it sends text"},
 		{"Kind int", kind(commandspec.ArgInt), "id n f any in.count", "Kind int: it sends a number"},
 		{"Kind bool", kind(commandspec.ArgBool), "on any in.on", "Kind bool: it sends true or false"},
@@ -173,6 +174,82 @@ func TestWhatAnArgumentSendsFitsItsType(t *testing.T) {
 		{"a choice the enum lacks", arg("mode", func(a *commandspec.Arg) { a.Choices = []string{"MERGE", "NO"} }), `Choices: it has "NO", which Mode does not have`, ""},
 		{"choices of a text", arg("text", func(a *commandspec.Arg) { a.Choices = []string{"a", "b"} }), "", ""},
 	})
+}
+
+// A before hook, or the handler that stands for the command, may make text
+// of the object a flag took: generation notes it.
+func TestAnObjectForTextWithGoCode(t *testing.T) {
+	t.Parallel()
+	const says = "argument text: Kind object: it sends a JSON object, and the type is String!"
+	object := func(more func(m *Model, c *commandspec.Command)) func(m *Model) error {
+		return func(m *Model) error {
+			c := m.Field("set")
+			c.Arg("text").Kind = commandspec.ArgObject
+			more(m, c)
+			return nil
+		}
+	}
+	runFits(t, fitsSDL, []fitCase{
+		{"nothing makes text of it", object(func(*Model, *commandspec.Command) {}), says, ""},
+		{"a before hook", object(func(m *Model, c *commandspec.Command) {
+			m.Hooks.Before = append(m.Hooks.Before, commandspec.HookRef{Hook: "text", Commands: []string{c.Name}})
+		}), "", says},
+		{"a handler", object(func(_ *Model, c *commandspec.Command) {
+			c.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace}
+		}), "", says},
+	})
+}
+
+// TestEveryKindFitsItsType (blind test 8, J33): every kind × every built-in
+// type, an enum, a custom scalar and an input object, one and listed. A
+// kind no value of which the type takes is refused (an object for text, a
+// fraction for a whole number, an enum with no choices); one of which only
+// some are is noted. TestWhatAnArgumentSendsFitsItsType tried six kinds,
+// and took json, which sends anything, as fitting everything.
+func TestEveryKindFitsItsType(t *testing.T) {
+	t.Parallel()
+	const sdl = "enum E { A B } scalar X input O { a: Int } type Query { q(v: %s): Int }"
+	// refused ("-") and noted ("~") of each type; the rest fit.
+	want := map[string]string{
+		"String":  "-int -float -bool -object ~json",
+		"ID":      "-bool -object ~float ~json",
+		"Int":     "-string -bool -enum -time -date -float -object ~json",
+		"Float":   "-string -bool -enum -time -date -object ~json",
+		"Boolean": "-string -int -float -enum -time -date -object ~json",
+		"E":       "-int -float -bool -time -date -object ~json",
+		"X":       "",
+		"O":       "-string -int -float -bool -enum -time -date",
+	}
+	for typ, says := range want {
+		for _, shape := range []string{"%s", "%s!", "[%s!]", "[%s]!"} {
+			for _, kind := range commandspec.ArgKindValues {
+				for _, choices := range [][]string{nil, {"A", "B"}} {
+					if choices != nil && kind != commandspec.ArgEnum {
+						continue
+					}
+					full := fmt.Sprintf(shape, typ)
+					res, err := gen(t, fmt.Sprintf(sdl, full), Hook(func(m *Model) error {
+						c := m.Field("q")
+						a := c.Arg("v")
+						if a == nil {
+							a = c.Whole("v")
+						}
+						a.Kind, a.Choices = kind, choices
+						return nil
+					}))
+					refused := strings.Contains(says, "-"+kind) || kind == commandspec.ArgEnum && choices == nil
+					switch noted := err == nil && strings.Contains(strings.Join(res.Summary.Notes, "\n"), "Kind "+kind+": "); {
+					case refused != (err != nil):
+						t.Errorf("Kind %s with choices %v on %s: refused %v, want %v: %v", kind, choices, full, err != nil, refused, err)
+					case refused && !strings.Contains(err.Error(), "argument v: "):
+						t.Errorf("Kind %s on %s: %v does not name the argument", kind, full, err)
+					case !refused && noted != strings.Contains(says, "~"+kind):
+						t.Errorf("Kind %s on %s: noted %v, want %v: %s", kind, full, noted, !noted, res.Summary.Notes)
+					}
+				}
+			}
+		}
+	}
 }
 
 // Blind test 6 (H18): a required argument left with no way to give it

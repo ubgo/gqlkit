@@ -158,8 +158,9 @@ func argsFailure(cmd *cobra.Command, err error) *Error {
 // being typed), as the runner says it of a command line: an unknown
 // command, a flag of the words before that does not parse, or an unknown
 // flag whose value is being typed. nil when it can. cmd is the command
-// the words name.
-func completionRefusal(root *cobra.Command, words []string) (cmd *cobra.Command, err error) {
+// the words name, and typed the flag whose value the last word is, where
+// it is given by its long name.
+func completionRefusal(root *cobra.Command, words []string) (cmd *cobra.Command, typed *pflag.Flag, err error) {
 	before, typing := words[:len(words)-1], words[len(words)-1]
 	find := root.Find
 	if root.TraverseChildren {
@@ -168,38 +169,42 @@ func completionRefusal(root *cobra.Command, words []string) (cmd *cobra.Command,
 	cmd, rest, err := find(before)
 	switch {
 	case err != nil && cmd == nil:
-		return root, argsFailure(root, err)
+		return root, nil, argsFailure(root, err)
 	case err != nil:
-		return cmd, argsFailure(cmd, err)
+		return cmd, nil, argsFailure(cmd, err)
 	case cmd.DisableFlagParsing:
-		return cmd, nil
+		return cmd, nil, nil
 	}
 	cmd.InitDefaultHelpFlag()
 	cmd.InitDefaultVersionFlag()
 	ended := cmd.ParseFlags(append(slices.Clone(rest), "--")) == nil
 	count := cmd.Flags().NArg()
 	if err := cmd.ParseFlags(rest); err != nil {
-		if errors.As(err, new(*pflag.ValueRequiredError)) && !strings.HasPrefix(typing, "-") {
-			return cmd, nil // the flag whose value is being typed
+		var needs *pflag.ValueRequiredError
+		if errors.As(err, &needs) && !strings.HasPrefix(typing, "-") {
+			if needs.GetSpecifiedShortnames() == "" {
+				typed = needs.GetFlag()
+			}
+			return cmd, typed, nil // the flag whose value is being typed
 		}
-		return cmd, flagFailure(cmd, err)
+		return cmd, nil, flagFailure(cmd, err)
 	}
 	ended = ended && count > cmd.Flags().NArg() // after --, a word is no flag
 	name, _, value := strings.Cut(typing, "=")
 	if ended || !value || !strings.HasPrefix(typing, "-") {
-		return cmd, nil
+		return cmd, nil, nil
 	}
 	if long, ok := strings.CutPrefix(name, "--"); ok {
-		if cmd.Flags().Lookup(long) == nil {
-			return cmd, usage("unknown flag%s", typedFlag{dashes: "--", name: long})
+		if typed = cmd.Flags().Lookup(long); typed == nil {
+			return cmd, nil, usage("unknown flag%s", typedFlag{dashes: "--", name: long})
 		}
-		return cmd, nil
+		return cmd, typed, nil
 	}
 	short := name[len(name)-1:]
 	if short == "-" || cmd.Flags().ShorthandLookup(short) == nil {
-		return cmd, usage("unknown shorthand flag; run --help to list the flags")
+		return cmd, nil, usage("unknown shorthand flag; run --help to list the flags")
 	}
-	return cmd, nil
+	return cmd, nil, nil
 }
 
 // cobraCounts reads cobra's count errors: "accepts 1 arg(s), received 2",

@@ -256,7 +256,7 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 		"PagingSpec.Items": refused(pagedBy(".nope", func(p *commandspec.PagingSpec) { p.Items = ".nope" }), pagedBy(".total", func(p *commandspec.PagingSpec) { p.Items = ".total" })),
 		"PagingSpec.Max":   refused(pagedBy("Max", func(p *commandspec.PagingSpec) { p.Max = -1 })),
 
-		"Errors.CodePath": because(ofServer),
+		"Errors.CodePath": refused(onModel(".message is text", func(m *Model) { m.Errors.CodePath = ".message.code" })),
 		"Errors.Exact":    refused(exits("Exact", ".NOPE: exit 77", func(e *commandspec.Errors, m map[string]int) { e.Exact = m })),
 		"Errors.Prefix":   refused(exits("Prefix", ".NOPE: exit 77", func(e *commandspec.Errors, m map[string]int) { e.Prefix = m })),
 		"Errors.Segment":  refused(exits("Segment", ".NOPE: exit 77", func(e *commandspec.Errors, m map[string]int) { e.Segment = m })),
@@ -361,6 +361,7 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 		"ArgSource.Value":   refused(onArg("ws", "tag", "nope", func(a *commandspec.Arg) { a.Source = &commandspec.ArgSource{Value: "nope"} })),
 		"ArgSource.Resolve": refused(onArg("ws", "tag", "nope", func(a *commandspec.Arg) { a.Source = &commandspec.ArgSource{Resolve: "nope"} })),
 		"Arg.Global":        refused(onArg("ws", "limit", "Global", func(a *commandspec.Arg) { a.Global = "nope" })),
+		"Arg.FlagYields":    because(computed),
 		"Arg.HiddenFlag":    because("harmless on an argument with no flag to hide"),
 		"Arg.Doc":           because(freeText),
 	}

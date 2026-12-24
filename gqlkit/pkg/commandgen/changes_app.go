@@ -1,8 +1,10 @@
 package commandgen
 
 import (
+	"cmp"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
@@ -33,6 +35,15 @@ func appChanges(old, cur *commandspec.List, mount commandspec.MountInput, set *c
 			}
 		}
 	}
+	if was, now := e.CodePath, f.CodePath; was != "" && now != "" && was != now {
+		set.breaks(ChangeExit, "an error's code is read at `%s`, was `%s`", now, was)
+	}
+	for _, exit := range sortedKeys(e.Exits) {
+		// The code of an error the server gives none.
+		if was, now := e.Exits[exit], f.Exits[exit]; now != "" && was != now {
+			set.breaks(ChangeExit, "exit %s is called %q, was %q", exit, now, was)
+		}
+	}
 	if was, now := old.Paging.MaxItems, cur.Paging.MaxItems; was != 0 && now != 0 && was != now {
 		add := set.keeps
 		if now < was {
@@ -42,9 +53,19 @@ func appChanges(old, cur *commandspec.List, mount commandspec.MountInput, set *c
 			add(ChangePaged, "--%s stops at %d items, was %d", all.name, now, was)
 		}
 	}
+	if f, on := appFlags(mount.Flags)[commandspec.FlagShowSecrets]; on && noneSecretNow(old, cur) {
+		set.breaks(ChangeFlagRemoved, "the runner's --%s is gone: no field is secret", f.name)
+	}
 	readingChanges(old, cur, set)
-	printingChanges(old.Output, cur.Output, set)
+	printingChanges(old, cur, set)
+	lookupChanges(old, cur, set)
+	bareGroupChanges(old, cur, set)
 	builtinChanges(old, cur, set)
+}
+
+// noneSecretNow is whether the list had secret fields and has none.
+func noneSecretNow(old, cur *commandspec.List) bool {
+	return commandspec.HasSecretFields(old) && !commandspec.HasSecretFields(cur)
 }
 
 // readingChanges reports the settings of every flag that read a value in
@@ -72,6 +93,141 @@ func readingChanges(old, cur *commandspec.List, set *changeSet) {
 		return a.Kind == commandspec.ArgTime || a.Kind == commandspec.ArgDate
 	}) {
 		set.breaks(ChangeValues, "times are no longer taken as an age (7d)")
+	}
+	if a, b := was.FileRef, now.FileRef; a != nil && b != nil && *a != *b && reads(func(_ *commandspec.List, a *commandspec.Arg) bool { return !a.Switch() && !a.File }) {
+		fileRefChanged(*a, *b, set)
+	}
+	for _, typ := range sortedKeys(set.scalars) {
+		k := set.scalars[typ]
+		set.breaks(ChangeType, "a %s is read as %s, was %s", typ, readText(k.now), readText(k.was))
+	}
+}
+
+// fileRefChanged tells of another sign for "read this file".
+func fileRefChanged(was, now string, set *changeSet) {
+	switch {
+	case now == "":
+		set.breaks(ChangeValues, "a value that starts with %s is no longer read from that file", was)
+	case was == "":
+		set.breaks(ChangeValues, "a value that starts with %s is read from that file now", now)
+	default:
+		set.breaks(ChangeValues, "a value is read from a file where it starts with %s, was %s", now, was)
+	}
+}
+
+// kindPair is how a scalar's values were read and are read now.
+type kindPair struct{ was, now string }
+
+// scalarKinds are the custom scalars every flag and field reads another
+// way now (Config.Scalars): one line for each, not one a flag.
+func scalarKinds(old, cur *commandspec.List) map[string]kindPair {
+	kinds := func(l *commandspec.List) map[string]string {
+		out := map[string]string{}
+		add := func(typ, kind string) {
+			typ = commandspec.NamedType(typ)
+			if had, ok := out[typ]; ok && had != kind {
+				kind = "" // not one kind: each flag's line tells
+			}
+			out[typ] = kind
+		}
+		for _, c := range l.Commands {
+			for _, a := range c.Args {
+				add(a.Type, readKind(a.Kind, a.Type))
+			}
+		}
+		for _, t := range l.Inputs {
+			for _, f := range t.Fields {
+				add(f.Type, readKind(f.Kind, f.Type))
+			}
+		}
+		return out
+	}
+	out := map[string]kindPair{}
+	was, now := kinds(old), kinds(cur)
+	for typ, k := range was {
+		if n := now[typ]; k != "" && n != "" && k != n && !slices.Contains(builtinScalars, typ) {
+			out[typ] = kindPair{k, n}
+		}
+	}
+	return out
+}
+
+// readKind is how a plain value of a type is read, "" for an enum, an
+// object and a list of lists, whose types say it.
+func readKind(kind, typ string) string {
+	if !slices.Contains(commandspec.ScalarKinds, kind) || strings.HasPrefix(typ, "[[") {
+		return ""
+	}
+	return kind
+}
+
+func readText(kind string) string {
+	switch kind {
+	case commandspec.ArgInt:
+		return "a whole number"
+	case commandspec.ArgFloat:
+		return "a number"
+	case commandspec.ArgBool:
+		return "true or false"
+	case commandspec.ArgTime:
+		return "a time"
+	case commandspec.ArgDate:
+		return "a date"
+	case commandspec.ArgJSON:
+		return "JSON"
+	}
+	return "text"
+}
+
+// lookupChanges reports the values and arguments a query finds that
+// another query, or another part of its answer, gives now.
+func lookupChanges(old, cur *commandspec.List, set *changeSet) {
+	same := func(a, b string) bool {
+		return strings.Join(strings.Fields(a), " ") == strings.Join(strings.Fields(b), " ")
+	}
+	for _, name := range sortedKeys(old.Values) {
+		was, now := old.Values[name], cur.Values[name]
+		if was == nil || now == nil || was.Fallback == nil || now.Fallback == nil {
+			continue
+		}
+		if a, b := was.Fallback, now.Fallback; !same(a.Query, b.Query) || !same(a.Pick, b.Pick) {
+			set.breaks(ChangeDefault, "the value %s is looked up another way", name)
+		}
+	}
+	for _, name := range sortedKeys(old.Arguments) {
+		was, now := old.Arguments[name], cur.Arguments[name]
+		if was == nil || now == nil || was.Resolve == nil || now.Resolve == nil {
+			continue
+		}
+		if a, b := was.Resolve, now.Resolve; !same(a.Query, b.Query) || !same(a.Pick, b.Pick) || !slices.Equal(a.Uses, b.Uses) {
+			set.breaks(ChangeDefault, "%s is looked up another way", name)
+		}
+	}
+}
+
+// bareGroupChanges reports the groups whose name alone runs another
+// command, by the verb a bare group runs (List.ListVerb).
+func bareGroupChanges(old, cur *commandspec.List, set *changeSet) {
+	was, now := cmp.Or(old.ListVerb, commandspec.DefaultQueryList), cmp.Or(cur.ListVerb, commandspec.DefaultQueryList)
+	if was == now {
+		return
+	}
+	var gone, other []string
+	for _, c := range old.Commands {
+		group := parentPath(c.Name)
+		switch {
+		case group == "" || c.Name != group+" "+was:
+		case cur.Command(group+" "+now) != nil:
+			other = append(other, group)
+		case cur.Command(c.Name) != nil:
+			gone = append(gone, group)
+		}
+	}
+	if len(other) > 0 {
+		set.breaks(ChangeCommandRemoved, "a group alone runs its %s, was its %s: %s", now, was, someNames(other))
+	}
+	if len(gone) > 0 {
+		set.breaks(ChangeCommandRemoved, "a group alone runs nothing, was its %s: %s", was, someNames(gone))
 	}
 }
 
@@ -109,27 +265,6 @@ func commaText(comma string) string {
 		return "no list"
 	}
 	return "enum lists"
-}
-
-// printingChanges reports the settings of every answer a script reads in
-// another form.
-func printingChanges(was, now commandspec.Output, set *changeSet) {
-	for _, s := range []struct {
-		was, now *bool
-		on, off  string
-	}{
-		{was.Unwrap, now.Unwrap, "JSON is the root field's value", "JSON has the root field's name around it"},
-		{was.ListStream, now.ListStream, "a list in a pipe is one JSON line per item", "a list in a pipe is one JSON array"},
-	} {
-		if s.was == nil || s.now == nil || *s.was == *s.now {
-			continue
-		}
-		text := s.off
-		if *s.now {
-			text = s.on
-		}
-		set.breaks(ChangeFormat, "%s now", text)
-	}
 }
 
 // builtinChanges reports the built-in commands that are switched off or

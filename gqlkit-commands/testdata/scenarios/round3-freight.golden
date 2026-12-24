@@ -251,12 +251,12 @@ stdout:
   |       --input-from-country string    (required)
   |       --input-from-line1 string      (required)
   |       --input-from-name string       (required)
-  |       --input-grid stringArray       (JSON, @file or -)
+  |       --input-grid stringArray       (each value int; JSON, @file or -)
   |       --input-hazards stringArray    (one of NONE|FLAMMABLE|FRAGILE)
   |       --input-json string            The whole ShipmentInput; field flags override its fields (must hold parcels, parcels[].items, parcels[].items[].qty, parcels[].items[].sku, parcels[].label; must hold parcels[].customs.code, parcels[].customs.value when parcels[].customs is given; must hold parcels[].items[].dims.lengthMm when parcels[].items[].dims is given; JSON, @file or -; inline JSON may not hold apiKey: give it with - or a file)
   |       --input-notes string           (JSON, @file or -)
   |       --input-reference string       (required)
-  |       --input-serials stringArray    (JSON, @file or -)
+  |       --input-serials stringArray    (each value string; JSON, @file or -)
   |       --input-to-city string         (required)
   |       --input-to-country string      (required)
   |       --input-to-line1 string        (required)
@@ -1286,8 +1286,8 @@ stdout:
   | - `--input-to-country` string, required
   | - `--input-carriers` list of enum, one of FASTCO|SLOWCO|AIRCO|SEACO
   | - `--input-hazards` list of enum, one of NONE|FLAMMABLE|FRAGILE
-  | - `--input-grid` list of json, JSON, @file or -
-  | - `--input-serials` list of json, JSON, @file or -
+  | - `--input-grid` list of json, each value int, JSON, @file or -
+  | - `--input-serials` list of json, each value string, JSON, @file or -
   | - `--input-api-key-stdin` no value: pipe the text on stdin, secret
   | - `--input-notes` JSON, @file or -
   | - `--input-json` must hold parcels, parcels[].items, parcels[].items[].qty, parcels[].items[].sku, parcels[].label, must hold parcels[].customs.code, parcels[].customs.value when parcels[].customs is given, must hold parcels[].items[].dims.lengthMm when parcels[].items[].dims is given, JSON, @file or -, inline JSON may not hold apiKey: give it with - or a file: The whole ShipmentInput; field flags override its fields

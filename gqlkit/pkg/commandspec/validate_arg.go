@@ -18,8 +18,8 @@ func (ck *checker) argShape(key string, a *Arg) {
 		ck.bad("%s: Needs, but its type %s is not in Inputs, so nothing would check them", key, NamedType(a.Type))
 	}
 	if a.Items != nil {
-		if a.Kind != ArgJSON || !a.List || a.Field != "" {
-			ck.bad("%s: Items is for a list of lists (kind json, List, not a field)", key)
+		if a.Kind != ArgJSON || !a.List {
+			ck.bad("%s: Items is for a list of lists (kind json, List)", key)
 		}
 		ck.oneOf(key+": Items.Kind", a.Items.Kind, ArgKindValues)
 	}
@@ -37,6 +37,43 @@ func (ck *checker) canBeSecret(a *Arg) bool {
 	return false
 }
 
+// argWays checks the settings that say how an argument's flag is read:
+// each means something on this argument, and no two contradict.
+func (ck *checker) argWays(key string, a *Arg) {
+	var ways []string
+	for _, w := range []struct {
+		name string
+		set  bool
+	}{{"Secret", a.Secret}, {"Bool", a.Bool != nil}, {"Invert", a.Invert != nil}, {"File", a.File}, {"Global", a.Global != ""}} {
+		if w.set {
+			ways = append(ways, w.name)
+		}
+	}
+	switch {
+	case a.Secret && a.File:
+		ck.bad("%s: Secret and File: a secret's text comes from stdin, a file's too (--%s-stdin < FILE); take File out", key, a.Flag)
+	case len(ways) > 1:
+		ck.bad("%s: %s: each says how the flag is read; keep one", key, strings.Join(ways, " and "))
+	}
+	if a.Secret && len(a.Choices) > 0 && ck.canBeSecret(a) {
+		ck.bad("%s: Secret and Choices: help lists the choices, so the value is no secret; keep one", key)
+	}
+	for _, name := range ways {
+		switch set := name == "Bool" || name == "Invert"; {
+		case set && (a.List || strings.HasPrefix(a.Type, "[")):
+			ck.bad("%s: %s: a switch sends one value, and the argument takes a list (%s); take %s out", key, name, a.Type, name)
+		case set && a.Variadic:
+			ck.bad("%s: %s and Variadic: a switch is one word; keep one", key, name)
+		}
+	}
+	if a.Global != "" && (a.Kind != ArgInt || a.List) {
+		ck.bad("%s: Global: --%s gives a whole number, and the argument takes %s", key, a.Global, a.Type)
+	}
+	if a.Global != "" && a.Source != nil {
+		ck.bad("%s: Global and Source: each says what fills the argument; keep one", key)
+	}
+}
+
 func (ck *checker) arg(key string, c *Command, a *Arg) {
 	ck.oneOf(key+": Kind", a.Kind, ArgKindValues)
 	ck.short(key+": Short", a.Short)
@@ -47,18 +84,7 @@ func (ck *checker) arg(key string, c *Command, a *Arg) {
 	if a.Secret && !ck.canBeSecret(a) {
 		ck.bad("%s: only a single string, a JSON value, an input object or a list of input objects can be secret", key)
 	}
-	var ways []string
-	for _, w := range []struct {
-		name string
-		set  bool
-	}{{"Bool", a.Bool != nil}, {"Invert", a.Invert != nil}, {"File", a.File}} {
-		if w.set {
-			ways = append(ways, w.name)
-		}
-	}
-	if len(ways) > 1 {
-		ck.bad("%s: %s: each says how the flag is read; keep one", key, strings.Join(ways, " and "))
-	}
+	ck.argWays(key, a)
 	// The runner mounts and reads the flag named by Flag; a different name
 	// here would be a flag that does not exist.
 	if a.Invert != nil && a.Invert.Flag != "" && a.Invert.Flag != a.Flag {

@@ -9,9 +9,10 @@ import (
 )
 
 // describeInput is a command's positional arguments (nil when it has none)
-// and its flags, as mounted on cc: the command, or a bare group that runs
-// it (which takes its flags but no words). One builder for both, so a
-// group describes its flags with the same objects as the command.
+// and its own flags (the runner's are under runnerFlags), as mounted on cc:
+// the command, or a bare group that runs it (which takes its flags but no
+// words). One builder for both, so a group describes its flags with the
+// same objects as the command.
 func (inv *invocation) describeInput(c *commandspec.Command, cc *cobra.Command) (positional, flags []any) {
 	flags = []any{}
 	words := !inv.ours[cc]
@@ -67,7 +68,7 @@ func (inv *invocation) describeInput(c *commandspec.Command, cc *cobra.Command) 
 			flags = append(flags, f)
 		}
 	}
-	return positional, append(flags, inv.clashFlags(cc)...)
+	return positional, flags
 }
 
 // describeItems says what the innermost values of a list of lists are.

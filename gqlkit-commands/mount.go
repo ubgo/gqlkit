@@ -212,6 +212,7 @@ func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, err
 	if err := commandspec.CheckClashPrefix(a.clashPrefix); err != nil {
 		return nil, errors.New(errPrefix + "Options." + err.Error())
 	}
+	yieldFlags(root, list, opts.Flags, a.clashPrefix)
 	if err := checkGlobalArgs(list, opts.Flags, a.clashPrefix); err != nil {
 		return nil, err
 	}
@@ -321,8 +322,12 @@ func (a *App) Run(args []string) int {
 	started := false
 	markStarted(root, &started)
 	defer catchSigpipe()()
-	if completing && inv.refuseCompletion(root, args[1:]) {
-		return commandspec.ExitOK
+	if completing {
+		words, refused := inv.refuseCompletion(root, args)
+		if refused {
+			return commandspec.ExitOK
+		}
+		root.SetArgs(words)
 	}
 	cmd, err := inv.runRoot(ctx, root, args)
 	closed, failed := a.pipe.stopped()
@@ -479,6 +484,19 @@ func isOurs(err error) bool {
 
 // sortedKeys is a map's keys in order.
 func sortedKeys[V any](m map[string]V) []string { return slices.Sorted(maps.Keys(m)) }
+
+// yieldFlags takes away the flag a positional argument only keeps beside
+// its word (Arg.FlagYields) where the app or the runner, under the app's
+// settings, has a flag of that name. The generator cannot know either, and
+// an app that ran before the argument had a flag must run after it. Help,
+// describe and completion read the list this leaves.
+func yieldFlags(root *cobra.Command, list *commandspec.List, set map[string]FlagName, clashPrefix string) {
+	for _, c := range list.Commands {
+		commandspec.YieldFlags(commandspec.MountInput{List: list, Command: c, Flags: set, ClashPrefix: clashPrefix}, func(name string) bool {
+			return appFlag(root, name, "") != ""
+		})
+	}
+}
 
 // checkGlobalArgs refuses an argument the runner's flag fills (a paged
 // command's page size, filled by --limit) where the command does not take

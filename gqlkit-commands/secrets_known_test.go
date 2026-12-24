@@ -141,7 +141,7 @@ func knownSend(fails bool, sent *[]Request) Sender {
 		all, _ := json.Marshal(data)
 		resp := &Response{Data: picked(req.Document, all)}
 		if fails && strings.Contains(req.Document, "data }") {
-			resp.Errors = []GraphQLError{{Message: "no " + knownText + " " + number, Extensions: map[string]any{"near": []any{map[string]any{knownText: knownText}}}}}
+			resp.Errors = []GraphQLError{{Message: "no " + knownText + " " + number, Extensions: map[string]any{"near": []any{map[string]any{knownText: knownText}}}, Fields: map[string]any{"code": knownText}}}
 		}
 		return resp, nil
 	}

@@ -362,7 +362,7 @@ type Arg struct {
 	// GraphQL type without the lists, Kind and Choices), where that is not
 	// an input object: each use of the flag gives one inner list as JSON,
 	// so Kind is json and does not say it. The generator fills it on an
-	// argument of its own; a field of an input object has List.Inputs.
+	// argument and on a field of an input object alike.
 	Items *InputField `json:"items,omitempty"`
 	// Default is a plain JSON value: string, float64, bool, []any,
 	// map[string]any, or int64 for a whole number a float64 would round.
@@ -377,8 +377,14 @@ type Arg struct {
 	SendDefault bool `json:"sendDefault,omitempty"`
 	// Choices are the only values the argument takes: an enum's values, or
 	// what a hook sets on a text, number, time or date argument.
-	Choices    []string   `json:"choices,omitempty"`
-	Flag       string     `json:"flag,omitempty"`
+	Choices []string `json:"choices,omitempty"`
+	Flag    string   `json:"flag,omitempty"`
+	// FlagYields says Flag is only the second way in of a positional
+	// argument, under the name the generator gave it: where the command,
+	// the runner or the app has another flag of that name, the argument has
+	// no flag and is given by its word alone (YieldFlags). The generator
+	// sets it after the hooks; a name a hook gave yields to nothing.
+	FlagYields bool       `json:"flagYields,omitempty"`
 	Short      string     `json:"short,omitempty"`
 	Positional int        `json:"positional,omitempty"`
 	Variadic   bool       `json:"variadic,omitempty"`

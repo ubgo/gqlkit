@@ -27,16 +27,41 @@ func (inv *invocation) prepareCompletion(root *cobra.Command) {
 }
 
 // refuseCompletion answers a request whose words cobra cannot read, and
-// reports whether it did.
-func (inv *invocation) refuseCompletion(root *cobra.Command, words []string) bool {
-	if len(words) == 0 {
-		return false // cobra's own usage error
+// reports whether it did. words are the request's as cobra can complete
+// them.
+func (inv *invocation) refuseCompletion(root *cobra.Command, args []string) (words []string, refused bool) {
+	if len(args) < 2 {
+		return args, false // cobra's own usage error
 	}
-	cmd, err := completionRefusal(root, words)
+	cmd, typed, err := completionRefusal(root, args[1:])
 	if err != nil {
 		inv.completionFailed(cmd, err)
+		return args, true
 	}
-	return err != nil
+	if typed == nil || len(typed.Name) != 1 {
+		return args, false
+	}
+	return letterFlag(cmd, typed, args), false
+}
+
+// letterFlag has cobra complete the value of a flag whose long name is one
+// letter: cobra takes a name of one letter for a short flag, so it finds
+// none, or another flag's. The value is asked of a copy under a name no
+// flag can have.
+func letterFlag(cmd *cobra.Command, f *pflag.Flag, args []string) []string {
+	long := f.Name + " value"
+	if cmd.Flags().Lookup(long) == nil {
+		cmd.Flags().AddFlag(&pflag.Flag{Name: long, Value: f.Value, NoOptDefVal: f.NoOptDefVal, Annotations: f.Annotations, Hidden: true})
+	}
+	if complete, ok := cmd.GetFlagCompletionFunc(f.Name); ok {
+		registerCompletion(cmd, long, complete)
+	}
+	last := len(args) - 1
+	value, joined := strings.CutPrefix(args[last], "--"+f.Name+"=")
+	if !joined {
+		last--
+	}
+	return append(slices.Clone(args[:last]), "--"+long+"="+value)
 }
 
 // noFileCompletion tells the shell not to offer file names for a flag the

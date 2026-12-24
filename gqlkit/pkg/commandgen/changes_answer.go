@@ -1,7 +1,6 @@
 package commandgen
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 
@@ -16,8 +15,13 @@ type answerField struct {
 	typ   string // its GraphQL type, "" when the list does not say
 	field string // the type and field of the schema
 	form  string // what a script reads there (formOf)
-	lists int    // how many lists it is in
+	lists int    // how many lists it is in, unsaidLists when the list does not say
 }
+
+// unsaidLists is the depth of a field of an older list, which holds
+// neither its type nor which fields are lists (List.Outputs,
+// Command.Answer).
+const unsaidLists = -1
 
 // The forms of a value a script reads; a custom scalar's is its name.
 const (
@@ -28,7 +32,7 @@ const (
 // answerChanged reports what a script reads of the answer and no longer
 // finds: another type at the root or of a field, fields the default
 // selection no longer asks for, null where none was, and secrets masked.
-func answerChanged(old, cur *commandspec.List, prev, c *commandspec.Command, gone string, set *changeSet) {
+func answerChanged(old, cur *commandspec.List, prev, c *commandspec.Command, gone string, masks *maskDiffs, set *changeSet) {
 	before, after := answerFields(old, prev), answerFields(cur, c)
 	was, now := rootAnswer(old, prev, before), rootAnswer(cur, c, after)
 	switch text := typeChange(was, now); {
@@ -78,7 +82,7 @@ func answerChanged(old, cur *commandspec.List, prev, c *commandspec.Command, gon
 		set.breaks(ChangeAnswer, "the answer no longer holds %s", someNames(lost))
 	}
 	columnChanges(prev, c, other, set)
-	maskChanges(prev, c, beforeAt, set)
+	maskChanges(c.Name, prev, c, beforeAt, afterAt, masks, set)
 }
 
 // rootAnswer is a command's whole answer.
@@ -97,7 +101,7 @@ func typeChange(was, now answerField) string {
 	switch {
 	case was.form != "" && now.form != "" && was.form != now.form:
 		return bareType(now.typ) + ", was " + bareType(was.typ)
-	case was.lists != now.lists:
+	case was.lists != now.lists && was.lists != unsaidLists && now.lists != unsaidLists:
 		return depthText(now.lists) + ", was " + depthText(was.lists)
 	}
 	return ""
@@ -181,12 +185,21 @@ func answerFields(l *commandspec.List, c *commandspec.Command) []answerField {
 	if err != nil || len(q.Operations) == 0 {
 		return nil
 	}
-	lists := map[string]int{}
+	depths := map[string]int{}
 	if c.Answer != nil {
 		for _, p := range c.Answer.Lists {
 			field := strings.TrimRight(p, "[]")
-			lists[field] = strings.Count(p[len(field):], "[")
+			depths[field] = strings.Count(p[len(field):], "[")
 		}
+	}
+	lists := func(f answerField) int {
+		switch {
+		case f.typ != "":
+			return strings.Count(f.typ, "[")
+		case c.Answer == nil && l.Outputs == nil:
+			return unsaidLists
+		}
+		return depths[f.path]
 	}
 	var out []answerField
 	seen := map[string]bool{}
@@ -196,7 +209,7 @@ func answerFields(l *commandspec.List, c *commandspec.Command) []answerField {
 			switch s := s.(type) {
 			case *ast.Field:
 				f := answerField{path: prefix + s.Alias, typ: l.Outputs[typ][s.Name], field: typ + "." + s.Name}
-				f.lists = lists[f.path]
+				f.lists = lists(f)
 				f.form = formOf(l, f.typ)
 				if len(s.SelectionSet) > 0 {
 					f.form = formObject
@@ -224,58 +237,4 @@ func answerFields(l *commandspec.List, c *commandspec.Command) []answerField {
 		}
 	}
 	return out
-}
-
-// columnChanges reports the columns a table no longer has, but those of
-// fields another line tells of, and rows read from another place.
-func columnChanges(prev, c *commandspec.Command, told []string, set *changeSet) {
-	if prev.Output == nil || c.Output == nil || len(prev.Output.Columns) == 0 || len(c.Output.Columns) == 0 {
-		return
-	}
-	var gone []string
-	for _, col := range prev.Output.Columns {
-		path := strings.TrimPrefix(col.Path, ".")
-		if !slices.ContainsFunc(c.Output.Columns, func(n commandspec.Column) bool { return n.Title == col.Title }) &&
-			!slices.ContainsFunc(told, func(t string) bool { return path != "" && strings.HasSuffix("."+t, "."+path) }) {
-			gone = append(gone, col.Title)
-		}
-	}
-	if len(gone) > 0 {
-		set.breaks(ChangeFormat, "a table no longer has the column %s", someNames(gone))
-	}
-	if was, now := prev.Output.From, c.Output.From; was != now {
-		set.breaks(ChangeFormat, "a table's rows come from %s, was %s", rowsText(now), rowsText(was))
-	}
-}
-
-func rowsText(from string) string {
-	if from == "" {
-		return "the answer"
-	}
-	return "`" + from + "`"
-}
-
-// maskChanges reports the fields a script read that are secret now.
-func maskChanges(prev, c *commandspec.Command, before map[string]answerField, set *changeSet) {
-	bare := func(paths []string) []string {
-		var out []string
-		for _, p := range paths {
-			out = append(out, strings.TrimLeft(strings.ReplaceAll(p, "[]", ""), "."))
-		}
-		return out
-	}
-	was := map[string]bool{}
-	for _, p := range bare(prev.SecretPaths) {
-		was[p] = true
-	}
-	for _, p := range bare(c.SecretPaths) {
-		_, read := before[p]
-		switch {
-		case was[p]:
-		case p == "":
-			set.breaks(ChangeAnswer, "the answer is secret now and printed as a mask")
-		case read:
-			set.breaks(ChangeAnswer, "%s", fmt.Sprintf("%s in the answer is secret now and printed as a mask", p))
-		}
-	}
 }

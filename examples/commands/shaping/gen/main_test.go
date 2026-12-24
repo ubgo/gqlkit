@@ -89,7 +89,7 @@ func TestGeneratedLines(t *testing.T) {
 		83:  `				NoFlags: []string{"jq", "json"},`,
 		92:  `				Hidden:   true,`,
 		128: `				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},`,
-		254: `				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},`,
+		255: `				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},`,
 	} {
 		if n > len(lines) || lines[n-1] != want {
 			t.Errorf("commands_gen.go:%d is not %q: update the grep output in docs/commands/generator.md", n, want)

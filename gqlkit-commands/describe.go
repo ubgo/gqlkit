@@ -440,30 +440,6 @@ func (inv *invocation) treeKind(cc *cobra.Command) string {
 	return describeKindApp
 }
 
-// clashFlags are the translation flags cc (a command, or the bare group
-// that runs it) takes under the clash name (--cli-output where an API
-// argument owns --output), as the mount recorded them: each with the
-// runner flag it stands for, and its help as cobra has it.
-func (inv *invocation) clashFlags(cc *cobra.Command) []any {
-	var out []any
-	for _, m := range inv.flagMounts[cc].Mounted() {
-		if !m.OwnName {
-			continue
-		}
-		f := newObject()
-		f.Set("flag", m.Name)
-		if m.Short != "" {
-			f.Set("short", m.Short)
-		}
-		f.Set("runner", m.AppName)
-		if pf := cc.Flags().Lookup(m.Name); pf != nil {
-			f.Set("doc", pf.Usage)
-		}
-		out = append(out, f)
-	}
-	return out
-}
-
 // Kinds describe gives a command that is not in the list: a group of the
 // list's commands, the runner's describe and api, and the app's own (cobra's
 // help and completion too).

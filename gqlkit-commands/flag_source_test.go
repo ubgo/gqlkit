@@ -80,7 +80,7 @@ func TestFlagLogicHasOneSource(t *testing.T) {
 	rules := []flagRule{
 		{"NoFlags read", selects("NoFlags"), []string{spec + ":MountFlags", spec + ":flagInScope", spec + ":checker.command"}},
 		{"a flag's scope", refersTo("flagInScope"), []string{spec + ":MountFlags", spec + ":flagInScope"}},
-		{"a command's own flags", refersTo("ownFlags"), []string{spec + ":MountFlags", spec + ":ownFlags", spec + ":checker.commandFlags"}},
+		{"a command's own flags", refersTo("ownFlags"), []string{spec + ":MountFlags", spec + ":ownFlags", spec + ":checker.commandFlags", spec + ":flagOwner"}},
 		{"the clash prefix joined to a name", prefixJoin, []string{spec + ":MountFlags"}},
 		// The runner reads the app's flag settings only through
 		// MountFlags (and the app-level flag list).
