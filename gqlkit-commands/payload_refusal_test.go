@@ -139,7 +139,9 @@ func TestAHooksRefusalQuotesTheAnswer(t *testing.T) {
 		e.setup = func(a *App) {
 			refuse := func(data []byte) error {
 				var answer struct {
-					Pay struct{ UserErrors []struct{ Message, Token string } }
+					Pay struct {
+						UserErrors []struct{ Message, Token string }
+					}
 				}
 				if err := json.Unmarshal(data, &answer); err != nil {
 					return err

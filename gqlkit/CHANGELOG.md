@@ -44,6 +44,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/jqshape`: reads jq, or a Go template, over what a document's types say of an answer, and tells what can never print. The generator's checks and the runner's refusals before sending share it.
 - `pkg/commandspec`: `ColumnFromKey` makes the column of a key of the data, which may be no plain name (`p.95`).
 - **`List.Types`: the enums and scalars a hook hid.** Where a hook changed the kind or the choices of every argument of a type, or removed them, the list keeps what the schema says of the type, so the runner still reads a variable of `api graphql` as the schema has it (blind test 7, I43). It is empty in most lists.
+- `pkg/commandspec`: `CustomSpec.Select` keeps `--select` on a replaced command, which has none without it; `llms.txt` lists such a command under the flag. `Format.Columns` on a `go` format names the fields its renderer reads, checked against each command's answer as the other kinds are; a `Func` column there is refused, and `Changes` reports a field it reads newly (blind test 9, K27).
 
 ### Changed
 - The generated `llms.txt` says what an error line's `code` is: the server's when it gave one, beside data too (exit 11), else a name of the exit list.

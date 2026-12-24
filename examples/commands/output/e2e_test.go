@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -150,6 +151,27 @@ func TestMarkdownNeedsVariables(t *testing.T) {
 	var b strings.Builder
 	if err := markdown(&b, map[string]any{"id": "t1"}); err == nil {
 		t.Fatalf("no error; printed %q", b.String())
+	}
+}
+
+// TestMarkdownNeedsItsFields: a field the Go format reads and the answer
+// lacks printed as empty, a secret variable as no secret.
+func TestMarkdownNeedsItsFields(t *testing.T) {
+	srv := httptest.NewServer(fakeapi.New(nil))
+	t.Cleanup(srv.Close)
+	list := []string{"variable", "list", "--project", fakeapi.Project, "-o", "markdown"}
+	for _, tc := range []struct {
+		args []string
+		code int
+	}{
+		{[]string{"--select", "key secret environments { name }"}, 0},
+		{[]string{"--select", "key"}, commandspec.ExitUsage},
+		{[]string{"--select", "key secret environments { id }"}, commandspec.ExitUsage},
+		{[]string{"--jq", "map({key})"}, commandspec.ExitOutputFailed},
+	} {
+		if out, code := run(t, srv.URL, nil, append(slices.Clone(list), tc.args...)...); code != tc.code {
+			t.Errorf("%v: exit %d, want %d: %s", tc.args, code, tc.code, out)
+		}
 	}
 }
 

@@ -198,7 +198,7 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 		"Format.Text":            refused(formatOf("nope", commandspec.Format{Kind: commandspec.FormatTemplate, Text: "{{.nope}}"})),
 		"Format.Name":            because("the renderer the app registers with Mount; App.Check compares them"),
 		"Column.Title":           because(freeText),
-		"Column.Path": refused(onCommand("ws", "neither Path nor Func", func(c *commandspec.Command) {
+		"Column.Path": refused(formatOf(".nope", commandspec.Format{Kind: commandspec.FormatGo, Columns: commandspec.Columns("nope")}), onCommand("ws", "neither Path nor Func", func(c *commandspec.Command) {
 			c.Output = &commandspec.CommandOutput{Columns: []commandspec.Column{{Title: "X"}}, From: ".items"}
 		}), onCommand("ws", ".nope", func(c *commandspec.Command) {
 			c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns("X=.nope"), From: ".items"}
@@ -314,6 +314,9 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 		})),
 		"CustomSpec.MoreArgs": refused(onCommand("ws", "MoreArgs", func(c *commandspec.Command) {
 			c.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap, MoreArgs: true}
+		})),
+		"CustomSpec.Select": refused(onCommand("ws", "Select", func(c *commandspec.Command) {
+			c.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap, Select: true}
 		})),
 		"CustomFlag.Type":     customFlag("Type", commandspec.CustomFlag{Type: "nope"}),
 		"CustomFlag.Doc":      because(freeText),

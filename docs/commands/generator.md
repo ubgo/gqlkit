@@ -319,6 +319,7 @@ m.Add(&commandspec.Command{
 | `MoreArgs` | A new command takes any number of words after its `Positional` ones. |
 | `Flags` | `map[string]*CustomFlag{Type (string, bool, int, strings, duration), Doc, Short, Required, Choices}`. The runner refuses a run without a `Required` flag or with a value outside `Choices` (exit 2) before the handler runs, completes `Choices` in the shell, and splits a `strings` value at commas as `Flags.Lists.Comma` says. |
 | `Passthrough` | Everything after `--` is handed over untouched. |
+| `Select` | Keeps `--select` on a replaced command (its handler prints any fields). |
 
 A custom command's `Values` lists the values it reads, so their flags are added.
 
@@ -383,7 +384,7 @@ gen: commandgen: RequireHelp: 1 without help (describe it in the schema, or set 
 exit status 1
 ```
 
-Fix it in the schema or with `Doc` in a hook. Not checked: hidden commands, flags, filled arguments, `--<flag>-stdin`, the global `--limit`. `commandgen.MissingHelp(list)` returns the same list.
+Fix it in the schema or hooks. Not checked: hidden commands, flags, filled arguments, `--<flag>-stdin`, the global `--limit`. `commandgen.MissingHelp(list)` returns the same list.
 
 ## Translation flags
 
@@ -395,7 +396,7 @@ Values and arguments: [Values and lookups](values.md#precedence). The output for
 
 ## Try it
 
-The shaping example (its tests check every output quoted here and in [the guide](hooks.md)):
+The shaping example (tests check all output here and in [the guide](hooks.md)):
 
 ```console
 $ cd examples/commands/shaping
@@ -412,15 +413,15 @@ $ grep -n 'Confirm:\|Hidden:\|NoFlags:' cmdlist/commands_gen.go
 255:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
 ```
 
-A hook's setting is a plain field there, a Go function (`shape.ForcedDelete`) an import. `go run ./gen -bare` summarises the config without hooks.
+A hook's setting is a plain field there, a Go function an import; `go run ./gen -bare` leaves the hooks out.
 
 ## Pitfalls
 
-- **`llms.txt` with other flag settings than `Mount`'s** describes another app: pass `Mount`'s variable, not a copy ([why](flags.md#share-the-flag-settings-with-mount)).
-- **`Generate` writes, `Build` does not.** Only the freshness test notices a stale `cmdlist/`: keep it in every app's tests.
+- **`llms.txt` with other flag settings than `Mount`'s** describes another app: pass `Mount`'s variable ([why](flags.md#share-the-flag-settings-with-mount)).
+- **`Generate` writes, `Build` does not.** Only the freshness test notices a stale `cmdlist/`: keep it.
 
 ## Related
 
-- [Shape the generated commands](hooks.md), step by step; [Getting started](getting-started.md).
+- [Shape the generated commands](hooks.md); [Getting started](getting-started.md).
 - [Paging](paging.md), [Values and lookups](values.md), [Output and secrets](output.md).
 - [The runner in Go](runner.md), [Translation flags](flags.md), [Agents and scripts](agents.md).

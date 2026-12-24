@@ -1,4 +1,4 @@
-# docsync refs format=2 extract=6 repo=gqlkit commit=c44c9ac scanned_at=2026-12-24T03:03:03Z
+# docsync refs format=2 extract=6 repo=gqlkit commit=d93d79e scanned_at=2026-12-24T03:17:39Z
 id	repo	doc	line	verb	carrier	acked_hash	seen_hash	sentence_hash	env	args
 header-686qr8zv	gqlkit	docs/commands/example-walkthrough.md	69	block	block		d5bcb6b85d41e9c82fd7e6ec536c35046cef6c93dcd641e60000708fada73b74			id=header-686qr8zv
 inputs-5a9zjvkd	gqlkit	docs/commands/example-walkthrough.md	294	block	block	9afe552f9da12ffac64d0d03069c93d14da6bb5ce88be5063c9990ab2cb17adb	8c5d973bfd165f9bf0200ea820aee1054ff1982a907bc3dfaad7d565bdd8c397			id=inputs-5a9zjvkd
@@ -30,7 +30,7 @@ jsonlook-v7v4j4ud	gqlkit	docs/commands/output.md	70	block	block		20b2d00303dde0f
 variabletable-7rmspu3p	gqlkit	docs/commands/output.md	116	block	block		1ec2c8ea5e08b89b3b79a94254ca45917244233811fc482542595ee3bf5d654f			id=variabletable-7rmspu3p
 environments-762ckzv6	gqlkit	docs/commands/output.md	132	block	block		00ced0a850363a6e109ce0eac25db83c8516154b972316f5a2d406ebbff58c49			id=environments-762ckzv6
 tokens-82rkm42g	gqlkit	docs/commands/output.md	184	block	block	bcec52f37066579ac0e243592aeeaf7360e7e394ca5658b65aa54fdbd0ce46cc	da493d04d9df2d866d49ed16154a5078b73c5a8aae54fd7cb02cc75afb904ea1			id=tokens-82rkm42g
-formats-je8ht9np	gqlkit	docs/commands/output.md	226	block	block		4eaeb9eb974ee675bbfc65df3bc62385faa948ec41b417536cfba2db6a4e37a4			id=formats-je8ht9np
+formats-je8ht9np	gqlkit	docs/commands/output.md	226	block	block	e00cdcb4be68330fdc2305ca0bf44557ca04605b51d0662e6e9400e1eb28022d	4eaeb9eb974ee675bbfc65df3bc62385faa948ec41b417536cfba2db6a4e37a4			id=formats-je8ht9np
 markdown-px5bxrqp	gqlkit	docs/commands/output.md	244	block	block		e0ae9ad213628e5fdb2fc99b2fd63d68a9e2c05c4da199ad5f4f09a01c0daabf			id=markdown-px5bxrqp
 export-m3xugqcs	gqlkit	docs/commands/output.md	312	block	block		2228265e34c71c41d9f1955c87ad4d903f97459003a520a78808f433058373e6			id=export-m3xugqcs
 secrets-zwvx2cyk	gqlkit	docs/commands/output.md	380	block	block		c1a931699953b5ad9a25b14effaff77d42ff7755ab7634e1826d97638f46c07b			id=secrets-zwvx2cyk
@@ -57,7 +57,7 @@ custom-out-show-kr6w22xy	gqlkit	docs/commands/runner.md	249	block	block		b18bf5c
 custom-out-show-missing-n9gdqb5k	gqlkit	docs/commands/runner.md	258	block	block	8f1ba8874849288c5d498bf1d4111fafebec21fef798bba9d640bbea1aa25e0d	28785a34aa5c53f5b7adf443329c38337f9af5b89319a27b2c6933e5f0100cdb			id=custom-out-show-missing-n9gdqb5k title=output
 custom-deletewidget-nq7jstpu	gqlkit	docs/commands/runner.md	274	block	block		0760f9eb4b10110d55f3ca80083e5df92ad2db2af7cafc6c934fe34caa4e887d			id=custom-deletewidget-nq7jstpu
 custom-out-delete-76mtqh52	gqlkit	docs/commands/runner.md	295	block	block		7219384d5abb2a0f556a61874549b5147550833e314a929388ff11d45881df57			id=custom-out-delete-76mtqh52 title=output
-custom-extensions-ndnsgb3a	gqlkit	docs/commands/runner.md	312	block	block	627d45ad24ef239dff6fc7ab9400e2c325ba47839e06962825c92a855eaa8589	08928caf1e8795a9e97b10867e476f13ae6f7d6d5f51c8c73a898eca381df8f7			id=custom-extensions-ndnsgb3a lines=15-19 title=extensions%20(the%20hooks)
+custom-extensions-ndnsgb3a	gqlkit	docs/commands/runner.md	312	block	block	1c71b44686cdc0b82fc241cf6bcc359ff87f5892b56b4fb353858f954327c5e3	08928caf1e8795a9e97b10867e476f13ae6f7d6d5f51c8c73a898eca381df8f7			id=custom-extensions-ndnsgb3a lines=15-19 title=extensions%20(the%20hooks)
 custom-audit-592k85gm	gqlkit	docs/commands/runner.md	330	block	block		16323d87dfce3366353f9a6057c1310fdf22f26c73282146e5021022acddc91d			id=custom-audit-592k85gm
 custom-out-set-key-audit-uvvfuj2j	gqlkit	docs/commands/runner.md	350	block	block		48d26690847eb063410b4ba8fa8c7ed287f8e86a274b5aa2cd26ea846cbd1476			id=custom-out-set-key-audit-uvvfuj2j title=output
 custom-checkkey-ssurm5kx	gqlkit	docs/commands/runner.md	367	block	block		5467aef52cad0ec1fac88b9e092cd578f64f74e8c3fdf87b05abab0846a62c39			id=custom-checkkey-ssurm5kx

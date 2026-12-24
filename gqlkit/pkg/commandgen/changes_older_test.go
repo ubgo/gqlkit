@@ -119,7 +119,7 @@ func TestChangesOverAListOfV0144(t *testing.T) {
 var (
 	filledSince = []string{"List.Inputs", "List.Types", "List.Outputs", "List.AppFlags", "Command.Answer", "Arg.Needs", "Arg.Items", "PagingSpec.Keep", "Arg.FlagYields", "Secrets.Types"}
 	partSince   = []string{"InputType.", "InputField.", "AnswerTypes.", "FlagSettings.", "FlagSetting.", "SecretField."}
-	authorSince = []string{"List.GroupSummaries", "CustomSpec.MoreArgs", "CustomFlag.Required", "CustomFlag.Choices", "Confirm.Match"}
+	authorSince = []string{"List.GroupSummaries", "CustomSpec.MoreArgs", "CustomSpec.Select", "CustomFlag.Required", "CustomFlag.Choices", "Confirm.Match"}
 )
 
 // A field added to the list needs a line in one of the three

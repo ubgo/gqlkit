@@ -256,6 +256,7 @@ func List() *commandspec.List {
 				Values:  []string{"workspaceId"},
 				Secrets: "mask",
 				Answer:  &commandspec.AnswerTypes{Lists: []string{"userErrors[]"}},
+				NoFlags: []string{"select"},
 			},
 			{
 				Name:    "widget rotate-key",

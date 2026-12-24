@@ -248,11 +248,12 @@ func TestPromptKeepsSecretAsTyped(t *testing.T) {
 }
 
 // TestReplacedCommandTakesSelect (regression): a command whose handler
-// replaces a generated one had --select in its help and ignored it.
+// replaces a generated one had --select in its help and ignored it. It has
+// the flag only where the list says the handler takes part (Select).
 func TestReplacedCommandTakesSelect(t *testing.T) {
 	t.Parallel()
 	e := safeEnv(t, func(m *commandgen.Model) error {
-		m.Field("vault").Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace}
+		m.Field("vault").Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace, Select: true}
 		return nil
 	})
 	e.setup = func(a *App) {

@@ -162,6 +162,8 @@ func extensions(m *commandgen.Model) error {
 	}); err != nil {
 		return err
 	}
+	// The hook refused reads userErrors, so widget rename has no --select.
+	m.Field("renameWidget").NoFlags = []string{commandspec.FlagSelect}
 	m.Hooks.Before = []commandspec.HookRef{
 		{Hook: names.HookAudit, Commands: []string{"*"}},
 		{Hook: names.HookCheckKey, Commands: []string{names.CommandSetKey}},

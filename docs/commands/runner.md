@@ -25,14 +25,14 @@ Snippets: [`examples/commands/custom`](../../examples/commands/custom) (`widgets
 ## Before you start
 
 - A generated list (`cmdlist.List()`): [Getting started](getting-started.md); its hooks: [generator reference](generator.md).
-- To run the example: `go run ./cmd/fakeapi` in `examples/commands/custom` (an API on `127.0.0.1:8099`), then `go build -o widgets .` and `./widgets` in another terminal.
+- To run the example: `go run ./cmd/fakeapi` in `examples/commands/custom` (an API on `127.0.0.1:8099`), then `go build -o widgets .` and `./widgets` elsewhere.
 - Values (`c.Value`, `Options.Value`, `commands.Query`): [Values and lookups](values.md).
 
 ## Mount: the app and the runner
 
 ### Step 1 — Mount the list under your root command
 
-The app keeps its own cobra root, flags, sign-in and `version` commands, mounts the list with `commands.MustMount` and registers its Go code by the names the list declares:
+The app keeps its cobra root, flags, sign-in and `version`, mounts the list with `commands.MustMount` and registers its Go code by the list's names:
 
 <!-- ds:block id=custom-newapp-kjz3yan4 -->
 **newApp** · [`examples/commands/custom/main.go:45-69`](../../examples/commands/custom/main.go#L45-L69)
@@ -95,7 +95,7 @@ Plus `app.Format(name, Renderer)` for an output format written in Go.
 `m.Add` puts the command in the list: its name, summary, positional arguments, flags (`CustomFlag{Type, Doc, Short, Required, Choices}`, `Type` one of `string`, `bool`, `int`, `strings`, `duration`; the runner checks `Required`, `Choices` (case as enums) and `int` or `bool` text before the handler runs), the values it reads and, with `Passthrough`, everything after `--`:
 
 <!-- ds:block id=custom-custom-qatb5sd9 -->
-**custom** · [`examples/commands/custom/gen/main.go:178-206`](../../examples/commands/custom/gen/main.go#L178-L206)
+**custom** · [`examples/commands/custom/gen/main.go:180-208`](../../examples/commands/custom/gen/main.go#L180-L208)
 
 ```go
 func custom(m *commandgen.Model) error {
@@ -222,7 +222,7 @@ $ widgets exec --project docs -n -- make deploy
 
 ### Step 4 — Take over a generated command
 
-`replace` hands a generated command to Go, keeping its name, flags, positional arguments and document; its arguments are checked and its confirmation asked first. `c.Call` of the replaced name runs the original operation with the run's arguments (`vars` win). The hook (`extensions` in [`gen/main.go`](../../examples/commands/custom/gen/main.go)) renames `widget` to `widget show` and sets `Custom: &commandspec.CustomSpec{Mode: commandspec.ModeReplace}`; the handler adds a web address:
+`replace` hands a generated command to Go, keeping its name, positional arguments, document and flags, but `--select`, so the handler gets the fields it reads (`CustomSpec.Select` keeps it); its arguments are checked and its confirmation asked first. `c.Call` of the replaced name runs the original operation with the run's arguments (`vars` win). The hook (`extensions` in [`gen/main.go`](../../examples/commands/custom/gen/main.go)) renames `widget` to `widget show` and sets `Custom: &commandspec.CustomSpec{Mode: commandspec.ModeReplace}`; the handler adds a web address:
 
 <!-- ds:block id=custom-showwidget-wubjchvn -->
 **showWidget** · [`examples/commands/custom/handlers.go:79-93`](../../examples/commands/custom/handlers.go#L79-L93)
@@ -313,13 +313,13 @@ A hook runs before each request reaches `Send`, or after each answer, for the co
 **extensions (the hooks)** · [`examples/commands/custom/gen/main.go:165-169`](../../examples/commands/custom/gen/main.go#L165-L169)
 
 ```go
+	// The hook refused reads userErrors, so widget rename has no --select.
+	m.Field("renameWidget").NoFlags = []string{commandspec.FlagSelect}
 	m.Hooks.Before = []commandspec.HookRef{
 		{Hook: names.HookAudit, Commands: []string{"*"}},
 		{Hook: names.HookCheckKey, Commands: []string{names.CommandSetKey}},
-	}
-	m.Hooks.After = []commandspec.HookRef{
 ```
-<!-- /ds:block hash=627d45 -->
+<!-- /ds:block hash=1c71b4 -->
 
 `HookRef.Commands` takes globs: `["*"]` is every command, `["widget *"]` a group, `"!glob"` excludes; only exclusions means every other command. A glob matching no command fails generation. A lookup matches `lookup` or `resolve <key>`.
 
@@ -426,7 +426,7 @@ A field added under a secret field's name is masked; a secret moved to another n
 
 ### Step 9 — Fail on a change refused inside the answer
 
-An API may refuse a change in its answer (`userErrors`, `ok: false`, an error in a union) without a GraphQL error. The runner cannot know: that is exit 0. An after hook ends it with your exit, here for `widget rename`. `commands.Exit` in one means that the change did not run (no `(the change had run)`):
+An API may refuse a change in its answer (`userErrors`, `ok: false`, an error in a union) without a GraphQL error. The runner cannot know: that is exit 0. An after hook ends it with your exit, here for `widget rename`, without `--select` (`NoFlags`) as the hook reads `userErrors`. `commands.Exit` in one means that the change did not run (no `(the change had run)`):
 
 <!-- ds:block id=custom-refused-4tq8vn2c -->
 **refused** · [`examples/commands/custom/hooks.go:84-97`](../../examples/commands/custom/hooks.go#L84-L97)
@@ -476,7 +476,7 @@ Hooks see no headers or tokens (the sender's), and run for every page and lookup
 
 ## Format: a Go renderer
 
-A format of your own is a `func(w io.Writer, data any) error`, declared with kind `commandspec.FormatGo` in `m.Output.Formats` and registered with `app.Format(name, renderer)`; see [Output and secrets](output.md#step-5--add-formats-every-command-can-use).
+A `func(w io.Writer, data any) error`, kind `commandspec.FormatGo` in `m.Output.Formats`, registered with `app.Format(name, renderer)`; see [Output and secrets](output.md#step-5--add-formats-every-command-can-use).
 
 ## Ctx reference
 
@@ -718,11 +718,11 @@ ok  	examples/commands/custom/gen	0.205s
 
 ## Pitfalls
 
-- **`c.Call` of a missing object is an error** (`widget show found nothing`), never a `Result` of `null`; `showWidget` words it anew.
+- **`c.Call` of a missing object is an error** (`widget show found nothing`), never a `Result` of `null`.
 - **A dry run fills nothing** (`c.Query`, `c.Call`, `c.CallAll`): check `c.DryRun()` first, as `whereami` does.
 - **An answer's unselected field is dropped**: a fake `Send` may answer whole rows.
 - **An added command takes only the words its `Positional` names** ([`CustomSpec`](generator.md#custom-commands)); the handler checks for fewer (`len(c.Args)`).
-- **`*Ctx` is not a `context.Context`**: pass `c.Context` where one is needed.
+- **`*Ctx` is not a `context.Context`**: pass `c.Context`.
 
 ## Related
 

@@ -85,6 +85,9 @@ func formatFit(where string, f *commandspec.Format, printed *jqValue, from strin
 			errs = append(errs, one(err)...)
 		}
 		return errs
+	case commandspec.FormatGo:
+		row, _ := rowsAt("", "", printed)
+		return columnsFit(where, f.Columns, row)
 	case commandspec.FormatLines:
 		row, _ := rowsAt("", "", printed)
 		_, err := jqFits(where+": Path", f.Path, row, true)

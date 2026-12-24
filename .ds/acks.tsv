@@ -30,3 +30,5 @@ at	actor	actor_kind	delegated_by	id	repo	doc	line	env	block_hash	sentence_hash	n
 2026-12-24T03:02:45Z	khanakia	human		custom-extensions-ndnsgb3a	gqlkit	docs/commands/runner.md	312		627d45ad24ef239dff6fc7ab9400e2c325ba47839e06962825c92a855eaa8589		one more after hook; the sentence is about the wrapper	6	
 2026-12-24T03:03:03Z	khanakia	human		custom-refused-4tq8vn2c	gqlkit	docs/commands/runner.md	431		5aef0d5ce7d2295c3b014e35d925277d35758abcf21186c28dc471654e14250d		new step, written with the code	6	
 2026-12-24T03:03:03Z	khanakia	human		custom-out-rename-refused-7hk2mz5d	gqlkit	docs/commands/runner.md	452		f5cf3a3eb1b0061e8dcd2e7e6bf9fcf16a7d40fb3b857a9b358fddfbcd76d1c8		new step, written with the code	6	
+2026-12-24T03:13:26Z	khanakia	human		formats-je8ht9np	gqlkit	docs/commands/output.md	226		e00cdcb4be68330fdc2305ca0bf44557ca04605b51d0662e6e9400e1eb28022d		the go format names the fields it reads; the table above says so	6	
+2026-12-24T03:13:26Z	khanakia	human		custom-extensions-ndnsgb3a	gqlkit	docs/commands/runner.md	312		1c71b44686cdc0b82fc241cf6bcc359ff87f5892b56b4fb353858f954327c5e3		hooks switched on by glob as before; the shown lines are the same	6	

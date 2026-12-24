@@ -1,8 +1,8 @@
 # Output and secrets
 
-How a generated command line prints its answers. First read [Getting started](getting-started.md).
+How a generated command line prints answers. First: [Getting started](getting-started.md).
 
-Every snippet is from [`examples/commands/output`](../../examples/commands/output), `acme-env`, an app for a project's variables (some secret) and API tokens; a test checks every transcript.
+Every snippet is from [`examples/commands/output`](../../examples/commands/output), `acme-env`, an app for a project's variables (some secret) and API tokens; a test checks each.
 
 ## Contents
 
@@ -68,7 +68,7 @@ An unknown format, or a `--jq` that fails whatever the answer holds, is exit 2, 
 `Output.Pretty` indents JSON only on a terminal (`PrettyTTY`, the default), always, in a pipe too (`PrettyAlways`; not `--json` or streamed items), or never (`PrettyNever`). `Output.Unwrap` (on by default) prints the root field's value; off keeps the field's name around it. `Output.YAML` (on by default) offers `-o yaml`, a document per `--jq` result. `commandspec.Ptr` makes their pointers.
 
 <!-- ds:block id=jsonlook-v7v4j4ud -->
-**jsonLook** · [`examples/commands/output/gen/main.go:177-182`](../../examples/commands/output/gen/main.go#L177-L182)
+**jsonLook** · [`examples/commands/output/gen/main.go:178-183`](../../examples/commands/output/gen/main.go#L178-L183)
 
 ```go
 func jsonLook(m *commandgen.Model) error {
@@ -114,7 +114,7 @@ With `Unwrap` off, only JSON and YAML have the name; masks, `--all`, `--jq` and 
 The generator gives a list command default columns: its item's scalar fields, or after `Model.Select` the selection's top-level scalar fields (an alias names its column), at most `Output.Table.MaxColumns` of them (8 by default). A hook sets its own with `CommandOutput.Columns`: `commandspec.Columns` takes field names (`updatedAt` is titled `UPDATED`), any jq (`.user.name`, `"P_" + .key`) or `TITLE=` before either. A cell no path can express is a Go function, `commandspec.ColumnFromFunc(title, f)`, with `f` a `func(row map[string]any) string` (an Int or Float is a `float64`; a longer number of another type, an `int` or `*big.Int`):
 
 <!-- ds:block id=variabletable-7rmspu3p -->
-**variableTable** · [`examples/commands/output/gen/main.go:101-107`](../../examples/commands/output/gen/main.go#L101-L107)
+**variableTable** · [`examples/commands/output/gen/main.go:102-108`](../../examples/commands/output/gen/main.go#L102-L108)
 
 ```go
 func variableTable(m *commandgen.Model) error {
@@ -182,7 +182,7 @@ t2  ci      40d ago
 A command asks for its item type's scalar fields and, two levels deep, those of the objects it holds, no type twice on the way down (a chain's `next`). `Model.Select(c, "...")` sets that selection (`""` restores it), and the table's default columns with it; `--select` replaces it for one run, and a table then shows its top-level scalar fields; given empty it is exit 2. `acme-env` keeps the token out of `token list`:
 
 <!-- ds:block id=tokens-82rkm42g -->
-**tokens** · [`examples/commands/output/gen/main.go:144-153`](../../examples/commands/output/gen/main.go#L144-L153)
+**tokens** · [`examples/commands/output/gen/main.go:145-154`](../../examples/commands/output/gen/main.go#L145-L154)
 
 ```go
 func tokens(m *commandgen.Model) error {
@@ -217,27 +217,27 @@ A secret field is masked here too, aliased or not ([Step 7](#step-7--mark-secret
 |---|---|---|
 | `FormatLines` | `Path`, jq over each item | One value per line, for `xargs`; a null prints none, a line break or zero byte in a value is exit 12. |
 | `FormatTemplate` | `Text`, a Go `text/template` | Anything; the answer is `.`. Verbs and comparisons take any number: `printf "%.2f"` of 3 is `3.00`. |
-| `FormatGo` | `Name` (default: the format's name) | Whatever a function registered with `app.Format` writes. |
+| `FormatGo` | `Name` (default: the format's name), `Columns` | What a function registered with `app.Format` writes. `Columns` are the fields it reads: others may be missing (`--select`, `--jq`). |
 | `FormatKeyValue` | `Key`, `Value`, `From`, `Style` | Key-value lines; see [Step 6](#step-6--give-one-command-formats-of-its-own). |
 | `FormatTable` | `Columns`, `From` | A table of its own columns. |
 
 A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value`, `From`, column or template that reads what it lacks, `.a // .b` too, a range over one object) is refused with exit 2 before sending; what only the answer tells (a `--jq` result, `c.Print` value), exit 12, as under an [`AddsFields` hook](runner.md#step-8--rewrite-the-answer-after-it-arrives). Settings of another kind fail generation. In a partial answer (exit 11) only JSON and YAML show rows that are null.
 
 <!-- ds:block id=formats-je8ht9np -->
-**formats** · [`examples/commands/output/gen/main.go:88-96`](../../examples/commands/output/gen/main.go#L88-L96)
+**formats** · [`examples/commands/output/gen/main.go:89-97`](../../examples/commands/output/gen/main.go#L89-L97)
 
 ```go
 func formats(m *commandgen.Model) error {
 	m.Output.Formats = map[string]*commandspec.Format{
 		names.FormatKeys:     {Kind: commandspec.FormatLines, Path: ".key"},
 		names.FormatReport:   {Kind: commandspec.FormatTemplate, Text: "{{range .}}{{.key}} is seen by {{len .environments}} environment(s)\n{{end}}"},
-		names.FormatMarkdown: {Kind: commandspec.FormatGo},
+		names.FormatMarkdown: {Kind: commandspec.FormatGo, Columns: commandspec.Columns("key", "secret", ".environments[].name")},
 	}
 	m.Output.Table.MaxColumns = 3
 	return nil
 }
 ```
-<!-- /ds:block hash=4eaeb9 -->
+<!-- /ds:block hash=e00cdc -->
 
 The Go format is a `commands.Renderer`, `func(w io.Writer, data any) error`; its error is exit 12, its text not shown. `data` is the answer after `--jq`, in the runner's ordered type: marshal it and decode into yours:
 
@@ -310,7 +310,7 @@ SIGNING_KEY
 | `KVYAML` | `KEY: "value"` | YAML config |
 
 <!-- ds:block id=export-m3xugqcs -->
-**export** · [`examples/commands/output/gen/main.go:115-137`](../../examples/commands/output/gen/main.go#L115-L137)
+**export** · [`examples/commands/output/gen/main.go:116-138`](../../examples/commands/output/gen/main.go#L116-L138)
 
 ```go
 func export(m *commandgen.Model) error {
@@ -508,9 +508,9 @@ log: variable export: answer not logged (sensitive)
 
 - **`Secrets.Fields` names output fields as `Type.field`.** A wrong name, or a `When` that is no Boolean field of the type, fails generation. A field read through an interface counts for it and every type behind it; the root field (`Mutation.createToken`) makes the whole answer secret: one mask per row.
 - **A condition is skipped where it could be faked:** an alias puts another field under its name, types behind one interface or union differ in it, or `api graphql` cannot tell the type. It is then masked on every row.
-- **`--select` drops the command's columns.** The table shows the top-level scalar fields it asked for (`id user { name }` shows ID); set the fields for good with `Model.Select`.
-- **A hook that changes `MaxColumns`** gets the default columns made again after the hooks.
-- **A misspelt format name fails generation.** `Output.Default`, `CommandOutput.Default` and `Formats` are checked, and `Formats` must include the format of a plain run.
+- **`--select` drops the command's columns.** The table shows its top-level scalar fields (`id user { name }` shows ID); `Model.Select` sets them.
+- **A hook that changes `MaxColumns`** gets new default columns after the hooks.
+- **A misspelt format name fails generation.** `Output.Default`, `CommandOutput.Default` and `Formats` are checked; `Formats` must hold a plain run's.
 
 ## Related
 
