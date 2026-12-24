@@ -44,8 +44,13 @@ type generator struct {
 	nouns   map[string]bool
 	// documents are the app's own (Model.Document).
 	documents []*document
-	// secretTypes are the secret fields of input types, "Step.password".
+	// secretTypes are the secret fields of input types, "Step.password", and
+	// the secret arguments of root fields, "mutation login.pin".
 	secretTypes map[string]bool
+	// copied are the settings Model.Copy starts with, and names the
+	// ones Model.Rename gave.
+	copied map[any]settings
+	names  map[*commandspec.Command]string
 	// settled is the plan of the package, once everything is checked.
 	settled *plan
 	notes   []note
@@ -63,8 +68,8 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		ops: map[*commandspec.Command]*Operation{}, generated: map[*commandspec.Command]string{},
 		selects: map[*commandspec.Command]string{}, written: map[*commandspec.Command]string{},
 		flags: map[*commandspec.Arg]string{}, defaults: map[*commandspec.Arg]any{}, chosen: map[*commandspec.Arg]bool{}, fixed: map[*commandspec.Arg]bool{}, spread: map[*commandspec.Arg]bool{}, there: map[*commandspec.Arg]bool{}, required: map[*commandspec.Arg]bool{}, sent: map[*commandspec.Arg]any{},
-		pageStart: map[*commandspec.Arg]any{},
-		renamed:   map[*commandspec.Command]map[string]string{},
+		pageStart: map[*commandspec.Arg]any{}, copied: map[any]settings{}, names: map[*commandspec.Command]string{},
+		renamed: map[*commandspec.Command]map[string]string{},
 	}
 }
 
@@ -78,9 +83,13 @@ func (g *generator) build(pkg string) (*Model, error) {
 		return nil, err
 	}
 	m := &Model{List: g.list, Package: pkg, Schema: g.schema, g: g}
-	for _, h := range g.opts.hooks {
+	said := g.newAgreement(m)
+	for i, h := range g.opts.hooks {
 		if err := callHook(h, m); err != nil {
 			return nil, fmt.Errorf("hook: %w", err)
+		}
+		if err := said.after(m, i); err != nil {
+			return nil, err
 		}
 	}
 	if err := g.finish(); err != nil {

@@ -256,6 +256,8 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Blind test 7, I72: a secret read from an endless stdin took all the memory. | A secret ends at 4 MiB, other input at 256 MiB, exit 2. | `TestInputThatNeverEnds`, `TestReadTextStopsAtItsLimit` |
 | Blind test 9, K63: the time of a run, of help and of generation grew with the square of the arguments, fields, words and enum items. Each rule about one argument read the whole command, its document or the list again. | Four times the arguments may ask for six times the memory at most. | `TestManyFlags`, `gqlkit/pkg/commandgen` `TestManyArguments` |
 | Input objects that reach one type twice, nested deep (a fuzzed schema), made what an argument needs and the secret-field hints walk 2^depth paths: the fuzz runs were killed for memory (G49). | A type is walked once. | `gqlkit/pkg/commandgen` `TestInputsThatHoldTheNextTwice` |
+| Second blind round, P18 and P19: a variable of `m.Document` that fills a secret argument was a plain `string`, which a log prints, and an argument marked secret in one command took its value on the command line, or in `m.Set`, in an `m.Copy` of it. An input field was secret everywhere already. | `gqlkit/pkg/commandgen` `TestADocumentsVariableIsSecret`, `TestACopyKeepsASecret` |
+| Second blind round, P21: two hooks that gave one setting different values (`m.Set`, `m.Rename`, a flag, a question, a column list) passed, and the last one won, against what `Hook` promises. | `gqlkit/pkg/commandgen` `TestTwoHooksAgree`, over settings of every shape |
 
 ## Bugs replayed by a scenario app
 

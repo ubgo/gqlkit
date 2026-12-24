@@ -2,6 +2,7 @@ package commandgen
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -95,7 +96,13 @@ func (m *Model) Edit(field string, f func(c *commandspec.Command) error) error {
 
 // Rename names the command generated from a root field ("todo page").
 func (m *Model) Rename(field, name string) error {
-	return m.Edit(field, func(c *commandspec.Command) error { c.Name = name; return nil })
+	return m.Edit(field, func(c *commandspec.Command) error {
+		if was, named := m.g.names[c]; named && was != name {
+			return fmt.Errorf("it is renamed twice, to %q and to %q; use one", was, name)
+		}
+		c.Name, m.g.names[c] = name, name
+		return nil
+	})
 }
 
 // Operation returns the operation a command was generated from, or nil for
@@ -119,6 +126,10 @@ func (m *Model) Copy(c *commandspec.Command, name string) (*commandspec.Command,
 		return nil, fmt.Errorf("Copy %s: not a generated command", c.Name)
 	}
 	n := m.g.command(op)
+	m.g.copied[n] = m.g.commandSettings(n)
+	for _, a := range n.Args {
+		m.g.copied[a] = m.g.argSettings(a)
+	}
 	n.Name = name
 	m.Add(n)
 	return n, nil
@@ -144,6 +155,9 @@ func (m *Model) Page(c *commandspec.Command, p commandspec.PagingSpec) error {
 		c.Paging = nil
 		return nil
 	}
+	if c.Paging != nil && !reflect.DeepEqual(*c.Paging, p) {
+		return fmt.Errorf("Page %s: it is paged already, in another way; use one", c.Name)
+	}
 	c.Paging = &p
 	if err := m.g.checkPaging(c); err != nil {
 		return inCommand(c, err)
@@ -162,7 +176,11 @@ func (m *Model) Select(c *commandspec.Command, selection string) error {
 	if m.g.ops[c] == nil {
 		return fmt.Errorf("Select %s: not a generated command", c.Name)
 	}
-	m.g.selects[c] = commandspec.LineText(selection)
+	selection = commandspec.LineText(selection)
+	if was := m.g.selects[c]; was != "" && selection != "" && was != selection {
+		return fmt.Errorf("Select %s: it has another selection already; use one", c.Name)
+	}
+	m.g.selects[c] = selection
 	m.g.ask(c)
 	return nil
 }
@@ -256,6 +274,9 @@ func (m *Model) Set(c *commandspec.Command, arg string, value any) error {
 	}
 	if a.Fill != nil {
 		return fmt.Errorf("Set %s: argument %s has both %s and Set; use one", c.Name, a.Name, fillText(a.Fill))
+	}
+	if a.Set != nil && !reflect.DeepEqual(a.Set, value) {
+		return fmt.Errorf("Set %s: argument %s is set already, to another value; use one", c.Name, a.Name)
 	}
 	a.Set = value
 	m.g.dropOwnFlag(a)

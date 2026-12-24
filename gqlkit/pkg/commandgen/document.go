@@ -43,9 +43,9 @@ func (p *plan) documentTypes(n *typeNamer, d *document) {
 	what := "the document " + d.name
 	vars := &goType{name: n.name(d.name+"Vars", "Document", what)}
 	vars.doc = fmt.Sprintf("%s are the variables of %sOp.", vars.name, d.name)
-	names := nameSet{}
+	names, secret := nameSet{}, p.g.secretVariables(d.op)
 	for _, v := range d.op.VariableDefinitions {
-		t, omit := p.fieldType(v.Type, v.DefaultValue, false, inRequest)
+		t, omit := p.fieldType(v.Type, v.DefaultValue, secret[v.Variable], inRequest)
 		vars.fields = append(vars.fields, goField{name: names.pick(goName(v.Variable), ""), goType: t, json: v.Variable, omit: omit})
 	}
 	p.types = append(p.types, vars)

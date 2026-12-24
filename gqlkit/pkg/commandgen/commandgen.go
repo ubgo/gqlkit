@@ -176,7 +176,9 @@ func FilterFields(f func(typ *ast.Definition, field *ast.FieldDefinition) bool) 
 
 // Hook changes the command model before the code is written: names, groups,
 // arguments, paging, questions, output, commands of the app's own. Hooks run
-// in order; what two of them say of one thing must agree.
+// in order; what two of them say of one thing must agree: where they give one
+// setting different values the generation fails. A later one may add to a list
+// or a map, and give an argument its own Fill after FillAll.
 func Hook(f func(m *Model) error) Option {
 	return func(o *options) { addFunc(o, "Hook", &o.hooks, f) }
 }

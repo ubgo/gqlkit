@@ -201,14 +201,7 @@ func (p *plan) fillType(c *commandspec.Command, a *commandspec.Arg) string {
 	if a.Field == "" {
 		t = *p.flagType(&t)
 	}
-	return wrap(&t, p.baseType(t.Name(), p.secretField(c, a)), inRequest)
-}
-
-// secretField is whether an argument is a field of an input type that a
-// command marks secret: the type is one for all of them.
-func (p *plan) secretField(c *commandspec.Command, a *commandspec.Arg) bool {
-	over := p.g.objectsOver(c, a)
-	return len(over) > 0 && p.secret[over[len(over)-1].def.Name+"."+ownName(a)]
+	return wrap(&t, p.baseType(t.Name(), p.g.secretPlace(c, a)), inRequest)
 }
 
 // codeUse is one function an output setting names.

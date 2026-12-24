@@ -26,6 +26,8 @@ Why: the command generator wrote a list that the runner read again on every run,
 - A scalar that `Config.Scalars` reads as `ArgString` is a Go type of its own (`type ProjectID string`), not `string`: a project's id no longer compiles where a workspace's belongs. The app's Go converts at the edge, `cmdlist.ProjectID(text)`.
 - `Config.Flags` holds the settings of the runner's flags, which were `Options.Flags` of the app.
 - An age (`7d`) is refused in `Arg.Default` and `Model.Set`: it would be the day of the generation for ever.
+- An argument that one command marks `Secret` is secret in every command of its root field, `m.Copy` included, and so is a variable of `m.Document` that fills it (`commands.Secret`). Who hits it: an app whose second login command showed the PIN in the shell history.
+- Two hooks that give one setting different values fail, whatever the setting, and so do `m.Set`, `m.Rename`, `m.Select` and `m.Page` called twice with different values in one hook. The last one won, without a word. A later hook may still add to a list or a map, and give an argument its own `Fill` after `FillAll`.
 
 [Move from v0.1.2 of gqlkit-commands](../docs/commands/upgrading.md) has every step, before and after.
 

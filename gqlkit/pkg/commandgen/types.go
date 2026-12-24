@@ -299,8 +299,7 @@ func (p *plan) commandTypes(n *typeNamer, c *commandspec.Command) {
 		if g.argDropped(op, a) {
 			continue
 		}
-		x := c.Arg(a.Name)
-		f := goField{name: names.pick(goName(a.Name), ""), json: a.Name, typ: p.flagType(a.Type), def: a.DefaultValue, secret: x != nil && x.Secret}
+		f := goField{name: names.pick(goName(a.Name), ""), json: a.Name, typ: p.flagType(a.Type), def: a.DefaultValue, secret: g.secretTypes[rootArg(op.Kind, op.Name, a.Name)]}
 		f.goType, f.omit = p.fieldType(f.typ, f.def, f.secret, inRequest)
 		if f.text = p.textScalar(f.typ); f.text && !f.secret {
 			f.goType = strings.ReplaceAll(wrap(f.typ, "string", inRequest), "**", "*")
