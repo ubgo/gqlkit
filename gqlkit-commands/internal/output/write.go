@@ -79,7 +79,7 @@ func (f Format) Write(w io.Writer, v any, o Options) error {
 	case commandspec.FormatKeyValue:
 		err = writeKeyValue(&out, v, f, o)
 	case commandspec.FormatTemplate:
-		err = writeTemplate(&out, v, f)
+		err = writeTemplate(&out, v, f, o)
 	case commandspec.FormatGo:
 		if err = f.Render(&out, rowsOf(v)); err != nil {
 			err = fmt.Errorf("the format %s: %w", f.Name, err)
@@ -186,15 +186,17 @@ func writeJSON(w io.Writer, v any, pretty bool) error {
 	return err
 }
 
-func writeTemplate(w io.Writer, v any, f Format) error {
+func writeTemplate(w io.Writer, v any, f Format, o Options) error {
 	// missingkey: a field that --jq dropped is no "<no value>".
 	t, err := template.New(f.Name).Option("missingkey=error").Funcs(templateFuncs).Parse(f.Template)
 	if err != nil {
 		return err
 	}
-	if err := t.Execute(w, forTemplate(Plain(v))); err != nil {
+	nulls := 0
+	if err := t.Execute(w, forTemplate(Plain(v), &nulls)); err != nil {
 		return fmt.Errorf("the format %s does not fit the answer: %w", f.Name, templateReason(err))
 	}
+	o.noteNulls(nulls)
 	return nil
 }
 

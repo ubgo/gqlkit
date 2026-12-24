@@ -2,7 +2,9 @@ package output
 
 import (
 	"context"
+	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -107,6 +109,44 @@ func TestFormatsRefuse(t *testing.T) {
 				t.Errorf("the error quotes the answer: %v", err)
 			}
 		})
+	}
+}
+
+// P16: a null in a template was "<nil>" or "<no value>", which a script takes for
+// a text. It is empty, false, and said, as in the key-value formats.
+func TestRegressionNullInATemplate(t *testing.T) {
+	t.Parallel()
+	const answer = `{"a":null,"b":"x","n":0,"list":[1,null],"o":{"k":null}}`
+	for text, c := range map[string]struct {
+		want  string
+		nulls int
+	}{
+		"[{{.a}}]":                                  {"[]", 1},
+		"{{.a}}{{.a}}{{.o.k}}":                      {"", 3},
+		"{{if .a}}yes{{else}}no{{end}}":             {"no", 0},
+		"{{range .a}}x{{else}}none{{end}}":          {"none", 0},
+		"{{with .a}}x{{else}}none{{end}}":           {"none", 0},
+		"{{range .list}}<{{.}}>{{end}}":             {"<1><>", 1},
+		`{{printf "%s|%v|%5s|%q" .a .a .a .a}}`:     {"||     |", 4},
+		`{{or .a "none"}}`:                          {"none", 0},
+		`{{if eq .a .o.k}}same{{end}}`:              {"same", 0},
+		`{{if eq .a "" .b}}x{{else}}differs{{end}}`: {"differs", 0},
+		`{{if ne .a .b}}differs{{end}}{{len .a}}`:   {"differs0", 0},
+		"{{.b}}{{.n}}":                              {"x0", 0},
+		"{{print .a}}{{println .a}}":                {"\n", 2},
+	} {
+		notes := []string{}
+		got, err := write(t, Format{Name: "t", Kind: commandspec.FormatTemplate, Template: text}, answer, Options{Note: func(n string) { notes = append(notes, n) }})
+		want := []string{}
+		if c.nulls > 0 {
+			want = []string{fmt.Sprintf("%d value(s) are null, written as empty text", c.nulls)}
+		}
+		if err != nil || got != c.want || !slices.Equal(notes, want) {
+			t.Errorf("%s: %q, %v and %q; want %q and %q", text, got, err, notes, c.want, want)
+		}
+	}
+	if got, err := write(t, Format{Name: "t", Kind: commandspec.FormatTemplate, Template: "{{.a.b}}"}, answer, Options{}); err == nil || got != "" || strings.Contains(err.Error(), "output.") {
+		t.Errorf("a field of a null: %q, %v", got, err)
 	}
 }
 
