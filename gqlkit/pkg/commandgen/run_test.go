@@ -236,6 +236,15 @@ func runCases(t *testing.T, bin string, cases []runCase) {
 	}
 }
 
+// runOnce runs one command line and gives all it prints.
+func runOnce(t *testing.T, bin string, env []string, args string) (string, error) {
+	t.Helper()
+	cmd := exec.CommandContext(t.Context(), bin, strings.Fields(args)...)
+	cmd.Env, cmd.Stdin = append(os.Environ(), env...), strings.NewReader("in\n")
+	out, err := cmd.CombinedOutput()
+	return string(out), err
+}
+
 // sameJSON compares two JSON texts, or two empty ones.
 func sameJSON(a, b string) bool {
 	x, errA := decodeJSON([]byte(a))

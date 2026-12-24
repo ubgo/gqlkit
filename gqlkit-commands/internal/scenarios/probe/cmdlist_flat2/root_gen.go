@@ -562,6 +562,9 @@ func findCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if filterObject.Given() {
+			if filterObject.Lacks("size.w") {
+				return commands.Missing("--filter-size-w (or size.w in --filter-json)")
+			}
 			if err := filterObject.Check(checkThing); err != nil {
 				return err
 			}
@@ -2395,6 +2398,9 @@ func putCommand(app *commands.App, _ Code) *cobra.Command {
 		if !inputObject.Given() {
 			return commands.Missing("--input-json (or a flag of its fields)")
 		}
+		if inputObject.Lacks("size.w") {
+			return commands.Missing("--input-size-w (or size.w in --input-json)")
+		}
 		if err := inputObject.Check(checkThing); err != nil {
 			return err
 		}
@@ -2527,6 +2533,9 @@ func putOptCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if inputObject.Given() {
+			if inputObject.Lacks("w") {
+				return commands.Missing("--input-w (or w in --input-json)")
+			}
 			if err := inputObject.Check(checkSize); err != nil {
 				return err
 			}

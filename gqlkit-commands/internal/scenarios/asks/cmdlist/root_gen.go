@@ -94,27 +94,7 @@ func keepCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 
-		tagsWord := commands.Word(c, "tags", vars.Tags)
-		if tagsWord == "" {
-			tagsWord = "(none)"
-		}
-		bodyWord := commands.Word(c, "body", vars.Body)
-		if bodyWord == "" {
-			bodyWord = "(none)"
-		}
-		nWord := commands.Word(c, "n", vars.N)
-		if nWord == "" {
-			nWord = "7"
-		}
-		onWord := commands.Word(c, "on", vars.On)
-		if onWord == "" {
-			onWord = "(none)"
-		}
-		refWord := commands.Word(c, "ref", vars.Ref)
-		if refWord == "" {
-			refWord = "(none)"
-		}
-		if err := c.Confirm("T " + tagsWord + " B " + bodyWord + " N " + nWord + " on " + onWord + " ref " + refWord + "?"); err != nil {
+		if err := c.Confirm("T " + commands.Word(c, "tags", vars.Tags, "(none)") + " B " + commands.Word(c, "body", vars.Body, "(none)") + " N " + commands.Word(c, "n", vars.N, "7") + " on " + commands.Word(c, "on", vars.On, "(none)") + " ref " + commands.Word(c, "ref", vars.Ref, "(none)") + "?"); err != nil {
 			return err
 		}
 		return commands.Run(c, out, KeepOp, vars)
@@ -394,27 +374,19 @@ func tuneCommand(app *commands.App, _ Code) *cobra.Command {
 
 		inNWord := "5"
 		if vars.In != nil {
-			inNWord = commands.Word(c, "in.n", vars.In.N)
-			if inNWord == "" {
-				inNWord = "1"
-			}
+			inNWord = commands.Word(c, "in.n", vars.In.N, "1")
 		}
 		inScopeWideWord := "false"
 		if vars.In != nil {
-			inScopeWideWord = "false"
-			if scopeValue, ok := vars.In.Scope.Get(); ok {
-				inScopeWideWord = commands.Word(c, "in.scope.wide", scopeValue.Wide)
-				if inScopeWideWord == "" {
-					inScopeWideWord = "true"
-				}
+			if vars.In.Scope.IsNull() {
+				inScopeWideWord = "null"
+			} else if scopeValue, ok := vars.In.Scope.Get(); ok {
+				inScopeWideWord = commands.Word(c, "in.scope.wide", scopeValue.Wide, "true")
 			}
 		}
 		inNameWord := "d"
 		if vars.In != nil {
-			inNameWord = commands.Word(c, "in.name", vars.In.Name)
-			if inNameWord == "" {
-				inNameWord = "(none)"
-			}
+			inNameWord = commands.Word(c, "in.name", vars.In.Name, "(none)")
 		}
 		if err := c.Confirm("n " + inNWord + " wide " + inScopeWideWord + " name " + inNameWord + "?"); err != nil {
 			return err
@@ -486,27 +458,20 @@ func tuneBareCommand(app *commands.App, _ Code) *cobra.Command {
 
 		inNWord := "(none)"
 		if vars.In != nil {
-			inNWord = commands.Word(c, "in.n", vars.In.N)
-			if inNWord == "" {
-				inNWord = "1"
-			}
+			inNWord = commands.Word(c, "in.n", vars.In.N, "1")
 		}
 		inScopeWideWord := "(none)"
 		if vars.In != nil {
 			inScopeWideWord = "false"
-			if scopeValue, ok := vars.In.Scope.Get(); ok {
-				inScopeWideWord = commands.Word(c, "in.scope.wide", scopeValue.Wide)
-				if inScopeWideWord == "" {
-					inScopeWideWord = "true"
-				}
+			if vars.In.Scope.IsNull() {
+				inScopeWideWord = "null"
+			} else if scopeValue, ok := vars.In.Scope.Get(); ok {
+				inScopeWideWord = commands.Word(c, "in.scope.wide", scopeValue.Wide, "true")
 			}
 		}
-		inNameWord := ""
+		inNameWord := "(none)"
 		if vars.In != nil {
-			inNameWord = commands.Word(c, "in.name", vars.In.Name)
-		}
-		if inNameWord == "" {
-			inNameWord = "(none)"
+			inNameWord = commands.Word(c, "in.name", vars.In.Name, "(none)")
 		}
 		if err := c.Confirm("n " + inNWord + " wide " + inScopeWideWord + " name " + inNameWord + "?"); err != nil {
 			return err

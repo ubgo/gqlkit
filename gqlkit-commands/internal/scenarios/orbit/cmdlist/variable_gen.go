@@ -357,11 +357,8 @@ func variableSetCommand(app *commands.App, code Code) *cobra.Command {
 
 		args := VariableSetArgs{Project: vars.Project, Input: vars.Input}
 		if commands.When(c, args.withDefaults(), code.AsksForKey) {
-			inputKeyWord := ""
+			inputKeyWord := "(none)"
 			inputKeyWord = commands.Word(c, "input.key", vars.Input.Key)
-			if inputKeyWord == "" {
-				inputKeyWord = "(none)"
-			}
 			if err := c.Confirm("Set " + inputKeyWord + " of " + commands.Word(c, "project", vars.Project) + "?"); err != nil {
 				return err
 			}

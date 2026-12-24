@@ -47,10 +47,20 @@ func (w *fn) object(whole *commandspec.Arg) {
 		f.p("%s := commands.NewObject(%q)", obj, whole.Name)
 	}
 	for _, a := range fields {
-		w.readField(a, obj)
+		if !w.askedOnce(a) {
+			w.readField(a, obj)
+		}
+	}
+	for _, a := range fields { // once it is known whether their object is there
+		if w.askedOnce(a) {
+			w.block(fmt.Sprintf("%s.Given() || %s.Given() && %s.Lacks(%q)", w.flags[a], obj, obj, a.Field), func() {
+				w.try(fmt.Sprintf("%s.Into(c, %s, %q)", w.flags[a], obj, a.Field))
+			})
+		}
 	}
 	settle := func() {
 		w.required(whole, fields, obj)
+		w.neededBeside(fields, obj)
 		w.checkObject(whole, fields, obj)
 		if w.always(whole) || !w.filled(whole) {
 			w.decode(whole, fields, obj)
@@ -74,6 +84,10 @@ func (w *fn) giveWhole(whole *commandspec.Arg) {
 	at, x := w.field(whole)
 	w.f.p("if !%s.Given() {\n%s = %s\n}", w.objects[whole.Name], at, x.wrapped(w.literal(w.f, x.typ, v)))
 }
+
+// askedOnce is whether an argument is a secret that its object needs, where the
+// object may be left out: nobody is asked for it before the object is there.
+func (w *fn) askedOnce(a *commandspec.Arg) bool { return a.Secret && has(a) && w.g.neededBeside(a) }
 
 // readField writes how one field's flag goes into the object.
 func (w *fn) readField(a *commandspec.Arg, obj string) {
@@ -203,6 +217,16 @@ func (w *fn) required(whole *commandspec.Arg, fields []*commandspec.Arg, obj str
 		}
 	}
 	w.f.p("if !%s.Given() {\nreturn commands.Missing(%q)\n}", obj, ways)
+}
+
+// neededBeside refuses an optional object that is given without a field it
+// needs, naming the field's flag, which the check of the JSON does not know.
+func (w *fn) neededBeside(fields []*commandspec.Arg, obj string) {
+	for _, a := range fields {
+		if has(a) && !a.Secret && w.g.neededBeside(a) && w.g.pageStart[a] == nil {
+			w.missing(fmt.Sprintf("%s.Lacks(%q)", obj, a.Field), a)
+		}
+	}
 }
 
 // checkObject writes the check of the object, which knows the fields the

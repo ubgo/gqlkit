@@ -40,7 +40,7 @@ $ probe put
 + --input-size-h 1
   exit 2
   stderr:
-  | {"code":"usage","message":"input.size.w is missing","exit":2}
+  | {"code":"usage","message":"missing --input-size-w (or size.w in --input-json)","exit":2}
 + --input-next-i x
   exit 2
   stderr:

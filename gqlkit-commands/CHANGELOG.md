@@ -51,6 +51,9 @@ Why: a program that reads a command line needs to know what it takes, what it se
 
 ### Fixed
 
+- A question shows a typed `null` as `null` and an empty text as `""`; both looked like the default, which is not what was sent. The question of `--dry-run` is the run's where only a lookup gives an object.
+- A nil list or nil JSON from a function of `Code` is "no value" in an input object too, as it is for an argument.
+- A secret that an optional object requires is asked for on a terminal once the object is given, and a missing field of such an object is named with its flag.
 - `--jq` that gives plain values prints them with `-o table`; it was exit 1.
 - `api graphql --var` of an enum takes a value of the schema in any case, and refuses any other before sending.
 - JSON that can hold a secret field below a type that holds itself is taken from a file or stdin only, and what is in it is hidden at every depth.

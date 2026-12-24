@@ -40,7 +40,7 @@ func (p *plan) function(f *goFile, c *commandspec.Command) {
 	words := c.PositionalArgs()
 	use, args := c.Name[strings.LastIndex(c.Name, " ")+1:], fmt.Sprintf("commands.Words(%d)", len(words))
 	for _, a := range words {
-		if use += " " + usageWord(commandspec.EnvName(a.Name), a.Required, a.Variadic); a.Variadic {
+		if use += " " + usageWord(commandspec.EnvName(a.Name), w.must(a), a.Variadic); a.Variadic {
 			args = "commands.AnyWords()"
 		}
 	}

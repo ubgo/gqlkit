@@ -46,7 +46,7 @@ func config(root string) commandgen.Config {
 ```
 <!-- /ds:block hash=f9a339 -->
 
-- `Name` and `Short` rename a flag on every command, `Off` takes it away.
+- `Name` and `Short` rename a flag on every command, `Off` takes it away. `--yes` cannot be off while a command asks.
 - `Everywhere`, for `--yes` only, puts it on every command, your own cobra commands and `describe` too. It does nothing where nothing asks, so a script can always pass it.
 
 Help, `describe` and `llms.txt` name the flags as you did. `NoFlags` on a command leaves a flag out there alone.

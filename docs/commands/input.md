@@ -53,7 +53,7 @@ The schema's defaults are shown in help and applied by the server: a value nobod
 
 ## Secrets
 
-A [secret argument](../choosing/commands-secrets.md) has no flag that takes its value. `--<name>-stdin` reads it from stdin, less one line break at the end; a required one is asked for on a terminal, showing nothing. JSON for an object that has a secret field in it is taken from a file or stdin only.
+A [secret argument](../choosing/commands-secrets.md) has no flag that takes its value. `--<name>-stdin` reads it from stdin, less one line break at the end; a required one is asked for on a terminal, showing nothing, and one that an optional object requires once that object is given. JSON for an object that has a secret field in it is taken from a file or stdin only.
 
 ```console
 $ acme echo --message hunter2

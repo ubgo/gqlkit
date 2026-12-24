@@ -947,7 +947,7 @@ exit: 0
 stdout:
   | 1
 stderr:
-  | Delete user u1? ((none)) [y/N]  ⏎(no newline)
+  | Delete user u1? (null) [y/N]  ⏎(no newline)
 request 1: mutation($id: ID!, $ticket: Ticket) { deleteUser(id: $id, ticket: $ticket) }
   variables: {"id":"u1","ticket":{"note":null}}
 

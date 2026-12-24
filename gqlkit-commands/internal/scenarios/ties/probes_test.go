@@ -13,7 +13,8 @@ func tiesProbes() []h.Probe {
 	return []h.Probe{
 		hooks.Probe("J14, J63: a secret that is filled", "Secret", func(m *commandgen.Model) error { return m.Fill(m.Field("signIn"), "pin", "Pin") }),
 		hooks.Probe("J27: a path as the default of a file argument", "body", func(m *commandgen.Model) error {
-			m.Field("upload").Arg("body").Fill, m.Field("upload").Arg("body").Default = nil, "./notes.txt"
+			body := m.Field("upload").Arg("body")
+			body.Fill, body.File, body.Default = nil, true, "./notes.txt"
 			return nil
 		}),
 		hooks.Probe("J31, J62: one function for a Boolean and a number", "Fact", func(m *commandgen.Model) error {

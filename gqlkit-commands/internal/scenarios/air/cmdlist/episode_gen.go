@@ -254,10 +254,7 @@ func episodePurgeCommand(app *commands.App, code Code) *cobra.Command {
 		if commands.When(c, args.withDefaults(), code.BelowAWeek) {
 			optsDaysWord := "0"
 			if vars.Opts != nil {
-				optsDaysWord = commands.Word(c, "opts.days", vars.Opts.Days)
-				if optsDaysWord == "" {
-					optsDaysWord = "30"
-				}
+				optsDaysWord = commands.Word(c, "opts.days", vars.Opts.Days, "30")
 			}
 			stationWord, err := commands.FillWord(c, "station", code.StationSlug)
 			if err != nil {

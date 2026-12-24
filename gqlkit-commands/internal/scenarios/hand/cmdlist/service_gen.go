@@ -109,11 +109,6 @@ func serviceCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if err := certFlag.Into(specObject, "healthCheck.tls.cert"); err != nil {
 			return err
 		}
-		if keyFlag.Given() {
-			if err := keyFlag.Into(c, specObject, "healthCheck.tls.key"); err != nil {
-				return err
-			}
-		}
 		if err := labelsFlag.Into(specObject, "labels"); err != nil {
 			return err
 		}
@@ -123,6 +118,11 @@ func serviceCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if err := matrixFlag.Into(specObject, "matrix"); err != nil {
 			return err
 		}
+		if keyFlag.Given() || specObject.Given() && specObject.Lacks("healthCheck.tls.key") {
+			if err := keyFlag.Into(c, specObject, "healthCheck.tls.key"); err != nil {
+				return err
+			}
+		}
 		if !specObject.Has("name") {
 			return commands.Missing("--name (or name in --spec-json)")
 		}
@@ -131,6 +131,12 @@ func serviceCreateCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		if !specObject.Has("image") {
 			return commands.Missing("--image (or image in --spec-json)")
+		}
+		if specObject.Lacks("healthCheck.path") {
+			return commands.Missing("--path (or healthCheck.path in --spec-json)")
+		}
+		if specObject.Lacks("healthCheck.tls.cert") {
+			return commands.Missing("--cert (or healthCheck.tls.cert in --spec-json)")
 		}
 		if err := specObject.Check(checkServiceSpec); err != nil {
 			return err

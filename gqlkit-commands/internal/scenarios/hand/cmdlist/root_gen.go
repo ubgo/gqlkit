@@ -455,11 +455,7 @@ func setVariablesCommand(app *commands.App, code Code) *cobra.Command {
 
 		args := SetVariablesArgs{ProjectID: vars.ProjectID, Variables: vars.Variables, Mode: vars.Mode}
 		if commands.When(c, args.withDefaults(), code.Replaces) {
-			modeWord := commands.Word(c, "mode", vars.Mode)
-			if modeWord == "" {
-				modeWord = "merge"
-			}
-			if err := c.Confirm("Replace all variables (" + modeWord + ")?"); err != nil {
+			if err := c.Confirm("Replace all variables (" + commands.Word(c, "mode", vars.Mode, "merge") + ")?"); err != nil {
 				return err
 			}
 		}

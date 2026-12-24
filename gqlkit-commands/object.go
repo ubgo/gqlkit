@@ -35,6 +35,13 @@ func (o *Object) Given() bool { return o.given }
 // Has is whether a field is there, null too. path is below the object.
 func (o *Object) Has(path string) bool { return hasAt(o.fields, path) }
 
+// Lacks is whether the object of a field is there, and the field is not.
+func (o *Object) Lacks(path string) bool {
+	parent, name, _ := cutLast(path)
+	in := o.at(parent)
+	return in != nil && !hasAt(in, name)
+}
+
 func hasAt(o map[string]any, path string) bool {
 	name, rest, nested := strings.Cut(path, ".")
 	v, has := o[name]

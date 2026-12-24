@@ -95,6 +95,12 @@ func petCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if !inputObject.Has("name") {
 			return commands.Missing("--name (or name in --input-json)")
 		}
+		if inputObject.Lacks("insurance.company") {
+			return commands.Missing("--company (or insurance.company in --input-json)")
+		}
+		if inputObject.Lacks("insurance.policy") {
+			return commands.Missing("--policy (or insurance.policy in --input-json)")
+		}
 		if err := inputObject.Check(checkPetInput); err != nil {
 			return err
 		}

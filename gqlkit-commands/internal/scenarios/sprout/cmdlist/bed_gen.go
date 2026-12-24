@@ -54,11 +54,7 @@ func bedEmptyCommand(app *commands.App, code Code) *cobra.Command {
 
 		args := BedEmptyArgs{ID: vars.ID, Hard: vars.Hard}
 		if commands.When(c, args.withDefaults(), code.Hard) {
-			hardWord := commands.Word(c, "hard", vars.Hard)
-			if hardWord == "" {
-				hardWord = "false"
-			}
-			if err := c.Confirm("Empty bed " + commands.Word(c, "id", vars.ID) + " (hard: " + hardWord + ")?"); err != nil {
+			if err := c.Confirm("Empty bed " + commands.Word(c, "id", vars.ID) + " (hard: " + commands.Word(c, "hard", vars.Hard, "false") + ")?"); err != nil {
 				return err
 			}
 		}

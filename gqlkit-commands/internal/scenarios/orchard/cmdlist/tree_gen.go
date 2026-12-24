@@ -384,15 +384,7 @@ func treePruneCommand(app *commands.App, code Code) *cobra.Command {
 
 		args := TreePruneArgs{OrchardID: vars.OrchardID, OlderThanDays: vars.OlderThanDays, Species: vars.Species}
 		if commands.When(c, args.withDefaults(), code.Young) {
-			speciesWord := commands.Word(c, "species", vars.Species)
-			if speciesWord == "" {
-				speciesWord = "(none)"
-			}
-			olderThanDaysWord := commands.Word(c, "olderThanDays", vars.OlderThanDays)
-			if olderThanDaysWord == "" {
-				olderThanDaysWord = "30"
-			}
-			if err := c.Confirm("Prune " + speciesWord + " trees older than " + olderThanDaysWord + "?"); err != nil {
+			if err := c.Confirm("Prune " + commands.Word(c, "species", vars.Species, "(none)") + " trees older than " + commands.Word(c, "olderThanDays", vars.OlderThanDays, "30") + "?"); err != nil {
 				return err
 			}
 		}

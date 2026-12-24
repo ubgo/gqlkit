@@ -86,7 +86,7 @@ func (a *app) workspaceID(c *commands.Ctx) (commands.ID, error) {
 
 Give it to `Mount` in `cmdlist.Code{WorkspaceID: a.workspaceID, ...}`. A function of the wrong type does not compile; one that is missing is refused when the app starts, by name.
 
-When there is no value, return `commands.ErrNotSet`: an optional argument is then not sent, a required one is exit 2. Wrap it to say what to do: `fmt.Errorf("pass --workspace: %w", commands.ErrNotSet)`. An empty text means the same. Any other error ends the run before anything is sent.
+When there is no value, return `commands.ErrNotSet` (or, for an optional list or JSON, nil): an optional argument is then not sent, a required one is exit 2. Wrap it to say what to do: `fmt.Errorf("pass --workspace: %w", commands.ErrNotSet)`. An empty text means the same. Any other error ends the run before anything is sent.
 
 ## Step 3 — Ask the API for a value
 
@@ -124,6 +124,7 @@ A flag such as `--project` stands on your root command, so a person can type it 
 
 - **It has no flag, and the JSON of its object may not have it either**: `--input-json '{"workspaceId":"x"}'` is exit 2 and names both. To let people choose, set `Arg.Flag` beside the fill; then the flag or the JSON wins.
 - **A field of an optional object is always sent**, and its object with it, so a scope such as `filter.workspaceId` is never left out without a word. Where the object has other required fields that cannot work, and generation fails until you use `m.FillWhenGiven`, which fills the field only when the person gives another part of the object.
+- **It is an argument, or a field right under one.** On a field further down (`input.style.label`) a fill, `Set` or `Default` fails the generation: a `null` typed for `style`, a `style` left out and one the app makes could not be told apart. Give the whole object, `m.Fill(c, "input.style", "Style")`, with an empty `Flag` on its fields, or write a [command of your own](generator.md#commands-written-in-go).
 - **Fills come last.** Flags and JSON are read and checked first, so a wrong command line never costs a lookup.
 
 ## Try it

@@ -310,6 +310,9 @@ func usersInsertCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if onConflictObject.Given() {
+			if onConflictObject.Lacks("constraint") {
+				return commands.Missing("--on-conflict-constraint (or constraint in --on-conflict-json)")
+			}
 			if err := onConflictObject.Check(checkUsers_on_conflict); err != nil {
 				return err
 			}
@@ -382,6 +385,9 @@ func usersInsertManyCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if onConflictObject.Given() {
+			if onConflictObject.Lacks("constraint") {
+				return commands.Missing("--on-conflict-constraint (or constraint in --on-conflict-json)")
+			}
 			if err := onConflictObject.Check(checkUsers_on_conflict); err != nil {
 				return err
 			}
@@ -746,11 +752,8 @@ func usersUpdateCommand(app *commands.App, code Code) *cobra.Command {
 
 		args := UsersUpdateArgs{PkColumns: vars.PkColumns, Set: vars.Set, Inc: vars.Inc, Append: vars.Append}
 		if commands.When(c, args.withDefaults(), code.MuchMoney) {
-			pkColumnsIDWord := ""
+			pkColumnsIDWord := "(none)"
 			pkColumnsIDWord = commands.Word(c, "pk_columns.id", vars.PkColumns.ID)
-			if pkColumnsIDWord == "" {
-				pkColumnsIDWord = "(none)"
-			}
 			if err := c.Confirm("Change the balance of " + pkColumnsIDWord + "?"); err != nil {
 				return err
 			}

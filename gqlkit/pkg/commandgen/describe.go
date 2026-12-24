@@ -140,7 +140,7 @@ func (p *plan) aboutCommand(c *commandspec.Command) aboutCommand {
 		return d
 	}
 	for _, a := range c.PositionalArgs() {
-		w := aboutWord{Word: commandspec.EnvName(a.Name), Flag: a.Flag, Arg: a.Name, Type: a.Type, Required: a.Required, List: a.Variadic, doc: g.flagDoc(c, a), kind: a.Kind}
+		w := aboutWord{Word: commandspec.EnvName(a.Name), Flag: a.Flag, Arg: a.Name, Type: a.Type, Required: g.needed(a), List: a.Variadic, doc: g.flagDoc(c, a), kind: a.Kind}
 		d.Positional = append(d.Positional, w)
 		d.usage += " " + usageWord(w.Word, w.Required, w.List)
 	}
@@ -171,7 +171,7 @@ func (p *plan) aboutFlag(c *commandspec.Command, a *commandspec.Arg) aboutFlag {
 	f := aboutFlag{
 		Flag: typedFlag(a), Short: a.Short, Arg: a.Name, Type: a.Type, Kind: a.Kind, Doc: g.flagDoc(c, a),
 		Secret: a.Secret || len(g.secretsIn(c, a)) > 0, File: a.File, Choices: a.Choices, stdin: a.Secret,
-		Required: a.Required && a.Kind != commandspec.ArgObject && a.Positional == 0 && g.givenBy(a) == "" && g.pageStart[a] == nil,
+		Required: g.needed(a) && a.Kind != commandspec.ArgObject && a.Positional == 0,
 		Repeat:   a.List && (plain(a) || g.objectList(c, a)),
 	}
 	if g.objectList(c, a) {

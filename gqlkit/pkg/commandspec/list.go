@@ -172,7 +172,8 @@ type Arg struct {
 	// object: never, by itself).
 	Required bool
 	// Default is a plain Go value. The schema's is only shown, as the server
-	// applies it; one a hook sets is sent.
+	// applies it, and stands here once the hooks have run; one a hook sets is
+	// sent, the schema's own value too.
 	Default any
 	// Choices are the only values taken: an enum's, or what a hook sets.
 	Choices []string

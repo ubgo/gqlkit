@@ -77,49 +77,42 @@ func (w *fn) question(q *commandspec.Confirm) {
 // else noValue.
 func (w *fn) shown(a *commandspec.Arg) string {
 	at, x := w.field(a)
-	if a.Field == "" && !x.omit {
-		return fmt.Sprintf("commands.Word(c, %q, %s)", a.Name, at)
-	}
-	word := w.names.pick(lowerName(strings.ReplaceAll(a.Name, ".", "-")), "Word")
 	none := noValue
 	if d := w.g.defaults[a]; d != nil {
 		none = docValue(d)
 	}
-	otherwise := fmt.Sprintf("if %s == \"\" {\n%s = %q\n}", word, word, none)
 	if a.Field == "" {
-		w.f.p("%s := commands.Word(c, %q, %s)", word, a.Name, at)
-		w.f.p("%s", otherwise)
-		return word
+		return w.word(a, at, x, none)
 	}
+	word := w.names.pick(lowerName(strings.ReplaceAll(a.Name, ".", "-")), "Word")
 	// What the server takes while an object on the way is left out.
-	without, differs := make([]string, strings.Count(a.Field, ".")+1), false
+	without := make([]string, strings.Count(a.Field, ".")+1)
 	for level := range without {
 		without[level] = noValue // nothing of the object is sent
 		if v, set := w.g.defaultWithout(w.c, a, level); set && v != nil {
 			without[level] = docValue(v)
 		}
-		differs = differs || without[level] != none
 	}
-	if !differs {
-		w.f.p("%s := \"\"", word)
-		w.shownIn(a, x, at, word, nil, "")
-		w.f.p("%s", otherwise)
-		return word
-	}
-	w.f.p("%s := %q", word, without[0])
-	w.shownIn(a, x, at, word, without[1:], otherwise)
+	w.shownIn(a, x, at, word, without, none)
 	return word
 }
 
+// word is an argument's value as a word: none where it is left out.
+func (w *fn) word(a *commandspec.Arg, at string, x goField, none string) string {
+	if !x.omit {
+		return fmt.Sprintf("commands.Word(c, %q, %s)", a.Name, at)
+	}
+	return fmt.Sprintf("commands.Word(c, %q, %s, %q)", a.Name, at, none)
+}
+
 // shownIn sets word to an argument that may stand in objects that are not
-// there. without are its words while the objects below the argument are not
-// there, and otherwise sets it where its own object leaves it out.
-func (w *fn) shownIn(a *commandspec.Arg, x goField, at, word string, without []string, otherwise string) {
-	names := strings.Split(a.Field, ".")
+// there. without are its words while the object at each level is not.
+func (w *fn) shownIn(a *commandspec.Arg, x goField, at, word string, without []string, none string) {
 	closing := 0
-	for i, name := range names {
-		if i > 0 && i <= len(without) {
-			w.f.p("%s = %q", word, without[i-1])
+	w.f.p("%s := %q", word, without[0])
+	for i, name := range strings.Split(a.Field, ".") {
+		if i > 0 && without[i] != without[i-1] {
+			w.f.p("%s = %q", word, without[i])
 		}
 		switch {
 		case strings.HasPrefix(x.goType, "*"):
@@ -127,7 +120,7 @@ func (w *fn) shownIn(a *commandspec.Arg, x goField, at, word string, without []s
 			closing++
 		case strings.HasPrefix(x.goType, "commands.Opt["):
 			value := w.names.pick(lowerName(x.json), "Value")
-			w.f.p("if %s, ok := %s.Get(); ok {", value, at)
+			w.f.p("if %s.IsNull() {\n%s = \"null\"\n} else if %s, ok := %s.Get(); ok {", at, word, value, at)
 			at = value
 			closing++
 		}
@@ -138,10 +131,7 @@ func (w *fn) shownIn(a *commandspec.Arg, x goField, at, word string, without []s
 			}
 		}
 	}
-	w.f.p("%s = commands.Word(c, %q, %s)", word, a.Name, at)
-	if otherwise != "" {
-		w.f.p("%s", otherwise)
-	}
+	w.f.p("%s = %s", word, w.word(a, at, x, none))
 	for range closing {
 		w.f.p("}")
 	}

@@ -62,7 +62,7 @@ func options() []commandgen.Option {
 | `Schema` | required | The SDL files, as globs (`schema/**/*.graphql`). |
 | `Output` | required | The folder of the generated package. |
 | `Package` | the base name of `Output` | Its Go package name. |
-| `Scalars` | none | How a custom scalar is read: `"DateTime": commandspec.ArgTime`, `ArgDate`, `ArgJSON`, `ArgInt`, `ArgFloat`, `ArgBool` or `ArgString`. One without a kind is text on its flag, and any JSON inside an object. |
+| `Scalars` | none | How a custom scalar is read (an enum and GraphQL's own scalars are known): `"DateTime": commandspec.ArgTime`, `ArgDate`, `ArgJSON`, `ArgInt`, `ArgFloat`, `ArgBool` or `ArgString`. One without a kind is text on its flag, and any JSON inside an object. |
 | `Naming.Command` | the field in kebab case | How an operation becomes a command's name. `commandgen.GroupVerb()` gives "noun verb" names: `createTodo` is `todo create`, a query for a list is `todo list`, any other query `todo get`. |
 | `Naming.Flag` | kebab case | How one name of an argument's path becomes a flag; the parts are joined with `-`. |
 | `InputObjects.Flatten` | 1 | How many levels of an input object get a flag per field. 0 leaves only the JSON flag. |
@@ -295,7 +295,11 @@ Two settings of one thing are never settled by an order you would have to know. 
 |---|---|
 | Two sources for one argument | `Fill` with `Set` or `Default` or `Positional`; `FillAll` after `Fill`; a value for an argument the paging writes |
 | An object and its fields | `Default`, `Fill` or `Set` on an input object whose fields have flags |
+| A field further down | `Default`, `Fill`, `FillWhenGiven` or `Set` on a field [more than one object deep](fills.md#what-a-filled-argument-accepts) |
+| A secret in the code | `Set` or `Default` with a value for a secret field |
 | Two shapes for one flag | two of `File`, `Bool`, `Invert`; `Secret` with `Positional`, `Default`, `File` or `Choices` |
+| A setting with nothing to do | `Choices`, `File` or `Bool` beside a fill without a flag; one argument for two parts of a page |
+| A question that misleads | a word the paging writes; `--yes` turned off where a command asks |
 | One name for two | two commands, two flags or two aliases; a function of `Code` in two roles or with two types |
 | A name the schema does not have | an argument, a secret field, a column, a part of the paging, a field of a template |
 | A value of the wrong type | `Default: "ten"` on an `Int`; an age (`7d`) in `Default` or `Set` |

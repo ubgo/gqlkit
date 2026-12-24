@@ -37,7 +37,7 @@ func (w *fn) readAll() {
 
 // must is whether the command line has to give an argument.
 func (w *fn) must(a *commandspec.Arg) bool {
-	return a.Required && w.g.givenBy(a) == "" && w.g.pageStart[a] == nil
+	return w.g.needed(a)
 }
 
 // label names an argument for a person who left it out: "ID (or --id)",
@@ -77,7 +77,7 @@ func (w *fn) read(a *commandspec.Arg) {
 	slice := strings.HasPrefix(x.goType, "[]")
 	switch {
 	case a.Positional > 0:
-		w.readWord(a, at, slice)
+		w.readWord(a, at, x)
 	case a.Secret && w.must(a):
 		value := w.names.pick(lowerName(a.Name), "Value")
 		w.define(value+", given", flag+".Read(c)")
@@ -97,9 +97,9 @@ func (w *fn) read(a *commandspec.Arg) {
 }
 
 // readWord reads an argument given by its word, or the flag in its stead.
-func (w *fn) readWord(a *commandspec.Arg, at string, slice bool) {
+func (w *fn) readWord(a *commandspec.Arg, at string, x goField) {
 	call := fmt.Sprintf("%s.Word(words, %d)", w.flags[a], a.Positional-1)
-	if slice && !w.must(a) {
+	if strings.HasPrefix(x.goType, "[]") && !w.must(a) {
 		w.assign(at+", _", call)
 		return
 	}
@@ -108,6 +108,11 @@ func (w *fn) readWord(a *commandspec.Arg, at string, slice bool) {
 	if w.must(a) {
 		w.missing("!given", a)
 		w.f.p("%s = %s", at, value)
+		return
+	}
+	if !x.omit { // a hook's Default of a required argument, whose zero may be typed
+		v, _ := w.fixed(a)
+		w.f.p("if !given {\n%s = %s\n}\n%s = %s", value, w.value(w.f, x, v), at, value)
 		return
 	}
 	w.f.p("if given {\n%s = &%s\n}", at, value)
@@ -164,6 +169,7 @@ func (w *fn) give(a *commandspec.Arg) {
 		w.f.p("%s", value)
 	case strings.HasPrefix(x.goType, "*") || strings.HasPrefix(x.goType, "[]") || x.goType == "json.RawMessage":
 		w.f.p("if %s == nil {\n%s\n}", at, value)
+	case a.Positional > 0: // readWord gave it
 	default: // a required value, whose zero may have been typed
 		w.f.p("if !%s.Given() {\n%s\n}", w.flags[a], value)
 	}
