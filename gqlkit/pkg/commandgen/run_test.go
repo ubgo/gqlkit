@@ -179,7 +179,7 @@ func TestGeneratedRuns(t *testing.T) {
 
 // program builds a command line from a schema, hooks and a main, and gives its
 // path.
-func program(t *testing.T, sdl, main string, cfg Config, hook func(*Model) error) string {
+func program(t *testing.T, sdl, main string, cfg Config, hook func(*Model) error, more ...Option) string {
 	t.Helper()
 	schema := filepath.Join(t.TempDir(), "schema.graphql")
 	dir := module(t)
@@ -187,7 +187,7 @@ func program(t *testing.T, sdl, main string, cfg Config, hook func(*Model) error
 		t.Fatal(err)
 	}
 	cfg.Schema, cfg.Package = []string{schema}, "list"
-	res, err := Build(cfg, Hook(hook))
+	res, err := Build(cfg, append(more, Hook(hook))...)
 	if err != nil {
 		t.Fatal(err)
 	}

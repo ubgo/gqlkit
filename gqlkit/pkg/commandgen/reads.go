@@ -89,6 +89,9 @@ func (g *generator) checkReads(c *commandspec.Command) []error {
 	for _, scalar := range anyValues {
 		s := &sampler{g: g, scalar: scalar}
 		answer := s.value(root.Definition.Type, root.SelectionSet, 0)
+		for _, path := range g.unprinted(c) {
+			dropAt(answer, strings.Split(path, "."))
+		}
 		for i, check := range checks {
 			if err := check(answer); err == nil {
 				checks[i] = func(any) error { return nil }
@@ -102,6 +105,16 @@ func (g *generator) checkReads(c *commandspec.Command) []error {
 		}
 	}
 	return faults
+}
+
+// dropAt takes a field out of a made-up answer.
+func dropAt(answer any, path []string) {
+	o, _ := answer.(map[string]any)
+	if len(path) > 1 {
+		dropAt(o[path[0]], path[1:])
+		return
+	}
+	delete(o, path[0])
 }
 
 // readsOf is one check for each thing the output reads.

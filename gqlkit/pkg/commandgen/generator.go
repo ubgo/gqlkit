@@ -180,6 +180,9 @@ func (g *generator) settleCommand(c *commandspec.Command) error {
 		errs = append(errs, g.checkArgs(c)...)
 		g.startPaging(c)
 		g.noteUnsent(c)
+		for _, path := range g.unprinted(c) {
+			g.note(c, "the paging reads %s, which FilterFields drops: it is asked for and not printed", path)
+		}
 	}
 	errs = append(errs, g.nameFlags(c), g.checkConfirm(c), g.checkOutput(c))
 	return errors.Join(errs...)

@@ -48,6 +48,9 @@ func (p *plan) operation(f *goFile, c *commandspec.Command) {
 	if p.nullAnswer(c) {
 		f.p("NullAnswer: true,")
 	}
+	if paths := g.unprinted(c); len(paths) > 0 {
+		f.p("Unprinted: []string{%s},", quotedList(paths))
+	}
 	if samples := g.samples(c); len(samples) > 0 {
 		for i := range samples {
 			samples[i] = quotedText(samples[i])

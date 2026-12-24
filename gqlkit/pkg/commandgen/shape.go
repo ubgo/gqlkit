@@ -78,6 +78,40 @@ func (g *generator) around(c *commandspec.Command, answer *ast.Type) string {
 	return level(answer, 0, "")
 }
 
+// unprinted are the fields of a page that FilterFields drops and the paging
+// reads all the same: they are asked for, and are no part of what is printed. An
+// object with nothing else in it is one of them.
+func (g *generator) unprinted(c *commandspec.Command) []string {
+	root := g.rootOf(c)
+	if root == nil || c.Paging == nil || c.Paging.Items == "" { // checkOutput tells a selection that does not fit
+		return nil
+	}
+	var walk func(set ast.SelectionSet, prefix string) (paths []string, all bool)
+	walk = func(set ast.SelectionSet, prefix string) (paths []string, all bool) {
+		all = true
+		eachField(set, func(f *ast.Field, _ ast.SelectionSet) {
+			path := prefix + f.Alias
+			inner, whole := []string{path}, true
+			switch {
+			case path == c.Paging.Items:
+				inner, whole = nil, false
+			case leadsTo([]string{c.Paging.Items}, path) || g.keepField(f.ObjectDefinition, f.Definition):
+				if whole = false; len(f.SelectionSet) == 0 {
+					inner = nil
+				} else if below, all := walk(f.SelectionSet, path+"."); all {
+					whole = true
+				} else {
+					inner = below
+				}
+			}
+			paths, all = append(paths, inner...), all && whole
+		})
+		return paths, all
+	}
+	paths, _ := walk(root.SelectionSet, "")
+	return paths
+}
+
 // leadsTo is whether path is one of paths, or leads to one.
 func leadsTo(paths []string, path string) bool {
 	for _, p := range paths {

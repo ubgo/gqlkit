@@ -223,6 +223,7 @@ commandgen: hook: command customer list: Paging.Next next: CustomerPage! has no 
 
 ## Pitfalls
 
+- **A field you dropped.** Paging still asks for a field that `FilterFields` drops, such as a total. It is not printed, `--jq` does not see it, and the summary of `go run ./gen` names it.
 - **A total that is too small.** Once more rows or pages came than it says, it is not believed, and the run goes on until an empty page.
 - **Rows added or deleted while you page.** With offsets and page numbers the server may then skip or repeat an item. Prefer a cursor where the API has one.
 - **A size the server caps without a word.** Set `Max`, so a run does not ask for more than it gets each time.

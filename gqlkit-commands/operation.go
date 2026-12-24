@@ -3,6 +3,7 @@ package commands
 import (
 	"context"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 
@@ -32,6 +33,9 @@ type operation struct {
 	// NullAnswer says that the answer is a list or JSON of any shape that may be
 	// null, which their Go types do not say.
 	NullAnswer bool
+	// Unprinted are the fields Document asks for only since the paging reads
+	// them.
+	Unprinted []string
 	// Samples are made-up answers of a mutation, which tell a --jq that can fit
 	// none before anything is sent.
 	Samples []string
@@ -131,6 +135,13 @@ func (c *Ctx) runOnce(op *operation, vars map[string]any, answer reflect.Type) e
 	}
 	if err := c.fits(a, answer); err != nil {
 		return err
+	}
+	for _, path := range op.Unprinted {
+		at, name, _ := cutLast(path)
+		if o, is := output.At(a.v, at).(*output.Object); is {
+			o.Keys = slices.DeleteFunc(o.Keys, func(k string) bool { return k == name })
+			delete(o.Values, name)
+		}
 	}
 	if err := c.printAnswer(a.v, a.secrets, op.ShowSecrets); err != nil {
 		return err
