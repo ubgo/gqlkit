@@ -2,14 +2,13 @@
 
 Bugs found in the generator and the library of the command lines, and the test that keeps each away. Run them with `task commands:test` from the repository root (hermetic: temporary folders, servers in-process, no network). Each test was seen failing with its fix removed.
 
-The rewrite that generates plain Go took the code that most of the older tests drove, and those tests with it. The rows are therefore in six parts:
+The rewrite that generates plain Go took the code that most of the older tests drove, and those tests with it. The rows are therefore in five parts:
 
 - [Bugs with a test](#bugs-with-a-test)
 - [Bugs replayed by a scenario app](#bugs-replayed-by-a-scenario-app)
 - [Bugs of features that are gone](#bugs-of-features-that-are-gone)
 - [Bugs a golden keeps away](#bugs-a-golden-keeps-away)
 - [Promises that are broken](#promises-that-are-broken)
-- [Bugs without a test](#bugs-without-a-test)
 
 A new bug gets a row in the first part, with a test that rebuilds it from nothing.
 
@@ -248,6 +247,12 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Left open by the rewrite: a change ran and its answer was lost to exit 12 where `--jq` could fit no answer of the command. | `gqlkit/pkg/commandgen` `TestJQIsTriedBeforeAChange`, `TestAnEndlessJQIsTriedForASecond` |
 | Left open by the rewrite: `--select` and `--show-secrets` did nothing on a command whose wrapper sends its own request, without a word. | `TestAWrappersOwnRequest`, `gqlkit/pkg/commandgen` `TestAWrapperWithItsOwnRequest`, app `orchard` (the sweep) |
 | `api graphql` printed the secret of a type no hook had named, where another type's field of that name was public; the way back, to mask by the name alone, hid a public namesake too. | Every field with a secret's name is named by a hook, or the generation fails; then type and field decide, under an alias, in a fragment and through a union. | `gqlkit/pkg/commandgen` `TestEveryNamesakeIsNamed`, `TestManyNamesakes`; `TestRawDocumentMasksByType` |
+| Every table cell parsed and compiled its column's jq path again. | An expression is compiled once (`internal/jqx`); a cell has a budget of 40 objects. | `internal/output` `TestACellsBudget` |
+| Blind test 6, H64: 40 MB of text piped to an argument that takes JSON took 2.6 GB and 10 seconds to be refused: the search of an error line for the run's values cut every input and answer into pieces and kept each, and all of stdin was read first. A server's error after a big secret took up to 750 times its size. | Secrets are found in one search, with a budget of 150 times the size; JSON that starts wrong is refused where it does. | `TestABigSecretInAnError`, `TestInputThatNeverEnds` |
+| An error of the server that quotes a big secret whole had no end: the secret was compared with the text again for each byte of it, and 1 MB was not done after two minutes. Found by the budget of the row above. | Compared once. | `TestABigSecretInAnError` |
+| Blind test 7, I72: a secret read from an endless stdin took all the memory. | A secret ends at 4 MiB, other input at 256 MiB, exit 2. | `TestInputThatNeverEnds`, `TestReadTextStopsAtItsLimit` |
+| Blind test 9, K63: the time of a run, of help and of generation grew with the square of the arguments, fields, words and enum items. Each rule about one argument read the whole command, its document or the list again. | Four times the arguments may ask for six times the memory at most. | `TestManyFlags`, `gqlkit/pkg/commandgen` `TestManyArguments` |
+| Input objects that reach one type twice, nested deep (a fuzzed schema), made what an argument needs and the secret-field hints walk 2^depth paths: the fuzz runs were killed for memory (G49). | A type is walked once. | `gqlkit/pkg/commandgen` `TestInputsThatHoldTheNextTwice` |
 
 ## Bugs replayed by a scenario app
 
@@ -604,15 +609,3 @@ Most of these bugs were in a text, in help or in the look of the output. The fil
 ## Promises that are broken
 
 None is known. What the first version had fixed and the rewrite had lost was found by going through every row of this list, and stands above with its test.
-
-## Bugs without a test
-
-Nothing says that these cannot come back. They are about time and memory, which a test measures badly; the second column has what was measured on 2026-12-24.
-
-| Bug | Now |
-|---|---|
-| Every table cell parsed and compiled its column's jq path again. | speed: an expression is compiled once (`internal/jqx`) |
-| Blind test 6, H64: 40 MB of text piped to an argument that takes JSON took 2.6 GB and 10 seconds to be refused: the search of an error line for the run's values cut every input and answer into pieces and kept each, and all of stdin was read first. A server's error after a big secret took up to 750 times its size. | memory: 40 MB took 160 MB and 0.1 s |
-| Blind test 7, I72: a secret read from an endless stdin took all the memory. | memory: a secret ends at 4 MiB, other input at 256 MiB, exit 2 |
-| Blind test 9, K63: the time of a run, of help and of generation grew with the square of the arguments, fields, words and enum items (500 to 2000 defaults: 16 times as long). Each rule about one argument (`NeedsOf`, `LeftOut`, `YieldFlags`, `TypeNamed`) read the whole command, its document or the list again. The guards for wide input compared answers and secrets only. | speed: 1000 arguments with defaults generate in 0.1 s, 250 in 0.01 s |
-| Input objects that reach one type twice, nested deep (a fuzzed schema), made `Arg.Needs` and the secret-field hints walk 2^depth paths: the fuzz runs were killed for memory (G49). | speed: 40 input types, each with two fields of the next, generate in 0.01 s |

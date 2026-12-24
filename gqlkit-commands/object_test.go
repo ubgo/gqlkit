@@ -64,3 +64,16 @@ func TestObjectsTheGeneratorNeeds(t *testing.T) {
 		}
 	})
 }
+
+// I72: input from a stream that never ends took all the memory there is.
+func TestReadTextStopsAtItsLimit(t *testing.T) {
+	t.Parallel()
+	const size, limit = 5000, 1000
+	from := strings.NewReader(strings.Repeat("x", size))
+	if _, err := readText(from, limit); err == nil || from.Len() != size-limit-1 {
+		t.Errorf("%v, and %d bytes are left of %d", err, from.Len(), size)
+	}
+	if maxInput > 256<<20 {
+		t.Errorf("an input may take %d bytes", maxInput)
+	}
+}
