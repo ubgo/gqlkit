@@ -55,7 +55,7 @@ func codeCalls() []h.Step {
 		wiped = `{"data":{"wipe":1}}`
 	)
 	one, two := page("w1", "c1", "true"), page("w2", "c2", "false")
-	as := func(value string, exit int, sent ...string) h.Step { return h.V(value).Exits(exit).Sends(sent...) }
+	as := func(value string, sent ...string) h.Step { return h.V(value).Exits(0).Sends(sent...) }
 	return []h.Step{
 		h.Ln("ok: a wrapper that runs a change twice", "wipe --yes").Answer(me, wiped).Exits(1).Sends("null", `{"org":"o1"}`).Says(`"code":"internal"`),
 		// The two calls share the lookup; Ctx.Call runs the generated wipe,
@@ -63,8 +63,8 @@ func codeCalls() []h.Step {
 		h.Ln("ok: a list, then a change over it", "sweep").Answer(me, one, two, wiped).Exits(0).Sends("null", `"org":"o1"`, `"after":"c1"`, `{"ids":["w1","w2"],"org":"o1"}`),
 		h.Ln("ok: and its dry run", "sweep --dry-run").Exits(0).Sends().Shows("me { id }"),
 		h.Ln("ok: Go values as variables", "file-as --org T").Each(
-			as("nothing", 0, `{"org":"T"}`), as("struct", 0, `"d":{"x":"ps","y":0}`), as("null-field", 0, `"d":{"x":null}`), as("time", 0, `"t":"2026-01-02T03:04:05Z"`), as("state", 0, `"e":"ON"`),
-			as("empty-list", 0, `"ids":[]`), as("ids", 0, `"ids":["1","2"]`), as("number", 0, `"n":3`)),
+			as("nothing", `{"org":"T"}`), as("struct", `"d":{"x":"ps","y":0}`), as("null-field", `"d":{"x":null}`), as("time", `"t":"2026-01-02T03:04:05Z"`), as("state", `"e":"ON"`),
+			as("empty-list", `"ids":[]`), as("ids", `"ids":["1","2"]`), as("number", `"n":3`)),
 	}
 }
 

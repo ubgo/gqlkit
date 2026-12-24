@@ -1,0 +1,171 @@
+# wholes
+
+> Objects and their fields
+
+Sign-in, the server address and the app's own flags are described by `wholes --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations
+- `--dry-run`: print the request and send nothing
+- `--no-headers`: tables without a header row
+
+## Commands
+
+### `wholes drop`
+
+Run the drop mutation
+
+- `--id` string
+- `--days` int
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `wholes feed`
+
+List feed results
+
+- `--page-json` object: the whole PageInput: JSON, @file or - for stdin
+- `--first` int: the page size (default 7)
+- `--after` string: start after this cursor
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `wholes me`
+
+Show me
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `wholes move`
+
+Run the move mutation
+
+- `--d-json` object: the whole In: JSON, @file or - for stdin
+- `--x` string: (default X)
+- `--y` string: (default W)
+- `--z` int: (default 2)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `wholes move-go`
+
+Move a go
+
+- `--d-json` object: the whole In: JSON, @file or - for stdin
+- `--x` string
+- `--y` string
+- `--z` int: (default 2)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `wholes move-needed`
+
+Move a needed
+
+- `--d-json` object: the whole In: JSON, @file or - for stdin
+- `--x` string: (default X)
+- `--y` string: (default W)
+- `--z` int: (default 2)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `wholes move-set`
+
+Move a set
+
+- `--d-json` object: the whole In: JSON, @file or - for stdin (default {"x":"S"}, which any field flag replaces)
+- `--x` string: (default S, or none once another field of d is given)
+- `--y` string
+- `--z` int: (default 2)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `wholes move-value`
+
+Move a value
+
+- `--d-json` object: the whole In: JSON, @file or - for stdin
+- `--x` string
+- `--y` string
+- `--z` int: (default 2)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `wholes purge`
+
+Run the purge mutation
+
+- `--opts-json` object: the whole Opts: JSON, @file or - for stdin (default {"preview":true}, which any field flag replaces)
+- `--preview` bool: (default true, or false once another field of opts is given)
+- `--force` bool
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `wholes api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 130: interrupted

@@ -115,7 +115,6 @@ func (a *app) code() cmdlist.Code {
 			return commands.ID(otherwise), nil
 		}
 	}
-	target := func(c *commands.Ctx) (string, error) { return c.RootFlag("target"), nil }
 	return cmdlist.Code{
 		OrgID: a.org, TeamID: a.team, ProjectID: a.project, MyID: me, StationID: set("station", ""), StationOrHD: set("station", "hd"), Zone: set("zone", ""),
 		CrewID: func(c *commands.Ctx) (commands.ID, error) {
@@ -129,13 +128,9 @@ func (a *app) code() cmdlist.Code {
 			}
 			return found.C.ID, nil
 		},
-		Target: func(c *commands.Ctx) (commands.ID, error) { slug, err := target(c); return commands.ID(slug), err },
+		Target: func(c *commands.Ctx) (commands.ID, error) { return commands.ID(c.RootFlag("target")), nil },
 		TargetStation: func(c *commands.Ctx) (commands.ID, error) {
-			slug, err := target(c)
-			if err != nil {
-				return "", err
-			}
-			found, err := commands.Lookup(c, cmdlist.StationOp, cmdlist.StationVars{Slug: slug})
+			found, err := commands.Lookup(c, cmdlist.StationOp, cmdlist.StationVars{Slug: c.RootFlag("target")})
 			if err != nil {
 				return "", err
 			}

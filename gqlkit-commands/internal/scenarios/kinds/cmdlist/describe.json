@@ -1,0 +1,1428 @@
+{
+  "app": "kinds",
+  "summary": "How a value is read",
+  "flags": [
+    {
+      "flag": "-o, --output",
+      "doc": "output format"
+    },
+    {
+      "flag": "--json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "flag": "--jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "flag": "--select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "flag": "--all",
+      "doc": "follow every page"
+    },
+    {
+      "flag": "--limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "flag": "--dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "flag": "--no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "crate",
+      "summary": "Commands for crate",
+      "runs": "crate list"
+    },
+    {
+      "name": "user",
+      "summary": "Commands for user",
+      "runs": "user list"
+    },
+    {
+      "name": "widget",
+      "summary": "Commands for widget",
+      "runs": "widget list"
+    }
+  ],
+  "commands": [
+    {
+      "name": "crate create",
+      "kind": "mutation",
+      "operation": "createCrate",
+      "summary": "Create a crate",
+      "flags": [
+        {
+          "flag": "archived",
+          "arg": "archived",
+          "type": "Boolean",
+          "kind": "bool",
+          "falseForm": "--archived=false"
+        },
+        {
+          "flag": "color",
+          "arg": "color",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "O"
+    },
+    {
+      "name": "crate list",
+      "kind": "query",
+      "operation": "crates",
+      "summary": "List crates",
+      "flags": [
+        {
+          "flag": "archived",
+          "arg": "archived",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "[O!]!"
+    },
+    {
+      "name": "find",
+      "kind": "query",
+      "operation": "find",
+      "summary": "Run the find query",
+      "flags": [
+        {
+          "flag": "at",
+          "arg": "at",
+          "type": "Time",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+        },
+        {
+          "flag": "day",
+          "arg": "day",
+          "type": "Day",
+          "kind": "date",
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+        },
+        {
+          "flag": "days",
+          "arg": "days",
+          "type": "[Day!]",
+          "kind": "date",
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "look",
+      "kind": "query",
+      "operation": "look",
+      "summary": "What a lookup and a fallback find.",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "JSON"
+    },
+    {
+      "name": "set-any",
+      "kind": "mutation",
+      "operation": "setAny",
+      "summary": "Set an any",
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "[JSON!]",
+          "kind": "json",
+          "list": true,
+          "required": true,
+          "doc": "(required) the whole list as JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-any-by",
+      "kind": "mutation",
+      "operation": "setAnyBy",
+      "summary": "Set an any by",
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "[JSON!]",
+          "kind": "json",
+          "list": true,
+          "required": true,
+          "doc": "(required) the whole list as JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-cells-by",
+      "kind": "mutation",
+      "operation": "setCellsBy",
+      "summary": "Set a cells by",
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "[[Cell!]!]",
+          "kind": "json",
+          "list": true,
+          "required": true,
+          "doc": "(required) the whole list as JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-grid",
+      "kind": "mutation",
+      "operation": "setGrid",
+      "summary": "Set a grid",
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "[[Int!]!]",
+          "kind": "json",
+          "list": true,
+          "required": true,
+          "items": {
+            "type": "Int",
+            "kind": "int"
+          },
+          "doc": "(required) the whole list as JSON, @file or - for stdin; each value int"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-grid-by",
+      "kind": "mutation",
+      "operation": "setGridBy",
+      "summary": "Set a grid by",
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "[[Int!]!]",
+          "kind": "json",
+          "list": true,
+          "required": true,
+          "items": {
+            "type": "Int",
+            "kind": "int"
+          },
+          "doc": "(required) the whole list as JSON, @file or - for stdin; each value int"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-json",
+      "kind": "mutation",
+      "operation": "setJson",
+      "summary": "Set a json",
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "JSON",
+          "kind": "json",
+          "required": true,
+          "doc": "(required) JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-json-by",
+      "kind": "mutation",
+      "operation": "setJsonBy",
+      "summary": "Set a json by",
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "JSON",
+          "kind": "json",
+          "required": true,
+          "doc": "(required) JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-json-fell",
+      "kind": "mutation",
+      "operation": "setJsonFell",
+      "summary": "Set a json fell",
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "JSON",
+          "kind": "json",
+          "required": true,
+          "doc": "(required) JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-json-found",
+      "kind": "mutation",
+      "operation": "setJsonFound",
+      "summary": "Set a json found",
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "JSON",
+          "kind": "json",
+          "required": true,
+          "doc": "(required) JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-long",
+      "kind": "mutation",
+      "operation": "setLong",
+      "summary": "Set a long",
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "Long",
+          "kind": "int"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-on",
+      "kind": "mutation",
+      "operation": "setOn",
+      "summary": "Set an on",
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "Boolean",
+          "kind": "bool",
+          "falseForm": "--f=false"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-rate",
+      "kind": "mutation",
+      "operation": "setRate",
+      "summary": "Set a rate",
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "Float",
+          "kind": "float",
+          "default": 9007199254740993,
+          "doc": "(default 9007199254740993)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-rate-found",
+      "kind": "mutation",
+      "operation": "setRateFound",
+      "summary": "Set a rate found",
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "Float",
+          "kind": "float"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-rates",
+      "kind": "mutation",
+      "operation": "setRates",
+      "summary": "Set rates",
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "[[Float!]!]",
+          "kind": "json",
+          "list": true,
+          "items": {
+            "type": "Float",
+            "kind": "float"
+          },
+          "default": [
+            [
+              9007199254740993,
+              0.1000000000000000055511
+            ]
+          ],
+          "doc": "the whole list as JSON, @file or - for stdin; each value float (default [[9007199254740993,0.1000000000000000055511]])"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-shades",
+      "kind": "mutation",
+      "operation": "setShades",
+      "summary": "Set shades",
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "[[Color!]!]",
+          "kind": "json",
+          "list": true,
+          "required": true,
+          "items": {
+            "type": "Color",
+            "kind": "enum",
+            "choices": [
+              "RED",
+              "BLUE"
+            ]
+          },
+          "doc": "(required) the whole list as JSON, @file or - for stdin; each value one of RED|BLUE"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-shades-by",
+      "kind": "mutation",
+      "operation": "setShadesBy",
+      "summary": "Set a shades by",
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "[[Color!]!]",
+          "kind": "json",
+          "list": true,
+          "required": true,
+          "items": {
+            "type": "Color",
+            "kind": "enum",
+            "choices": [
+              "RED",
+              "BLUE"
+            ]
+          },
+          "doc": "(required) the whole list as JSON, @file or - for stdin; each value one of RED|BLUE"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-word-by",
+      "kind": "mutation",
+      "operation": "setWordBy",
+      "summary": "Set a word by",
+      "flags": [],
+      "filled": [
+        "f"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "user import",
+      "kind": "mutation",
+      "operation": "importUser",
+      "summary": "Import a user",
+      "flags": [
+        {
+          "flag": "json",
+          "arg": "json",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "cli-json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "O"
+    },
+    {
+      "name": "user list",
+      "kind": "query",
+      "operation": "users",
+      "summary": "List users",
+      "flags": [
+        {
+          "flag": "state",
+          "arg": "state",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "[O!]!"
+    },
+    {
+      "name": "widget delete",
+      "kind": "mutation",
+      "operation": "deleteWidget",
+      "summary": "Delete a widget",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": {
+        "message": "Delete {id}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "widget get",
+      "kind": "query",
+      "operation": "widget",
+      "summary": "Get a widget",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "O"
+    },
+    {
+      "name": "widget list",
+      "kind": "query",
+      "operation": "widgets",
+      "summary": "List widgets",
+      "flags": [
+        {
+          "flag": "color",
+          "arg": "color",
+          "type": "Color",
+          "kind": "enum",
+          "choices": [
+            "RED",
+            "BLUE"
+          ],
+          "doc": "one of RED|BLUE"
+        },
+        {
+          "flag": "order",
+          "arg": "order",
+          "type": "[Color!]",
+          "kind": "enum",
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas",
+          "choices": [
+            "RED",
+            "BLUE"
+          ],
+          "doc": "of RED|BLUE (repeat it, or split at commas)"
+        },
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "default": 10,
+          "doc": "(default 10)"
+        },
+        {
+          "flag": "on",
+          "arg": "on",
+          "type": "Boolean",
+          "kind": "bool",
+          "falseForm": "--on=false"
+        },
+        {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "Filter",
+          "kind": "object",
+          "doc": "the whole Filter: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "name",
+          "arg": "filter.name",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "n",
+          "arg": "filter.n",
+          "type": "Int",
+          "kind": "int"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "[O!]!"
+    }
+  ],
+  "inputs": {
+    "Cell": {
+      "a": "Int!",
+      "c": "Color"
+    },
+    "Filter": {
+      "name": "String",
+      "n": "Int"
+    }
+  },
+  "enums": {
+    "Color": [
+      "RED",
+      "BLUE"
+    ]
+  },
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
+}

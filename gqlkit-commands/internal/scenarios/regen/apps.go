@@ -14,21 +14,25 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/hand"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/harbor"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/harness"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/kinds"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/library"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/obs"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/orbit"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/orchard"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/pager"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/pages"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/probe"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/relay"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/repro"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/sprout"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/start"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/tells"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/ties"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/trap"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/two"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/upgrade"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/users"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/wholes"
 )
 
 // apps are the scenario apps by their folder.
@@ -61,5 +65,9 @@ func apps() map[string][]harness.List {
 		"asks":     asks.Lists(),
 		"code":     code.Lists(),
 		"fills":    fills.Lists(),
+		"kinds":    kinds.Lists(),
+		"pages":    pages.Lists(),
+		"tells":    tells.Lists(),
+		"wholes":   wholes.Lists(),
 	}
 }

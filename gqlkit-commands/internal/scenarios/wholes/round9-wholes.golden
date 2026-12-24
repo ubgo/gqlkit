@@ -1,0 +1,117 @@
+# Scenario round9-wholes: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   feed (feed): relay
+  | changes that run without asking:
+  |   drop (drop)
+  |   move (move)
+  |   move-go (moveGo)
+  |   move-needed (moveNeeded)
+  |   move-set (moveSet)
+  |   move-value (moveValue)
+
+## probe K32: a fill over an object's default
+  | error: commandgen: command move-set: argument d.x: Fill("X") always sends d, which replaces the default the schema gives the whole object; use FillWhenGiven ⏎(no newline)
+
+## probe K33: a hook's default over the schema's object
+  | error: commandgen: command move-set: argument d.x: Default always sends d, which replaces the default the schema gives the whole object; leave that field out of the hook ⏎(no newline)
+
+## K32: noted difference: the default object is left to the server
+$ wholes purge --yes
+env: APP_team=A
+exit: 0
+stdout:
+  | 1
+request 1: mutation($opts: Opts) { purge(opts: $opts) }
+  variables: null
+
+## K32: the question and the help say the same
+$ wholes purge
+env: APP_team=A
++ --dry-run
+  exit 0
+  | {"operation":"purge","kind":"mutation","document":"mutation($opts: Opts) { purge(opts: $opts) }","variables":{},"confirm":"Purge, preview true?"}
++ --help
+  exit 0
+  | Run the purge mutation
+  | 
+  | Usage:
+  |   wholes purge [flags]
+  | 
+  | Flags:
+  |       --dry-run          print the request and send nothing
+  |       --force            
+  |   -h, --help             help for purge
+  |       --jq string        jq expression over the answer
+  |       --json             compact JSON (-o json on one line)
+  |       --opts-json json   the whole Opts: JSON, @file or - for stdin (default {"preview":true}, which any field flag replaces)
+  |   -o, --output string    output format: json, table, yaml
+  |       --preview          (default true, or false once another field of opts is given)
+  |   -y, --yes              answer yes to confirmations
+
+## K32: a field that is typed drops the default
+$ wholes purge --force --yes
+env: APP_team=A
+exit: 0
+stdout:
+  | 1
+request 1: mutation($opts: Opts) { purge(opts: $opts) }
+  variables: {"opts":{"force":true,"team":"A"}}
+
+## K33: field flags over a hook's default object
+$ wholes 
++ move --x 2 --y 3
+  exit 0
+  | 1
+  request 1 variables: {"d":{"x":"2","y":"3"}}
++ move-needed --x 2 --y 3
+  exit 0
+  | 1
+  request 1 variables: {"d":{"x":"2","y":"3"}}
++ move-set --x 2 --y 3
+  exit 0
+  | 1
+  request 1 variables: {"d":{"x":"2","y":"3"}}
++ move --z 7
+  exit 0
+  | 1
+  request 1 variables: {"d":{"x":"X","y":"W","z":7}}
+
+## K33: and its dry run
+$ wholes move --x 2 --y 3 --dry-run
+exit: 0
+stdout:
+  | {"operation":"move","kind":"mutation","document":"mutation($d: In) { move(d: $d) }","variables":{"d":{"x":"2","y":"3"}}}
+
+## K33: the default alone
+$ wholes 
++ move
+  exit 0
+  | 1
+  request 1 variables: {"d":{"x":"X","y":"W"}}
++ move-needed
+  exit 0
+  | 1
+  request 1 variables: {"d":{"x":"X","y":"W"}}
+
+## K33: over the object's own JSON
+$ wholes move --d-json '{"x":"j"}' --y 3
+exit: 0
+stdout:
+  | 1
+request 1: mutation($d: In) { move(d: $d) }
+  variables: {"d":{"x":"j","y":"3"}}
+
+## K33: paging over a default page
+$ wholes feed --jq length
+server answers: {"data":{"feed":{"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}
++ --all --after 5
+  exit 0
+  | 0
+  request 1 variables: {"page":{"after":"5","first":100}}
++ --limit 8 --first 4
+  exit 0
+  | 0
+  request 1 variables: {"page":{"first":4}}
+

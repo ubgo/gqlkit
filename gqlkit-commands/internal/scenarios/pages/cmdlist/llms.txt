@@ -1,0 +1,223 @@
+# pages
+
+> Pages and tables
+
+Sign-in, the server address and the app's own flags are described by `pages --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations
+- `--dry-run`: print the request and send nothing
+- `--show-secrets`: print secret fields unmasked
+- `--no-headers`: tables without a header row
+
+## Groups
+
+- `pages crate`: Commands for crate; alone it runs `pages crate list`
+- `pages event`: Commands for event; alone it runs `pages event list`
+- `pages item`: Commands for item; alone it runs `pages item list`
+- `pages medium`: Commands for medium; alone it runs `pages medium list`
+- `pages note`: Commands for note; alone it runs `pages note list`
+- `pages order`: Commands for order; alone it runs `pages order list`
+- `pages user`: Commands for user; alone it runs `pages user list`
+- `pages widget`: Commands for widget; alone it runs `pages widget list`
+
+## Commands
+
+### `pages crate create`
+
+Create a crate
+
+- `--name` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `pages crate list`
+
+List crates
+
+- `--page-no` int: start at this page
+- `--page-size` int: the page size
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `pages event list`
+
+List events
+
+- `--filter-json` object: the whole EventFilter: JSON, @file or - for stdin
+- `--filter-after` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--before` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--first` int: the page size
+- `--after` string: start after this cursor
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `pages every-user`
+
+Print every user
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--no-headers`.
+
+### `pages feed`
+
+List feed results
+
+- `--page-json` object: the whole PageInput: JSON, @file or - for stdin (default {"archived":false,"dir":"DESC","first":2}, which any field flag replaces)
+- `--first` int: the page size (default 2, or 7 once another field of page is given)
+- `--after` string: start after this cursor
+- `--dir` enum: one of ASC|DESC (default DESC, or ASC once another field of page is given)
+- `--archived` bool: (default false, or true once another field of page is given)
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `pages item list`
+
+Get items
+
+- `--limit` int
+
+Formats: json, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`.
+
+### `pages medium list`
+
+List media results
+
+- `--limit` int
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `pages note list`
+
+List notes
+
+- `--from-json` object: the whole EventFilter: JSON, @file or - for stdin
+- `--from-after` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--from-before` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--to-json` object: the whole EventFilter: JSON, @file or - for stdin
+- `--to-after` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--to-before` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--first` int
+
+Formats: json, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`.
+
+### `pages order list`
+
+List orders
+
+- `--after` string: start after this cursor
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `pages user list`
+
+List users
+
+- `--filter-json` object: the whole UserFilter: JSON, @file or - for stdin
+- `--filter-limit` int
+- `--name` string
+- `--offset` int: start here
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `pages widget create`
+
+Create a widget
+
+- `--name` string, required: (required)
+
+Formats: env, json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `pages widget get`
+
+Show the widget
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `pages widget list`
+
+List widgets
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `pages api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 130: interrupted

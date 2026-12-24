@@ -1,0 +1,845 @@
+# Scenario round9-tells: rewritten by go test -update; review every change.
+
+## generator summary
+  | not paged (fetched once, as the server answers):
+  |   all (all)
+  | changes that run without asking:
+  |   drop (drop)
+  |   make-site (makeSite)
+
+## probe K29: a short form the runner has
+  | error: commandgen: command widget: -o is given by both argument id and the runner's flag (Config.Flags renames it, NoFlags leaves it out); give one another name in a hook ⏎(no newline)
+
+## probe K21: one function for two kinds
+  | error: commandgen: the function Code.When has two uses that need two functions: Fill("When") for from of command between (func(*commands.Ctx) (commands.Date, error)) and Fill("When") for to of command between (func(*commands.Ctx) (Power, error)); give one another name ⏎(no newline)
+
+## K21: help
+$ tells 
++ whole --help
+  exit 0
+  | Run the whole query
+  | 
+  | Usage:
+  |   tells whole [flags]
+  | 
+  | Flags:
+  |       --a int           (required)
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for whole
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |   -o, --output string   output format: json, table, yaml
++ power --help
+  exit 0
+  | Run the power query
+  | 
+  | Usage:
+  |   tells power [flags]
+  | 
+  | Flags:
+  |       --a string        (required) one of ON|OFF
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for power
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |   -o, --output string   output format: json, table, yaml
++ powers --help
+  exit 0
+  | Run the powers query
+  | 
+  | Usage:
+  |   tells powers [flags]
+  | 
+  | Flags:
+  |       --a string        (required) of ON|OFF (repeat it, or split at commas)
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for powers
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |   -o, --output string   output format: json, table, yaml
++ color --help
+  exit 0
+  | Run the color query
+  | 
+  | Usage:
+  |   tells color [flags]
+  | 
+  | Flags:
+  |       --a string        (required) one of red|blue
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for color
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |   -o, --output string   output format: json, table, yaml
++ body --help
+  exit 0
+  | Run the body query
+  | 
+  | Usage:
+  |   tells body [flags]
+  | 
+  | Flags:
+  |       --a file          (required) a file, or - for stdin
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for body
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |   -o, --output string   output format: json, table, yaml
++ time --help
+  exit 0
+  | Run the time query
+  | 
+  | Usage:
+  |   tells time [flags]
+  | 
+  | Flags:
+  |       --a time          (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for time
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |   -o, --output string   output format: json, table, yaml
++ day --help
+  exit 0
+  | Run the day query
+  | 
+  | Usage:
+  |   tells day [flags]
+  | 
+  | Flags:
+  |       --a time          (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for day
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |   -o, --output string   output format: json, table, yaml
++ json --help
+  exit 0
+  | Run the json query
+  | 
+  | Usage:
+  |   tells json [flags]
+  | 
+  | Flags:
+  |       --a json          (required) JSON, @file or - for stdin
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for json
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |   -o, --output string   output format: json, table, yaml
++ parts --help
+  exit 0
+  | Run the parts query
+  | 
+  | Usage:
+  |   tells parts [flags]
+  | 
+  | Flags:
+  |       --a json          (required) a Part or a list of them: JSON, @file or - for stdin (repeat it)
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for parts
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |   -o, --output string   output format: json, table, yaml
++ texts --help
+  exit 0
+  | Run the texts query
+  | 
+  | Usage:
+  |   tells texts [flags]
+  | 
+  | Flags:
+  |       --a string        (required) (repeat it)
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for texts
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |   -o, --output string   output format: json, table, yaml
++ yes --help
+  exit 0
+  | Run the yes query
+  | 
+  | Usage:
+  |   tells yes [flags]
+  | 
+  | Flags:
+  |       --a               (required)
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for yes
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |   -o, --output string   output format: json, table, yaml
+
+## K21: describe
+$ tells describe --json
++ power
+  exit 0
+  | {"app":"tells","version":"v1.0.0","command":{"name":"power","kind":"query","operation":"power","summary":"Run the power query","flags":[{"flag":"a","arg":"a","type":"Power","kind":"enum","required":true,"choices":["ON","OFF"],"doc":"(required) one of ON|OFF"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["json","table","yaml"]},"returns":"Int"},"enums":{"Power":["ON","OFF"]},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
++ whole
+  exit 0
+  | {"app":"tells","version":"v1.0.0","command":{"name":"whole","kind":"query","operation":"whole","summary":"Run the whole query","flags":[{"flag":"a","arg":"a","type":"Int","kind":"int","required":true,"doc":"(required)"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["json","table","yaml"]},"returns":"Int"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
++ body
+  exit 0
+  | {"app":"tells","version":"v1.0.0","command":{"name":"body","kind":"query","operation":"body","summary":"Run the body query","flags":[{"flag":"a","arg":"a","type":"String","kind":"string","required":true,"file":true,"doc":"(required) a file, or - for stdin"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["json","table","yaml"]},"returns":"Int"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
++ day
+  exit 0
+  | {"app":"tells","version":"v1.0.0","command":{"name":"day","kind":"query","operation":"day","summary":"Run the day query","flags":[{"flag":"a","arg":"a","type":"Date","kind":"date","required":true,"doc":"(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["json","table","yaml"]},"returns":"Int"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## K21: llms.txt
+$ tells describe --llms
+exit: 0
+stdout:
+  | # tells
+  | 
+  | > What a flag's text says
+  | 
+  | Sign-in, the server address and the app's own flags are described by `tells --help`; this page cannot know them.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Each command's section names the ones it takes.
+  | 
+  | - `-o, --output`: output format
+  | - `--json`: compact JSON (-o json on one line)
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default
+  | - `--all`: follow every page
+  | - `--limit`: the first N items, following the pages
+  | - `-y, --yes`: answer yes to confirmations
+  | - `--dry-run`: print the request and send nothing
+  | - `--no-headers`: tables without a header row
+  | 
+  | ## Commands
+  | 
+  | ### `tells all`
+  | 
+  | List all results
+  | 
+  | - `-o, --org` string: (from the app when left out)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `tells between`
+  | 
+  | Run the between query
+  | 
+  | - `--from` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--to` enum: one of ON|OFF
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells body`
+  | 
+  | Run the body query
+  | 
+  | - `--a` string, required: (required) a file, or - for stdin
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells color`
+  | 
+  | Run the color query
+  | 
+  | - `--a` string, required: (required) one of red|blue
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells day`
+  | 
+  | Run the day query
+  | 
+  | - `--a` date, required: (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells drop`
+  | 
+  | Run the drop mutation
+  | 
+  | - `--id` string, required: (required)
+  | - `-o, --org` string: (from the app when left out)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells json`
+  | 
+  | Run the json query
+  | 
+  | - `--a` json, required: (required) JSON, @file or - for stdin
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells labels`
+  | 
+  | Run the labels query
+  | 
+  | - `--json` string
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells login`
+  | 
+  | Run the login query
+  | 
+  | - `--o-json` object: the whole Opts: JSON, @file or - for stdin
+  | - `--auth-json` object: the whole Auth (must hold user): JSON, @file or - for stdin
+  | - `--tls` string
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells make-site`
+  | 
+  | Make a site
+  | 
+  | - `--input-json` object: the whole Site (must hold name): JSON, @file or - for stdin
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells parts`
+  | 
+  | Run the parts query
+  | 
+  | - `--a` object, a list, required: (required) a Part or a list of them: JSON, @file or - for stdin (repeat it)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells power`
+  | 
+  | Run the power query
+  | 
+  | - `--a` enum, required: (required) one of ON|OFF
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells powers`
+  | 
+  | Run the powers query
+  | 
+  | - `--a` enum, a list, required: (required) of ON|OFF (repeat it, or split at commas)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells texts`
+  | 
+  | Run the texts query
+  | 
+  | - `--a` string, a list, required: (required) (repeat it)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells time`
+  | 
+  | Run the time query
+  | 
+  | - `--a` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells whole`
+  | 
+  | Run the whole query
+  | 
+  | - `--a` int, required: (required)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells widget`
+  | 
+  | Get a widget
+  | 
+  | - `--id` string, required: (required)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `tells yes`
+  | 
+  | Run the yes query
+  | 
+  | - `--a` bool, required: (required)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--query` the document
+  | - `--file` a file with the document, or - for stdin
+  | - `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+  | - `--var-stdin` NAME: that variable's value is read from stdin
+  | 
+  | ## Output
+  | 
+  | - Piped, or with --json: compact JSON of the answer.
+  | - --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 130: interrupted
+
+## K21: completion
+$ tells __complete
++ power --a ""
+  exit 0
+  | ON
+  | OFF
+  | :4
++ color --a ""
+  exit 0
+  | red
+  | blue
+  | :4
+
+## K21: and what is typed otherwise
+$ tells 
++ whole --a zz
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--a is not a whole number","exit":2}
++ yes --a zz
+  exit 2
+  stderr:
+  | {"code":"usage","message":"tells yes takes 0 word(s), got 1","exit":2}
++ power --a zz
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--a is not one of ON|OFF","exit":2}
++ time --a zz
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--a is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
++ day --a zz
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--a is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
++ json --a zz
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--a is not JSON: invalid character 'z' looking for beginning of value","exit":2}
++ powers --a zz
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--a is not one of ON|OFF","exit":2}
++ parts --a zz
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--a is not JSON: invalid character 'z' looking for beginning of value","exit":2}
++ body --a zz
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--a cannot be read: open zz: no such file or directory","exit":2}
++ color --a zz
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--a is not one of red|blue","exit":2}
+
+## K23: noted difference: help names only what an object must hold itself
+$ tells login --help
+exit: 0
+stdout:
+  | Run the login query
+  | 
+  | Usage:
+  |   tells login [flags]
+  | 
+  | Flags:
+  |       --auth-json json   the whole Auth (must hold user): JSON, @file or - for stdin
+  |       --dry-run          print the request and send nothing
+  |   -h, --help             help for login
+  |       --jq string        jq expression over the answer
+  |       --json             compact JSON (-o json on one line)
+  |       --o-json json      the whole Opts: JSON, @file or - for stdin
+  |   -o, --output string    output format: json, table, yaml
+  |       --tls string
+
+## K23: in describe
+$ tells describe --json login
+exit: 0
+stdout:
+  | {"app":"tells","version":"v1.0.0","command":{"name":"login","kind":"query","operation":"login","summary":"Run the login query","flags":[{"flag":"o-json","arg":"o","type":"Opts","kind":"object","doc":"the whole Opts: JSON, @file or - for stdin"},{"flag":"auth-json","arg":"auth","type":"Auth","kind":"object","doc":"the whole Auth (must hold user): JSON, @file or - for stdin"},{"flag":"tls","arg":"tls","type":"String","kind":"string"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["json","table","yaml"]},"returns":"Int"},"inputs":{"Opts":{"name":"String","auth":"Auth"},"Auth":{"user":"String!","tls":"Lock"},"Lock":{"x":"String!"}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## K23: neither makes the other's field needed
+$ tells login
++ --tls x --auth-json '{"user":"u"}'
+  exit 0
+  | 1
+  request 1 variables: {"auth":{"user":"u"},"tls":"x"}
++ --auth-json '{"user":"u"}' --o-json '{"name":"n"}'
+  exit 0
+  | 1
+  request 1 variables: {"auth":{"user":"u"},"o":{"name":"n"}}
+
+## K23: but its own object does
+$ tells login
++ --auth-json '{"user":"u","tls":{}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--auth-json: auth.tls.x is missing","exit":2}
++ --o-json '{"auth":{}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--o-json: o.auth.user is missing","exit":2}
+
+## K29: -o is the value's where it is read
+$ tells drop --id 1 -o json
+exit: 0
+stdout:
+  | true
+request 1: mutation($id: ID!, $org: ID!) { drop(id: $id, org: $org) }
+  variables: {"id":"1","org":"json"}
+
+## K29: and the runner's elsewhere
+$ tells widget --id 1 -o yaml
+exit: 0
+stdout:
+  | id: id-1
+  | "n": 1
+request 1: query($id: ID!) { widget(id: $id) { id n } }
+  variables: {"id":"1"}
+
+## K29: help tells the two
+$ tells 
++ drop --help
+  exit 0
+  | Run the drop mutation
+  | 
+  | Usage:
+  |   tells drop [flags]
+  | 
+  | Flags:
+  |       --dry-run      print the request and send nothing
+  |   -h, --help         help for drop
+  |       --id string    (required)
+  |       --jq string    jq expression over the answer
+  |       --json         compact JSON (-o json on one line)
+  |   -o, --org string   (from the app when left out)
++ widget --help
+  exit 0
+  | Get a widget
+  | 
+  | Usage:
+  |   tells widget [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for widget
+  |       --id string       (required)
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |       --no-headers      tables without a header row
+  |   -o, --output string   output format: json, table, yaml
+  |       --select string   GraphQL selection that replaces the default
+
+## K29: as does llms.txt
+$ tells describe --llms
+exit: 0
+stdout:
+  | # tells
+  | 
+  | > What a flag's text says
+  | 
+  | Sign-in, the server address and the app's own flags are described by `tells --help`; this page cannot know them.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Each command's section names the ones it takes.
+  | 
+  | - `-o, --output`: output format
+  | - `--json`: compact JSON (-o json on one line)
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default
+  | - `--all`: follow every page
+  | - `--limit`: the first N items, following the pages
+  | - `-y, --yes`: answer yes to confirmations
+  | - `--dry-run`: print the request and send nothing
+  | - `--no-headers`: tables without a header row
+  | 
+  | ## Commands
+  | 
+  | ### `tells all`
+  | 
+  | List all results
+  | 
+  | - `-o, --org` string: (from the app when left out)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `tells between`
+  | 
+  | Run the between query
+  | 
+  | - `--from` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--to` enum: one of ON|OFF
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells body`
+  | 
+  | Run the body query
+  | 
+  | - `--a` string, required: (required) a file, or - for stdin
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells color`
+  | 
+  | Run the color query
+  | 
+  | - `--a` string, required: (required) one of red|blue
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells day`
+  | 
+  | Run the day query
+  | 
+  | - `--a` date, required: (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells drop`
+  | 
+  | Run the drop mutation
+  | 
+  | - `--id` string, required: (required)
+  | - `-o, --org` string: (from the app when left out)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells json`
+  | 
+  | Run the json query
+  | 
+  | - `--a` json, required: (required) JSON, @file or - for stdin
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells labels`
+  | 
+  | Run the labels query
+  | 
+  | - `--json` string
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells login`
+  | 
+  | Run the login query
+  | 
+  | - `--o-json` object: the whole Opts: JSON, @file or - for stdin
+  | - `--auth-json` object: the whole Auth (must hold user): JSON, @file or - for stdin
+  | - `--tls` string
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells make-site`
+  | 
+  | Make a site
+  | 
+  | - `--input-json` object: the whole Site (must hold name): JSON, @file or - for stdin
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells parts`
+  | 
+  | Run the parts query
+  | 
+  | - `--a` object, a list, required: (required) a Part or a list of them: JSON, @file or - for stdin (repeat it)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells power`
+  | 
+  | Run the power query
+  | 
+  | - `--a` enum, required: (required) one of ON|OFF
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells powers`
+  | 
+  | Run the powers query
+  | 
+  | - `--a` enum, a list, required: (required) of ON|OFF (repeat it, or split at commas)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells texts`
+  | 
+  | Run the texts query
+  | 
+  | - `--a` string, a list, required: (required) (repeat it)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells time`
+  | 
+  | Run the time query
+  | 
+  | - `--a` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells whole`
+  | 
+  | Run the whole query
+  | 
+  | - `--a` int, required: (required)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells widget`
+  | 
+  | Get a widget
+  | 
+  | - `--id` string, required: (required)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `tells yes`
+  | 
+  | Run the yes query
+  | 
+  | - `--a` bool, required: (required)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `tells api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--query` the document
+  | - `--file` a file with the document, or - for stdin
+  | - `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+  | - `--var-stdin` NAME: that variable's value is read from stdin
+  | 
+  | ## Output
+  | 
+  | - Piped, or with --json: compact JSON of the answer.
+  | - --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 130: interrupted
+
+## K29: a value's --json
+$ tells labels
++ --json x
+  exit 0
+  | 1
+  request 1 variables: {"format":"x"}
++ -o json
+  exit 0
+  | 1
+  request 1 variables: null
+

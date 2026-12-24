@@ -1,0 +1,691 @@
+{
+  "app": "wholes",
+  "summary": "Objects and their fields",
+  "flags": [
+    {
+      "flag": "-o, --output",
+      "doc": "output format"
+    },
+    {
+      "flag": "--json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "flag": "--jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "flag": "--select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "flag": "--all",
+      "doc": "follow every page"
+    },
+    {
+      "flag": "--limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "flag": "--dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "flag": "--no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [],
+  "commands": [
+    {
+      "name": "drop",
+      "kind": "mutation",
+      "operation": "drop",
+      "summary": "Run the drop mutation",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string"
+        },
+        {
+          "flag": "days",
+          "arg": "days",
+          "type": "Int",
+          "kind": "int"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "feed",
+      "kind": "query",
+      "operation": "feed",
+      "summary": "List feed results",
+      "flags": [
+        {
+          "flag": "page-json",
+          "arg": "page",
+          "type": "PageInput",
+          "kind": "object",
+          "doc": "the whole PageInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "first",
+          "arg": "page.first",
+          "type": "Int",
+          "kind": "int",
+          "default": 7,
+          "doc": "the page size (default 7)"
+        },
+        {
+          "flag": "after",
+          "arg": "page.after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ]
+      },
+      "paging": {
+        "style": "relay",
+        "limit": "page.first",
+        "cursor": "page.after",
+        "items": ".nodes",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "Connection!"
+    },
+    {
+      "name": "me",
+      "kind": "query",
+      "operation": "me",
+      "summary": "Show me",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ]
+      },
+      "returns": "Widget"
+    },
+    {
+      "name": "move",
+      "kind": "mutation",
+      "operation": "move",
+      "summary": "Run the move mutation",
+      "flags": [
+        {
+          "flag": "d-json",
+          "arg": "d",
+          "type": "In",
+          "kind": "object",
+          "doc": "the whole In: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "x",
+          "arg": "d.x",
+          "type": "String",
+          "kind": "string",
+          "default": "X",
+          "doc": "(default X)"
+        },
+        {
+          "flag": "y",
+          "arg": "d.y",
+          "type": "String",
+          "kind": "string",
+          "default": "W",
+          "doc": "(default W)"
+        },
+        {
+          "flag": "z",
+          "arg": "d.z",
+          "type": "Int",
+          "kind": "int",
+          "default": 2,
+          "doc": "(default 2)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "move-go",
+      "kind": "mutation",
+      "operation": "moveGo",
+      "summary": "Move a go",
+      "flags": [
+        {
+          "flag": "d-json",
+          "arg": "d",
+          "type": "In",
+          "kind": "object",
+          "doc": "the whole In: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "x",
+          "arg": "d.x",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "y",
+          "arg": "d.y",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "z",
+          "arg": "d.z",
+          "type": "Int",
+          "kind": "int",
+          "default": 2,
+          "doc": "(default 2)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "move-needed",
+      "kind": "mutation",
+      "operation": "moveNeeded",
+      "summary": "Move a needed",
+      "flags": [
+        {
+          "flag": "d-json",
+          "arg": "d",
+          "type": "In",
+          "kind": "object",
+          "doc": "the whole In: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "x",
+          "arg": "d.x",
+          "type": "String",
+          "kind": "string",
+          "default": "X",
+          "doc": "(default X)"
+        },
+        {
+          "flag": "y",
+          "arg": "d.y",
+          "type": "String",
+          "kind": "string",
+          "default": "W",
+          "doc": "(default W)"
+        },
+        {
+          "flag": "z",
+          "arg": "d.z",
+          "type": "Int",
+          "kind": "int",
+          "default": 2,
+          "doc": "(default 2)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "move-set",
+      "kind": "mutation",
+      "operation": "moveSet",
+      "summary": "Move a set",
+      "flags": [
+        {
+          "flag": "d-json",
+          "arg": "d",
+          "type": "In",
+          "kind": "object",
+          "default": {
+            "x": "S"
+          },
+          "doc": "the whole In: JSON, @file or - for stdin (default {\"x\":\"S\"}, which any field flag replaces)"
+        },
+        {
+          "flag": "x",
+          "arg": "d.x",
+          "type": "String",
+          "kind": "string",
+          "default": "S",
+          "defaultWhen": [
+            {
+              "when": "d",
+              "default": null
+            }
+          ],
+          "doc": "(default S, or none once another field of d is given)"
+        },
+        {
+          "flag": "y",
+          "arg": "d.y",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "z",
+          "arg": "d.z",
+          "type": "Int",
+          "kind": "int",
+          "default": 2,
+          "doc": "(default 2)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "move-value",
+      "kind": "mutation",
+      "operation": "moveValue",
+      "summary": "Move a value",
+      "flags": [
+        {
+          "flag": "d-json",
+          "arg": "d",
+          "type": "In",
+          "kind": "object",
+          "doc": "the whole In: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "x",
+          "arg": "d.x",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "y",
+          "arg": "d.y",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "z",
+          "arg": "d.z",
+          "type": "Int",
+          "kind": "int",
+          "default": 2,
+          "doc": "(default 2)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "purge",
+      "kind": "mutation",
+      "operation": "purge",
+      "summary": "Run the purge mutation",
+      "flags": [
+        {
+          "flag": "opts-json",
+          "arg": "opts",
+          "type": "Opts",
+          "kind": "object",
+          "default": {
+            "preview": true
+          },
+          "doc": "the whole Opts: JSON, @file or - for stdin (default {\"preview\":true}, which any field flag replaces)"
+        },
+        {
+          "flag": "preview",
+          "arg": "opts.preview",
+          "type": "Boolean",
+          "kind": "bool",
+          "falseForm": "--preview=false",
+          "default": true,
+          "defaultWhen": [
+            {
+              "when": "opts",
+              "default": false
+            }
+          ],
+          "doc": "(default true, or false once another field of opts is given)"
+        },
+        {
+          "flag": "force",
+          "arg": "opts.force",
+          "type": "Boolean",
+          "kind": "bool",
+          "falseForm": "--force=false"
+        }
+      ],
+      "filled": [
+        "opts.team"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": {
+        "message": "Purge, preview {opts.preview}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    }
+  ],
+  "inputs": {
+    "In": {
+      "x": "String",
+      "y": "String",
+      "z": "Int = 2"
+    },
+    "Opts": {
+      "preview": "Boolean = false",
+      "force": "Boolean",
+      "team": "ID"
+    },
+    "PageInput": {
+      "first": "Int = 7",
+      "after": "String"
+    }
+  },
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
+}

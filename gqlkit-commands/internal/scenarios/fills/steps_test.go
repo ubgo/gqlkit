@@ -47,7 +47,6 @@ func fillsFlags() []h.Step {
 // fillsUnread are K11, K20 and K64: a flag that is typed is used, or
 // the run is exit 2 and sends nothing.
 func fillsUnread() []h.Step {
-	const unread = "--org has nothing to fill"
 	return []h.Step{
 		h.Ln("K20, K64: with a flag of its own", "sign-in --name Al").Exits(0).Each(h.V("").Sends(`{"name":"Al"}`), h.V("--org-id o5").Sends(`{"name":"Al","org":"o5"}`), h.V("--org-id o5 --dry-run").Sends().Shows(`"org":"o5"`)),
 		h.Ln("K20, K64: and nothing says it is looked up", "").Exits(0).Each(h.V("sign-in --help").Shows("--org-id string").Never("from the app"), h.V("describe --json sign-in").Shows(`"flag":"org-id"`)),

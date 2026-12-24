@@ -1,0 +1,1181 @@
+{
+  "app": "pages",
+  "summary": "Pages and tables",
+  "flags": [
+    {
+      "flag": "-o, --output",
+      "doc": "output format"
+    },
+    {
+      "flag": "--json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "flag": "--jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "flag": "--select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "flag": "--all",
+      "doc": "follow every page"
+    },
+    {
+      "flag": "--limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "flag": "--dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "flag": "--show-secrets",
+      "doc": "print secret fields unmasked"
+    },
+    {
+      "flag": "--no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "crate",
+      "summary": "Commands for crate",
+      "runs": "crate list"
+    },
+    {
+      "name": "event",
+      "summary": "Commands for event",
+      "runs": "event list"
+    },
+    {
+      "name": "item",
+      "summary": "Commands for item",
+      "runs": "item list"
+    },
+    {
+      "name": "medium",
+      "summary": "Commands for medium",
+      "runs": "medium list"
+    },
+    {
+      "name": "note",
+      "summary": "Commands for note",
+      "runs": "note list"
+    },
+    {
+      "name": "order",
+      "summary": "Commands for order",
+      "runs": "order list"
+    },
+    {
+      "name": "user",
+      "summary": "Commands for user",
+      "runs": "user list"
+    },
+    {
+      "name": "widget",
+      "summary": "Commands for widget",
+      "runs": "widget list"
+    }
+  ],
+  "commands": [
+    {
+      "name": "crate create",
+      "kind": "mutation",
+      "operation": "createCrate",
+      "summary": "Create a crate",
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ],
+        "secretPaths": [
+          ".codes[]"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "Crate"
+    },
+    {
+      "name": "crate list",
+      "kind": "query",
+      "operation": "crates",
+      "summary": "List crates",
+      "flags": [
+        {
+          "flag": "page-no",
+          "arg": "pageNo",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start at this page"
+        },
+        {
+          "flag": "page-size",
+          "arg": "pageSize",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ],
+        "secretPaths": [
+          ".rows[].key.id"
+        ],
+        "secrets": "mask"
+      },
+      "paging": {
+        "style": "page",
+        "limit": "pageSize",
+        "page": "pageNo",
+        "totalPages": ".totalPages",
+        "items": ".rows",
+        "max": 3,
+        "pageSize": 3,
+        "maxItems": 10000
+      },
+      "returns": "CratePage!"
+    },
+    {
+      "name": "event list",
+      "kind": "query",
+      "operation": "events",
+      "summary": "List events",
+      "flags": [
+        {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "EventFilter",
+          "kind": "object",
+          "doc": "the whole EventFilter: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "filter-after",
+          "arg": "filter.after",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+        },
+        {
+          "flag": "before",
+          "arg": "filter.before",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+        },
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ],
+        "secretPaths": [
+          ".edges[].node.key.id"
+        ],
+        "secrets": "mask"
+      },
+      "paging": {
+        "style": "relay",
+        "limit": "first",
+        "cursor": "after",
+        "items": ".edges[].node",
+        "max": 3,
+        "pageSize": 3,
+        "maxItems": 10000
+      },
+      "returns": "EventConnection!"
+    },
+    {
+      "name": "every-user",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Print every user",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "feed",
+      "kind": "query",
+      "operation": "feed",
+      "summary": "List feed results",
+      "flags": [
+        {
+          "flag": "page-json",
+          "arg": "page",
+          "type": "PageInput",
+          "kind": "object",
+          "default": {
+            "archived": false,
+            "dir": "DESC",
+            "first": 2
+          },
+          "doc": "the whole PageInput: JSON, @file or - for stdin (default {\"archived\":false,\"dir\":\"DESC\",\"first\":2}, which any field flag replaces)"
+        },
+        {
+          "flag": "first",
+          "arg": "page.first",
+          "type": "Int",
+          "kind": "int",
+          "default": 2,
+          "defaultWhen": [
+            {
+              "when": "page",
+              "default": 7
+            }
+          ],
+          "doc": "the page size (default 2, or 7 once another field of page is given)"
+        },
+        {
+          "flag": "after",
+          "arg": "page.after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        },
+        {
+          "flag": "dir",
+          "arg": "page.dir",
+          "type": "Dir",
+          "kind": "enum",
+          "choices": [
+            "ASC",
+            "DESC"
+          ],
+          "default": "DESC",
+          "defaultWhen": [
+            {
+              "when": "page",
+              "default": "ASC"
+            }
+          ],
+          "doc": "one of ASC|DESC (default DESC, or ASC once another field of page is given)"
+        },
+        {
+          "flag": "archived",
+          "arg": "page.archived",
+          "type": "Boolean",
+          "kind": "bool",
+          "falseForm": "--archived=false",
+          "default": false,
+          "defaultWhen": [
+            {
+              "when": "page",
+              "default": true
+            }
+          ],
+          "doc": "(default false, or true once another field of page is given)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ],
+        "secretPaths": [
+          ".edges[].node.key.id"
+        ],
+        "secrets": "mask"
+      },
+      "paging": {
+        "style": "relay",
+        "limit": "page.first",
+        "cursor": "page.after",
+        "items": ".edges[].node",
+        "max": 3,
+        "pageSize": 3,
+        "maxItems": 10000
+      },
+      "returns": "EventConnection!"
+    },
+    {
+      "name": "item list",
+      "kind": "query",
+      "operation": "items",
+      "summary": "Get items",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "yaml"
+        ]
+      },
+      "returns": "ItemPage!"
+    },
+    {
+      "name": "medium list",
+      "kind": "query",
+      "operation": "media",
+      "summary": "List media results",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Medium!"
+    },
+    {
+      "name": "note list",
+      "kind": "query",
+      "operation": "notes",
+      "summary": "List notes",
+      "flags": [
+        {
+          "flag": "from-json",
+          "arg": "from",
+          "type": "EventFilter",
+          "kind": "object",
+          "doc": "the whole EventFilter: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "from-after",
+          "arg": "from.after",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+        },
+        {
+          "flag": "from-before",
+          "arg": "from.before",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+        },
+        {
+          "flag": "to-json",
+          "arg": "to",
+          "type": "EventFilter",
+          "kind": "object",
+          "doc": "the whole EventFilter: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "to-after",
+          "arg": "to.after",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+        },
+        {
+          "flag": "to-before",
+          "arg": "to.before",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+        },
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "yaml"
+        ]
+      },
+      "returns": "EventConnection!"
+    },
+    {
+      "name": "order list",
+      "kind": "query",
+      "operation": "orders",
+      "summary": "List orders",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ],
+        "secretPaths": [
+          ".items[].key.id"
+        ],
+        "secrets": "mask"
+      },
+      "paging": {
+        "style": "cursor",
+        "limit": "limit",
+        "cursor": "after",
+        "next": ".nextCursor",
+        "items": ".items",
+        "max": 3,
+        "pageSize": 3,
+        "maxItems": 10000
+      },
+      "returns": "OrderPage!"
+    },
+    {
+      "name": "user list",
+      "kind": "query",
+      "operation": "users",
+      "summary": "List users",
+      "flags": [
+        {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "UserFilter",
+          "kind": "object",
+          "doc": "the whole UserFilter: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "filter-limit",
+          "arg": "filter.limit",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "name",
+          "arg": "filter.name",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start here"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ],
+        "secretPaths": [
+          ".[].key.id"
+        ],
+        "secrets": "mask"
+      },
+      "paging": {
+        "style": "offset",
+        "limit": "limit",
+        "offset": "offset",
+        "items": ".",
+        "max": 3,
+        "pageSize": 3,
+        "maxItems": 10000
+      },
+      "returns": "[User!]!"
+    },
+    {
+      "name": "widget create",
+      "kind": "mutation",
+      "operation": "createWidget",
+      "summary": "Create a widget",
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "S",
+            "path": ".s"
+          },
+          {
+            "title": "J",
+            "path": ".j"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          }
+        ]
+      },
+      "returns": "Widget"
+    },
+    {
+      "name": "widget get",
+      "kind": "query",
+      "operation": "widget",
+      "summary": "Show the widget",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "S",
+            "path": ".s"
+          },
+          {
+            "title": "J",
+            "path": ".j"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          }
+        ]
+      },
+      "returns": "Widget"
+    },
+    {
+      "name": "widget list",
+      "kind": "query",
+      "operation": "widgets",
+      "summary": "List widgets",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "S",
+            "path": ".s"
+          },
+          {
+            "title": "J",
+            "path": ".j"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          }
+        ]
+      },
+      "returns": "[Widget!]!"
+    }
+  ],
+  "inputs": {
+    "EventFilter": {
+      "after": "DateTime (time)",
+      "before": "DateTime (time)"
+    },
+    "PageInput": {
+      "first": "Int = 7",
+      "after": "String",
+      "dir": "Dir = ASC",
+      "archived": "Boolean = true"
+    },
+    "UserFilter": {
+      "limit": "Int",
+      "name": "String"
+    }
+  },
+  "enums": {
+    "Dir": [
+      "ASC",
+      "DESC"
+    ]
+  },
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
+}
