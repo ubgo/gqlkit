@@ -66,13 +66,35 @@ func (s *Secret) UnmarshalJSON(b []byte) error {
 	case nil:
 		*s = Secret{}
 		return nil
-	case *output.Object, []any:
+	case []any: // of a scalar that holds a list
+		list, open := unsealed(v)
+		raw, err := output.Marshal(list)
+		*s = Secret{text: string(raw), raw: true, open: open}
+		return err
+	case *output.Object:
 		*s = Secret{text: string(b), raw: true, open: in.Open}
 		return nil
 	}
 	_, isText := v.(string)
 	*s = Secret{text: output.Text(v), raw: !isText, open: in.Open}
 	return nil
+}
+
+// unsealed is a list whose items seal has sealed, and whether they may be shown.
+func unsealed(v any) (any, bool) {
+	switch t := v.(type) {
+	case []any:
+		out, open := make([]any, len(t)), false
+		for i, x := range t {
+			out[i], open = unsealed(x)
+		}
+		return out, open
+	case *output.Object:
+		if inner, ok := t.Values["$secret"]; ok {
+			return inner, t.Values["$open"] == true
+		}
+	}
+	return v, false
 }
 
 // Show is the text of a secret this command may print: the real one when its

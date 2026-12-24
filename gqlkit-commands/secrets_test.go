@@ -262,24 +262,49 @@ func TestSecretInOtherForms(t *testing.T) {
 // the app's Go has it as that JSON.
 func TestSecretOfAnyJSON(t *testing.T) {
 	t.Parallel()
-	answer := func(asked) string { return `{"data":{"viewer":{"id":"u1","name":"Bo","apiToken":{"k":["zz9-zz9"]}}}}` }
-	s := &session{t: t, answer: answer}
-	if code := s.run("whoami"); code != 0 || s.stdout.String() != `{"id":"u1","name":"Bo","apiToken":"••••••"}`+"\n" {
-		t.Errorf("exit %d, printed %s%s", code, s.stdout.String(), s.stderr.String())
+	for held, masked := range map[string]string{`{"k":["zz9-zz9"]}`: `"••••••"`, `["zz9-zz9",7]`: `["••••••","••••••"]`, `[["zz9-zz9"]]`: `[["••••••"]]`} {
+		answer := func(asked) string { return `{"data":{"viewer":{"id":"u1","name":"Bo","apiToken":` + held + `}}}` }
+		s := &session{t: t, answer: answer}
+		if code := s.run("whoami"); code != 0 || s.stdout.String() != `{"id":"u1","name":"Bo","apiToken":`+masked+"}\n" {
+			t.Errorf("%s: exit %d, printed %s%s", held, code, s.stdout.String(), s.stderr.String())
+		}
+		s = &session{t: t, answer: answer, code: func(code *cmdlist.Code) {
+			code.StatusCommand = func(c *commands.Ctx, _ cmdlist.StatusInput) error {
+				me, err := commands.Do(c, cmdlist.WhoamiOp, cmdlist.WhoamiVars{})
+				if err != nil {
+					return err
+				}
+				if text := me.APIToken.Reveal(); text != held {
+					t.Errorf("Reveal gives %s, want %s", text, held)
+				}
+				return errors.New("about zz9-zz9")
+			}
+		}}
+		if code := s.run("status"); code != 1 || !strings.Contains(s.stderr.String(), "about [redacted]") {
+			t.Errorf("%s: exit %d: %s", held, code, s.stderr.String())
+		}
 	}
-	s = &session{t: t, answer: answer, code: func(code *cmdlist.Code) {
+}
+
+// A field that is a list of lists has a Secret for each text in it, and a mask
+// for each where it prints.
+func TestSecretsInListsOfLists(t *testing.T) {
+	t.Parallel()
+	type vars struct{}
+	op := &commands.Operation[vars, [][]commands.Secret]{
+		Command: "codes", Field: "codes", Kind: commands.KindQuery, Document: "{ codes }", Secrets: []commands.SecretField{{Path: ""}},
+	}
+	s := &session{t: t, answer: func(asked) string { return `{"data":{"codes":[["zz9-zz9"],[]]}}` }, code: func(code *cmdlist.Code) {
 		code.StatusCommand = func(c *commands.Ctx, _ cmdlist.StatusInput) error {
-			me, err := commands.Do(c, cmdlist.WhoamiOp, cmdlist.WhoamiVars{})
-			if err != nil {
-				return err
+			codes, err := commands.Do(c, op, vars{})
+			if err == nil && codes[0][0].Reveal() != "zz9-zz9" {
+				t.Error("the first text is not the server's")
 			}
-			if text := me.APIToken.Reveal(); text != `{"k":["zz9-zz9"]}` {
-				t.Errorf("Reveal gives %s", text)
-			}
-			return errors.New("about zz9-zz9")
+			return errors.Join(err, commands.Print(c, codes), commands.Run(c, nil, op, vars{}))
 		}
 	}}
-	if code := s.run("status"); code != 1 || strings.Contains(s.stderr.String(), "zz9") {
-		t.Errorf("exit %d: %s", code, s.stderr.String())
+	const one = `[["••••••"],[]]` + "\n"
+	if code := s.run("status"); code != 0 || s.stdout.String() != one+one {
+		t.Errorf("exit %d, printed %s%s", code, s.stdout.String(), s.stderr.String())
 	}
 }

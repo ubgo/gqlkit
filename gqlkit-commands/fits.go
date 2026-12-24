@@ -134,8 +134,16 @@ func readInto[R any](v any, secrets []SecretField, show bool) (out R, err error)
 	return out, nil
 }
 
-// seal is what Secret.UnmarshalJSON reads.
+// seal is what Secret.UnmarshalJSON reads, for each item of a list by itself: its
+// type is a list of Secret, however deep.
 func seal(v any, open bool) any {
+	if list, ok := v.([]any); ok {
+		out := make([]any, len(list))
+		for i, x := range list {
+			out[i] = seal(x, open)
+		}
+		return out
+	}
 	return &output.Object{Keys: []string{"$secret", "$open"}, Values: map[string]any{"$secret": v, "$open": open}}
 }
 
