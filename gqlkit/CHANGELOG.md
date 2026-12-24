@@ -39,6 +39,7 @@ Why: an author of hooks finds a mistake when the code is generated, not when som
 
 ### Fixed
 
+- A schema in several files is read in the order of the file names. The order was another in each run, so fields that two files add to one type changed places in generated code, and a check that the code is up to date failed now and then. Who hits it: anyone whose files `extend` the same type.
 - `GroupVerb` makes a plural the singular people use: `movies` is `movie` and no longer `movy`.
 - `Positional` with `Default` on a required argument is a word that may be left out; the code did not compile. An optional word before a required one is refused.
 - A hook that uses an argument or a command that is not there is told its line, not a Go trace. A name `Naming.Flag` makes that is no flag name, and `Choices`, `Bool` or `File` beside a fill without a flag, are refused.

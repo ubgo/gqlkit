@@ -6,10 +6,13 @@ package schemagql
 
 import (
 	"fmt"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/util"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/util"
 
 	"github.com/bmatcuk/doublestar/v4"
 	"github.com/vektah/gqlparser/v2"
@@ -81,7 +84,8 @@ func GetSchema(globs StringList) (*ast.Schema, error) {
 	return schema, nil
 }
 
-// expandFilenames resolves glob patterns into a deduplicated list of file paths.
+// expandFilenames resolves glob patterns into a deduplicated list of file
+// paths, sorted, so that a schema reads the same in every run.
 // It uses doublestar for extended glob support (e.g. "**/*.graphql").
 func expandFilenames(globs []string) ([]string, error) {
 	uniqFilenames := make(map[string]bool, len(globs))
@@ -102,11 +106,7 @@ func expandFilenames(globs []string) ([]string, error) {
 			uniqFilenames[path.Join(base, match)] = true
 		}
 	}
-	filenames := make([]string, 0, len(uniqFilenames))
-	for filename := range uniqFilenames {
-		filenames = append(filenames, filename)
-	}
-	return filenames, nil
+	return slices.Sorted(maps.Keys(uniqFilenames)), nil
 }
 
 // ParseSchemaFile reads and parses a single GraphQL schema file using

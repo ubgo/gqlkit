@@ -299,3 +299,19 @@ func TestStringList_Type(t *testing.T) {
 	assert.Equal(t, []string{"a", "b"}, []string(sl))
 	assert.Len(t, sl, 2)
 }
+
+// The files of a schema are read in the order of their names, in every run:
+// the fields that they add to one type stand in that order in what is
+// generated, which else differed from one run to the next.
+func TestExpandFilenames_SameOrderEveryTime(t *testing.T) {
+	dir := t.TempDir()
+	var want []string
+	for _, name := range []string{"a", "b", "c", "d", "e", "f", "g", "h"} {
+		want = append(want, filepath.ToSlash(writeFile(t, dir, name+".graphql", validQuerySDL)))
+	}
+	for range 20 {
+		got, err := expandFilenames([]string{filepath.Join(dir, "[e-h].graphql"), filepath.Join(dir, "*.graphql")})
+		require.NoError(t, err)
+		require.Equal(t, want, got)
+	}
+}
