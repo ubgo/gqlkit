@@ -20,13 +20,12 @@ type Secret struct {
 	// open: the command is made to show it. public: the field beside it (When)
 	// says that it is no secret.
 	open, public bool
+	// failed is why it could not be read: such a one cannot be sent.
+	failed error
 }
 
 // Reveal is the real text.
 func (s Secret) Reveal() string { return s.text }
-
-// IsZero is whether there is no text.
-func (s Secret) IsZero() bool { return s.text == "" }
 
 // String hides the secret.
 func (Secret) String() string { return redacted }
@@ -117,8 +116,11 @@ func (c *Ctx) MarkSecret(text string) Secret {
 	return Secret{text: text}
 }
 
-// sent is the value a request sends for a secret.
+// sent is the value a request sends for a secret, or the error it has none for.
 func (s Secret) sent() any {
+	if s.failed != nil {
+		return s.failed
+	}
 	if s.raw {
 		if v, err := output.Decode([]byte(s.Reveal())); err == nil {
 			return output.Plain(v)

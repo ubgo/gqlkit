@@ -122,7 +122,7 @@ func Check(ctx context.Context, expr string) (wrong error) {
 		case gojq.Term: // in try and before ? it may fail
 			return x.Try == nil && !slices.ContainsFunc(x.SuffixList, func(s *gojq.Suffix) bool { return s.Optional })
 		case gojq.Func:
-			if wrong == nil && len(x.Args) > 0 && !own[x.Name] && !slices.ContainsFunc(x.Args, func(a *gojq.Query) bool { return !written.MatchString(a.String()) }) {
+			if wrong == nil && (len(x.Args) > 0 || x.Name == "modulemeta") && !own[x.Name] && !slices.ContainsFunc(x.Args, func(a *gojq.Query) bool { return !written.MatchString(a.String()) }) {
 				wrong = failsAlways(ctx, x.String())
 			}
 		}
@@ -195,9 +195,13 @@ func compile(expr string) (*gojq.Code, error) {
 	if err != nil {
 		return nil, err
 	}
-	code, err := gojq.Compile(q)
+	outside := false // gojq asks for the environment where the program reads it
+	code, err := gojq.Compile(q, gojq.WithEnvironLoader(func() []string { outside = true; return nil }))
 	if err != nil {
 		return nil, err
+	}
+	if outside {
+		return nil, errors.New("$ENV and env are not allowed: let the shell put the value into the expression")
 	}
 	// gojq finds an unknown @format only when a run comes to it, which is
 	// after the request.

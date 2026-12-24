@@ -96,6 +96,9 @@ func programs() []h.Step {
 		h.Ln("a program with the variables", "run -p web").Reveal().Each(
 			h.V("-- server --port 80 -e x").Exits(0).Sends(web, `{`+dev+`}`).Prints(all+"server|--port|80|-e|x\n"), h.V("-e prod -- server -- --help").Exits(0).Sends(web, `{`+prod+`}`).Prints(all+"server|--|--help\n"),
 			h.V("--only LOG_LEVEL --only API_URL -- a").Exits(0).Prints("API_URL=https://api.example.com\nLOG_LEVEL=info\na\n"), h.V("--only NOPE -- a").Exits(5).Prints(""), h.V("-- fail").Exits(9).Prints("").Expect(quiet)),
+		h.Ln("P1: a program has the terminal, and its end is the run's", "run -p web -- sh -c 'test -t 0 && test -t 1 && echo $LOG_LEVEL:; read x; echo got $x; exit 7'").Types("word\r").Exits(7).Sends(web, `{`+dev+`}`),
+		h.Ln("P1: Ctrl-C is the program's", "run -p web -- sh -c 'trap \"echo cleaned; exit 9\" INT; echo ready:; while :; do sleep 0.05; done'").Types("\x03").Exits(9),
+		h.Ln("P1: nobody types, and it ends", "run -p web -- sh -c 'exit 7'").Types("").Exits(7),
 		h.Ln("no program", "run -p web").Each(h.V("").Exits(2).Sends().Says("a program after --"), h.V("server").Exits(2).Sends(), h.V("--").Exits(2).Sends()),
 		h.Ln("a file, a service and words", "compose -p web stack.yml").Each(
 			h.V("").Exits(0).Sends(web, `{`+dev+`}`).Prints("stack.yml: service \"\", detached false, 4 variables, []\n"), h.V("api -d -- up --build").Exits(0).Prints("stack.yml: service \"api\", detached true, 4 variables, [\"up\" \"--build\"]\n"),

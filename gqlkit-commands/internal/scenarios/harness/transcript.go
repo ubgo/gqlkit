@@ -17,7 +17,7 @@ var (
 	brokenAt = regexp.MustCompile(`is not JSON \((broken at byte \d+, )?text not shown\)`)
 	// jsonFault is what encoding/json says of a text that is no JSON, which Go
 	// versions word in their own way.
-	jsonFault = regexp.MustCompile(`((?:is not|are no) JSON: )(?:[^"\\\n]|\\.)+`)
+	jsonFault = regexp.MustCompile(`((?:is not|is no|are no) JSON: )(?:[^"\\\n]|\\.)+`)
 	// controls keeps a transcript readable in a terminal.
 	controls = strings.NewReplacer("\x1b", `\x1b`, "\r", `\r`)
 )

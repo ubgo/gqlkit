@@ -1,6 +1,6 @@
 # Values the app gives
 
-Most APIs want a workspace or project id with every call, and nobody wants to type it. A **fill** gives such an argument from your own Go: a hook names a function, the generator adds it to the struct `Code` with the argument's exact type, and the command calls it right before the request. The code on this page is the `widgets` app in [`examples/commands/custom/`](../../examples/commands/custom/README.md).
+Most APIs want a workspace or project id with every call. A **fill** gives such an argument from your own Go: a hook names a function, the generator adds it to the struct `Code` with the argument's exact type, and the command calls it before the request. The code is the `widgets` app in [`examples/commands/custom/`](../../examples/commands/custom/README.md).
 
 ## Contents
 
@@ -24,7 +24,7 @@ Most APIs want a workspace or project id with every call, and nobody wants to ty
 | The app, when it runs: a setting, an environment variable, a lookup | `m.Fill` or `m.FillAll` | a call of your function, no flag |
 | The app, but the person may choose another | `m.Fill`, and set `c.Arg("environmentId").Flag = "environment"` after it | a flag; without it your function is called |
 
-`Set` and `Default` are read once, when the code is generated. An age (`7d`) is refused there, since it would be the day of the generation for ever.
+`Set` and `Default` are read once, when the code is generated. An age (`7d`) is refused there.
 
 ## Step 1 — Name the function in a hook
 
@@ -49,7 +49,7 @@ func fills(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=b5fa36 -->
 
-`FillAll` fills an argument on every command that has it, `Fill` on one command; call `FillAll` first and then `Fill` where a command differs. A field of an input object is named by its path: `m.Fill(c, "input.workspaceId", "WorkspaceID")`. One function may serve many arguments, as long as they have one type.
+`FillAll` fills an argument on every command that has it, `Fill` on one; call `FillAll` first and then `Fill` where a command differs. A field of an input object is named by its path: `m.Fill(c, "input.workspaceId", "WorkspaceID")`. One function may serve many arguments of one type.
 
 `go run ./gen` then writes the field, with the commands it serves:
 
@@ -65,7 +65,7 @@ type Code struct {
 
 ## Step 2 — Write the function
 
-The order in which places are asked is yours, in plain Go:
+The order of the places asked is yours:
 
 <!-- ds:block id=custom-workspaceid-v4vahuf8 -->
 **app.workspaceID** · [`examples/commands/custom/fills.go:14-23`](../../examples/commands/custom/fills.go#L14-L23)
@@ -86,7 +86,9 @@ func (a *app) workspaceID(c *commands.Ctx) (commands.ID, error) {
 
 Give it to `Mount` in `cmdlist.Code{WorkspaceID: a.workspaceID, ...}`. A function of the wrong type does not compile; one that is missing is refused when the app starts, by name.
 
-When there is no value, return `commands.ErrNotSet` (or, for an optional list or JSON, nil): an optional argument is then not sent, a required one is exit 2. Wrap it to say what to do: `fmt.Errorf("pass --workspace: %w", commands.ErrNotSet)`. An empty text means the same. Any other error ends the run before anything is sent.
+When there is no value, return `commands.ErrNotSet` (or, for an optional list or JSON, nil): an optional argument is then not sent, a required one is exit 2. Wrap it to say more: `fmt.Errorf("pass --workspace: %w", commands.ErrNotSet)`. An empty text means the same. Any other error ends the run before the request, and so does "no value" after a lookup that failed (not found is no failure).
+
+A value is checked as a typed one is: an enum's values, a hook's `Choices`, the form of a time.
 
 ## Step 3 — Ask the API for a value
 
@@ -123,7 +125,7 @@ A flag such as `--project` stands on your root command, so a person can type it 
 ## What a filled argument accepts
 
 - **It has no flag, and the JSON of its object may not have it either**: `--input-json '{"workspaceId":"x"}'` is exit 2 and names both. To let people choose, set `Arg.Flag` beside the fill; then the flag or the JSON wins.
-- **A field of an optional object is always sent**, and its object with it. Where the object has other required fields, generation fails until you use `m.FillWhenGiven`, which fills the field only when the person gives another part of the object. A default of the schema (`state = RUNNING`) would come with it unasked, also with a [page](paging.md): decide that field with `m.Set`, `m.Fill` or a `Default`.
+- **A field of an optional object is always sent**, and its object with it. Where the object has other required fields, generation fails until you use `m.FillWhenGiven`, which fills it only when the person gives another part of the object. A default of the schema (`state = RUNNING`) would come with it unasked, also with a [page](paging.md): decide that field with `m.Set`, `m.Fill` or a `Default`.
 - **It is an argument, or a field right under one.** On a field further down (`input.style.label`) a fill, `Set` or `Default` fails the generation: a `null` typed for `style`, a `style` left out and one the app makes could not be told apart. Give the whole object, `m.Fill(c, "input.style", "Style")`, with an empty `Flag` on its fields, or write a [command of your own](generator.md#commands-written-in-go).
 - **Fills come last.** Flags and JSON are read and checked first, so a wrong command line never costs a lookup.
 

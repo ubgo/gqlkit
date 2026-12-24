@@ -61,7 +61,7 @@ func sender(getenv func(string) string) commands.Sender {
 - **Return the server's errors in `Response.Errors`**, with their `Code`: they are then mapped to exit codes. A returned Go error means that there was no answer (exit 8), unless it is a `*commands.Error`, which keeps its own code.
 - **Fill `Response.Status` and `RequestID`** when you have them: the status helps to choose the exit code, the id stands in the error line.
 - **Call `commands.MarkSecret(ctx, token)`** when you do not use `HTTPSender`, so that no error shows the token.
-- **Do not log `req.Variables`**: they hold real secrets. `req.Sensitive` says the same of the answer.
+- **Do not log `req.Variables`**: they hold real secrets. `req.Sensitive` says that the answer may hold some too, also where the command masks them.
 - **Respect `ctx`.** It ends on Ctrl-C.
 
 ## Related

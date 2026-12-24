@@ -78,7 +78,7 @@ func bitsRuns() []h.Step {
 		h.Ln("ok: dates", "echo --on").Each(h.V("2026-12-01").Exits(0).Sends(`{"on":"2026-12-01"}`), h.V("7d").Exits(0).Sends(`{"on":"2026-12-16"}`), h.V("soon").Exits(2).Sends()),
 		h.Ln("ok: a selection that leaves its place", "items --select").Exits(2).Sends().Each(h.V("'id } x: item(id: 1) { id'"), h.V("'id # name'")),
 		h.Ln("ok: a field the server knows nothing of", "items --select nope").Exits(9),
-		h.Ln("ok: jq that reads no more than the answer", "items --jq").Each(h.V("env").Exits(0).Prints("{}\n"), h.V("input").Exits(2).Sends()),
+		h.Ln("ok: jq that reads no more than the answer", "items --jq").Each(h.V("env").Exits(2).Sends().Says("env are not allowed"), h.V("'.[]|select(.id==$ENV.ID)'").Exits(2).Sends(), h.V("input").Exits(2).Sends(), h.V("'\"m\"|modulemeta'").Exits(2).Sends()),
 		h.Ln("J48: a document with two operations", "api graphql --query").Exits(2).Sends().Says("2 operations (A, B)").Each(
 			h.V("'query A { blobs } query B { blobs }'"), h.V("'query A { blobs } mutation B { runJobs }' --dry-run")),
 		h.Ln("ok: a document of one's own", "api graphql").Each(

@@ -73,7 +73,7 @@ func deployListCommand(app *commands.App, code Code) *cobra.Command {
 			}
 		}
 		if vars.Since == nil {
-			if vars.Since, err = commands.FillOptional(c, "since", code.WeekAgo); err != nil {
+			if vars.Since, err = commands.FillOptional(c, "since", code.WeekAgo, commands.CheckTime); err != nil {
 				return err
 			}
 		}

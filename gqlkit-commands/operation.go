@@ -2,11 +2,13 @@ package commands
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"regexp"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
@@ -67,6 +69,7 @@ type SecretField struct {
 // request and returns ErrDryRun, which a handler returns as it is.
 func Do[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
 	o := operation(*op)
+	defer func() { err = c.changed(o.Kind, false, err) }()
 	if c.wrapping != nil && !c.wrapping.Load() && (c.flags.sel.given || c.flags.showSecrets.given) {
 		return out, usage("%s takes no --%s and no --%s: its wrapper sends a request of its own (a hook says so with Custom.OwnRequest)", c.app.nameOf(c.Cmd), FlagSelect, FlagShowSecrets)
 	}
@@ -86,6 +89,11 @@ func Do[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
 // own exit code: 11 would say that the command had run. On a dry run the request
 // printed lists the lookup, and it returns ErrDryRun.
 func Lookup[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
+	defer func() {
+		if e := c.run.asError(err); e != nil && e.Exit != ExitNotFound {
+			c.run.missed.Store(&err)
+		}
+	}()
 	o := operation(*op)
 	sent, err := varsOf(c, o.Document, vars)
 	if err != nil {
@@ -99,6 +107,35 @@ func Lookup[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
 		return out, c.app.lookupFailed(a.partial, o.Command)
 	}
 	return read[R](a, &o)
+}
+
+// failedChange is why a mutation failed, or a query whose answer was to be
+// printed. seen is whether the app asked what it is, with errors.As.
+type failedChange struct {
+	error
+	query bool
+	seen  atomic.Bool
+}
+
+// As gives the error itself.
+func (f *failedChange) As(target any) bool {
+	f.seen.Store(true)
+	return errors.As(f.error, target)
+}
+
+// changed notes how an operation of the app's Go ended: a failure, unless it is a
+// query's that prints nothing itself, or a success that makes up for one.
+func (c *Ctx) changed(kind string, prints bool, err error) error {
+	query := kind != KindMutation
+	switch last := c.run.lastChange.Load(); {
+	case err == nil && last != nil && (!query || last.query):
+		c.run.lastChange.Store(nil)
+	case err != nil && !errors.Is(err, ErrDryRun) && (prints || !query):
+		f := &failedChange{error: err, query: query}
+		c.run.lastChange.Store(f)
+		return f
+	}
+	return err
 }
 
 func read[R any](a *answer, op *operation) (out R, err error) {
@@ -123,8 +160,9 @@ func orNil(e *Error) error {
 // Run ends a generated command: it sends the operation and prints the answer.
 // --select applies to it. An answer that came with errors prints, and is exit
 // 11. On a dry run it prints the request and returns ErrDryRun.
-func Run[V, R any](c *Ctx, _ *Output, op *Operation[V, R], vars V) error {
+func Run[V, R any](c *Ctx, _ *Output, op *Operation[V, R], vars V) (err error) {
 	o := operation(*op)
+	defer func() { err = c.changed(o.Kind, true, err) }()
 	sent, err := varsOf(c, o.Document, vars)
 	if err != nil {
 		return err
@@ -156,7 +194,12 @@ func (c *Ctx) runOnce(op *operation, vars map[string]any, answer reflect.Type) e
 // Fits refuses a --jq that fits no answer of a mutation, before it is sent: its
 // result would be lost once the change ran, and one that reads a field no answer
 // has. --select asks for another answer, of which only the names are known.
-func Fits[V, R any](c *Ctx, op *Operation[V, R]) error {
+func Fits[V, R any](c *Ctx, op *Operation[V, R]) (err error) {
+	defer func() {
+		if err != nil {
+			err = c.changed(op.Kind, true, err)
+		}
+	}()
 	if !c.flags.jq.given || len(op.Samples) == 0 {
 		return nil
 	}
@@ -179,7 +222,6 @@ func Fits[V, R any](c *Ctx, op *Operation[V, R]) error {
 	}
 	ctx, stop := context.WithTimeout(c.run.ctx, time.Second) // it may never end
 	defer stop()
-	var err error
 	for _, text := range op.Samples {
 		v, _ := output.Decode([]byte(text))
 		if err = jqx.Misfit(ctx, c.flags.jq.text, output.Plain(c.masked(v, op.Secrets, op.ShowSecrets, c.format())), strings.Contains(text, ":null")); err == nil {
@@ -218,7 +260,7 @@ func Print[T any](c *Ctx, v T) error {
 	}
 	tree, err := encode(reflect.ValueOf(v), func(Secret) any { return c.Mask() })
 	if err != nil {
-		return internal("the value to print is no JSON: %v", err)
+		return err
 	}
 	return c.show(tree, c.format(), "")
 }

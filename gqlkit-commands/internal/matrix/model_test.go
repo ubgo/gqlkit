@@ -28,6 +28,8 @@ type source struct {
 	missing bool
 	// either says that a refusal is as good as the value.
 	either bool
+	// wrong is a value a person could not type: no choice of a hook.
+	wrong bool
 	// open says that the person may give another.
 	open bool
 }
@@ -147,6 +149,7 @@ func model(gifts []gift, app []source, required []string) (r request) {
 
 func (r *request) give(s source) {
 	r.mayRefuse = r.mayRefuse || s.either
+	r.refused = r.refused || s.wrong && !s.missing
 	if !s.missing {
 		put(r.sent, s.path, copied(s.value))
 	}

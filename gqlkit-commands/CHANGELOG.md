@@ -34,6 +34,11 @@ Why: the runner read a command list at run time and settled there what its setti
 - The runner's flags stand after the command's words, as before: `acme --json todo list` is exit 2.
 - `describe --json` has another shape: `describe --json COMMAND` gives a list of one under `commands` and not `command`, `exitCodes` is a list of `{exit, name, codes}`, the runner's flags are `runnerFlags`, words are objects, and `values`, `custom` and a flag's `except` are gone. [Every key](../docs/commands/upgrading.md#what-people-and-scripts-notice).
 
+- After `Ctx.Confirm` without a yes no change is sent, and `Do` gives that error back. An app that asks an optional question first and goes on without its yes sends nothing; ask what the change itself needs last.
+- A command in Go that drops the error of a change ends with it (exit 0 before), and so does a wrapper that drops the error of `next`, of a query or a refused `--jq` too. One the app looks at with `errors.As`, or that a later change makes up for (after a query, any later request), does not count.
+- `App.Execute` runs an App once; a second call is refused, since the flags of the first, a `--yes` too, were still set. Mount one for each run.
+- `Request.Sensitive` is true for every request whose answer may hold a secret field, masked or not. It was true for the commands a hook calls `Sensitive` alone.
+- `Secret.IsZero` is gone: `omitzero` read an empty secret as none.
 - A later page of a list that fails is exit 11 with its own code and reason, not that failure's exit code, and every format prints what came.
 - A page equal to the one before is exit 11, `paging_loop`, unless two of its rows are equal. A null `hasNextPage` or object of a cursor, a total that becomes null, and an end mark that is missing are exit 11, `paging_cut`; it was the end of the list, exit 0.
 - A flag typed where a flag wants its value (`--name --dry-run`) is exit 2, for the root flags of the hook too. `--name=--dry-run` means it.
@@ -60,6 +65,13 @@ Why: a program that reads a command line needs to know what it takes, what it se
 
 ### Fixed
 
+- `$ENV`, `env` and `modulemeta` in `--jq` are exit 2 before anything is sent, as `input` is. `$ENV` was empty, so `select(.id == $ENV.ID)` found nothing, with exit 0.
+- A byte order mark at the start of stdin is no part of a secret.
+- A program a command runs (`Passthrough`) has the real stdin and stdout, so it has the terminal, and the run ends when it ends. It hung on an open stdin, and `psql` or a shell could not work. Ctrl-C is that program's, and the run ends as it does (Linux and macOS; elsewhere it still ends both).
+- An empty `Secret` that is there is sent by `Do` and printed by `Print`. A change that cleared a password left the old one and said it worked.
+- A `Secret` whose reading failed cannot be sent; the empty text was.
+- "No value" from a function of `Code` whose own lookup failed is that failure. A list lost its scope and showed every workspace, exit 0.
+- What a function of `Code` gives for an argument is checked as a typed value is: the values of an enum, a hook's `Choices`, the form of a time, also in lists and objects. It was sent as it came.
 - An age on a day (`0d`, `7d`) counts in the zone of the app's clock and by the calendar. It counted in UTC, so `0d` was tomorrow in New York in the evening.
 - A lookup that failed with an HTTP status and gave data all the same ends with the exit code of the status, not with 1.
 - A second `next()` in a wrapper gives the error of the first when that failed. It said that `next` was called twice, and the reason was lost.

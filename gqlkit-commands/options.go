@@ -51,7 +51,8 @@ type Request struct {
 	Document string
 	// Variables is a JSON object with real values, secrets too.
 	Variables json.RawMessage
-	// Sensitive says that the answer holds secrets on purpose: never log it.
+	// Sensitive says that the answer may hold a secret, whether the command
+	// prints it, masks it or cuts it away with --jq: never log it.
 	Sensitive bool
 }
 

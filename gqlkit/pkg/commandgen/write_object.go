@@ -343,7 +343,7 @@ func (w *fn) fillField(a *commandspec.Arg, obj, value string) {
 }
 
 func (w *fn) callFill(a *commandspec.Arg, value string) {
-	path := fmt.Sprintf("(c, %q, code.%s)", a.Name, a.Fill.Code)
+	path := w.fillCall(a)
 	x := w.leaf(a)
 	at := value + "." + x.name
 	if strings.HasSuffix(a.Type, "!") && w.g.defaults[a] == nil {

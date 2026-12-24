@@ -119,7 +119,7 @@ func orbitChecked() []h.Step {
 		h.Ln("ok: a key in the endpoint's query", "account show").Host("http://ADDR/query?key=«qskey»").Exits(8),
 		h.Ln("ok: a token the transport refuses", "account show").With("BADTOKEN").Exits(8).Says("invalid header field value"),
 		h.Ln("ok: --jq has no environment and no way to print a masked value", "project get a").Each(
-			h.V("--jq env"), h.V("--jq '$ENV.HOME'"), h.V("--jq 'error(.deployKey)'"), h.V("--jq 'error(.name)'"), h.V("--jq '.deployKey|halt_error'"), h.V("--jq '.name|halt_error'"),
+			h.V("--jq env").Exits(2).Sends(), h.V("--jq '$ENV.HOME'").Exits(2).Sends(), h.V("--jq 'error(.deployKey)'"), h.V("--jq 'error(.name)'"), h.V("--jq '.deployKey|halt_error'"), h.V("--jq '.name|halt_error'"),
 			h.V("--jq '.name|tonumber'"), h.V("--jq '.deployKey|tonumber' --show-secrets"), h.V("--jq 'error(.deployKey)' --show-secrets"), h.V("--jq '.deployKey|@base64'")),
 
 		h.Ln("ok: a missing field of a list item", "connection create --input-json -").Input(`{"name":"n","url":"u","auth":{"user":"u","pin":"«pin»"},"headers":[{"name":"h"}]}`).

@@ -80,6 +80,8 @@ $ acme-env variable list --project widgets --select 'key environments { name }' 
 {"environments":[{"name":"production"},{"name":"staging"}],"key":"API_URL"}
 ```
 
+An expression reads the answer alone: `$ENV`, `env`, `input` and `debug` are exit 2. Let the shell put a value in: `--jq '.[] | select(.id == "'"$ID"'")'`.
+
 Both go with `json`, `yaml` and `table`. A table then shows the plain fields of the rows it gets, not the command's columns.
 
 ## Step 3 — Choose columns and add formats
@@ -284,7 +286,7 @@ SIGNING_KEY='••••••'
 
 ## Step 7 — Keep secrets out of your logs
 
-Your Sender sees real values. `Request.Sensitive` is true for a command whose answer holds secrets on purpose (`c.Sensitive = true`):
+Your Sender sees real values. `Request.Sensitive` is true for every request whose answer may hold a secret, whether the command prints it, masks it or cuts it away: one that asks for a secret field, by `--select` and `api graphql` too, and one of a command with `c.Sensitive = true`:
 
 <!-- ds:block id=loganswer-v9htv5g9 -->
 **logAnswer** · [`examples/commands/output/main.go:76-82`](../../examples/commands/output/main.go#L76-L82)

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // readAll reads every flag in the order of the arguments, then puts the
@@ -184,11 +185,32 @@ func (w *fn) notNil(at string, x goField) {
 	}
 }
 
+// fillCall is what is written after commands.Fill for one argument.
+func (w *fn) fillCall(a *commandspec.Arg) string {
+	return fmt.Sprintf("(c, %q, code.%s%s)", a.Name, a.Fill.Code, w.heldTo(a))
+}
+
+// heldTo is the check of a value the app's Go gives, as one more argument. It
+// is "" where every value of its Go type is one the server takes, and for an ID,
+// since a blank one is no value.
+func (w *fn) heldTo(a *commandspec.Arg) string {
+	t := w.g.typeOf(w.c, a)
+	if w.g.narrows(w.c, a) {
+		return ", " + w.choicesCheck(t, a)
+	}
+	switch one := w.checkOne(&ast.Type{NamedType: t.Name()}); {
+	case one == "commands.CheckString", one == "commands.CheckBool", one == "commands.CheckAny",
+		one == "commands.CheckID" && t.Elem == nil:
+		return ""
+	}
+	return ", " + w.checkOne(t)
+}
+
 // fill writes the call of the app's Go for one argument.
 func (w *fn) fill(a *commandspec.Arg) {
 	at, x := w.field(a)
 	call := func() {
-		path := fmt.Sprintf("(c, %q, code.%s)", a.Name, a.Fill.Code)
+		path := w.fillCall(a)
 		if x.omit && (strings.HasPrefix(x.goType, "[]") || x.goType == "json.RawMessage") {
 			value := w.names.pick(lowerName(a.Name), "Fill")
 			w.define(value, "commands.FillOptional"+path)

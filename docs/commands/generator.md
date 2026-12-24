@@ -110,7 +110,7 @@ A hook gets the `*Model`: the list of commands with every field open, `m.Schema`
 | `Confirm` | Ask first: `Message`, `If`, `With` ([Step 6 of the hooks guide](hooks.md#step-6--ask-before-data-is-lost)). |
 | `Output` | [Columns and formats](output.md). |
 | `Secrets` | `SecretsShow` for a command that is there to print its secrets. |
-| `Sensitive` | Its answer holds secrets on purpose: `Request.Sensitive` tells your Sender not to log it. |
+| `Sensitive` | Its answer holds a secret no field is marked for: `Request.Sensitive` tells your Sender not to log it. |
 | `NoFlags` | Flags of the library it does not take. |
 | `Custom` | [Go of the app](#commands-written-in-go) around it (`ModeWrap`) or instead of a request (`ModeAdd`). |
 | `Kind`, `Field`, `Returns`, `List`, `Document`, `Selection`, `Paging` | The generator's, to read. |
@@ -315,7 +315,7 @@ The message names the command and both settings.
 
 A clash that the schema alone makes does not fail in a new package: an argument `output` keeps `--output`, the library's flag is `--cli-output` there, and the summary says so.
 
-`Mount` checks the rest: a missing function in `Code`, and a command's flag that your root has too.
+`Mount` checks the rest: a missing function in `Code`, and a command's flag your root has.
 
 ## Related
 

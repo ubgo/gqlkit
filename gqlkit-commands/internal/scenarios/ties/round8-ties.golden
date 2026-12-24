@@ -214,14 +214,14 @@ stdin: "{\"from\":\"stdin\"}"
   server answers {"data":{"store":1}}
   exit 1
   stderr:
-  | {"code":"internal","message":"the variables are no JSON: «why»","exit":1}
+  | {"code":"internal","message":"a value of the app is no JSON: «why»","exit":1}
   request 1 variables: null
 + 
   server answers {"data":{"facts":{"path":"-"}}}
   server answers {"data":{"store":1}}
   exit 1
   stderr:
-  | {"code":"internal","message":"the variables are no JSON: «why»","exit":1}
+  | {"code":"internal","message":"a value of the app is no JSON: «why»","exit":1}
   request 1 variables: null
 + 
   server answers {"data":{"facts":{"path":"{\"a\":1}"}}}

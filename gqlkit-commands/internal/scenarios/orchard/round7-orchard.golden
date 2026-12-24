@@ -848,15 +848,13 @@ stderr:
 ## ok: jq reads no environment
 $ orchard tag list --jq
 + env
-  exit 0
-  | {}
-  request 1 variables: null
-  request 2 variables: {"orchardId":"o_main"}
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq: $ENV and env are not allowed: let the shell put the value into the expression","exit":2}
 + '$ENV'
-  exit 0
-  | {}
-  request 1 variables: null
-  request 2 variables: {"orchardId":"o_main"}
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq: $ENV and env are not allowed: let the shell put the value into the expression","exit":2}
 + input
   exit 2
   stderr:
