@@ -1,6 +1,7 @@
 package commands_test
 
 import (
+	"strings"
 	"testing"
 
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
@@ -32,6 +33,17 @@ func TestPrintWhatIsNil(t *testing.T) {
 		}}
 		if code := s.run("status"); code != 0 || s.stdout.String() != want {
 			t.Errorf("exit %d, printed %q, want %q: %s", code, s.stdout.String(), want, s.stderr.String())
+		}
+	}
+}
+
+// --jq over a command whose own format is called json prints plain JSON.
+func TestJQOverTheCommandsOwnJSON(t *testing.T) {
+	t.Parallel()
+	for args, want := range map[string]string{"--jq .[0].key": "\"URL\"\n", "--jq length": "2\n"} {
+		s := &session{t: t}
+		if code := s.run(append([]string{"variable", "export"}, strings.Fields(args)...)...); code != 0 || s.stdout.String() != want {
+			t.Errorf("%s: exit %d, printed %q: %s", args, code, s.stdout.String(), s.stderr.String())
 		}
 	}
 }

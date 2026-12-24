@@ -173,9 +173,13 @@ func (o *Output) format(a *App, f *runnerFlags) (Format, error) {
 	names := make([]string, len(o.spec.Formats))
 	for i, x := range o.spec.Formats {
 		names[i] = x.f.Name
-		if x.f.Name == name {
-			return x, f.fits(x)
+		if x.f.Name != name {
+			continue
 		}
+		if by == "" && f.reshapes() != "" && f.fits(x) != nil {
+			return JSON, nil // the command's own "json" reads fields that may be gone
+		}
+		return x, f.fits(x)
 	}
 	if by == "" {
 		return JSON, nil // --jq or --select where the command has no format json
