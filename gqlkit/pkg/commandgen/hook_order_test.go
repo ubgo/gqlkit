@@ -19,7 +19,9 @@ func TestHookOrder(t *testing.T) {
 	}
 	steps := []func(m *Model) error{
 		func(m *Model) error { return m.Document("Alpha", "{ names }") },
-		func(m *Model) error { return m.Document("Beta", "query($id: ID!) { widget(id: $id, workspaceId: \"w\") { name } }") },
+		func(m *Model) error {
+			return m.Document("Beta", "query($id: ID!) { widget(id: $id, workspaceId: \"w\") { name } }")
+		},
 		func(m *Model) error { return m.FillAll("workspaceId", "WorkspaceID") },
 		func(m *Model) error {
 			m.Add(&commandspec.Command{Name: "init", Kind: commandspec.KindCustom, Summary: "Start", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
