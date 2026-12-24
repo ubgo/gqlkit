@@ -1,0 +1,204 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## ties
+The ties app
+Available Commands:
+  api  Call the API directly
+  count  Count to a number the app knows.
+  current-key Show the current key
+  describe  Describe the commands for programs and agents
+  drop  Run the drop mutation
+  facts  Show the facts
+  project  Get a project
+  purge-tasks Purge tasks
+  purge-todos Purge todos
+  say  Run the say mutation
+  seal  Run the seal mutation
+  set-mode  Set a mode
+  set-num  Set a num
+  set-size  Set a size
+  set-slot  Set a slot
+  set-text  Set a text
+  set-yes  Set a yes
+  sign-in  Sign an in
+  sign-in-b  Sign an in b
+  store  Run the store mutation
+  tasks  Tasks of a project.
+  tasks-req  List tasks req
+  team-tasks  List team tasks
+  todos  Todos of a workspace, or of all.
+  todos-by  List todos by
+  todos-for  List todos for
+  todos-in  List todos in
+  todos-req  List todos req
+  upload  Run the upload mutation
+  who  Say which workspace
+  --project string  project slug
+  --team string  team id
+  -w, --workspace string  workspace id (looked up when left out)
+
+## ties api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## ties api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output
+
+## ties count
+Count to a number the app knows.
+  --count int  (required)
+  + --dry-run --jq --json --output
+
+## ties current-key
+Show the current key
+  + --dry-run --jq --json --no-headers --output --select
+
+## ties describe
+Describe the commands for programs and agents
+  ties describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## ties drop
+Run the drop mutation
+  --id string  (required)
+  -y, --yes  answer yes to confirmations
+  + --dry-run --jq --json --output
+
+## ties facts
+Show the facts
+  + --dry-run --jq --json --no-headers --output --select
+
+## ties project
+Get a project
+  --slug string  (required)
+  + --dry-run --jq --json --no-headers --output --select
+
+## ties purge-tasks
+Purge tasks
+  + --dry-run --jq --json --output
+
+## ties purge-todos
+Purge todos
+  + --dry-run --jq --json --output
+
+## ties say
+Run the say mutation
+  + --dry-run --jq --json --output
+
+## ties seal
+Run the seal mutation
+  --note string
+  + --dry-run --jq --json --output
+
+## ties set-mode
+Set a mode
+  --m string  (required)
+  + --dry-run --jq --json --output
+
+## ties set-num
+Set a num
+  --n int  (required)
+  + --dry-run --jq --json --output
+
+## ties set-size
+Set a size
+  --s string  (required) one of BIG|SMALL
+  + --dry-run --jq --json --output
+
+## ties set-slot
+Set a slot
+  --n int  (required)
+  --note string
+  --slot-json json  the whole Slot: JSON, @file or - for stdin
+  + --dry-run --jq --json --output
+
+## ties set-text
+Set a text
+  --t string  (required)
+  + --dry-run --jq --json --output
+
+## ties set-yes
+Set a yes
+  --y  (required)
+  + --dry-run --jq --json --output
+
+## ties sign-in
+Sign an in
+  --pin-stdin  (required) (secret: read from stdin)
+  -u, --user string  (required)
+  + --dry-run --jq --json --output
+
+## ties sign-in-b
+Sign an in b
+  --pin-stdin  (required) (secret: read from stdin)
+  -u, --user string  (required)
+  + --dry-run --jq --json --output
+
+## ties store
+Run the store mutation
+  + --dry-run --jq --json --output
+
+## ties tasks
+Tasks of a project.
+  --all  follow every page
+  --limit int  the first N items, following the pages
+  --offset int  start here
+  + --dry-run --jq --json --no-headers --output --select
+
+## ties tasks-req
+List tasks req
+  + --dry-run --jq --json --no-headers --output --select
+
+## ties team-tasks
+List team tasks
+  + --dry-run --jq --json --no-headers --output --select
+
+## ties todos
+Todos of a workspace, or of all.
+  + --done --dry-run --jq --json --no-headers --output --select
+
+## ties todos-by
+List todos by
+  --filter-json json  the whole FilterReq: JSON, @file or - for stdin
+  + --done --dry-run --jq --json --no-headers --output --select
+
+## ties todos-for
+List todos for
+  --filter-json json  the whole FilterReq: JSON, @file or - for stdin
+  + --done --dry-run --jq --json --no-headers --output --select
+
+## ties todos-in
+List todos in
+  --filter-json json  the whole Filter: JSON, @file or - for stdin
+  + --done --dry-run --jq --json --no-headers --output --select
+
+## ties todos-req
+List todos req
+  + --done --dry-run --jq --json --no-headers --output --select
+
+## ties upload
+Run the upload mutation
+  + --dry-run --jq --json --output
+
+## ties who
+Say which workspace
+
+# On many pages
+  --done
+  --dry-run  print the request and send nothing
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  -o, --output string  output format: json, table, yaml

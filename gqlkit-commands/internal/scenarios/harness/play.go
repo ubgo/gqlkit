@@ -37,12 +37,13 @@ func Play(t *testing.T, scenarios ...*Scenario) {
 			sc.play(t)
 		})
 	}
+	t.Run("help", func(t *testing.T) { playHelp(t, scenarios) })
 	files, err := filepath.Glob("*.golden")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, f := range files {
-		if !seen[f] {
+		if f != helpFile && !seen[f] {
 			t.Errorf("%s belongs to no scenario", f)
 		}
 	}

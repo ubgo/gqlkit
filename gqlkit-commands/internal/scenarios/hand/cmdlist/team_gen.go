@@ -7,10 +7,9 @@ import (
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
 
-// teamGroup is `hand team`, which runs `hand team list`.
+// teamGroup is `hand team`.
 func teamGroup(app *commands.App, code Code) *cobra.Command {
-	group := teamListCommand(app, code)
-	group.Use, group.Short = "team", "Commands for team"
+	group := app.Group("team", "Commands for team")
 	group.AddCommand(
 		teamGetCommand(app, code),
 		teamListCommand(app, code),
@@ -65,7 +64,10 @@ var TeamListOp = &commands.Operation[TeamListVars, []TeamListRow]{
 }
 
 func teamListCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "list", Short: "List teams", Args: commands.Words(0)}
+	cmd := &cobra.Command{
+		Use: "list", Short: "List teams", Args: commands.Words(0),
+		Hidden: true,
+	}
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{

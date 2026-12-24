@@ -1,0 +1,123 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## gadgetry
+The gadgetry app
+Available Commands:
+  api  Call the API directly
+  check  A number check.
+  describe  Describe the commands for programs and agents
+  widget  Commands for widget
+  + --yes
+
+## gadgetry api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+  + --yes
+
+## gadgetry api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output --show-secrets --yes
+
+## gadgetry check
+A number check.
+  --big int
+  + --dry-run --jq --json --output --yes
+
+## gadgetry describe
+Describe the commands for programs and agents
+  gadgetry describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+  + --yes
+
+## gadgetry widget
+Commands for widget
+Available Commands:
+  by-color  Widgets of a color.
+  clone  Clone a widget
+  create  Create a widget.
+  delete  Delete a widget.
+  get  One widget.
+  list  Widgets, a page at a time.
+  report  A report by kind
+  rotate-key  Rotate a widget's key with a secret reason
+  rotate-key-raw Rotate a widget's key.
+  --after string  start after this cursor
+  --all  follow every page
+  --first int  the page size
+  --limit int  the first N items, following the pages
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --yes
+
+## gadgetry widget by-color
+Widgets of a color.
+  --color string  one of C0|C1|C2|C3|C4|C5|C6|C7|C8|C9|C10|C11|... (588 more; describe --json lists them all)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --yes
+
+## gadgetry widget clone
+Clone a widget
+  gadgetry widget clone ID [flags]
+  + --dry-run --jq --json --no-headers --output --yes
+
+## gadgetry widget create
+Create a widget.
+  --kind string  (required) one of BOLT|NUT|GEAR
+  --name string  (required)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --yes
+
+## gadgetry widget delete
+Delete a widget.
+  gadgetry widget delete ID [flags]
+  --id string  (required: the word ID or this flag)
+  + --dry-run --jq --json --output --yes
+
+## gadgetry widget get
+One widget.
+  gadgetry widget get ID [flags]
+  --id string  (required: the word ID or this flag)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --yes
+
+## gadgetry widget list
+Widgets, a page at a time.
+Aliases:
+  list, ls
+  --after string  start after this cursor
+  --all  follow every page
+  --first int  the page size
+  --limit int  the first N items, following the pages
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --yes
+
+## gadgetry widget report
+A report by kind
+  --kind string  (required) the kind. one of BOLT|NUT|GEAR
+  + --dry-run --jq --json --no-headers --output --yes
+
+## gadgetry widget rotate-key
+Rotate a widget's key with a secret reason
+  gadgetry widget rotate-key ID [flags]
+  --reason-stdin  read the reason from stdin
+  + --dry-run --jq --json --no-headers --output --yes
+
+## gadgetry widget rotate-key-raw
+Rotate a widget's key.
+  --id string  (required)
+  --reason-stdin  (secret: read from stdin)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --yes
+
+# On many pages
+  --dry-run  print the request and send nothing
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  --show-secrets  print secret fields unmasked
+  -o, --output string  output format: json, table, yaml
+  -y, --yes  answer yes to confirmations

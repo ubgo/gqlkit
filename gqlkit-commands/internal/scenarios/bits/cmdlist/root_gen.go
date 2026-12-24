@@ -772,6 +772,58 @@ func shopsCommand(app *commands.App, _ Code) *cobra.Command {
 	return cmd
 }
 
+// UnderOp is the request of `bits under`.
+var UnderOp = &commands.Operation[UnderVars, *string]{
+	Command: "under", Field: "under", Kind: commands.KindQuery,
+	Document: "query($_: Place) { under(_: $_) }",
+}
+
+func underCommand(app *commands.App, _ Code) *cobra.Command {
+	cmd := &cobra.Command{Use: "under", Short: "Run the under query", Args: commands.Words(0)}
+	jsonFlag := commands.JSONFlag(cmd, "_-json", "the whole Place: JSON, @file or - for stdin")
+	zipFlag := commands.StringFlag(cmd, "zip", "")
+	noteFlag := commands.StringFlag(cmd, "note", "")
+	looseFlag := commands.StringFlag(cmd, "loose", "")
+	out := app.Output(cmd, commands.OutputSpec{
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+		Without: []string{commands.FlagNoHeaders},
+	})
+	app.DryRun(cmd)
+	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
+		var vars UnderVars
+		xObject, err := jsonFlag.Object("_")
+		if err != nil {
+			return err
+		}
+		if err := zipFlag.Into(xObject, "zip"); err != nil {
+			return err
+		}
+		if err := noteFlag.Into(xObject, "note"); err != nil {
+			return err
+		}
+		if err := looseFlag.Into(xObject, "loose"); err != nil {
+			return err
+		}
+		if xObject.Given() {
+			if err := xObject.Check(checkPlace); err != nil {
+				return err
+			}
+			xValue, err := commands.Decode[Place](xObject)
+			if err != nil {
+				return err
+			}
+			vars.X = &xValue
+		}
+
+		return commands.Run(c, out, UnderOp, vars)
+	})
+	return cmd
+}
+
 // WipeOp is the request of `bits wipe`.
 var WipeOp = &commands.Operation[WipeVars, int]{
 	Command: "wipe", Field: "wipe", Kind: commands.KindMutation,

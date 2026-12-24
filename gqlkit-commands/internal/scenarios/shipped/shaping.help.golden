@@ -1,0 +1,125 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## shaping
+Widgets of the shop API
+Available Commands:
+  api  Call the API directly
+  describe  Describe the commands for programs and agents
+  help-topic  Show the shop's help text for a topic.
+  report  Reports on the shop
+  widget  List, read and change widgets
+
+## shaping api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## shaping api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output
+
+## shaping describe
+Describe the commands for programs and agents
+  shop describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## shaping help-topic
+Show the shop's help text for a topic.
+  --topic string  The topic.
+  + --dry-run --jq --json --output
+
+## shaping report
+Reports on the shop
+Available Commands:
+  sales  Report sales for a period.
+
+## shaping report sales
+Report sales for a period.
+  --explain  Add a line that explains each number.
+  --period string  (required) The period, like 7d.
+  + --dry-run --output
+
+## shaping widget
+List, read and change widgets
+Aliases:
+  widget, w
+Available Commands:
+  archive  Archive the widgets of one color.
+  count  Run the widget count query (deprecated: count the rows of widget list)
+  create  Create a widget.
+  delete  Delete a widget.
+  get  Get one widget by its id.
+  ls  List the widgets.
+  tag  Add a tag to widgets.
+  -c, --color string  Only widgets of this color. one of RED|GREEN|BLUE
+  --newest  Sort order. --newest is NEWEST, --newest=false is NAME (default NEWEST)
+  + --dry-run --jq --json --no-headers --output --select
+
+## shaping widget archive
+Archive the widgets of one color.
+  --color string  (required) The color to archive. one of RED|GREEN|BLUE
+  --older-than-days int  Only widgets older than this many days; 0 archives every one. (default 30)
+  -y, --yes  answer yes to confirmations
+  + --dry-run --jq --json --output
+
+## shaping widget count
+Run the widget count query (deprecated: count the rows of widget list)
+  + --dry-run --jq --json --output
+
+## shaping widget create
+Create a widget.
+  --color string  The widget's color. one of RED|GREEN|BLUE (default GREEN)
+  --height int  Height in millimetres. (required with another field of size)
+  --input-json json  the whole WidgetInput: JSON, @file or - for stdin
+  --name string  (required) The widget's display name.
+  --price-cents int  (required) Price in cents.
+  --size-json json  the whole SizeInput: JSON, @file or - for stdin
+  --tags string  Labels to find the widget by. (repeat it)
+  --width int  Width in millimetres. (required with another field of size)
+  + --dry-run --jq --json --no-headers --output --select
+
+## shaping widget delete
+Delete a widget.
+  shop widget delete ID [flags]
+  --force  Delete it even when orders still name it. (default false)
+  --id string  (required: the word ID or this flag) The widget's id.
+  -y, --yes  answer yes to confirmations
+  + --dry-run --jq --json --output
+
+## shaping widget get
+Get one widget by its id.
+  shop widget get ID [flags]
+  --id string  (required: the word ID or this flag) The widget's id.
+  + --dry-run --jq --json --no-headers --output --select
+
+## shaping widget ls
+List the widgets.
+Aliases:
+  ls, list
+  -c, --color string  Only widgets of this color. one of RED|GREEN|BLUE
+  --newest  Sort order. --newest is NEWEST, --newest=false is NAME (default NEWEST)
+  + --dry-run --jq --json --no-headers --output --select
+
+## shaping widget tag
+Add a tag to widgets.
+  shop widget tag TAG IDS... [flags]
+  --ids string  (required: the words IDS or this flag, repeated) The widgets' ids.
+  --tag string  (required: the word TAG or this flag) The tag to add.
+  + --dry-run --jq --json --no-headers --output --select
+
+# On many pages
+  --dry-run  print the request and send nothing
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  -o, --output string  output format: json, table, yaml

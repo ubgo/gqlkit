@@ -230,6 +230,11 @@ type ShopsVars struct {
 	Place *Place   `json:"place,omitzero"`
 }
 
+// UnderVars are the variables of `bits under`.
+type UnderVars struct {
+	X *Place `json:"_,omitzero"`
+}
+
 // WipeVars are the variables of `bits wipe`.
 type WipeVars struct {
 	Opts *Opts `json:"opts,omitzero"`

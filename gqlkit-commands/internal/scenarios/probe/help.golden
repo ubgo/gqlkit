@@ -1,0 +1,903 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## probe
+The probe app
+Available Commands:
+  api  Call the API directly
+  big  Run the big query
+  colors  List colors
+  cur  List cur results
+  deep  List deep results
+  def  Run the def query
+  del  Run the del mutation
+  del-null  Del a null
+  describe  Describe the commands for programs and agents
+  echo-print  Print what is given
+  find  Run the find query
+  flag  Run the flag query
+  hdef  Run the hdef query
+  hit  Show the hit
+  hits  List hits
+  int  Run the int query
+  item  Get an item
+  item-grid  List item grid results
+  items  List items
+  json  Run the json query
+  login  Run the login mutation
+  matrix  List matrix results
+  node  Show the node
+  nodes  List nodes
+  num  List num results
+  num-more  List num more results
+  num-short  List num short results
+  num-str  Get a num str
+  off  List off results
+  off-in  List off in results
+  off-obj  List off obj results
+  opt  Echo of every nullable kind.
+  pos-big  Run the pos big query
+  pos-bool  Run the pos bool query
+  pos-date  Run the pos date query
+  pos-enum  Run the pos enum query
+  pos-enums  Run the pos enums query
+  pos-float  Run the pos float query
+  pos-id  Run the pos id query
+  pos-in  Run the pos in query
+  pos-int  Run the pos int query
+  pos-ints  Run the pos ints query
+  pos-json  Run the pos json query
+  pos-list  Run the pos list query
+  pos-opt  Run the pos opt query
+  pos-str  Run the pos str query
+  pos-time  Run the pos time query
+  put  Run the put mutation
+  put-many  Put many
+  put-matrix  Put a matrix
+  put-opt  Put an opt
+  put-req  Put a req
+  relay  List relay results
+  relay-edges List relay edges
+  req  Run the req query
+  str  Run the str query
+  strs  List strs
+  text-file  Run the text file query
+  times  List times
+  typed  Send a value of a Go type
+
+## probe api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## probe api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  + --dry-run --file --jq --json --no-headers --output --query --var --var-stdin
+
+## probe big
+Run the big query
+  + --dry-run --jq --json --output
+
+## probe colors
+List colors
+  + --dry-run --jq --json --output
+
+## probe cur
+List cur results
+  + --after --all --dry-run --jq --json --limit --no-headers --output --select --tag
+
+## probe deep
+List deep results
+  + --dry-run --jq --json --no-headers --output --select
+
+## probe def
+Run the def query
+  --b  (default true)
+  --e string  one of RED|GREEN|BLUE|deep_blue (default RED)
+  --f number  (default 1.5)
+  --i int  (default 3)
+  --ident string  (default 7)
+  --s string  (default x)
+  --ss string  (repeat it; default ["a","b"])
+  --t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (default 2026-01-01T00:00:00Z)
+  + --dry-run --jq --json --output
+
+## probe del
+Run the del mutation
+  probe del ID [flags]
+  + --dry-run --id --jq --json --output --yes
+
+## probe del-null
+Del a null
+  --id string  (required)
+  + --dry-run --jq --json --no-headers --output --select
+
+## probe describe
+Describe the commands for programs and agents
+  probe describe [COMMAND] [flags]
+  --json  compact JSON
+  + --llms
+
+## probe echo-print
+Print what is given
+  probe echo-print [JSON] [flags]
+  --bo  b
+  --dur duration  d. a length of time: 90m, 1h30m, 7d or 2w
+  --num int  n
+  --str string  s
+  --strs string  ss (repeat it)
+  + --jq --json --no-headers --output
+
+## probe find
+Run the find query
+  + --b --bb --big --bigs --d --dd --dec --dry-run --e --ee --egrid --f --ff --filter-json --grid --i --ident --ids --ii --j --jj --jq --json --next-json --output --s --sd --sgrid --size-json --sizes --slug --sn --ss --t --tt --want
+
+## probe flag
+Run the flag query
+  + --dry-run --jq --json --output
+
+## probe hdef
+Run the hdef query
+  --b  (default true)
+  --e string  one of RED|GREEN|BLUE|deep_blue (default BLUE)
+  --f number  (default 2.5)
+  --i int  (default 42)
+  --j json  JSON, @file or - for stdin (default {"k":1})
+  --s string  (default hook)
+  --ss string  (repeat it; default ["p","q"])
+  --t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (default 2026-02-02T00:00:00Z)
+  + --dry-run --jq --json --output
+
+## probe hit
+Show the hit
+  + --dry-run --jq --json --no-headers --output --select
+
+## probe hits
+List hits
+  + --dry-run --jq --json --no-headers --output --select
+
+## probe int
+Run the int query
+  + --dry-run --jq --json --output
+
+## probe item
+Get an item
+  probe item ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select
+
+## probe item-grid
+List item grid results
+  + --dry-run --jq --json --no-headers --output --select
+
+## probe items
+List items
+  -o, --output string  output format: ids, json, kv, kvj, kvp, kvsh, kvy, table, yaml
+  + --dry-run --jq --json --no-headers --select
+
+## probe json
+Run the json query
+  + --dry-run --jq --json --output
+
+## probe login
+Run the login mutation
+  --input-json json  the whole Login: «B16»
+  --phrase-stdin  (required) (secret: read from stdin)
+  --user string  (required)
+  + --dry-run --jq --json --output --pin-stdin
+
+## probe matrix
+List matrix results
+  + --dry-run --jq --json --output
+
+## probe node
+Show the node
+  + --dry-run --jq --json --no-headers --output --select
+
+## probe nodes
+List nodes
+  + --dry-run --jq --json --no-headers --output --select
+
+## probe num
+List num results
+  + --all --dry-run --jq --json --limit --no-headers --output --page --per-page --select
+
+## probe num-more
+List num more results
+  + --all --dry-run --jq --json --limit --no-headers --output --page --per-page --select
+
+## probe num-short
+List num short results
+  + --all --dry-run --jq --json --limit --no-headers --output --page --per-page --select
+
+## probe num-str
+Get a num str
+  + --all --dry-run --jq --json --limit --output --page --per-page
+
+## probe off
+List off results
+  -o, --output string  output format: gofmt, json, table, tpl, yaml
+  + --all --dry-run --jq --json --limit --no-headers --offset --select
+
+## probe off-in
+List off in results
+  --limit int  the first N items, following the pages; one page without it (default 5)
+  --offset int  start here (default 0)
+  + --all --dry-run --jq --json --no-headers --output --page-json --select
+
+## probe off-obj
+List off obj results
+  + --all --dry-run --jq --json --limit --no-headers --offset --output --select
+
+## probe opt
+Echo of every nullable kind.
+  + --b --bb --big --bigs --d --dd --dec --dry-run --e --ee --egrid --f --ff --grid --i --ident --ids --ii --j --jj --jq --json --output --s --sgrid --slug --sn --ss --t --tt
+
+## probe pos-big
+Run the pos big query
+  probe pos-big B [flags]
+  --b int  (required: the word B or this flag)
+  + --dry-run --jq --json --output
+
+## probe pos-bool
+Run the pos bool query
+  --b  (required)
+  + --dry-run --jq --json --output
+
+## probe pos-date
+Run the pos date query
+  probe pos-date D [flags]
+  --d time  (required: the word D or this flag) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --jq --json --output
+
+## probe pos-enum
+Run the pos enum query
+  probe pos-enum E [flags]
+  --e string  (required: the word E or this flag) one of RED|GREEN|BLUE|deep_blue
+  + --dry-run --jq --json --output
+
+## probe pos-enums
+Run the pos enums query
+  probe pos-enums [REST...] [flags]
+  --rest string  of RED|GREEN|BLUE|deep_blue (the words REST or this flag, repeated)
+  + --dry-run --jq --json --output
+
+## probe pos-float
+Run the pos float query
+  probe pos-float F [flags]
+  --f number  (required: the word F or this flag)
+  + --dry-run --jq --json --output
+
+## probe pos-id
+Run the pos id query
+  probe pos-id IDENT [flags]
+  --ident string  (required: the word IDENT or this flag)
+  + --dry-run --jq --json --output
+
+## probe pos-in
+Run the pos in query
+  --w int  (required)
+  + --at --dry-run --h --input-json --jq --json --output --unit
+
+## probe pos-int
+Run the pos int query
+  probe pos-int I [flags]
+  --i int  (required: the word I or this flag)
+  + --dry-run --jq --json --output
+
+## probe pos-ints
+Run the pos ints query
+  probe pos-ints [REST...] [flags]
+  + --dry-run --jq --json --output --rest
+
+## probe pos-json
+Run the pos json query
+  --j json  (required) JSON, @file or - for stdin
+  + --dry-run --jq --json --output
+
+## probe pos-list
+Run the pos list query
+  probe pos-list FIRST REST... [flags]
+  --first string  (required: the word FIRST or this flag)
+  --rest string  (required: the words REST or this flag, repeated)
+  + --dry-run --jq --json --output
+
+## probe pos-opt
+Run the pos opt query
+  probe pos-opt [A] [B] [flags]
+  --b string  (the word B or this flag)
+  + --a --dry-run --jq --json --output
+
+## probe pos-str
+Run the pos str query
+  probe pos-str S [flags]
+  --s string  (required: the word S or this flag)
+  + --dry-run --jq --json --output
+
+## probe pos-time
+Run the pos time query
+  probe pos-time T [flags]
+  --t time  (required: the word T or this flag) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --jq --json --output
+
+## probe put
+Run the put mutation
+  --input-json json  the whole Thing: JSON, @file or - for stdin
+  + --b --bb --big --bigs --d --dd --dec --dry-run --e --ee --egrid --f --ff --grid --i --ident --ids --ii --j --jj --jq --json --next-json --no-headers --output --s --sd --select --sgrid --size-json --sizes --slug --sn --ss --t --tt
+
+## probe put-many
+Put many
+  + --dry-run --inputs --jq --json --output
+
+## probe put-matrix
+Put a matrix
+  + --dry-run --jq --json --m --output
+
+## probe put-opt
+Put an opt
+  --inputs json  a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
+  --w int  (required with another field of input)
+  + --at --dry-run --h --input-json --jq --json --output --unit
+
+## probe put-req
+Put a req
+  --c string  (required) one of RED|GREEN|BLUE|deep_blue
+  --ident string  (required)
+  --input-json json  the whole ReqThing: JSON, @file or - for stdin
+  --n int  (required)
+  --name string  (required)
+  --note string  (default none)
+  --tags string  (required) (repeat it)
+  + --dry-run --jq --json --no-headers --output --select --size-json
+
+## probe relay
+List relay results
+  -o, --output string  output format: ids, json, table, yaml
+  + --after --all --before --dry-run --first --jq --json --last --limit --no-headers --select
+
+## probe relay-edges
+List relay edges
+  + --after --all --dry-run --first --jq --json --limit --no-headers --output --select
+
+## probe req
+Run the req query
+  --b  (required)
+  --e string  (required) one of RED|GREEN|BLUE|deep_blue
+  --f number  (required)
+  --i int  (required)
+  --ident string  (required)
+  --ii int  (required) (repeat it)
+  --s string  (required)
+  --ss string  (required) (repeat it)
+  --t time  (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --jq --json --output
+
+## probe str
+Run the str query
+  + --dry-run --jq --json --output
+
+## probe strs
+List strs
+  + --dry-run --jq --json --output
+
+## probe text-file
+Run the text file query
+  + --body --dry-run --jq --json --other --output
+
+## probe times
+List times
+  + --dry-run --jq --json --output
+
+## probe typed
+Send a value of a Go type
+  probe typed CASE [flags]
+
+# cmdlist_flat2: what differs from cmdlist
+# not there: probe echo-print, probe typed
+
+## probe find
+-  + --b --bb --big --bigs --d --dd --dec --dry-run --e --ee --egrid --f --ff --filter-json --grid --i --ident --ids --ii --j --jj --jq --json --next-json --output --s --sd --sgrid --size-json --sizes --slug --sn --ss --t --tt --want
++  --filter-b
++  --filter-bb  (repeat it)
++  --filter-big int
++  --filter-bigs int  (repeat it)
++  --filter-d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
++  --filter-dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
++  --filter-dec number
++  --filter-e string  one of RED|GREEN|BLUE|deep_blue
++  --filter-ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
++  --filter-egrid json  the whole list as JSON, @file or - for stdin
++  --filter-f number
++  --filter-ff number  (repeat it)
++  --filter-grid json  the whole list as JSON, @file or - for stdin
++  --filter-i int
++  --filter-ident string
++  --filter-ids string  (repeat it)
++  --filter-ii int  (repeat it)
++  --filter-j json  JSON, @file or - for stdin
++  --filter-jj json  the whole list as JSON, @file or - for stdin
++  --filter-next-b
++  --filter-next-bb  (repeat it)
++  --filter-next-big int
++  --filter-next-bigs int  (repeat it)
++  --filter-next-d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
++  --filter-next-dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
++  --filter-next-dec number
++  --filter-next-e string  one of RED|GREEN|BLUE|deep_blue
++  --filter-next-ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
++  --filter-next-egrid json  the whole list as JSON, @file or - for stdin
++  --filter-next-f number
++  --filter-next-ff number  (repeat it)
++  --filter-next-grid json  the whole list as JSON, @file or - for stdin
++  --filter-next-i int
++  --filter-next-ident string
++  --filter-next-ids string  (repeat it)
++  --filter-next-ii int  (repeat it)
++  --filter-next-j json  JSON, @file or - for stdin
++  --filter-next-jj json  the whole list as JSON, @file or - for stdin
++  --filter-next-json json  the whole Thing: JSON, @file or - for stdin
++  --filter-next-next-json json  the whole Thing: JSON, @file or - for stdin
++  --filter-next-s string
++  --filter-next-sd string  (default dflt)
++  --filter-next-sgrid json  the whole list as JSON, @file or - for stdin
++  --filter-next-size-json json  the whole Size (must hold w): JSON, @file or - for stdin
++  --filter-next-sizes json  a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
++  --filter-next-slug string
++  --filter-next-sn string  (repeat it)
++  --filter-next-ss string  (repeat it)
++  --filter-next-t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
++  --filter-next-tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
++  --filter-s string
++  --filter-sd string  (default dflt)
++  --filter-sgrid json  the whole list as JSON, @file or - for stdin
++  --filter-size-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
++  --filter-size-h int
++  --filter-size-json json  the whole Size: JSON, @file or - for stdin
++  --filter-size-unit string  (default cm)
++  --filter-size-w int  (required with another field of size)
++  --filter-sizes json  a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
++  --filter-slug string
++  --filter-sn string  (repeat it)
++  --filter-ss string  (repeat it)
++  --filter-t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
++  --filter-tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
++  + --dry-run --filter-json --jq --json --output --want
+
+## probe login
+-  --phrase-stdin  (required) (secret: read from stdin)
+-  --user string  (required)
++  --input-phrase-stdin  (required) (secret: read from stdin)
++  --input-user string  (required)
+
+## probe off
+-  -o, --output string  output format: gofmt, json, table, tpl, yaml
++  -o, --output string  output format: json, table, tpl, yaml
+
+## probe off-in
+-  --limit int  the first N items, following the pages; one page without it (default 5)
+-  --offset int  start here (default 0)
+-  + --all --dry-run --jq --json --no-headers --output --page-json --select
++  --page-limit int  the page size (default 5)
++  --page-offset int  start here (default 0)
++  + --all --dry-run --jq --json --limit --no-headers --output --page-json --select
+
+## probe pos-in
+-  --w int  (required)
+-  + --at --dry-run --h --input-json --jq --json --output --unit
++  --input-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
++  --input-h int
++  --input-unit string  (default cm)
++  --input-w int  (required)
++  + --dry-run --input-json --jq --json --output
+
+## probe put
+-  + --b --bb --big --bigs --d --dd --dec --dry-run --e --ee --egrid --f --ff --grid --i --ident --ids --ii --j --jj --jq --json --next-json --no-headers --output --s --sd --select --sgrid --size-json --sizes --slug --sn --ss --t --tt
++  --input-b
++  --input-bb  (repeat it)
++  --input-big int
++  --input-bigs int  (repeat it)
++  --input-d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
++  --input-dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
++  --input-dec number
++  --input-e string  one of RED|GREEN|BLUE|deep_blue
++  --input-ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
++  --input-egrid json  the whole list as JSON, @file or - for stdin
++  --input-f number
++  --input-ff number  (repeat it)
++  --input-grid json  the whole list as JSON, @file or - for stdin
++  --input-i int
++  --input-ident string
++  --input-ids string  (repeat it)
++  --input-ii int  (repeat it)
++  --input-j json  JSON, @file or - for stdin
++  --input-jj json  the whole list as JSON, @file or - for stdin
++  --input-next-b
++  --input-next-bb  (repeat it)
++  --input-next-big int
++  --input-next-bigs int  (repeat it)
++  --input-next-d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
++  --input-next-dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
++  --input-next-dec number
++  --input-next-e string  one of RED|GREEN|BLUE|deep_blue
++  --input-next-ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
++  --input-next-egrid json  the whole list as JSON, @file or - for stdin
++  --input-next-f number
++  --input-next-ff number  (repeat it)
++  --input-next-grid json  the whole list as JSON, @file or - for stdin
++  --input-next-i int
++  --input-next-ident string
++  --input-next-ids string  (repeat it)
++  --input-next-ii int  (repeat it)
++  --input-next-j json  JSON, @file or - for stdin
++  --input-next-jj json  the whole list as JSON, @file or - for stdin
++  --input-next-json json  the whole Thing: JSON, @file or - for stdin
++  --input-next-next-json json  the whole Thing: JSON, @file or - for stdin
++  --input-next-s string
++  --input-next-sd string  (default dflt)
++  --input-next-sgrid json  the whole list as JSON, @file or - for stdin
++  --input-next-size-json json  the whole Size (must hold w): JSON, @file or - for stdin
++  --input-next-sizes json  a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
++  --input-next-slug string
++  --input-next-sn string  (repeat it)
++  --input-next-ss string  (repeat it)
++  --input-next-t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
++  --input-next-tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
++  --input-s string
++  --input-sd string  (default dflt)
++  --input-sgrid json  the whole list as JSON, @file or - for stdin
++  --input-size-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
++  --input-size-h int
++  --input-size-json json  the whole Size: JSON, @file or - for stdin
++  --input-size-unit string  (default cm)
++  --input-size-w int  (required with another field of size)
++  --input-sizes json  a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
++  --input-slug string
++  --input-sn string  (repeat it)
++  --input-ss string  (repeat it)
++  --input-t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
++  --input-tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
++  + --dry-run --jq --json --no-headers --output --select
+
+## probe put-opt
+-  --w int  (required with another field of input)
+-  + --at --dry-run --h --input-json --jq --json --output --unit
++  --input-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
++  --input-h int
++  --input-unit string  (default cm)
++  --input-w int  (required with another field of input)
++  + --dry-run --input-json --jq --json --output
+
+## probe put-req
+-  --c string  (required) one of RED|GREEN|BLUE|deep_blue
+-  --ident string  (required)
+-  --n int  (required)
+-  --name string  (required)
+-  --note string  (default none)
+-  --tags string  (required) (repeat it)
+-  + --dry-run --jq --json --no-headers --output --select --size-json
++  --input-c string  (required) one of RED|GREEN|BLUE|deep_blue
++  --input-ident string  (required)
++  --input-n int  (required)
++  --input-name string  (required)
++  --input-note string  (default none)
++  --input-size-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
++  --input-size-h int
++  --input-size-json json  the whole Size: JSON, @file or - for stdin
++  --input-size-unit string  (default cm)
++  --input-size-w int  (required)
++  --input-tags string  (required) (repeat it)
++  + --dry-run --jq --json --no-headers --output --select
+
+# cmdlist_flat0: what differs from cmdlist_flat2
+
+## probe find
+-  --filter-b
+-  --filter-bb  (repeat it)
+-  --filter-big int
+-  --filter-bigs int  (repeat it)
+-  --filter-d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+-  --filter-dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  --filter-dec number
+-  --filter-e string  one of RED|GREEN|BLUE|deep_blue
+-  --filter-ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
+-  --filter-egrid json  the whole list as JSON, @file or - for stdin
+-  --filter-f number
+-  --filter-ff number  (repeat it)
+-  --filter-grid json  the whole list as JSON, @file or - for stdin
+-  --filter-i int
+-  --filter-ident string
+-  --filter-ids string  (repeat it)
+-  --filter-ii int  (repeat it)
+-  --filter-j json  JSON, @file or - for stdin
+-  --filter-jj json  the whole list as JSON, @file or - for stdin
+-  --filter-next-b
+-  --filter-next-bb  (repeat it)
+-  --filter-next-big int
+-  --filter-next-bigs int  (repeat it)
+-  --filter-next-d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+-  --filter-next-dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  --filter-next-dec number
+-  --filter-next-e string  one of RED|GREEN|BLUE|deep_blue
+-  --filter-next-ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
+-  --filter-next-egrid json  the whole list as JSON, @file or - for stdin
+-  --filter-next-f number
+-  --filter-next-ff number  (repeat it)
+-  --filter-next-grid json  the whole list as JSON, @file or - for stdin
+-  --filter-next-i int
+-  --filter-next-ident string
+-  --filter-next-ids string  (repeat it)
+-  --filter-next-ii int  (repeat it)
+-  --filter-next-j json  JSON, @file or - for stdin
+-  --filter-next-jj json  the whole list as JSON, @file or - for stdin
+-  --filter-next-json json  the whole Thing: JSON, @file or - for stdin
+-  --filter-next-next-json json  the whole Thing: JSON, @file or - for stdin
+-  --filter-next-s string
+-  --filter-next-sd string  (default dflt)
+-  --filter-next-sgrid json  the whole list as JSON, @file or - for stdin
+-  --filter-next-size-json json  the whole Size (must hold w): JSON, @file or - for stdin
+-  --filter-next-sizes json  a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
+-  --filter-next-slug string
+-  --filter-next-sn string  (repeat it)
+-  --filter-next-ss string  (repeat it)
+-  --filter-next-t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+-  --filter-next-tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  --filter-s string
+-  --filter-sd string  (default dflt)
+-  --filter-sgrid json  the whole list as JSON, @file or - for stdin
+-  --filter-size-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+-  --filter-size-h int
+-  --filter-size-json json  the whole Size: JSON, @file or - for stdin
+-  --filter-size-unit string  (default cm)
+-  --filter-size-w int  (required with another field of size)
+-  --filter-sizes json  a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
+-  --filter-slug string
+-  --filter-sn string  (repeat it)
+-  --filter-ss string  (repeat it)
+-  --filter-t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+-  --filter-tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+
+## probe login
+-  --input-json json  the whole Login: «B16»
+-  --input-phrase-stdin  (required) (secret: read from stdin)
+-  --input-user string  (required)
++  --input-json json  the whole Login (must hold user, phrase): «B16»
+
+## probe off-in
+-  --page-limit int  the page size (default 5)
+-  --page-offset int  start here (default 0)
+-  + --all --dry-run --jq --json --limit --no-headers --output --page-json --select
++  + --dry-run --jq --json --no-headers --output --page-json --select
+
+## probe pos-in
+-  --input-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+-  --input-h int
+-  --input-unit string  (default cm)
+-  --input-w int  (required)
+-  + --dry-run --input-json --jq --json --output
++  --input-json json  the whole Size (must hold w): JSON, @file or - for stdin
++  + --dry-run --jq --json --output
+
+## probe put
+-  --input-b
+-  --input-bb  (repeat it)
+-  --input-big int
+-  --input-bigs int  (repeat it)
+-  --input-d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+-  --input-dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  --input-dec number
+-  --input-e string  one of RED|GREEN|BLUE|deep_blue
+-  --input-ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
+-  --input-egrid json  the whole list as JSON, @file or - for stdin
+-  --input-f number
+-  --input-ff number  (repeat it)
+-  --input-grid json  the whole list as JSON, @file or - for stdin
+-  --input-i int
+-  --input-ident string
+-  --input-ids string  (repeat it)
+-  --input-ii int  (repeat it)
+-  --input-j json  JSON, @file or - for stdin
+-  --input-jj json  the whole list as JSON, @file or - for stdin
+-  --input-next-b
+-  --input-next-bb  (repeat it)
+-  --input-next-big int
+-  --input-next-bigs int  (repeat it)
+-  --input-next-d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+-  --input-next-dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  --input-next-dec number
+-  --input-next-e string  one of RED|GREEN|BLUE|deep_blue
+-  --input-next-ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
+-  --input-next-egrid json  the whole list as JSON, @file or - for stdin
+-  --input-next-f number
+-  --input-next-ff number  (repeat it)
+-  --input-next-grid json  the whole list as JSON, @file or - for stdin
+-  --input-next-i int
+-  --input-next-ident string
+-  --input-next-ids string  (repeat it)
+-  --input-next-ii int  (repeat it)
+-  --input-next-j json  JSON, @file or - for stdin
+-  --input-next-jj json  the whole list as JSON, @file or - for stdin
+-  --input-next-json json  the whole Thing: JSON, @file or - for stdin
+-  --input-next-next-json json  the whole Thing: JSON, @file or - for stdin
+-  --input-next-s string
+-  --input-next-sd string  (default dflt)
+-  --input-next-sgrid json  the whole list as JSON, @file or - for stdin
+-  --input-next-size-json json  the whole Size (must hold w): JSON, @file or - for stdin
+-  --input-next-sizes json  a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
+-  --input-next-slug string
+-  --input-next-sn string  (repeat it)
+-  --input-next-ss string  (repeat it)
+-  --input-next-t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+-  --input-next-tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  --input-s string
+-  --input-sd string  (default dflt)
+-  --input-sgrid json  the whole list as JSON, @file or - for stdin
+-  --input-size-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+-  --input-size-h int
+-  --input-size-json json  the whole Size: JSON, @file or - for stdin
+-  --input-size-unit string  (default cm)
+-  --input-size-w int  (required with another field of size)
+-  --input-sizes json  a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
+-  --input-slug string
+-  --input-sn string  (repeat it)
+-  --input-ss string  (repeat it)
+-  --input-t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+-  --input-tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+
+## probe put-opt
+-  --input-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+-  --input-h int
+-  --input-unit string  (default cm)
+-  --input-w int  (required with another field of input)
+-  + --dry-run --input-json --jq --json --output
++  --input-json json  the whole Size (must hold w): JSON, @file or - for stdin
++  + --dry-run --jq --json --output
+
+## probe put-req
+-  --input-c string  (required) one of RED|GREEN|BLUE|deep_blue
+-  --input-ident string  (required)
+-  --input-json json  the whole ReqThing: JSON, @file or - for stdin
+-  --input-n int  (required)
+-  --input-name string  (required)
+-  --input-note string  (default none)
+-  --input-size-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+-  --input-size-h int
+-  --input-size-json json  the whole Size: JSON, @file or - for stdin
+-  --input-size-unit string  (default cm)
+-  --input-size-w int  (required)
+-  --input-tags string  (required) (repeat it)
++  --input-json json  the whole ReqThing (must hold name, ident, n, c, size, tags): JSON, @file or - for stdin
+
+# cmdlist_comma: what differs from cmdlist
+# not there: probe echo-print, probe typed
+
+## probe def
+-  --ss string  (repeat it; default ["a","b"])
++  --ss string  (repeat it, or split at commas; default ["a","b"])
+
+## probe find
+-  + --b --bb --big --bigs --d --dd --dec --dry-run --e --ee --egrid --f --ff --filter-json --grid --i --ident --ids --ii --j --jj --jq --json --next-json --output --s --sd --sgrid --size-json --sizes --slug --sn --ss --t --tt --want
++  --bb  (repeat it, or split at commas)
++  --bigs int  (repeat it, or split at commas)
++  --dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
++  --ff number  (repeat it, or split at commas)
++  --ids string  (repeat it, or split at commas)
++  --ii int  (repeat it, or split at commas)
++  --sn string  (repeat it, or split at commas)
++  --ss string  (repeat it, or split at commas)
++  --tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
++  + --b --big --d --dec --dry-run --e --ee --egrid --f --filter-json --grid --i --ident --j --jj --jq --json --next-json --output --s --sd --sgrid --size-json --sizes --slug --t --want
+
+## probe hdef
+-  --ss string  (repeat it; default ["p","q"])
++  --ss string  (repeat it, or split at commas; default ["p","q"])
+
+## probe off
+-  -o, --output string  output format: gofmt, json, table, tpl, yaml
++  -o, --output string  output format: json, table, tpl, yaml
+
+## probe opt
+-  + --b --bb --big --bigs --d --dd --dec --dry-run --e --ee --egrid --f --ff --grid --i --ident --ids --ii --j --jj --jq --json --output --s --sgrid --slug --sn --ss --t --tt
++  --bb  (repeat it, or split at commas)
++  --bigs int  (repeat it, or split at commas)
++  --dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
++  --ff number  (repeat it, or split at commas)
++  --ids string  (repeat it, or split at commas)
++  --ii int  (repeat it, or split at commas)
++  --sn string  (repeat it, or split at commas)
++  --ss string  (repeat it, or split at commas)
++  --tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
++  + --b --big --d --dec --dry-run --e --ee --egrid --f --grid --i --ident --j --jj --jq --json --output --s --sgrid --slug --t
+
+## probe put
+-  + --b --bb --big --bigs --d --dd --dec --dry-run --e --ee --egrid --f --ff --grid --i --ident --ids --ii --j --jj --jq --json --next-json --no-headers --output --s --sd --select --sgrid --size-json --sizes --slug --sn --ss --t --tt
++  --bb  (repeat it, or split at commas)
++  --bigs int  (repeat it, or split at commas)
++  --dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
++  --ff number  (repeat it, or split at commas)
++  --ids string  (repeat it, or split at commas)
++  --ii int  (repeat it, or split at commas)
++  --sn string  (repeat it, or split at commas)
++  --ss string  (repeat it, or split at commas)
++  --tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
++  + --b --big --d --dec --dry-run --e --ee --egrid --f --grid --i --ident --j --jj --jq --json --next-json --no-headers --output --s --sd --select --sgrid --size-json --sizes --slug --t
+
+## probe put-req
+-  --tags string  (required) (repeat it)
++  --tags string  (required) (repeat it, or split at commas)
+
+## probe req
+-  --ii int  (required) (repeat it)
+-  --ss string  (required) (repeat it)
++  --ii int  (required) (repeat it, or split at commas)
++  --ss string  (required) (repeat it, or split at commas)
+
+# On many pages
+  --a string  (the word A or this flag)
+  --after string  start after this cursor
+  --all  follow every page
+  --at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --b
+  --bb  (repeat it)
+  --before string
+  --big int
+  --bigs int  (repeat it)
+  --body file  (required) a file, or - for stdin
+  --d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+  --dec number
+  --dry-run  print the request and send nothing
+  --e string  one of RED|GREEN|BLUE|deep_blue
+  --ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
+  --egrid json  the whole list as JSON, @file or - for stdin
+  --f number
+  --ff number  (repeat it)
+  --file string  a file with the document, or - for stdin
+  --filter-json json  the whole Thing: JSON, @file or - for stdin
+  --first int  the page size
+  --grid json  the whole list as JSON, @file or - for stdin
+  --h int
+  --i int
+  --id string  (required: the word ID or this flag)
+  --ident string
+  --ids string  (repeat it)
+  --ii int  (repeat it)
+  --input-json json  the whole Size: JSON, @file or - for stdin
+  --inputs json  (required) a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
+  --j json  JSON, @file or - for stdin
+  --jj json  the whole list as JSON, @file or - for stdin
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --last int
+  --limit int  the first N items, following the pages
+  --llms  the llms.txt page
+  --m json  (required) the whole list as JSON, @file or - for stdin
+  --next-json json  the whole Thing: JSON, @file or - for stdin
+  --no-headers  tables without a header row
+  --offset int  start here
+  --other string
+  --page int  start at this page
+  --page-json json  the whole PageIn: JSON, @file or - for stdin
+  --per-page int  the page size
+  --pin-stdin  (secret: read from stdin)
+  --query string  the document
+  --rest int  (the words REST or this flag, repeated)
+  --s string
+  --sd string  (default dflt)
+  --select string  GraphQL selection that replaces the default
+  --sgrid json  the whole list as JSON, @file or - for stdin
+  --size-json json  the whole Size (must hold w): JSON, @file or - for stdin
+  --sizes json  a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
+  --slug string
+  --sn string  (repeat it)
+  --ss string  (repeat it)
+  --t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --tag string
+  --tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+  --unit string  (default cm)
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  --want string  one of RED|GREEN|BLUE|deep_blue
+  -o, --output string  output format: json, table, yaml
+  -y, --yes  answer yes to confirmations

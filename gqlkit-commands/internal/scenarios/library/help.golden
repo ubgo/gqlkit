@@ -1,0 +1,205 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## lib
+The lib app
+Available Commands:
+  api  Call the API directly
+  book  Books of the catalog
+  branch  Library branches
+  catalog  The catalog
+  describe  Describe the commands for programs and agents
+  loan  Loans
+  member  Members
+  + --force
+
+## lib api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+  + --force
+
+## lib api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --force --jq --no-headers --output --show-secrets
+
+## lib book
+Books of the catalog
+Aliases:
+  book, books, b
+Available Commands:
+  by-ids  Books by their ids.
+  card  A book's card
+  get  One book.
+  list  Books, a page at a time.
+  --genre string  Only this genre. one of FICTION|SCIENCE|HISTORY|POETRY
+  -o, --output string  output format: ids, json, table, yaml
+  + --after --all --dry-run --first --force --jq --limit --no-headers --select
+
+## lib book by-ids
+Books by their ids.
+  lib book by-ids IDS... [flags]
+  --ids string  (required: the words IDS or this flag, repeated) The ids.
+  + --dry-run --force --jq --no-headers --output --select
+
+## lib book card
+A book's card
+  lib book card ID [flags]
+  + --dry-run --force --jq --no-headers --output
+
+## lib book get
+One book.
+  lib book get ID [flags]
+  --id string  (required: the word ID or this flag) The book's id.
+  + --dry-run --force --jq --no-headers --output --select
+
+## lib book list
+Books, a page at a time.
+Aliases:
+  list, ls
+  --genre string  Only this genre. one of FICTION|SCIENCE|HISTORY|POETRY
+  -o, --output string  output format: ids, json, table, yaml
+  + --after --all --dry-run --first --force --jq --limit --no-headers --select
+
+## lib branch
+Library branches
+Available Commands:
+  create  Create a branch.
+  delete  Delete a branch.
+  list  Every branch.
+  -o, --output string  output format: env, json, table, yaml
+  + --dry-run --force --jq --no-headers --select
+
+## lib branch create
+Create a branch.
+  --admin-token-stdin  (required) The admin token (secret). (secret: read from stdin)
+  --input-json json  The branch. the whole BranchInput: «B16»
+  --name string  (required) The branch's name.
+  --opens string  Opening time of day (HH:MM).
+  --shelves json  (required) The shelves. a ShelfInput or a list of them (must hold label, sections): JSON, @file or - for stdin (repeat it)
+  + --dry-run --force --jq --no-headers --output --select
+
+## lib branch delete
+Delete a branch.
+  lib branch delete ID [flags]
+  -f, --cli-force  answer yes to confirmations
+  --force  Delete even with loans.
+  --id string  (required: the word ID or this flag) The branch's id.
+  + --dry-run --jq --output
+
+## lib branch list
+Every branch.
+  -o, --output string  output format: env, json, table, yaml
+  + --dry-run --force --jq --no-headers --select
+
+## lib catalog
+The catalog
+Available Commands:
+  export  Export the catalog.
+  + --force
+
+## lib catalog export
+Export the catalog.
+  --all  Every book, not only new ones.
+  --cli-jq string  jq expression over the answer
+  -o, --cli-output string  output format: json, table, yaml
+  --jq string  A filter the server applies.
+  --output string  Where the server writes it.
+  + --dry-run --force
+
+## lib describe
+Describe the commands for programs and agents
+  lib describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+  + --force
+
+## lib loan
+Loans
+Available Commands:
+  delete  Delete a loan.
+  list  Loans, a page at a time.
+  renew  Renew a member's loans until a day.
+  stats  Count loans
+  --offset int  Skip this many.
+  --since time  Only loans since this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --status string  Only this status. one of ACTIVE|OVERDUE|RETURNED
+  + --all --dry-run --force --jq --limit --no-headers --output --select
+
+## lib loan delete
+Delete a loan.
+  lib loan delete ID [flags]
+  --id string  (required: the word ID or this flag) The loan's id.
+  + --dry-run --force --jq --output
+
+## lib loan list
+Loans, a page at a time.
+  --offset int  Skip this many.
+  --since time  Only loans since this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --status string  Only this status. one of ACTIVE|OVERDUE|RETURNED
+  + --all --dry-run --force --jq --limit --no-headers --output --select
+
+## lib loan renew
+Renew a member's loans until a day.
+  lib loan renew ID [flags]
+  --id string  (required: the word ID or this flag) The loan's id.
+  --until time  (required) The new due day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --force --output
+
+## lib loan stats
+Count loans
+  --by string  (required) count by. one of status|member
+  -o, --output string  output format: env, json, table, yaml
+  --status string  only loans of this status
+  + --dry-run --force --jq --no-headers
+
+## lib member
+Members
+Available Commands:
+  get  One member.
+  list  Members, a page at a time.
+  register  Register a member.
+  --cli-limit int  the first N items, following the pages
+  --limit int  The most members the API returns in all.
+  -o, --output string  output format: ids, json, table, yaml
+  + --after --all --dry-run --first --force --jq --no-headers --select --show-secrets
+
+## lib member get
+One member.
+  lib member get ID [flags]
+  --id string  (required: the word ID or this flag) The member's id.
+  + --dry-run --force --jq --no-headers --output --select --show-secrets
+
+## lib member list
+Members, a page at a time.
+  --cli-limit int  the first N items, following the pages
+  --limit int  The most members the API returns in all.
+  -o, --output string  output format: ids, json, table, yaml
+  + --after --all --dry-run --first --force --jq --no-headers --select --show-secrets
+
+## lib member register
+Register a member.
+  --name string  (required) The member's name.
+  --phrase-stdin  (required) The first phrase. (secret: read from stdin)
+  --role string  The role. one of READER|LIBRARIAN
+  + --dry-run --force --jq --no-headers --output --select --show-secrets
+
+# On many pages
+  --after string  Start after this cursor.
+  --all  follow every page
+  --dry-run  print the request and send nothing
+  --first int  Page size.
+  --jq string  jq expression over the answer
+  --limit int  the first N items, following the pages
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  --show-secrets  print secret fields unmasked
+  -f, --force  answer yes to confirmations
+  -o, --output string  output format: json, table, yaml

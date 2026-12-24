@@ -12,6 +12,8 @@
 // the others), which -update never changes, and a finding's line without
 // one fails. Apart from both, every run is searched for the app's secrets.
 //
+// The --help of every command and group is kept in help.golden, in the same way.
+//
 // After its lines the app is swept: every flag of every command is typed alone
 // and beside each other flag, and must do something or be refused (Sweep). The
 // package shipped does the same with the examples of the repository.

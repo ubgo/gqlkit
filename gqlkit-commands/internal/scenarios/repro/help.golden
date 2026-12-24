@@ -1,0 +1,423 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## repro
+The repro app
+Available Commands:
+  account  Show the account
+  admin  Show the admin
+  api  Call the API directly
+  archive  Run the archive mutation
+  by  Run the by query
+  clear  Run the clear mutation
+  create  Run the create mutation
+  deploy  Run the deploy mutation
+  describe  Describe the commands for programs and agents
+  docs  Run the docs query
+  drop  Run the drop mutation
+  find  Run the find query
+  go-types  Run go-types
+  grid  Run the grid mutation
+  insert  Run the insert mutation
+  insert-users Insert users
+  invite  Run the invite mutation
+  keep  Run the keep mutation
+  keep-pin  Run keep-pin
+  label  Run the label mutation
+  late  Run late
+  lines  List lines
+  log  Run the log query
+  login  Show the login
+  logout  Run the logout mutation
+  matrix  Run the matrix query
+  me  Run the me query
+  note  Run the note mutation
+  ok  Run the ok query
+  old  List old results
+  orders  List orders
+  paint  Run the paint query
+  pane  Get a pane
+  panes  List panes
+  person  Show the person
+  ports  Run the ports mutation
+  probes  List probes
+  purge  Run the purge mutation
+  release  Run the release mutation
+  report  Run report
+  rows  List rows
+  save  Run the save mutation
+  scale  Run the scale mutation
+  service  Commands for service
+  services  Run the services query
+  set  Run the set mutation
+  set-roles  Set roles
+  settings  List settings
+  sign-in  Sign in
+  size  Run the size mutation
+  store  Run the store mutation
+  sweep  Sweep one
+  tag  Run the tag mutation
+  thing  Show the thing
+  usage  Get a usage
+  uses  Run uses
+  widget  Commands for widget
+  --project string  project slug (default "web")
+
+## repro account
+Show the account
+  --show-secrets  print secret fields unmasked
+  + --dry-run --jq --json --no-headers --output --select
+
+## repro admin
+Show the admin
+  + --dry-run --jq --json --no-headers --output --select
+
+## repro api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## repro api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --show-secrets  print secret fields unmasked
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output
+
+## repro archive
+Run the archive mutation
+  --ids int  (required) (repeat it)
+  + --dry-run --jq --json --output
+
+## repro by
+Run the by query
+  repro by IDS... [flags]
+  --ids int  (required: the words IDS or this flag, repeated)
+  + --dry-run --jq --json --output
+
+## repro clear
+Run the clear mutation
+  + --dry-run --id --jq --json --output
+
+## repro create
+Run the create mutation
+  --input-json json  the whole Product: JSON, @file or - for stdin
+  --price-json json  the whole Money (must hold amount): JSON, @file or - for stdin
+  --replicas int  (default 1)
+  --title string
+  + --dry-run --jq --json --output --yes
+
+## repro deploy
+Run the deploy mutation
+  --env string  (default PROD)
+  + --dry-run --jq --json --output --yes
+
+## repro describe
+Describe the commands for programs and agents
+  repro describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## repro docs
+Run the docs query
+  --items json  the whole list as JSON, @file or - for stdin
+  + --dry-run --jq --json --output
+
+## repro drop
+Run the drop mutation
+  --force
+  --input-force
+  --input-json json  the whole Drop: JSON, @file or - for stdin
+  --title string  (required with another field of input)
+  + --dry-run --id --jq --json --output
+
+## repro find
+Run the find query
+  --old  Only 'archived' ones
+  --query string  Filter by 'status:open'
+  + --dry-run --jq --json --output
+
+## repro go-types
+Run go-types
+  repro go-types WAY [flags]
+  + --dry-run --jq --json --no-headers --output
+
+## repro grid
+Run the grid mutation
+  --cells json  (required) the whole list as JSON, @file or - for stdin
+  + --dry-run --jq --json --output
+
+## repro insert
+Run the insert mutation
+  --constraint string  (required with another field of on_conflict)
+  --email string  (required)
+  --m json  the whole list as JSON, @file or - for stdin (default [[]])
+  --on-conflict-json json  the whole OnConflict: JSON, @file or - for stdin
+  --tags string  (repeat it; default [])
+  --update-columns string  of email|name (repeat it, or split at commas; default [])
+  + --dry-run --jq --json --output
+
+## repro insert-users
+Insert users
+  --objects json  (required) a NewUser or a list of them (must hold email): JSON, @file or - for stdin (repeat it)
+  + --dry-run --jq --json --output
+
+## repro invite
+Run the invite mutation
+  --role string  (required) one of ADMIN|USER
+  + --dry-run --jq --json --output
+
+## repro keep
+Run the keep mutation
+  --in-json json  the whole Draft: JSON, @file or - for stdin
+  --size int
+  --title string  (required)
+  + --dry-run --jq --json --output
+
+## repro keep-pin
+Run keep-pin
+  repro keep-pin WAY [flags]
+  + --dry-run --jq --json --no-headers --output
+
+## repro label
+Run the label mutation
+  --h string  of OK|DOWN (repeat it, or split at commas; default ["OK","DOWN"])
+  --labels json  JSON, @file or - for stdin (default {"by":"cli"})
+  --m json  the whole list as JSON, @file or - for stdin (default [[1,2]])
+  + --dry-run --jq --json --output
+
+## repro late
+Run late
+  + --dry-run --jq --json --no-headers --output
+
+## repro lines
+List lines
+  --after string  start after this cursor
+  --limit int  the first N items, following the pages; one page without it (default 2)
+  + --all --dry-run --jq --json --no-headers --output --select
+
+## repro log
+Run the log query
+  --in-json json  the whole Entry: JSON, @file or - for stdin
+  --in-n int
+  --n int
+  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --v time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --jq --json --output
+
+## repro login
+Show the login
+  + --dry-run --jq --json --no-headers --output --select
+
+## repro logout
+Run the logout mutation
+  + --dry-run --jq --json --output
+
+## repro matrix
+Run the matrix query
+  --rows json  the whole list as JSON, @file or - for stdin
+  + --dry-run --jq --json --output
+
+## repro me
+Run the me query
+  + --dry-run --jq --json --output
+
+## repro note
+Run the note mutation
+  --text string  (required)
+  + --dry-run --jq --json --output
+
+## repro ok
+Run the ok query
+  + --dry-run --jq --json --output
+
+## repro old
+List old results
+  + --dry-run --jq --json --output
+
+## repro orders
+List orders
+  --after string  start after this cursor
+  --first int  the page size
+  --limit int  the first N items, following the pages
+  + --all --dry-run --jq --json --no-headers --output --select
+
+## repro paint
+Run the paint query
+  --e string  one of RED|DARK_BLUE
+  + --dry-run --jq --json --output
+
+## repro pane
+Get a pane
+  + --dry-run --id --jq --json --no-headers --output --select
+
+## repro panes
+List panes
+  + --dry-run --jq --json --no-headers --output --select
+
+## repro person
+Show the person
+  + --dry-run --jq --json --no-headers --output --select
+
+## repro ports
+Run the ports mutation
+  --p json  (required) a Port or a list of them (must hold n): JSON, @file or - for stdin (repeat it)
+  + --dry-run --jq --json --output --yes
+
+## repro probes
+List probes
+  -o, --output string  output format: json, line, table, yaml
+  + --dry-run --jq --json --no-headers --select
+
+## repro purge
+Run the purge mutation
+  --ids string  (repeat it; default [])
+  + --dry-run --jq --json --output --yes
+
+## repro release
+Run the release mutation
+  --env string  (required) one of DEV|PROD
+  + --dry-run --jq --json --output --yes
+
+## repro report
+Run report
+  repro report KEY [flags]
+  + --dry-run --jq --json --no-headers --output
+
+## repro rows
+List rows
+  --limit int  the first N items, following the pages; one page without it (default 2)
+  --offset int  start here (default 0)
+  + --all --dry-run --jq --json --no-headers --output --select
+
+## repro save
+Run the save mutation
+  --input-json json  the whole Draft: JSON, @file or - for stdin
+  --size int
+  --title string  (required with another field of input)
+  + --dry-run --jq --json --output
+
+## repro scale
+Run the scale mutation
+  --env string  (required) one of DEV|PROD
+  --replicas int  (required)
+  + --dry-run --jq --json --output
+
+## repro service
+Commands for service
+Available Commands:
+  list  Run the service list query
+  + --dry-run --jq --json --output
+
+## repro service list
+Run the service list query
+  + --dry-run --jq --json --output
+
+## repro services
+Run the services query
+  + --dry-run --jq --json --output
+
+## repro set
+Run the set mutation
+  --i-json json  the whole Mark: JSON, @file or - for stdin
+  --i-level string  one of low|LOW
+  --level string  (required) one of low|LOW
+  + --dry-run --jq --json --output
+
+## repro set-roles
+Set roles
+  --login string  (required)
+  --roles string  (required) (repeat it)
+  + --dry-run --jq --json --output --yes
+
+## repro settings
+List settings
+  + --dry-run --jq --json --no-headers --output --select
+
+## repro sign-in
+Sign in
+  --code  with a code
+  --team string  team
+  --web  in the browser
+
+## repro size
+Run the size mutation
+  --n int
+  + --dry-run --jq --json --output
+
+## repro store
+Run the store mutation
+  --creds json  JSON, @file or - for stdin
+  --in-json json  the whole Creds: «B16»
+  --in-pin-stdin  (secret: read from stdin)
+  --pin-stdin  (secret: read from stdin)
+  --title string
+  + --dry-run --jq --json --output
+
+## repro sweep
+Sweep one
+  --age duration  a length of time: 90m, 1h30m, 7d or 2w
+  --keep int
+  --reason string  (required)
+  --scope string  one of cache|all
+  + --id
+
+## repro tag
+Run the tag mutation
+  --ids string  (required) (repeat it)
+  + --dry-run --jq --json --output
+
+## repro thing
+Show the thing
+  + --dry-run --jq --json --no-headers --output --select
+
+## repro usage
+Get a usage
+  --limit int  the first N items, following the pages
+  --page int  start at this page (default 1)
+  --per-page int  the page size (default 50)
+  + --all --dry-run --jq --json --output
+
+## repro uses
+Run uses
+  + --dry-run --jq --json --no-headers --output
+
+## repro widget
+Commands for widget
+Available Commands:
+  get  Get a widget
+  list  List widgets
+  + --dry-run --jq --json --no-headers --output --select
+
+## repro widget get
+Get a widget
+  + --dry-run --id --jq --json --no-headers --output --select
+
+## repro widget list
+List widgets
+  + --dry-run --jq --json --no-headers --output --select
+
+# cmdlist_four: what differs from cmdlist
+# not there: repro account, repro admin, repro archive, repro by, repro clear, repro create, repro deploy, repro docs, repro drop, repro find, repro go-types, repro grid, repro insert, repro insert-users, repro invite, repro keep, repro keep-pin, repro label, repro late, repro lines, repro log, repro login, repro logout, repro matrix, repro me, repro note, repro ok, repro old, repro orders, repro paint, repro pane, repro panes, repro person, repro ports, repro probes, repro purge, repro release, repro report, repro save, repro scale, repro service, repro service list, repro services, repro set, repro set-roles, repro settings, repro sign-in, repro size, repro store, repro sweep, repro tag, repro thing, repro usage, repro uses, repro widget, repro widget get, repro widget list
+
+## repro
+-  --project string  project slug (default "web")
+
+## repro api graphql
+-  --show-secrets  print secret fields unmasked
+
+# On many pages
+  --all  follow every page
+  --dry-run  print the request and send nothing
+  --id string  (required)
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  -o, --output string  output format: json, table, yaml
+  -y, --yes  answer yes to confirmations

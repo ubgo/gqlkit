@@ -1,0 +1,189 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## clinic
+The clinic app
+Available Commands:
+  api  Call the API directly
+  describe  Describe the commands for programs and agents
+  owner  Commands for owner
+  pet  Commands for pet
+  report  Money and visits between two times.
+  visit  Commands for visit
+  whoami  The clinic of the key.
+
+## clinic api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## clinic api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output --show-secrets
+
+## clinic describe
+Describe the commands for programs and agents
+  clinic describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## clinic owner
+Commands for owner
+Available Commands:
+  reset-phrase Send the owner a new portal phrase.
+
+## clinic owner reset-phrase
+Send the owner a new portal phrase.
+  clinic owner reset-phrase OWNER_ID [flags]
+  --owner-id string  (required: the word OWNER_ID or this flag)
+  --phrase-stdin  (secret: read from stdin)
+  + --clinic --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## clinic pet
+Commands for pet
+Available Commands:
+  create  Register a pet.
+  list  The pets of the clinic.
+  tag  Tag pets.
+  --limit int  the first N items, following the pages
+  --min-weight number
+  --offset int  start here
+  --species string
+  + --all --clinic --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## clinic pet create
+Register a pet.
+  --company string  (required with another field of insurance)
+  --input-json json  the whole PetInput: «B16»
+  --insurance-json json  the whole InsuranceInput: «B16»
+  --name string  (required)
+  --pin-stdin  (secret: read from stdin)
+  --policy string  (required with another field of insurance)
+  --species string  (default dog)
+  --tags string  (repeat it)
+  --weight-kg number
+  + --clinic --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## clinic pet list
+The pets of the clinic.
+  --limit int  the first N items, following the pages
+  --min-weight number
+  --offset int  start here
+  --species string
+  + --all --clinic --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## clinic pet tag
+Tag pets.
+  clinic pet tag TAG PET_IDS... [flags]
+  --pet-ids string  (required: the words PET_IDS or this flag, repeated)
+  --replace  (required) --replace is replace, --replace=false is merge
+  --tag string  (required: the word TAG or this flag)
+  + --clinic --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## clinic report
+Money and visits between two times.
+  --from time  (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --to time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  + --clinic --dry-run --jq --json --no-headers --output --select
+
+## clinic visit
+Commands for visit
+Aliases:
+  visit, v
+Examples:
+  clinic visit list --since 7d --state done,no_show
+  clinic visit list --all --jq length
+Available Commands:
+  cancel  Cancel visits.
+  doses  Record the doses given in a visit.
+  get  One visit.
+  letter  Attach a letter to a visit.
+  list  The visits of the clinic.
+  plan  Plan a visit.
+  purge  Remove every visit older than a time.
+  --cursor string  start after this cursor
+  --limit int  the first N items, following the pages; one page without it (default 25)
+  --order string  one of NEWEST|OLDEST (default NEWEST)
+  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --state string  of PLANNED|DONE|CANCELLED|NO_SHOW (repeat it, or split at commas)
+  --until time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  + --all --clinic --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## clinic visit cancel
+Cancel visits.
+  clinic visit cancel IDS... [flags]
+  --ids string  (required: the words IDS or this flag, repeated)
+  --quiet  sends the opposite of notify (default false)
+  --reason string
+  -y, --yes  answer yes to confirmations
+  + --clinic --dry-run --jq --json --output
+
+## clinic visit doses
+Record the doses given in a visit.
+  --doses json  (required) a DoseInput or a list of them (must hold drug, mg): JSON, @file or - for stdin (repeat it)
+  --visit-id string  (required)
+  + --clinic --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## clinic visit get
+One visit.
+  clinic visit get ID [flags]
+  --id string  (required: the word ID or this flag)
+  + --clinic --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## clinic visit letter
+Attach a letter to a visit.
+  clinic visit letter VISIT_ID [flags]
+  --text file  (required) a file, or - for stdin
+  --visit-id string  (required: the word VISIT_ID or this flag)
+  + --clinic --dry-run --jq --json --output
+
+## clinic visit list
+The visits of the clinic.
+Aliases:
+  list, ls
+Examples:
+  clinic visit list --since 7d --state done,no_show
+  clinic visit list --all --jq length
+  --cursor string  start after this cursor
+  --limit int  the first N items, following the pages; one page without it (default 25)
+  --order string  one of NEWEST|OLDEST (default NEWEST)
+  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --state string  of PLANNED|DONE|CANCELLED|NO_SHOW (repeat it, or split at commas)
+  --until time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  + --all --clinic --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## clinic visit plan
+Plan a visit.
+  --at time  (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --notes string
+  --pet-id string  (required)
+  + --clinic --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## clinic visit purge
+Remove every visit older than a time.
+  --before time  (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --really  sends the opposite of dryRun (default false)
+  -y, --yes  answer yes to confirmations
+  + --clinic --dry-run --jq --json --output
+
+## clinic whoami
+The clinic of the key.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+# On many pages
+  --all  follow every page
+  --dry-run  print the request and send nothing
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  --show-secrets  print secret fields unmasked
+  -c, --clinic string  clinic id (from the app when left out)
+  -o, --output string  output format: json, table, yaml

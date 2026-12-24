@@ -1,0 +1,447 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## obs
+The obs app
+Available Commands:
+  api  Call the API directly
+  catalog  Commands for catalog
+  credential  Commands for credential
+  describe  Describe the commands for programs and agents
+  fail  Commands for fail
+  frame  Commands for frame
+  log  Commands for log
+  login  Sign in a robot.
+  night  Commands for night
+  person  Commands for person
+  proposal  Commands for proposal
+  raw  Run raw
+  report  Commands for report
+  seeing  Commands for seeing
+  setting  Commands for setting
+  site  Commands for site
+  stats  Run stats
+  target  Commands for target
+  telescope  Commands for telescope
+  weather  Weather now.
+  whoami  The signed-in person.
+  --dome string  dome name
+  --host string  API address
+
+## obs api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## obs api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output --show-secrets
+
+## obs catalog
+Commands for catalog
+Available Commands:
+  import  Import a catalog file.
+
+## obs catalog import
+Import a catalog file.
+  --content file  (required) a file, or - for stdin
+  --replace  --replace is replace, --replace=false is merge (default merge)
+  + --dry-run --jq --json --output
+
+## obs credential
+Commands for credential
+Available Commands:
+  create  Create a credential.
+  list  Credentials.
+  revoke  Revoke credentials.
+  rotate  Run credential rotate
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## obs credential create
+Create a credential.
+  obs credential create LABEL [flags]
+  --expires-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --label string  (required: the word LABEL or this flag)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## obs credential list
+Credentials.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## obs credential revoke
+Revoke credentials.
+  obs credential revoke IDS... [flags]
+  --ids string  (required: the words IDS or this flag, repeated)
+  + --dry-run --jq --json --output --yes
+
+## obs credential rotate
+Run credential rotate
+  obs credential rotate ID [flags]
+  --key-stdin  key from stdin
+  + --jq --json --no-headers --output --yes
+
+## obs describe
+Describe the commands for programs and agents
+  obs describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## obs fail
+Commands for fail
+Available Commands:
+  get  Fails with a code.
+
+## obs fail get
+Fails with a code.
+  --code string  (required)
+  --message string
+  + --dry-run --jq --json --output
+
+## obs frame
+Commands for frame
+Available Commands:
+  list  Frames taken.
+  tag  Store metadata.
+  --limit int  the first N items, following the pages; one page without it (default 10)
+  -o, --output string  output format: ids, json, table, yaml
+  + --after --all --dry-run --jq --json --no-headers --select
+
+## obs frame list
+Frames taken.
+  --limit int  the first N items, following the pages; one page without it (default 10)
+  -o, --output string  output format: ids, json, table, yaml
+  + --after --all --dry-run --jq --json --no-headers --select
+
+## obs frame tag
+Store metadata.
+  obs frame tag ID [flags]
+  --meta json  (required) JSON, @file or - for stdin
+  + --dry-run --id --jq --json --no-headers --output --select
+
+## obs log
+Commands for log
+Available Commands:
+  list  Log lines.
+  --limit int  the first N items, following the pages; one page without it (default 10)
+  --offset int  start here (default 0)
+  + --all --dry-run --jq --json --output
+
+## obs log list
+Log lines.
+  --limit int  the first N items, following the pages; one page without it (default 10)
+  --offset int  start here (default 0)
+  + --all --dry-run --jq --json --output
+
+## obs login
+Sign in a robot.
+  --input-json json  the whole LoginInput: «B16»
+  --pin-stdin  (required) (secret: read from stdin)
+  --user string  (required)
+  + --dry-run --jq --json --output
+
+## obs night
+Commands for night
+Available Commands:
+  close  Close a night.
+  get  Get a night
+  list  Nights of a site.
+  open  Open a night.
+  --filter-json json  the whole NightFilter: JSON, @file or - for stdin
+  --limit int
+  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --state string  one of PLANNED|OPEN|CLOSED
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --site
+
+## obs night close
+Close a night.
+  obs night close ID [flags]
+  --reason string  (required)
+  + --dry-run --id --jq --json --no-headers --output --select --show-secrets
+
+## obs night get
+Get a night
+  obs night get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --show-secrets
+
+## obs night list
+Nights of a site.
+  --filter-json json  the whole NightFilter: JSON, @file or - for stdin
+  --limit int
+  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --state string  one of PLANNED|OPEN|CLOSED
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --site
+
+## obs night open
+Open a night.
+  obs night open ID [flags]
+  --at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --id --jq --json --no-headers --output --select --show-secrets
+
+## obs person
+Commands for person
+Available Commands:
+  list  People of a site.
+  + --dry-run --jq --json --no-headers --output --select --site
+
+## obs person list
+People of a site.
+  + --dry-run --jq --json --no-headers --output --select --site
+
+## obs proposal
+Commands for proposal
+Available Commands:
+  approve  Approve a proposal.
+  list  Proposals by page.
+  submit  Submit a proposal.
+  -o, --output string  output format: ids, json, table, yaml
+  --page int  start at this page (default 1)
+  --per-page int  the page size (default 5)
+  + --all --dry-run --jq --json --limit --no-headers --select
+
+## obs proposal approve
+Approve a proposal.
+  obs proposal approve ID [flags]
+  --commit  sends the opposite of dryRun (default true)
+  --note string
+  + --dry-run --id --jq --json --no-headers --output --select
+
+## obs proposal list
+Proposals by page.
+  -o, --output string  output format: ids, json, table, yaml
+  --page int  start at this page (default 1)
+  --per-page int  the page size (default 5)
+  + --all --dry-run --jq --json --limit --no-headers --select
+
+## obs proposal submit
+Submit a proposal.
+  --budget-json json  the whole BudgetInput (must hold currency, amount): JSON, @file or - for stdin
+  --hours int  (required)
+  --input-json json  the whole ProposalInput: JSON, @file or - for stdin
+  --team json  a TeamInput or a list of them (must hold personId): JSON, @file or - for stdin (repeat it)
+  --title string  (required)
+  + --dry-run --jq --json --no-headers --output --select
+
+## obs raw
+Run raw
+  + --jq --json --no-headers --output
+
+## obs report
+Commands for report
+Available Commands:
+  usage  Hours per band.
+
+## obs report usage
+Hours per band.
+  --from time  (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --to time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --jq --json --no-headers --output --select --site
+
+## obs seeing
+Commands for seeing
+Available Commands:
+  get  Matrix of seeing values.
+
+## obs seeing get
+Matrix of seeing values.
+  --grid json  (required) the whole list as JSON, @file or - for stdin
+  + --dry-run --jq --json --output
+
+## obs setting
+Commands for setting
+Available Commands:
+  delete  Delete settings.
+  list  Settings of a site.
+  set  Set a setting.
+  -f, --format string  output format: env, json, table, yaml
+  -o, --output string  output format: env, json, table, yaml
+  --prefix string
+  + --dry-run --jq --json --no-headers --select --show-secrets --site
+
+## obs setting delete
+Delete settings.
+  obs setting delete KEYS... [flags]
+  --keys string  (required: the words KEYS or this flag, repeated)
+  + --dry-run --jq --json --output --site --yes
+
+## obs setting list
+Settings of a site.
+  -f, --format string  output format: env, json, table, yaml
+  -o, --output string  output format: env, json, table, yaml
+  --prefix string
+  + --dry-run --jq --json --no-headers --select --show-secrets --site
+
+## obs setting set
+Set a setting.
+  obs setting set KEY [flags]
+  --key string  (required: the word KEY or this flag)
+  --value-stdin  (required) (secret: read from stdin)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --site
+
+## obs site
+Commands for site
+Available Commands:
+  show  The site of a key.
+
+## obs site show
+The site of a key.
+  + --dry-run --jq --json --no-headers --output --select
+
+## obs stats
+Run stats
+  --deep  count targets too
+  -m, --min int  least
+  --only string  names (repeat it, or split at commas)
+  + --dry-run --jq --json --no-headers --output
+
+## obs target
+Commands for target
+Aliases:
+  target, tg
+Available Commands:
+  create  Create a target.
+  delete  Delete a target.
+  get  Get a target
+  list  Targets, a page at a time.
+  update  Update a target.
+  --first int  the page size (default 20)
+  -o, --output string  output format: ids, json, table, yaml
+  --search string
+  + --after --all --dry-run --jq --json --limit --no-headers --select
+
+## obs target create
+Create a target.
+  --coords-json json  the whole Coords (must hold ra, dec): JSON, @file or - for stdin
+  --input-json json  the whole TargetInput: JSON, @file or - for stdin
+  --magnitude number
+  --name string  (required)
+  --tags string  (repeat it, or split at commas)
+  + --dry-run --jq --json --no-headers --output --select
+
+## obs target delete
+Delete a target.
+  obs target delete ID [flags]
+  --force  (default false)
+  + --dry-run --id --jq --json --output --yes
+
+## obs target get
+Get a target
+  obs target get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select
+
+## obs target list
+Targets, a page at a time.
+  --first int  the page size (default 20)
+  -o, --output string  output format: ids, json, table, yaml
+  --search string
+  + --after --all --dry-run --jq --json --limit --no-headers --select
+
+## obs target update
+Update a target.
+  obs target update ID [flags]
+  --magnitude number
+  --name string
+  --tags string  (repeat it, or split at commas)
+  + --dry-run --id --jq --json --no-headers --output --select
+
+## obs telescope
+Commands for telescope
+Aliases:
+  telescope, scope, t
+Available Commands:
+  get  One telescope.
+  list  Telescopes of a site.
+  move  Move telescope to a dome.
+  -o, --output string  output format: card, ids, json, line, table, yaml
+  + --band --dry-run --jq --json --no-headers --select --show-secrets --site
+
+## obs telescope get
+One telescope.
+  obs telescope get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --show-secrets --site
+
+## obs telescope list
+Telescopes of a site.
+Aliases:
+  list, ls
+  -o, --output string  output format: card, ids, json, line, table, yaml
+  + --band --dry-run --jq --json --no-headers --select --show-secrets --site
+
+## obs telescope move
+Move telescope to a dome.
+  obs telescope move ID [flags]
+  --dome-id string  (from the app when left out)
+  + --dry-run --id --jq --json --no-headers --output --select --show-secrets --site
+
+## obs weather
+Weather now.
+  + --dry-run --jq --json --output --site
+
+## obs whoami
+The signed-in person.
+  + --dry-run --jq --json --no-headers --output --select
+
+# cmdlist_every: what differs from cmdlist
+# not there: obs catalog, obs catalog import, obs credential, obs credential create, obs credential list, obs credential revoke, obs credential rotate, obs fail, obs fail get, obs frame, obs frame list, obs frame tag, obs log, obs log list, obs login, obs night, obs night close, obs night get, obs night list, obs night open, obs person, obs person list, obs proposal, obs proposal approve, obs proposal list, obs proposal submit, obs raw, obs report, obs report usage, obs seeing, obs seeing get, obs setting, obs setting delete, obs setting list, obs setting set, obs site, obs site show, obs stats, obs target, obs target create, obs target delete, obs target get, obs target list, obs target update, obs telescope get, obs telescope move, obs weather, obs whoami
+
+## obs
+-  --dome string  dome name
+-  --host string  API address
++  me  Commands for me
++  + --yes
+
+## obs api
++  + --yes
+
+## obs api graphql
+-  + --dry-run --jq --json --no-headers --output --show-secrets
++  + --dry-run --jq --json --no-headers --output --yes
+
+## obs describe
++  + --yes
+
+## obs me
+Commands for me
+Available Commands:
+  get  The signed-in person.
+  + --yes
+
+## obs me get
+The signed-in person.
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## obs telescope
+-Aliases:
+-  -o, --output string  output format: card, ids, json, line, table, yaml
+-  + --band --dry-run --jq --json --no-headers --select --show-secrets --site
++  --site-id string  (required)
++  + --band --dry-run --jq --json --no-headers --output --select --yes
+
+## obs telescope list
+-Aliases:
+-  -o, --output string  output format: card, ids, json, line, table, yaml
+-  + --band --dry-run --jq --json --no-headers --select --show-secrets --site
++  --site-id string  (required)
++  + --band --dry-run --jq --json --no-headers --output --select --yes
+
+# On many pages
+  --after string  start after this cursor
+  --all  follow every page
+  --band string  one of RADIO|INFRARED|VISIBLE|XRAY
+  --id string  (required: the word ID or this flag)
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --limit int  the first N items, following the pages
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  --show-secrets  print secret fields unmasked
+  -n, --dry-run  print the request and send nothing
+  -o, --output string  output format: json, table, yaml
+  -s, --site string  site id (from the app when left out)
+  -y, --yes  answer yes to confirmations

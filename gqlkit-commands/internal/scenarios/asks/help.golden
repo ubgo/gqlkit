@@ -1,0 +1,181 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## asks
+The asks app
+Available Commands:
+  api  Call the API directly
+  by  Commands for by
+  describe  Describe the commands for programs and agents
+  keep  Run the keep mutation
+  me  Commands for me
+  plan  Commands for plan
+  purge  Run the purge mutation
+  rm  Run the rm mutation
+  rm-shown  Run the rm mutation
+  tune  Run the tune mutation
+  tune-bare  Tune a bare
+  wipe  Run the wipe mutation
+  --slug string  slug
+
+## asks api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## asks api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output
+
+## asks by
+Commands for by
+Available Commands:
+  get  Get a by
+
+## asks by get
+Get a by
+  --of string  (required)
+  + --dry-run --jq --json --no-headers --output --select
+
+## asks describe
+Describe the commands for programs and agents
+  asks describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## asks keep
+Run the keep mutation
+  --body file  a file, or - for stdin
+  --id string  (required)
+  --in-json json  the whole In: «B16»
+  --n int  (default 7)
+  --note string
+  --on
+  --phrase-stdin  (required) (secret: read from stdin)
+  --pin-stdin  (secret: read from stdin)
+  --ref string
+  --tags string  (repeat it)
+  --title string
+  + --dry-run --jq --json --output --yes
+
+## asks me
+Commands for me
+Available Commands:
+  get  Show me
+
+## asks me get
+Show me
+  + --dry-run --jq --json --no-headers --output --select
+
+## asks plan
+Commands for plan
+Available Commands:
+  free  Plan a free
+  needs  Plan needs
+  set  Plan a set
+  whole  Plan a whole
+
+## asks plan free
+Plan a free
+  --preview  sends the opposite of apply
+  --replace  --replace is REPLACE, --replace=false is MERGE
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## asks plan needs
+Plan needs
+  --preview  (required) sends the opposite of apply
+  --replace  (required) --replace is REPLACE, --replace=false is MERGE
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## asks plan set
+Plan a set
+  --preview  sends the opposite of apply (default false)
+  --replace  --replace is REPLACE, --replace=false is MERGE (default REPLACE)
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## asks plan whole
+Plan a whole
+  --o-json json  the whole Whole: JSON, @file or - for stdin (default {"apply":false,"mode":"REPLACE"}, which any field flag replaces)
+  --preview  sends the opposite of o.apply (default false, or true once another field of o is given)
+  --replace  --replace is REPLACE, --replace=false is MERGE (default REPLACE, or MERGE once another field of o is given)
+  --z int
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## asks purge
+Run the purge mutation
+  --id string  (required)
+  --n int  (default 3)
+  --on  (default true)
+  --org string
+  + --dry-run --jq --json --output
+
+## asks rm
+Run the rm mutation
+  --force  (default false)
+  --i-json json  the whole I: JSON, @file or - for stdin
+  --i-n int  (default 5)
+  --id string  (from the app when left out)
+  --n int  (default 3)
+  --on  (default true)
+  --org string  (from the app when left out)
+  + --dry-run --jq --json --output --yes
+
+## asks rm-shown
+Run the rm mutation
+  --force  (default false)
+  --i-json json  the whole I: JSON, @file or - for stdin
+  --i-n int  (default 5)
+  --id string  (from the app when left out)
+  --n int  (default 3)
+  --on  (default true)
+  --org string  (from the app when left out)
+  + --dry-run --jq --json --output --yes
+
+## asks tune
+Run the tune mutation
+  --in-json json  the whole Tune: JSON, @file or - for stdin (default {"n":5,"name":"d"}, which any field flag replaces)
+  --n int  (default 5, or 1 once another field of in is given)
+  --name string  (default d, or none once another field of in is given)
+  --org string
+  --scope-json json  the whole Scope: JSON, @file or - for stdin (default {"wide":false}, which any field flag replaces)
+  --wide  (default false, or true once another field of scope is given)
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## asks tune-bare
+Tune a bare
+  --in-json json  the whole Tune: JSON, @file or - for stdin
+  --n int  (default 1)
+  --name string
+  --org string
+  --scope-json json  the whole Scope: JSON, @file or - for stdin (default {"wide":false}, which any field flag replaces)
+  --wide  (default true)
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## asks wipe
+Run the wipe mutation
+  --big int
+  --color string  one of RED|DARK_RED
+  --id string
+  --limit int
+  --n int
+  --note string
+  --opt-json json  the whole Opt: JSON, @file or - for stdin
+  --shade string  one of RED|DARK_RED
+  --title string
+  + --dry-run --jq --json --output
+
+# On many pages
+  --dry-run  print the request and send nothing
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  -o, --output string  output format: json, table, yaml
+  -y, --yes  answer yes to confirmations

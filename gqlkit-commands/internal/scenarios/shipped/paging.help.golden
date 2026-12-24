@@ -1,0 +1,188 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## paging
+Products, orders and reports of the widgets shop
+Available Commands:
+  activity  Commands for activity
+  api  Call the API directly
+  collection  Commands for collection
+  customer  Commands for customer
+  describe  Describe the commands for programs and agents
+  event  Commands for event
+  featured-product Commands for featured-product
+  invoice  Commands for invoice
+  log  Commands for log
+  order  Commands for order
+  product  Commands for product
+  report  Commands for report
+  review  Commands for review
+
+## paging activity
+Commands for activity
+Available Commands:
+  list  Activity in cursor pages; this fake server repeats a cursor on page 2.
+  + --after --all --dry-run --jq --json --limit --no-headers --output --select
+
+## paging activity list
+Activity in cursor pages; this fake server repeats a cursor on page 2.
+  + --after --all --dry-run --jq --json --limit --no-headers --output --select
+
+## paging api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## paging api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output
+
+## paging collection
+Commands for collection
+Available Commands:
+  list  Collections in Relay pages.
+  --first int  the page size
+  + --after --all --dry-run --jq --json --limit --no-headers --output --select
+
+## paging collection list
+Collections in Relay pages.
+  --first int  the page size
+  + --after --all --dry-run --jq --json --limit --no-headers --output --select
+
+## paging customer
+Commands for customer
+Available Commands:
+  list  Customers in cursor pages.
+  + --after --all --dry-run --jq --json --limit --no-headers --output --select
+
+## paging customer list
+Customers in cursor pages.
+  + --after --all --dry-run --jq --json --limit --no-headers --output --select
+
+## paging describe
+Describe the commands for programs and agents
+  shop describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## paging event
+Commands for event
+Available Commands:
+  list  Events in token pages.
+  --max-results int  the page size
+  --next-token string  start after this cursor
+  + --all --dry-run --jq --json --limit --no-headers --output --select
+
+## paging event list
+Events in token pages.
+  --max-results int  the page size
+  --next-token string  start after this cursor
+  + --all --dry-run --jq --json --limit --no-headers --output --select
+
+## paging featured-product
+Commands for featured-product
+Available Commands:
+  list  The three featured products: a Relay connection that is never long.
+  --after string
+  --first int
+  -o, --output string  output format: json, yaml
+  + --dry-run --jq --json --select
+
+## paging featured-product list
+The three featured products: a Relay connection that is never long.
+  --after string
+  --first int
+  -o, --output string  output format: json, yaml
+  + --dry-run --jq --json --select
+
+## paging invoice
+Commands for invoice
+Available Commands:
+  list  Invoices in offset pages; this fake server fails one invoice on page 2.
+  + --all --dry-run --jq --json --limit --no-headers --offset --output --select
+
+## paging invoice list
+Invoices in offset pages; this fake server fails one invoice on page 2.
+  + --all --dry-run --jq --json --limit --no-headers --offset --output --select
+
+## paging log
+Commands for log
+Available Commands:
+  list  Logs in numbered pages from 0 that say whether more follow.
+  --page int  start at this page
+  --per-page int  the page size
+  + --all --dry-run --jq --json --limit --no-headers --output --select
+
+## paging log list
+Logs in numbered pages from 0 that say whether more follow.
+  --page int  start at this page
+  --per-page int  the page size
+  + --all --dry-run --jq --json --limit --no-headers --output --select
+
+## paging order
+Commands for order
+Available Commands:
+  list  Orders in offset pages.
+  + --all --dry-run --jq --json --limit --no-headers --offset --output --select
+
+## paging order list
+Orders in offset pages.
+  + --all --dry-run --jq --json --limit --no-headers --offset --output --select
+
+## paging product
+Commands for product
+Available Commands:
+  list  Products in Relay pages (at most 250 a page).
+  --after string  Read after this cursor.
+  --first int  Items a page, 250 at most.
+  + --all --dry-run --jq --json --limit --no-headers --output --select
+
+## paging product list
+Products in Relay pages (at most 250 a page).
+  --after string  Read after this cursor.
+  --first int  Items a page, 250 at most.
+  + --all --dry-run --jq --json --limit --no-headers --output --select
+
+## paging report
+Commands for report
+Available Commands:
+  list  Reports in numbered pages from 1, with a page count.
+  --page-no int  start at this page
+  + --all --dry-run --jq --json --limit --no-headers --output --page-size --select
+
+## paging report list
+Reports in numbered pages from 1, with a page count.
+  --page-no int  start at this page
+  + --all --dry-run --jq --json --limit --no-headers --output --page-size --select
+
+## paging review
+Commands for review
+Available Commands:
+  list  Reviews in cursor pages with their own names.
+  --page-token string  start after this cursor
+  + --all --dry-run --jq --json --limit --no-headers --output --page-size --select
+
+## paging review list
+Reviews in cursor pages with their own names.
+  --page-token string  start after this cursor
+  + --all --dry-run --jq --json --limit --no-headers --output --page-size --select
+
+# On many pages
+  --after string  start after this cursor
+  --all  follow every page
+  --dry-run  print the request and send nothing
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --limit int  the first N items, following the pages
+  --no-headers  tables without a header row
+  --offset int  start here
+  --page-size int  the page size
+  --select string  GraphQL selection that replaces the default
+  -o, --output string  output format: json, table, yaml

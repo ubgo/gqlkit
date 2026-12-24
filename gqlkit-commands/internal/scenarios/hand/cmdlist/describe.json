@@ -106,8 +106,7 @@
     },
     {
       "name": "team",
-      "summary": "Commands for team",
-      "runs": "team list"
+      "summary": "Commands for team"
     },
     {
       "name": "user",
@@ -2117,34 +2116,6 @@
         ]
       },
       "returns": "Team"
-    },
-    {
-      "name": "team list",
-      "kind": "query",
-      "operation": "teams",
-      "summary": "List teams",
-      "flags": [],
-      "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
-      ],
-      "output": {
-        "formats": [
-          "json",
-          "table",
-          "yaml"
-        ],
-        "terminal": "table",
-        "columns": [
-          "SLUG",
-          "TITLE"
-        ]
-      },
-      "returns": "[Team!]!"
     },
     {
       "name": "unset-variables",

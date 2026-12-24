@@ -1,0 +1,277 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## air
+The air app
+Available Commands:
+  api  Call the API directly
+  describe  Describe the commands for programs and agents
+  episode  Commands for episode
+  me  The signed-in user.
+  network  Commands for network
+  show  Commands for show
+  station  Commands for station
+  whereami  Print the network and the station
+  -w, --network string  network id (default: the API key's)
+  -s, --station string  station slug
+
+## air api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## air api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output --show-secrets
+
+## air describe
+Describe the commands for programs and agents
+  air describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## air episode
+Commands for episode
+Available Commands:
+  last  The last episode, if any.
+  list  Episodes of a station.
+  prioritize  Set priorities of many episodes.
+  purge  Purge old episodes.
+  schedule  Put an episode on air.
+  --filter-json json  the whole EpisodeFilter: JSON, @file or - for stdin
+  --ids string  (repeat it)
+  --min-number int  (default 1)
+  --page int  start at this page (default 1)
+  --per-page int  the page size (default 5)
+  --q string
+  + --all --dry-run --jq --json --limit --no-headers --output --select --since --station-id
+
+## air episode last
+The last episode, if any.
+  + --dry-run --jq --json --no-headers --output --select --station-id
+
+## air episode list
+Episodes of a station.
+  --filter-json json  the whole EpisodeFilter: JSON, @file or - for stdin
+  --ids string  (repeat it)
+  --min-number int  (default 1)
+  --page int  start at this page (default 1)
+  --per-page int  the page size (default 5)
+  --q string
+  + --all --dry-run --jq --json --limit --no-headers --output --select --since --station-id
+
+## air episode prioritize
+Set priorities of many episodes.
+  air episode prioritize IDS... [flags]
+  --ids string  (required: the words IDS or this flag, repeated)
+  --priority string  one of LOW|NORMAL|HIGH (default NORMAL)
+  --reason string
+  + --dry-run --jq --json --no-headers --output --select
+
+## air episode purge
+Purge old episodes.
+  --days int  (default 0, or 30 once another field of opts is given)
+  --dry  (default false)
+  --opts-json json  the whole PurgeOpts: JSON, @file or - for stdin (default {"days":0}, which any field flag replaces)
+  -y, --yes  answer yes to confirmations
+  + --dry-run --jq --json --output --station-id
+
+## air episode schedule
+Put an episode on air.
+  --day time  (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --input-json json  the whole ScheduleInput: JSON, @file or - for stdin
+  --minutes int  (default 30)
+  --priority string  one of LOW|NORMAL|HIGH (default NORMAL)
+  --show-id string  (required)
+  --slot-json json  the whole Slot: JSON, @file or - for stdin
+  --start string  (required)
+  --tags string  (repeat it)
+  --title string
+  + --dry-run --jq --json --no-headers --output --select --station-id
+
+## air me
+The signed-in user.
+  + --dry-run --jq --json --no-headers --output --select
+
+## air network
+Commands for network
+Available Commands:
+  current  The network of the API key.
+  get  A network by id.
+  link  Sign in to a partner.
+  quota  Airtime left in a season.
+
+## air network current
+The network of the API key.
+  + --dry-run --jq --json --no-headers --output --select
+
+## air network get
+A network by id.
+  air network get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select
+
+## air network link
+Sign in to a partner.
+  --login-json json  the whole Login: «B16»
+  --note string
+  --phrase-stdin  (required) (secret: read from stdin)
+  --user string  (required)
+  + --dry-run --jq --json --output
+
+## air network quota
+Airtime left in a season.
+  --season string  (from the app when left out)
+  + --dry-run --jq --json --output
+
+## air show
+Commands for show
+Available Commands:
+  copy  Copy a show from one station to another.
+  create  Create a show.
+  delete  Delete a show.
+  get  One show.
+  host  Make me the host.
+  list  Shows of a network or one station.
+  search  Search shows by text; limit is a price cap.
+  update  Change a show.
+  --after string  start after this cursor
+  --first int  the page size (default 10)
+  --genre string  one of NEWS|JAZZ|ROCK|TALK
+  + --all --dry-run --jq --json --limit --no-headers --output --select --show-secrets --since --station-id
+
+## air show copy
+Copy a show from one station to another.
+  air show copy ID [flags]
+  --from-station-id string  (required)
+  --to-station-id string  (required)
+  + --dry-run --id --jq --json --no-headers --output --select --show-secrets
+
+## air show create
+Create a show.
+  --genre string  one of NEWS|JAZZ|ROCK|TALK (default TALK)
+  --input-json json  the whole NewShow: JSON, @file or - for stdin
+  --minutes int  (default 60)
+  --title string
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## air show delete
+Delete a show.
+  air show delete ID [flags]
+  --reason string
+  -y, --yes  answer yes to confirmations
+  + --dry-run --id --jq --json --output
+
+## air show get
+One show.
+  air show get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --show-secrets
+
+## air show host
+Make me the host.
+  air show host ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --show-secrets
+
+## air show list
+Shows of a network or one station.
+  --after string  start after this cursor
+  --first int  the page size (default 10)
+  --genre string  one of NEWS|JAZZ|ROCK|TALK
+  + --all --dry-run --jq --json --limit --no-headers --output --select --show-secrets --since --station-id
+
+## air show search
+Search shows by text; limit is a price cap.
+  air show search TEXT [flags]
+  --limit int
+  --text string  (required: the word TEXT or this flag)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## air show update
+Change a show.
+  air show update ID [flags]
+  --end string  one of keep|drop
+  --genre string  one of NEWS|JAZZ|ROCK|TALK
+  --host-id string
+  --minutes int
+  --patch-json json  the whole ShowPatch: JSON, @file or - for stdin
+  --title string
+  + --dry-run --id --jq --json --no-headers --output --select --show-secrets
+
+## air station
+Commands for station
+Available Commands:
+  get  A station by its slug.
+  import  Send a playlist file.
+  list  Stations of a network.
+  mute  Mute or unmute.
+  set-key  Set the stream key of a station.
+  stats  Listener numbers of a station.
+  --city string
+  --limit int  the first N items, following the pages; one page without it (default 20)
+  --offset int  start here (default 0)
+  + --all --dry-run --jq --json --no-headers --output --select
+
+## air station get
+A station by its slug.
+  air station get SLUG [flags]
+  --slug string  (required: the word SLUG or this flag)
+  + --dry-run --jq --json --no-headers --output --select
+
+## air station import
+Send a playlist file.
+  --data file  (required) a file, or - for stdin
+  --options json  JSON, @file or - for stdin
+  + --dry-run --jq --json --output --station-id
+
+## air station list
+Stations of a network.
+  --city string
+  --limit int  the first N items, following the pages; one page without it (default 20)
+  --offset int  start here (default 0)
+  + --all --dry-run --jq --json --no-headers --output --select
+
+## air station mute
+Mute or unmute.
+  --muted  (default true)
+  --until time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --jq --json --output --station-id
+
+## air station set-key
+Set the stream key of a station.
+  --key-stdin  (required) (secret: read from stdin)
+  + --dry-run --jq --json --output --station-id
+
+## air station stats
+Listener numbers of a station.
+  --day time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --genres string  of NEWS|JAZZ|ROCK|TALK (repeat it, or split at commas)
+  --ids string  (repeat it)
+  --live
+  --min-age int  (default 18)
+  --share number
+  --tags string  (repeat it)
+  + --dry-run --jq --json --no-headers --output --select --station-id
+
+## air whereami
+Print the network and the station
+  + --jq --json --no-headers --output
+
+# On many pages
+  --all  follow every page
+  --dry-run  print the request and send nothing
+  --id string  (required: the word ID or this flag)
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --limit int  the first N items, following the pages
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  --show-secrets  print secret fields unmasked
+  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --station-id string  (from the app when left out)
+  -o, --output string  output format: json, table, yaml

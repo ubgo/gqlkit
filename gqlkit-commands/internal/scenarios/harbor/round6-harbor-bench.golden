@@ -152,6 +152,9 @@
 ## probe ok: refused: a question nobody can answer
   | error: commandgen: command vessel delete: NoFlags drops --yes, which Confirm needs: without a terminal nobody could answer ⏎(no newline)
 
+## probe J74: the name the summary gives is the one a hook asks for
+  | built ⏎(no newline)
+
 ## probe ok: refused: no schema there
   | error: commandgen: schema glob nothing.graphql matches no file ⏎(no newline)
 

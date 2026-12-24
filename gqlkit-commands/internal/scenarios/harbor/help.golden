@@ -1,0 +1,1134 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## harbor
+The harbor app
+Available Commands:
+  api  Call the API directly
+  asset  Commands for asset
+  assign-captain Assign a captain
+  berth  Commands for berth
+  boarding-pass  Commands for boarding-pass
+  case  Commands for case
+  clash  Commands for clash
+  close-harbor  Close a harbor
+  count  Commands for count
+  crew  Commands for crew
+  describe  Describe the commands for programs and agents
+  describe-query Run the describe query
+  func  Commands for func
+  grid  Commands for grid
+  harbor-by-slug Commands for harbor-by-slug
+  help-query  Shows help.
+  login  Sign in.
+  manifest  Commands for manifest
+  me  Commands for me
+  meta  Commands for meta
+  notice  Commands for notice
+  old-search  Commands for old-search
+  pin  Commands for pin
+  ping  Commands for ping
+  ping-mutation  Run the ping mutation
+  place-orders  Place orders
+  price-cap  Commands for price-cap
+  purge-all  Purge all
+  raw-meta  Commands for raw-meta
+  report  Commands for report
+  search  Commands for search
+  setting  Commands for setting
+  total  Commands for total
+  type  Commands for type
+  version  Commands for version
+  vessel  Schiffe: list, read, change
+  voyage  Commands for voyage
+  weather  Commands for weather
+  whoami  The app's own
+  --slug string  berth slug
+  + --yes
+
+## harbor api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+  + --yes
+
+## harbor api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --cli-query string  jq expression over the answer
+  -n, --dry-run  print the request and send nothing
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --json --no-headers --output --show-secrets --yes
+
+## harbor asset
+Commands for asset
+Available Commands:
+  get  Get an asset
+  + --yes
+
+## harbor asset get
+Get an asset
+  -n, --dry-run  print the request and send nothing
+  + --id --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor assign-captain
+Assign a captain
+  -n, --dry-run  print the request and send nothing
+  --vessel-id string  (required)
+  + --json --no-headers --output --person-id --query --select --show-secrets --yes
+
+## harbor berth
+Commands for berth
+Available Commands:
+  get  Get a berth
+  list  Berths of the harbor (Liegeplätze).
+  -n, --dry-run  print the request and send nothing
+  --limit int  the first N items, following the pages; one page without it (default 20)
+  --offset int  start here (default 0)
+  + --all --free --harbor --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor berth get
+Get a berth
+  -n, --dry-run  print the request and send nothing
+  + --harbor --id --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor berth list
+Berths of the harbor (Liegeplätze).
+  -n, --dry-run  print the request and send nothing
+  --limit int  the first N items, following the pages; one page without it (default 20)
+  --offset int  start here (default 0)
+  + --all --free --harbor --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor boarding-pass
+Commands for boarding-pass
+Available Commands:
+  create  Create a boarding pass
+  list  List boarding passes
+  revoke  Revoke a boarding pass
+  -n, --dry-run  print the request and send nothing
+  + --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor boarding-pass create
+Create a boarding pass
+  -n, --dry-run  print the request and send nothing
+  --expires-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  + --json --name --no-headers --output --query --select --show-secrets --yes
+
+## harbor boarding-pass list
+List boarding passes
+  -n, --dry-run  print the request and send nothing
+  + --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor boarding-pass revoke
+Revoke a boarding pass
+  -n, --dry-run  print the request and send nothing
+  + --id --json --no-headers --output --query --select --yes
+
+## harbor case
+Commands for case
+Available Commands:
+  get  Run the case query
+  + --yes
+
+## harbor case get
+Run the case query
+  --case string  (required) one of Open|OPEN|closed
+  -n, --dry-run  print the request and send nothing
+  + --json --output --query --yes
+
+## harbor clash
+Commands for clash
+Available Commands:
+  get  Run the clash query
+  + --yes
+
+## harbor clash get
+Run the clash query
+  --arg-user-id string
+  --arg-user-id-2 string
+  -n, --dry-run  print the request and send nothing
+  --user-id string
+  + --json --output --query --yes
+
+## harbor close-harbor
+Close a harbor
+  -n, --dry-run  print the request and send nothing
+  --until time  (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  + --harbor --json --no-headers --output --query --select --yes
+
+## harbor count
+Commands for count
+Available Commands:
+  get  Run the count query
+  + --yes
+
+## harbor count get
+Run the count query
+  -n, --dry-run  print the request and send nothing
+  --link string
+  --min int
+  --price string
+  + --json --output --query --yes
+
+## harbor crew
+Commands for crew
+Available Commands:
+  list  People aboard.
+  -n, --dry-run  print the request and send nothing
+  + --all --cursor --harbor --json --limit --no-headers --output --query --select --show-secrets --yes
+
+## harbor crew list
+People aboard.
+  -n, --dry-run  print the request and send nothing
+  + --all --cursor --harbor --json --limit --no-headers --output --query --select --show-secrets --yes
+
+## harbor describe
+Describe the commands for programs and agents
+  harbor describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+  + --yes
+
+## harbor describe-query
+Run the describe query
+  -n, --dry-run  print the request and send nothing
+  + --json --output --query --yes
+
+## harbor func
+Commands for func
+Available Commands:
+  get  Run the func query
+  + --yes
+
+## harbor func get
+Run the func query
+  --chan string
+  -n, --dry-run  print the request and send nothing
+  --map string
+  --range int  (required)
+  + --json --output --query --yes
+
+## harbor grid
+Commands for grid
+Available Commands:
+  list  List grid results
+  -n, --dry-run  print the request and send nothing
+  + --json --output --query --rows --yes
+
+## harbor grid list
+List grid results
+  -n, --dry-run  print the request and send nothing
+  + --json --output --query --rows --yes
+
+## harbor harbor-by-slug
+Commands for harbor-by-slug
+Available Commands:
+  get  Harbor by its slug.
+  + --yes
+
+## harbor harbor-by-slug get
+Harbor by its slug.
+  -n, --dry-run  print the request and send nothing
+  + --json --name --no-headers --output --query --select --show-secrets --yes
+
+## harbor help-query
+Shows help.
+  -n, --dry-run  print the request and send nothing
+  + --json --output --query --yes
+
+## harbor login
+Sign in.
+  --device-json json  the whole DeviceInput (must hold name): JSON, @file or - for stdin
+  -n, --dry-run  print the request and send nothing
+  --input-json json  the whole LoginInput: «B16»
+  --knock-stdin  (required) (secret: read from stdin)
+  --remember  (default false)
+  --user string  (required)
+  + --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor manifest
+Commands for manifest
+Available Commands:
+  import  Import a manifest
+  list  List manifests
+  -n, --dry-run  print the request and send nothing
+  + --all --json --limit --no-headers --output --page-no --page-size --query --select --show-secrets --yes
+
+## harbor manifest import
+Import a manifest
+  harbor manifest import CSV [flags]
+  -n, --cli-dry-run  print the request and send nothing
+  --csv file  (required: the word CSV or this flag) a file, or - for stdin
+  --dry-run
+  + --harbor --json --no-headers --output --query --select --yes
+
+## harbor manifest list
+List manifests
+  -n, --dry-run  print the request and send nothing
+  + --all --json --limit --no-headers --output --page-no --page-size --query --select --show-secrets --yes
+
+## harbor me
+Commands for me
+Available Commands:
+  get  Show me
+  + --yes
+
+## harbor me get
+Show me
+  -n, --dry-run  print the request and send nothing
+  + --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor meta
+Commands for meta
+Available Commands:
+  set  Set a meta
+  + --yes
+
+## harbor meta set
+Set a meta
+  -n, --dry-run  print the request and send nothing
+  --meta json  (required) JSON, @file or - for stdin
+  + --id --json --output --query --yes
+
+## harbor notice
+Commands for notice
+Available Commands:
+  list  List notices
+  send  Send a notice (Mitteilung) to a person.
+  -n, --dry-run  print the request and send nothing
+  --limit int  (default 50)
+  + --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor notice list
+List notices
+  -n, --dry-run  print the request and send nothing
+  --limit int  (default 50)
+  + --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor notice send
+Send a notice (Mitteilung) to a person.
+  -n, --dry-run  print the request and send nothing
+  --level int  (default 1)
+  --text string  (required)
+  --to string  (required)
+  + --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor old-search
+Old search.
+Deprecated: use search
+Available Commands:
+  list  Old search (deprecated: use search)
+  -n, --dry-run  print the request and send nothing
+  + --json --output --q --query --yes
+
+## harbor old-search list
+Old search.
+Deprecated: use search
+  -n, --dry-run  print the request and send nothing
+  + --json --output --q --query --yes
+
+## harbor pin
+Commands for pin
+Available Commands:
+  set  Set a pin
+  + --yes
+
+## harbor pin set
+Set a pin
+  -n, --dry-run  print the request and send nothing
+  --pin-stdin  (required) (secret: read from stdin)
+  + --json --output --person-id --query --yes
+
+## harbor ping
+Commands for ping
+Available Commands:
+  get  Run the ping query
+  + --yes
+
+## harbor ping get
+Run the ping query
+  -n, --dry-run  print the request and send nothing
+  + --json --output --query --yes
+
+## harbor ping-mutation
+Run the ping mutation
+  -n, --dry-run  print the request and send nothing
+  --text string
+  + --json --output --query --yes
+
+## harbor place-orders
+Place orders
+  -n, --dry-run  print the request and send nothing
+  --orders json  (required) an OrderInput or a list of them (must hold sku, qty): JSON, @file or - for stdin (repeat it)
+  + --json --no-headers --output --query --select --yes
+
+## harbor price-cap
+Commands for price-cap
+Available Commands:
+  list  List price cap results
+  -n, --dry-run  print the request and send nothing
+  --limit int
+  + --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor price-cap list
+List price cap results
+  -n, --dry-run  print the request and send nothing
+  --limit int
+  + --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor purge-all
+Purge all
+  --confirm string
+  -n, --dry-run  print the request and send nothing
+  + --json --output --query --yes
+
+## harbor raw-meta
+Commands for raw-meta
+Available Commands:
+  get  Run the raw meta query
+  + --yes
+
+## harbor raw-meta get
+Run the raw meta query
+  -n, --dry-run  print the request and send nothing
+  + --json --output --query --yes
+
+## harbor report
+Commands for report
+Available Commands:
+  get  Print a report.
+  + --yes
+
+## harbor report get
+Print a report.
+  --arg-help string
+  --cli-json  compact JSON (-o json on one line)
+  -o, --cli-output string  output format: json, table, yaml
+  -y, --cli-yes  answer yes to confirmations
+  -n, --dry-run  print the request and send nothing
+  --json
+  --output string  (required)
+  --select string
+  --yes
+  + --query
+
+## harbor search
+Commands for search
+Available Commands:
+  list  Search everything.
+  -n, --dry-run  print the request and send nothing
+  --kinds string  (repeat it)
+  + --json --no-headers --output --query --select --show-secrets --term --yes
+
+## harbor search list
+Search everything.
+  -n, --dry-run  print the request and send nothing
+  --kinds string  (repeat it)
+  + --json --no-headers --output --query --select --show-secrets --term --yes
+
+## harbor setting
+Commands for setting
+Available Commands:
+  delete  Delete a setting
+  get  Get a setting
+  list  List settings
+  set  Set a setting
+  -n, --dry-run  print the request and send nothing
+  -f, --format string  output format: env, json, sh, table, yaml
+  -o, --output string  output format: env, json, sh, table, yaml
+  + --harbor --json --no-headers --query --select --show-secrets --yes
+
+## harbor setting delete
+Delete a setting
+  -n, --dry-run  print the request and send nothing
+  + --harbor --json --key --no-headers --output --query --select --yes
+
+## harbor setting get
+Get a setting
+  -n, --dry-run  print the request and send nothing
+  + --harbor --json --key --no-headers --output --query --select --show-secrets --yes
+
+## harbor setting list
+List settings
+  -n, --dry-run  print the request and send nothing
+  -f, --format string  output format: env, json, sh, table, yaml
+  -o, --output string  output format: env, json, sh, table, yaml
+  + --harbor --json --no-headers --query --select --show-secrets --yes
+
+## harbor setting set
+Set a setting
+  harbor setting set KEY [flags]
+  -n, --dry-run  print the request and send nothing
+  --key string  (required: the word KEY or this flag)
+  --preview  sends the opposite of apply (default false)
+  --replace  --replace is replace, --replace=false is merge (default merge)
+  --value-stdin  (required) (secret: read from stdin)
+  + --harbor --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor total
+Commands for total
+Available Commands:
+  get  Get totals
+  + --yes
+
+## harbor total get
+Get totals
+  --day time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  -n, --dry-run  print the request and send nothing
+  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  + --json --no-headers --output --query --select --yes
+
+## harbor type
+Commands for type
+Available Commands:
+  get  Run the type query
+  + --yes
+
+## harbor type get
+Run the type query
+  -n, --dry-run  print the request and send nothing
+  + --json --name --output --query --yes
+
+## harbor version
+Commands for version
+Available Commands:
+  get  Run the version query
+  + --yes
+
+## harbor version get
+Run the version query
+  -n, --dry-run  print the request and send nothing
+  + --json --output --query --yes
+
+## harbor vessel
+Schiffe: list, read, change
+Aliases:
+  vessel, v, ship
+Available Commands:
+  board  People and vessels
+  create  Register a vessel.
+  delete  Delete a vessel.
+  get  One vessel by its id.
+  list  Every vessel.
+  move  Move a vessel to a berth.
+  scrap  Scrap vessels
+  update  Update a vessel
+  -n, --dry-run  print the request and send nothing
+  -o, --output string  output format: card, ids, json, table, yaml
+  --state string  one of AT_SEA|MOORED|DRY_DOCK|RETIRED
+  + --after --all --first --json --limit --no-headers --query --select --show-secrets --sort --yes
+
+## harbor vessel board
+People and vessels
+  harbor vessel board VESSEL-ID MORE... [flags]
+  --count int  (required) count
+  --every duration  how often. a length of time: 90m, 1h30m, 7d or 2w
+  -H, --harbor string  harbor id
+  --names string  names (repeat it)
+  -t, --tier string  tier. one of gold|silver
+  + --json --no-headers --output --query --yes
+
+## harbor vessel create
+Register a vessel.
+  --built-on time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --contact-json json  the whole ContactInput (must hold name): JSON, @file or - for stdin
+  -n, --dry-run  print the request and send nothing
+  --input-json json  the whole VesselInput: JSON, @file or - for stdin
+  --label string  (required) Der Name. Bitte kurz.
+  --state string  one of AT_SEA|MOORED|DRY_DOCK|RETIRED (default MOORED)
+  --tags string  (repeat it)
+  --type string
+  + --home-json --json --length-m --meta --no-headers --output --query --select --show-secrets --yes
+
+## harbor vessel delete
+Delete a vessel. This cannot be undone.
+  harbor vessel delete ID [flags]
+  -n, --dry-run  print the request and send nothing
+  --force  (default false)
+  --id string  (required: the word ID or this flag)
+  + --json --output --query --yes
+
+## harbor vessel get
+One vessel by its id.
+  harbor vessel get ID [flags]
+Aliases:
+  get, show
+  -n, --dry-run  print the request and send nothing
+  --id string  (required: the word ID or this flag)
+  -o, --output string  output format: ids, json, shout, table, yaml
+  + --json --no-headers --query --select --show-secrets --yes
+
+## harbor vessel list
+Every vessel.
+  -n, --dry-run  print the request and send nothing
+  -o, --output string  output format: card, ids, json, table, yaml
+  --state string  one of AT_SEA|MOORED|DRY_DOCK|RETIRED
+  + --after --all --first --json --limit --no-headers --query --select --show-secrets --sort --yes
+
+## harbor vessel move
+Move a vessel to a berth.
+  harbor vessel move VESSEL_ID [flags]
+  --at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --berth-id string  (from the app when left out)
+  -n, --dry-run  print the request and send nothing
+  --vessel-id string  (required: the word VESSEL_ID or this flag)
+  + --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor vessel scrap
+Scrap vessels
+  harbor vessel scrap IDS... [flags]
+  -n, --dry-run  print the request and send nothing
+  --ids string  (required: the words IDS or this flag, repeated)
+  --reason string
+  + --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor vessel update
+Update a vessel
+  -n, --dry-run  print the request and send nothing
+  --input-json json  the whole VesselPatch: JSON, @file or - for stdin
+  --label string
+  --state string  one of AT_SEA|MOORED|DRY_DOCK|RETIRED
+  --tags string  (repeat it)
+  + --home-json --id --json --length-m --meta --no-headers --output --query --select --show-secrets --yes
+
+## harbor voyage
+Commands for voyage
+Available Commands:
+  get  Get a voyage
+  list  Find voyages.
+  --after time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  -n, --dry-run  print the request and send nothing
+  + --and --filter-json --filter-limit --from --json --no-headers --offset --output --page-json --page-limit --query --select --show-secrets --state --to --yes
+
+## harbor voyage get
+Get a voyage
+  -n, --dry-run  print the request and send nothing
+  + --id --json --no-headers --output --query --select --show-secrets --yes
+
+## harbor voyage list
+Find voyages.
+  --after time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  -n, --dry-run  print the request and send nothing
+  + --and --filter-json --filter-limit --from --json --no-headers --offset --output --page-json --page-limit --query --select --show-secrets --state --to --yes
+
+## harbor weather
+Commands for weather
+Available Commands:
+  get  Get a weather
+  + --yes
+
+## harbor weather get
+Get a weather
+  --at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --days time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+  -n, --dry-run  print the request and send nothing
+  + --json --no-headers --output --query --select --yes
+
+## harbor whoami
+The app's own
+  + --yes
+
+# cmdlist_bench: what differs from cmdlist
+# not there: harbor vessel board, harbor vessel scrap, harbor whoami
+
+## harbor
+-  --slug string  berth slug
+-  + --yes
++  node  Commands for node
++  nuke  Nuke
++  scrap-vessels  Scrap vessels
++  vessel  Commands for vessel
++  x  One handler, by its word
+
+## harbor api
+-  + --yes
+
+## harbor api graphql
+-  --cli-query string  jq expression over the answer
+-  -n, --dry-run  print the request and send nothing
+-  + --json --no-headers --output --show-secrets --yes
++  + --dry-run --jq --json --no-headers --output --show-secrets
+
+## harbor asset
+-  + --yes
+
+## harbor asset get
+-  -n, --dry-run  print the request and send nothing
+-  + --id --json --no-headers --output --query --select --show-secrets --yes
++  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## harbor assign-captain
+-  -n, --dry-run  print the request and send nothing
+-  + --json --no-headers --output --person-id --query --select --show-secrets --yes
++  + --dry-run --jq --json --no-headers --output --person-id --select --show-secrets
+
+## harbor berth
+-  -n, --dry-run  print the request and send nothing
+-  + --all --free --harbor --json --no-headers --output --query --select --show-secrets --yes
++  + --all --dry-run --free --harbor --jq --json --no-headers --output --select --show-secrets
+
+## harbor berth get
+-  -n, --dry-run  print the request and send nothing
+-  + --harbor --id --json --no-headers --output --query --select --show-secrets --yes
++  + --dry-run --harbor --id --jq --json --no-headers --output --select --show-secrets
+
+## harbor berth list
+-  -n, --dry-run  print the request and send nothing
+-  + --all --free --harbor --json --no-headers --output --query --select --show-secrets --yes
++  + --all --dry-run --free --harbor --jq --json --no-headers --output --select --show-secrets
+
+## harbor boarding-pass
+-  -n, --dry-run  print the request and send nothing
+-  + --json --no-headers --output --query --select --show-secrets --yes
++  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## harbor boarding-pass create
+-  -n, --dry-run  print the request and send nothing
+-  + --json --name --no-headers --output --query --select --show-secrets --yes
++  + --dry-run --jq --json --name --no-headers --output --select --show-secrets
+
+## harbor boarding-pass list
+-  -n, --dry-run  print the request and send nothing
+-  + --json --no-headers --output --query --select --show-secrets --yes
++  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## harbor boarding-pass revoke
+-  -n, --dry-run  print the request and send nothing
+-  + --id --json --no-headers --output --query --select --yes
++  + --dry-run --id --jq --json --no-headers --output --select
+
+## harbor case
+-  + --yes
+
+## harbor case get
+-  -n, --dry-run  print the request and send nothing
+-  + --json --output --query --yes
++  + --dry-run --jq --json --output
+
+## harbor clash
+-  + --yes
+
+## harbor clash get
+-  -n, --dry-run  print the request and send nothing
+-  + --json --output --query --yes
++  + --dry-run --jq --json --output
+
+## harbor close-harbor
+-  -n, --dry-run  print the request and send nothing
+-  + --harbor --json --no-headers --output --query --select --yes
++  + --dry-run --harbor --jq --json --no-headers --output --select
+
+## harbor count
+-  + --yes
+
+## harbor count get
+-  -n, --dry-run  print the request and send nothing
+-  + --json --output --query --yes
++  + --dry-run --jq --json --output
+
+## harbor crew
+-  -n, --dry-run  print the request and send nothing
+-  + --all --cursor --harbor --json --limit --no-headers --output --query --select --show-secrets --yes
++  + --all --cursor --dry-run --harbor --jq --json --limit --no-headers --output --select --show-secrets
+
+## harbor crew list
+-  -n, --dry-run  print the request and send nothing
+-  + --all --cursor --harbor --json --limit --no-headers --output --query --select --show-secrets --yes
++  + --all --cursor --dry-run --harbor --jq --json --limit --no-headers --output --select --show-secrets
+
+## harbor describe
+-  + --yes
+
+## harbor describe-query
+-  -n, --dry-run  print the request and send nothing
+-  + --json --output --query --yes
++  + --dry-run --jq --json --output
+
+## harbor func
+-  + --yes
+
+## harbor func get
+-  -n, --dry-run  print the request and send nothing
+-  --map string
+-  + --json --output --query --yes
++  --map string  one of north|south
++  + --dry-run --jq --json --output
+
+## harbor grid
+-  -n, --dry-run  print the request and send nothing
+-  + --json --output --query --rows --yes
++  + --dry-run --jq --json --output --rows
+
+## harbor grid list
+-  -n, --dry-run  print the request and send nothing
+-  + --json --output --query --rows --yes
++  + --dry-run --jq --json --output --rows
+
+## harbor harbor-by-slug
+-  + --yes
+
+## harbor harbor-by-slug get
+-  -n, --dry-run  print the request and send nothing
+-  + --json --name --no-headers --output --query --select --show-secrets --yes
++  --slug string  (required)
++  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## harbor help-query
+-  -n, --dry-run  print the request and send nothing
+-  + --json --output --query --yes
++  + --dry-run --jq --json --output
+
+## harbor login
+-  -n, --dry-run  print the request and send nothing
+-  --input-json json  the whole LoginInput: «B16»
+-  --knock-stdin  (required) (secret: read from stdin)
+-  + --json --no-headers --output --query --select --show-secrets --yes
++  --input-json json  the whole LoginInput: JSON, @file or - for stdin
++  --knock string  (required)
++  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## harbor manifest
+-  -n, --dry-run  print the request and send nothing
+-  + --all --json --limit --no-headers --output --page-no --page-size --query --select --show-secrets --yes
++  + --all --dry-run --jq --json --limit --no-headers --output --page-no --page-size --select --show-secrets
+
+## harbor manifest import
+-  -n, --cli-dry-run  print the request and send nothing
+-  --csv file  (required: the word CSV or this flag) a file, or - for stdin
+-  + --harbor --json --no-headers --output --query --select --yes
++  --cli-dry-run  print the request and send nothing
++  --csv string  (required)
++  + --harbor --jq --json --no-headers --output --select
+
+## harbor manifest list
+-  -n, --dry-run  print the request and send nothing
+-  + --all --json --limit --no-headers --output --page-no --page-size --query --select --show-secrets --yes
++  + --all --dry-run --jq --json --limit --no-headers --output --page-no --page-size --select --show-secrets
+
+## harbor me
+-  + --yes
+
+## harbor me get
+-  -n, --dry-run  print the request and send nothing
+-  + --json --no-headers --output --query --select --show-secrets --yes
++  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## harbor meta
+-  + --yes
+
+## harbor meta set
+-  -n, --dry-run  print the request and send nothing
+-  + --id --json --output --query --yes
++  + --dry-run --id --jq --json --output
+
+## harbor node
+Commands for node
+Available Commands:
+  get  Any node by id.
+
+## harbor node get
+Any node by id.
+  + --dry-run --id --jq --json --no-headers --output --select --show-secrets
+
+## harbor notice
+-  -n, --dry-run  print the request and send nothing
+-  + --json --no-headers --output --query --select --show-secrets --yes
++  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## harbor notice list
+-  -n, --dry-run  print the request and send nothing
+-  + --json --no-headers --output --query --select --show-secrets --yes
++  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## harbor notice send
+-  -n, --dry-run  print the request and send nothing
+-  + --json --no-headers --output --query --select --show-secrets --yes
++  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## harbor nuke
+Nuke
+  + --yes
+
+## harbor old-search
+-  -n, --dry-run  print the request and send nothing
+-  + --json --output --q --query --yes
++  + --dry-run --jq --json --output --q --show-secrets
+
+## harbor old-search list
+-  -n, --dry-run  print the request and send nothing
+-  + --json --output --q --query --yes
++  + --dry-run --jq --json --output --q --show-secrets
+
+## harbor pin
+-  + --yes
+
+## harbor pin set
+-  -n, --dry-run  print the request and send nothing
+-  + --json --output --person-id --query --yes
++  + --dry-run --jq --json --output --person-id
+
+## harbor ping
+-  + --yes
+
+## harbor ping get
+-  -n, --dry-run  print the request and send nothing
+-  + --json --output --query --yes
++  + --dry-run --jq --json --output
+
+## harbor ping-mutation
+-  -n, --dry-run  print the request and send nothing
+-  + --json --output --query --yes
++  + --dry-run --jq --json --output
+
+## harbor place-orders
+-  -n, --dry-run  print the request and send nothing
+-  + --json --no-headers --output --query --select --yes
++  + --dry-run --jq --json --no-headers --output --select
+
+## harbor price-cap
+-  -n, --dry-run  print the request and send nothing
+-  + --json --no-headers --output --query --select --show-secrets --yes
++  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## harbor price-cap list
+-  -n, --dry-run  print the request and send nothing
+-  + --json --no-headers --output --query --select --show-secrets --yes
++  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## harbor purge-all
+-  -n, --dry-run  print the request and send nothing
+-  + --json --output --query --yes
++  + --dry-run --jq --json --output
+
+## harbor raw-meta
+-  + --yes
+
+## harbor raw-meta get
+-  -n, --dry-run  print the request and send nothing
+-  + --json --output --query --yes
++  + --dry-run --jq --json --output
+
+## harbor report
+-  + --yes
+
+## harbor report get
+-  -y, --cli-yes  answer yes to confirmations
+-  -n, --dry-run  print the request and send nothing
+-  + --query
++  + --dry-run --jq
+
+## harbor scrap-vessels
+Scrap vessels
+  --ids string  (required) (repeat it, or split at commas)
+  --reason string
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --yes
+
+## harbor search
+-  -n, --dry-run  print the request and send nothing
+-  --kinds string  (repeat it)
+-  + --json --no-headers --output --query --select --show-secrets --term --yes
++  --kinds string  (repeat it, or split at commas)
++  + --dry-run --jq --json --no-headers --output --select --show-secrets --term
+
+## harbor search list
+-  -n, --dry-run  print the request and send nothing
+-  --kinds string  (repeat it)
+-  + --json --no-headers --output --query --select --show-secrets --term --yes
++  --kinds string  (repeat it, or split at commas)
++  + --dry-run --jq --json --no-headers --output --select --show-secrets --term
+
+## harbor setting
+-  -n, --dry-run  print the request and send nothing
+-  -f, --format string  output format: env, json, sh, table, yaml
+-  -o, --output string  output format: env, json, sh, table, yaml
+-  + --harbor --json --no-headers --query --select --show-secrets --yes
++  + --dry-run --harbor --jq --json --no-headers --output --select --show-secrets
+
+## harbor setting delete
+-  -n, --dry-run  print the request and send nothing
+-  + --harbor --json --key --no-headers --output --query --select --yes
++  + --dry-run --harbor --jq --json --key --no-headers --output --select
+
+## harbor setting get
+-  -n, --dry-run  print the request and send nothing
+-  + --harbor --json --key --no-headers --output --query --select --show-secrets --yes
++  + --dry-run --harbor --jq --json --key --no-headers --output --select --show-secrets
+
+## harbor setting list
+-  -n, --dry-run  print the request and send nothing
+-  -f, --format string  output format: env, json, sh, table, yaml
+-  -o, --output string  output format: env, json, sh, table, yaml
+-  + --harbor --json --no-headers --query --select --show-secrets --yes
++  + --dry-run --harbor --jq --json --no-headers --output --select --show-secrets
+
+## harbor setting set
+-  -n, --dry-run  print the request and send nothing
+-  --key string  (required: the word KEY or this flag)
+-  --preview  sends the opposite of apply (default false)
+-  --replace  --replace is replace, --replace=false is merge (default merge)
+-  --value-stdin  (required) (secret: read from stdin)
+-  + --harbor --json --no-headers --output --query --select --show-secrets --yes
++  --apply  (default true)
++  --mode string  one of replace|merge (default merge)
++  --value string  (required)
++  + --dry-run --harbor --jq --json --key --no-headers --output --select --show-secrets
+
+## harbor total
+-  + --yes
+
+## harbor total get
+-  -n, --dry-run  print the request and send nothing
+-  + --json --no-headers --output --query --select --yes
++  + --dry-run --jq --json --no-headers --output --select
+
+## harbor type
+-  + --yes
+
+## harbor type get
+-  -n, --dry-run  print the request and send nothing
+-  + --json --name --output --query --yes
++  + --dry-run --jq --json --name --output
+
+## harbor version
+-  + --yes
+
+## harbor version get
+-  -n, --dry-run  print the request and send nothing
+-  + --json --output --query --yes
++  + --dry-run --jq --json --output
+
+## harbor vessel
+-Schiffe: list, read, change
+-Aliases:
+-  -n, --dry-run  print the request and send nothing
+-  -o, --output string  output format: card, ids, json, table, yaml
+-  --state string  one of AT_SEA|MOORED|DRY_DOCK|RETIRED
+-  + --after --all --first --json --limit --no-headers --query --select --show-secrets --sort --yes
++Commands for vessel
++  -o, --output string  output format: g, json, table, yaml
++  --state string  one of AT_SEA|MOORED|DRY_DOCK|RETIRED (default MOORED)
++  + --after --all --dry-run --first --jq --json --limit --no-headers --select --show-secrets --sort
+
+## harbor vessel create
+-  -n, --dry-run  print the request and send nothing
+-  --tags string  (repeat it)
+-  + --home-json --json --length-m --meta --no-headers --output --query --select --show-secrets --yes
++  --tags string  (repeat it, or split at commas)
++  + --dry-run --home-json --jq --json --length-m --meta --no-headers --output --select --show-secrets
+
+## harbor vessel delete
+-  -n, --dry-run  print the request and send nothing
+-  --id string  (required: the word ID or this flag)
+-  + --json --output --query --yes
++  + --dry-run --id --jq --json --output --yes
+
+## harbor vessel get
+-Aliases:
+-  -n, --dry-run  print the request and send nothing
+-  --id string  (required: the word ID or this flag)
+-  -o, --output string  output format: ids, json, shout, table, yaml
+-  + --json --no-headers --query --select --show-secrets --yes
++  + --dry-run --id --jq --json --no-headers --output --select --show-secrets
+
+## harbor vessel list
+-  -n, --dry-run  print the request and send nothing
+-  -o, --output string  output format: card, ids, json, table, yaml
+-  --state string  one of AT_SEA|MOORED|DRY_DOCK|RETIRED
+-  + --after --all --first --json --limit --no-headers --query --select --show-secrets --sort --yes
++  -o, --output string  output format: g, json, table, yaml
++  --state string  one of AT_SEA|MOORED|DRY_DOCK|RETIRED (default MOORED)
++  + --after --all --dry-run --first --jq --json --limit --no-headers --select --show-secrets --sort
+
+## harbor vessel move
+-  --at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+-  --berth-id string  (from the app when left out)
+-  -n, --dry-run  print the request and send nothing
+-  --vessel-id string  (required: the word VESSEL_ID or this flag)
+-  + --json --no-headers --output --query --select --show-secrets --yes
++  --at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (from the app when left out)
++  --berth-id string  (required)
++  --vessel-id string  (required)
++  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## harbor vessel update
+-  -n, --dry-run  print the request and send nothing
+-  --tags string  (repeat it)
+-  + --home-json --id --json --length-m --meta --no-headers --output --query --select --show-secrets --yes
++  --tags string  (repeat it, or split at commas)
++  + --dry-run --home-json --id --jq --json --length-m --meta --no-headers --output --select --show-secrets
+
+## harbor voyage
+-  -n, --dry-run  print the request and send nothing
+-  + --and --filter-json --filter-limit --from --json --no-headers --offset --output --page-json --page-limit --query --select --show-secrets --state --to --yes
++  + --and --dry-run --filter-json --filter-limit --from --jq --json --no-headers --offset --output --page-json --page-limit --select --show-secrets --state --to
+
+## harbor voyage get
+-  -n, --dry-run  print the request and send nothing
+-  + --id --json --no-headers --output --query --select --show-secrets --yes
++  + --dry-run --id --jq --json --no-headers --output --select --show-secrets
+
+## harbor voyage list
+-  -n, --dry-run  print the request and send nothing
+-  + --and --filter-json --filter-limit --from --json --no-headers --offset --output --page-json --page-limit --query --select --show-secrets --state --to --yes
++  + --and --dry-run --filter-json --filter-limit --from --jq --json --no-headers --offset --output --page-json --page-limit --select --show-secrets --state --to
+
+## harbor weather
+-  + --yes
+
+## harbor weather get
+-  --days time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  -n, --dry-run  print the request and send nothing
+-  + --json --no-headers --output --query --select --yes
++  --days time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
++  + --dry-run --jq --json --no-headers --output --select
+
+## harbor x
+One handler, by its word
+  harbor x WORDS... [flags]
+  --pw-stdin  read it from stdin
+  + --dry-run --jq --json --no-headers --output
+
+# On many pages
+  --after string  start after this cursor
+  --all  follow every page
+  --and json  a VoyageFilter or a list of them: JSON, @file or - for stdin (repeat it)
+  --cursor string  start after this cursor
+  --dry-run  print the request and send nothing
+  --filter-json json  the whole VoyageFilter: JSON, @file or - for stdin
+  --filter-limit int
+  --first int  the page size
+  --free
+  --from string
+  --home-json json  the whole GeoInput (must hold lat, lng): JSON, @file or - for stdin
+  --id string  (required)
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --key string  (required)
+  --length-m number
+  --limit int  the first N items, following the pages
+  --meta json  JSON, @file or - for stdin
+  --name string  (required)
+  --no-headers  tables without a header row
+  --offset int  (default 0)
+  --page-json json  the whole PageInput: JSON, @file or - for stdin
+  --page-limit int  (default 20)
+  --page-no int  start at this page (default 1)
+  --page-size int  the page size (default 10)
+  --person-id string  (required)
+  --q string
+  --query string  jq expression over the answer
+  --rows json  (required) the whole list as JSON, @file or - for stdin
+  --select string  GraphQL selection that replaces the default
+  --show-secrets  print secret fields unmasked
+  --sort string  one of ASC|DESC (default ASC)
+  --state string  of AT_SEA|MOORED|DRY_DOCK|RETIRED (repeat it, or split at commas)
+  --term string  (required)
+  --to string
+  -H, --harbor string  harbor id (from the app when left out)
+  -o, --output string  output format: json, table, yaml
+  -y, --yes  answer yes to confirmations

@@ -225,6 +225,19 @@ Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
+### `bits under`
+
+Run the under query
+
+- `--_-json` object: the whole Place: JSON, @file or - for stdin
+- `--zip` string
+- `--note` string
+- `--loose` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
 ### `bits wipe`
 
 Run the wipe mutation

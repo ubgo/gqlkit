@@ -1,0 +1,221 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## code
+The code app
+Available Commands:
+  again  Run again
+  api  Call the API directly
+  del  Run the del mutation
+  describe  Describe the commands for programs and agents
+  discard  Run discard
+  drop  Run the drop mutation
+  fail  Run fail
+  file  Run the file mutation
+  file-as  Run file-as
+  gadget  Commands for gadget
+  me  Show me
+  one  Get an one
+  part  Commands for part
+  product  Commands for product
+  row  Commands for row
+  stats  Run stats
+  sweep  Run sweep
+  user  Commands for user
+  widget  Commands for widget
+  wipe  Run the wipe mutation
+
+## code again
+Run again
+  + --jq --json --no-headers --output
+
+## code api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## code api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --show-secrets  print secret fields unmasked
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output
+
+## code del
+Run the del mutation
+  --id int  (required)
+  + --dry-run --jq --json --output
+
+## code describe
+Describe the commands for programs and agents
+  code describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## code discard
+Run discard
+  + --jq --json --no-headers --output
+
+## code drop
+Run the drop mutation
+  + --dry-run --id --jq --json --output
+
+## code fail
+Run fail
+  code fail ERROR [flags]
+
+## code file
+Run the file mutation
+  --d-json json  the whole Draft: JSON, @file or - for stdin
+  --e string  one of ON|OFF
+  --ids string  (repeat it)
+  --n int
+  --t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --x string
+  --y int
+  + --dry-run --jq --json --no-headers --org --output --select
+
+## code file-as
+Run file-as
+  code file-as VALUE [flags]
+  --org string  organization
+
+## code gadget
+Commands for gadget
+Available Commands:
+  list  List gadgets
+  show  Get a gadget
+  + --dry-run --jq --json --no-headers --output --select
+
+## code gadget list
+List gadgets
+  + --dry-run --jq --json --no-headers --output --select
+
+## code gadget show
+Get a gadget
+  + --dry-run --id --jq --json --no-headers --output --select
+
+## code me
+Show me
+  + --dry-run --jq --json --no-headers --output --select
+
+## code one
+Get an one
+  + --dry-run --id --jq --json --no-headers --output --select
+
+## code part
+Commands for part
+Aliases:
+  part, p
+Available Commands:
+  list  List parts
+  --after string  start after this cursor
+  --first int  the page size
+  --q string
+  + --all --dry-run --jq --json --limit --no-headers --org --output --select
+
+## code part list
+List parts
+  --after string  start after this cursor
+  --first int  the page size
+  --q string
+  + --all --dry-run --jq --json --limit --no-headers --org --output --select
+
+## code product
+Commands for product
+Available Commands:
+  create  Create a product
+  delete  Delete a product
+
+## code product create
+Create a product
+  --title string
+  + --dry-run --jq --json --no-headers --output --select
+
+## code product delete
+Delete a product
+  -o, --output string  output format: json, yaml
+  + --dry-run --id --jq --json --select
+
+## code row
+Commands for row
+Available Commands:
+  list  List rows
+  -o, --output string  output format: free, json, table, yaml
+  + --dry-run --jq --json --no-headers --select
+
+## code row list
+List rows
+  -o, --output string  output format: free, json, table, yaml
+  + --dry-run --jq --json --no-headers --select
+
+## code stats
+Run stats
+  --org string  organization
+  + --jq --json --no-headers --output
+
+## code sweep
+Run sweep
+  --org string  organization
+  + --dry-run --jq --json --no-headers --output
+
+## code user
+Commands for user
+Available Commands:
+  list  List users
+  --offset int  start here
+  -o, --output string  output format: json, kv, table, yaml
+  --show-secrets  print secret fields unmasked
+  + --all --dry-run --jq --json --limit --no-headers --select
+
+## code user list
+List users
+  --offset int  start here
+  -o, --output string  output format: json, kv, table, yaml
+  --show-secrets  print secret fields unmasked
+  + --all --dry-run --jq --json --limit --no-headers --select
+
+## code widget
+Commands for widget
+Available Commands:
+  show  Get a widget
+
+## code widget show
+Get a widget
+  + --dry-run --id --jq --json --no-headers --output --select
+
+## code wipe
+Run the wipe mutation
+  --ids string  (repeat it)
+  -y, --yes  answer yes to confirmations
+  + --dry-run --jq --json --org --output
+
+# cmdlist_force: what differs from cmdlist
+# not there: code again, code del, code discard, code drop, code fail, code file, code file-as, code gadget, code gadget list, code gadget show, code me, code one, code part, code part list, code product, code product create, code product delete, code row, code row list, code stats, code sweep, code user, code user list, code widget, code widget show
+
+## code api graphql
+-  --show-secrets  print secret fields unmasked
+
+## code wipe
+-  -y, --yes  answer yes to confirmations
+-  + --dry-run --jq --json --org --output
++  -y, --force  answer yes to confirmations
++  --org string  (required)
++  + --dry-run --jq --json --output
+
+# On many pages
+  --all  follow every page
+  --dry-run  print the request and send nothing
+  --id string  (required)
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --limit int  the first N items, following the pages
+  --no-headers  tables without a header row
+  --org string  (from the app when left out)
+  --select string  GraphQL selection that replaces the default
+  -o, --output string  output format: json, table, yaml

@@ -34,7 +34,7 @@ Each command's section names the ones it takes.
 - `hand port`: Commands for port
 - `hand project`: Commands for project
 - `hand service`: Commands for service; alone it runs `hand service list`
-- `hand team`: Commands for team; alone it runs `hand team list`
+- `hand team`: Commands for team
 - `hand user`: Commands for user; alone it runs `hand user list`
 - `hand variable`: Commands for variable; alone it runs `hand variable list`
 
@@ -488,14 +488,6 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 Get a team
 
 - `SLUG` or `--slug` string: (required: the word SLUG or this flag)
-
-Formats: json, table, yaml.
-
-Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
-
-### `hand team list`
-
-List teams
 
 Formats: json, table, yaml.
 

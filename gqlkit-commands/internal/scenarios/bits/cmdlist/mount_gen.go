@@ -64,6 +64,7 @@ func Mount(root *cobra.Command, code Code, opts commands.Options) (*commands.App
 		sheepCommand(app, code),
 		sheetCommand(app, code),
 		shopsCommand(app, code),
+		underCommand(app, code),
 		wipeCommand(app, code),
 	); err != nil {
 		return nil, err

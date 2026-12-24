@@ -118,6 +118,12 @@ func mistakeProbes() []h.Probe {
 			return hooks.Edit(m, "vessels", func(c *commandspec.Command) { c.Output.Columns = commandspec.Columns("id", "zork") })
 		}, ".zork"),
 		confirm("a question nobody can answer", commandspec.Confirm{Message: "Sure?"}, "--yes"),
+		{Note: "J74: the name the summary gives is the one a hook asks for", Opts: []commandgen.Option{commandgen.Hook(func(m *commandgen.Model) error {
+			if m.Command("describe-query") == nil || m.Command("ping-mutation") == nil {
+				return errors.New("m.Command does not know a name that was taken")
+			}
+			return nil
+		})}, Builds: true},
 		{Note: "ok: refused: no schema there", Change: func(c *commandgen.Config) { c.Schema = []string{"nothing.graphql"} }, Fails: "nothing.graphql"},
 		{Note: "ok: refused: a scalar of an unknown kind", Change: func(c *commandgen.Config) { c.Scalars = map[string]string{"DateTime": "zork"} }, Fails: "zork"},
 	}

@@ -2,6 +2,9 @@
 
 ## generator summary
 
+## probe F66: a fill of the whole object where Flatten is 0
+  | built ⏎(no newline)
+
 ## probe F66: Flatten 0, WholeFlag ""
   | flags --p-json ⏎(no newline)
 

@@ -21,6 +21,7 @@ type Query {
   shops(zip: Zip, zips: [Zip!], place: Place): [String!]
   items(levels: [Level!], x: Level, o: Level, name: String! = "all"): [Item!]!
   item(id: ID!): Item
+  under(_: Place): String
   blobs: [Blob]
   need(place: Place!): Boolean
   places(places: [Place!]): Boolean

@@ -1,0 +1,250 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## two
+The two app
+Available Commands:
+  api  Call the API directly
+  bulk  Run the bulk mutation
+  camel-case-field Run the camel case field query
+  clash  Get a clash
+  clash-list  Get a clash list
+  cur-before  Get a cur before
+  def-obj  Get a def obj
+  describe  Describe the commands for programs and agents
+  filt  List filt results
+  id-list  List id list results
+  int-cursor  Get an int cursor
+  kvs  Show the kvs
+  mapped  Run the mapped query
+  nested  Get a nested
+  page-only  Get a page only
+  search  List search results
+  set-t  Set a t
+  t  Get a t
+  ts  List ts results
+  wrap2  Show the wrap2
+
+## two api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## two api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output
+
+## two bulk
+Run the bulk mutation
+  two bulk NAME IDS... [flags]
+  --ids string  (required: the words IDS or this flag, repeated)
+  --name string  (required: the word NAME or this flag)
+  + --dry-run --jq --json --no-headers --output --select
+
+## two camel-case-field
+Run the camel case field query
+  --some-arg int
+  --u int
+  --url string
+  --x1y2 int
+  + --dry-run --jq --json --output
+
+## two clash
+Get a clash
+  --cli-dry-run  print the request and send nothing
+  --cli-jq string  jq expression over the answer
+  --cli-no-headers  tables without a header row
+  -o, --cli-output string  output format: json, one, table, yaml
+  --dry-run
+  --jq string
+  --json string
+  --no-headers string
+  --o string
+  --output string
+  --select string
+  --y int
+  --yes
+  + --all --cli-json --cli-select --limit
+
+## two clash-list
+Get a clash list
+  --after string  start after this cursor
+  --cli-all  follow every page
+  --cli-limit int  the first N items, following the pages
+  --first int  the page size
+  + --all --dry-run --jq --json --limit --no-headers --output --select
+
+## two cur-before
+Get a cur before
+  --all  follow every page
+  --before string  start after this cursor
+  --limit int  the first N items, following the pages
+  + --dry-run --jq --json --no-headers --output --select
+
+## two def-obj
+Get a def obj
+  --f-json json  the whole Filter: JSON, @file or - for stdin (default {"limit":3,"q":"d"}, which any field flag replaces)
+  --id string
+  --json string
+  --limit int  (default 3, or none once another field of f is given)
+  --mode string  one of FAST|SLOW (default FAST)
+  --ms string  of FAST|SLOW (repeat it, or split at commas; default ["FAST","SLOW"])
+  --n int  (repeat it; default [1,2])
+  --q string  (default d, or z once another field of f is given)
+  --range-json json  the whole Range (must hold from): JSON, @file or - for stdin
+  --select string
+  --user-id string
+  --user-name string
+  + --all --cli-json --cli-select --dry-run --jq --no-headers --output
+
+## two describe
+Describe the commands for programs and agents
+  two describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## two filt
+List filt results
+  --filter-json json  the whole Filter: JSON, @file or - for stdin
+  --id string
+  --json string
+  --mode string  one of FAST|SLOW (default FAST)
+  --q string  (default z)
+  --range-json json  the whole Range (must hold from): JSON, @file or - for stdin
+  --select string
+  --user-id string
+  --user-name string
+  + --all --cli-json --cli-select --dry-run --jq --limit --no-headers --output
+
+## two id-list
+List id list results
+  + --dry-run --jq --json --output
+
+## two int-cursor
+Get an int cursor
+  --after int  start after this cursor
+  --all  follow every page
+  --limit int  the first N items, following the pages
+  + --dry-run --jq --json --output
+
+## two kvs
+Show the kvs
+  -f, --format string  output format: json, kv, table
+  -o, --output string  output format: json, kv, table
+  + --dry-run --jq --json --no-headers --select
+
+## two mapped
+Run the mapped query
+  --mode string  one of Alpha|beta
+  --preview  sends the opposite of apply
+  --replace  (required) --replace is yes!, --replace=false is no!
+  + --dry-run --jq --json --output
+
+## two nested
+Get a nested
+  --all  follow every page
+  --limit int  the first N items, following the pages
+  --q string  (required)
+  --size int  the page size
+  --token string  start after this cursor
+  + --dry-run --jq --json --no-headers --output --select
+
+## two page-only
+Get a page only
+  --all  follow every page
+  --limit int  the first N items, following the pages
+  --page int  start at this page
+  + --dry-run --jq --json --no-headers --output --select
+
+## two search
+List search results
+  two search TERM [IDS...] [flags]
+  --filter-json json  the whole Filter: JSON, @file or - for stdin
+  --id string
+  --ids string  (the words IDS or this flag, repeated)
+  --json string
+  --mode string  one of FAST|SLOW (default FAST)
+  --q string  (default z)
+  --range-json json  the whole Range (must hold from): JSON, @file or - for stdin
+  --select string
+  --term string  (required: the word TERM or this flag)
+  --user-id string
+  --user-name string
+  + --all --cli-json --cli-select --dry-run --jq --limit --no-headers --output
+
+## two set-t
+Set a t
+  --id string  (required)
+  --name string
+  + --dry-run --jq --json --no-headers --output --select
+
+## two t
+Get a t
+  two t ID [flags]
+  --id string  (required: the word ID or this flag)
+  + --dry-run --jq --json --no-headers --output --select
+
+## two ts
+List ts results
+  -o, --output string  output format: json, kvb, nums, parts, table, yaml
+  + --dry-run --jq --json --no-headers --select
+
+## two wrap2
+Show the wrap2
+  -o, --output string  output format: json, kf, kj, kp, table, yaml
+  + --dry-run --jq --json --no-headers --select
+
+# cmdlist_whole: what differs from cmdlist
+# not there: two, two api, two api graphql, two bulk, two camel-case-field, two clash, two clash-list, two cur-before, two def-obj, two describe, two filt, two id-list, two int-cursor, two kvs, two mapped, two nested, two page-only, two search, two set-t, two t, two ts, two wrap2
+
+## whole
+The whole app
+Available Commands:
+  api  Call the API directly
+  describe  Describe the commands for programs and agents
+  w  Run the w query
+
+## whole api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## whole api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output
+
+## whole describe
+Describe the commands for programs and agents
+  whole describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## whole w
+Run the w query
+  --f-json json  the whole F: JSON, @file or - for stdin
+  --n int
+  --p-json json  the whole P: JSON, @file or - for stdin
+  + --dry-run --jq --json --output
+
+# On many pages
+  --all
+  --cli-json  compact JSON (-o json on one line)
+  --cli-select string  GraphQL selection that replaces the default
+  --dry-run  print the request and send nothing
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --limit int
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  -o, --output string  output format: json, table, yaml

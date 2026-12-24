@@ -925,6 +925,56 @@
       "returns": "[String!]"
     },
     {
+      "name": "under",
+      "kind": "query",
+      "operation": "under",
+      "summary": "Run the under query",
+      "flags": [
+        {
+          "flag": "_-json",
+          "arg": "_",
+          "type": "Place",
+          "kind": "object",
+          "doc": "the whole Place: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "zip",
+          "arg": "_.zip",
+          "type": "Zip",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "note",
+          "arg": "_.note",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "loose",
+          "arg": "_.loose",
+          "type": "Loose",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String"
+    },
+    {
       "name": "wipe",
       "kind": "mutation",
       "operation": "wipe",

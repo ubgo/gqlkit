@@ -1,0 +1,476 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## orbit
+The orbit app
+Available Commands:
+  account  Commands for account
+  api  Call the API directly
+  connection  Commands for connection
+  credential  Commands for credential
+  describe  Describe the commands for programs and agents
+  environment Commands for environment
+  health  Is the service up?
+  person  Commands for person
+  probe  Call project get and fail with its answer
+  project  Commands for project
+  search  Search everything.
+  token  Commands for token
+  variable  Commands for variable
+
+## orbit account
+Commands for account
+Available Commands:
+  check-pin  Check a pin against the policy.
+  codes  The recovery codes of the account.
+  login  Sign a person in.
+  master-key  The master key of the account.
+  show  The person signed in.
+
+## orbit account check-pin
+Check a pin against the policy.
+  + --dry-run --jq --json --output --person --pin-stdin
+
+## orbit account codes
+The recovery codes of the account.
+  + --dry-run --jq --json --output --show-secrets
+
+## orbit account login
+Sign a person in.
+  + --dry-run --email --jq --json --no-headers --output --pin-stdin --select --show-secrets --yes
+
+## orbit account master-key
+The master key of the account.
+  + --dry-run --jq --json --output --show-secrets
+
+## orbit account show
+The person signed in.
+  + --dry-run --jq --json --no-headers --output --select
+
+## orbit api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## orbit api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  + --dry-run --file --jq --json --no-headers --output --query --show-secrets --var --var-stdin
+
+## orbit connection
+Commands for connection
+Available Commands:
+  create  Create a connection.
+  import  Import a connection as one object.
+
+## orbit connection create
+Create a connection.
+  --auth-json json  the whole AuthInput: «B16»
+  --input-json json  the whole ConnectionInput: «B16»
+  --phrase-stdin  (secret: read from stdin)
+  --private-key-stdin  Private key of the client certificate. (required with another field of auth.tls) (secret: read from stdin)
+  --server-name string
+  --tls-json json  the whole TlsInput: «B16»
+  --user string  (required)
+  + --dry-run --headers --jq --json --name --no-headers --output --pin-stdin --select --url
+
+## orbit connection import
+Import a connection as one object.
+  --auth-json json  the whole AuthInput: «B16»
+  --input-json json  the whole ConnectionInput: «B16»
+  --phrase-stdin  (secret: read from stdin)
+  --private-key-stdin  Private key of the client certificate. (required with another field of auth.tls) (secret: read from stdin)
+  --server-name string
+  --tls-json json  the whole TlsInput: «B16»
+  --user string  (required)
+  + --dry-run --headers --jq --json --name --no-headers --output --pin-stdin --select --url
+
+## orbit credential
+Commands for credential
+Available Commands:
+  get  One credential.
+  import  Import credentials as JSON.
+  list  Every credential.
+  rotate  Set a new pin for a person, asking first
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## orbit credential get
+One credential.
+  orbit credential get ID [flags]
+  --id string  (required: the word ID or this flag)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## orbit credential import
+Import credentials as JSON.
+  --payload json  (required) JSON, @file or - for stdin
+  + --dry-run --jq --json --label --no-headers --output --select --show-secrets
+
+## orbit credential list
+Every credential.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## orbit credential rotate
+Set a new pin for a person, asking first
+  orbit credential rotate EMAIL [flags]
+  --how string  ok, exit, err, panic, print, query, confirm
+  --pin-stdin  read the new pin from stdin
+  + --dry-run --jq --json --no-headers --output --yes
+
+## orbit describe
+Describe the commands for programs and agents
+  orbit describe [COMMAND] [flags]
+  --json  compact JSON
+  + --llms
+
+## orbit environment
+Commands for environment
+Available Commands:
+  by-key  The deploy key an environment uses.
+
+## orbit environment by-key
+The deploy key an environment uses.
+  --deploy-key-stdin  (required) (secret: read from stdin)
+  + --dry-run --jq --json --limit --no-headers --output --select --show-secrets
+
+## orbit health
+Is the service up?
+  + --dry-run --jq --json --no-headers --output --select
+
+## orbit person
+Commands for person
+Available Commands:
+  invite  Invite a person.
+
+## orbit person invite
+Invite a person.
+  + --dry-run --email --jq --json --no-headers --output --role --select
+
+## orbit probe
+Call project get and fail with its answer
+  orbit probe HOW [flags]
+  + --dry-run --jq --json --no-headers --output
+
+## orbit project
+Commands for project
+Available Commands:
+  delete  Delete a project and everything in it.
+  get  One project by its slug.
+  list  Every project.
+  set-pin  Change a project's PIN.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## orbit project delete
+Delete a project and everything in it.
+  orbit project delete SLUG [flags]
+  --slug string  (required: the word SLUG or this flag)
+  + --dry-run --jq --json --output --yes
+
+## orbit project get
+One project by its slug.
+  orbit project get SLUG [flags]
+  -o, --output string  output format: gofmt, json, table, yaml
+  --slug string  (required: the word SLUG or this flag)
+  + --dry-run --jq --json --no-headers --select --show-secrets
+
+## orbit project list
+Every project.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## orbit project set-pin
+Change a project's PIN.
+  orbit project set-pin SLUG [flags]
+  --slug string  (required: the word SLUG or this flag)
+  + --dry-run --jq --json --no-headers --output --pin-stdin --select --show-secrets
+
+## orbit search
+Search everything.
+  orbit search TEXT [flags]
+  --text string  (required: the word TEXT or this flag)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## orbit token
+Commands for token
+Available Commands:
+  create  Create an API token; its value is shown once.
+
+## orbit token create
+Create an API token; its value is shown once.
+  --label string  (required)
+  + --dry-run --jq --json --no-headers --output --scopes --select --show-secrets
+
+## orbit variable
+Commands for variable
+Available Commands:
+  delete  Delete a variable of a project.
+  export  Every variable of a project with its value, for a program.
+  get  One variable of a project.
+  list  The variables of a project.
+  page  The variables of a project, a page at a time.
+  set  Set a variable of a project.
+  -o, --output string  output format: gofmt, json, keys, kv, table, tpl, vals, yaml
+  + --dry-run --environment --jq --json --no-headers --project --select --show-secrets
+
+## orbit variable delete
+Delete a variable of a project.
+  orbit variable delete KEY [flags]
+  --key string  (required: the word KEY or this flag)
+  + --dry-run --jq --json --output --project --yes
+
+## orbit variable export
+Every variable of a project with its value, for a program.
+  -f, --format string  output format: dotenv, json, plain, shell, table, yaml
+  -o, --output string  output format: dotenv, json, plain, shell, table, yaml
+  + --dry-run --jq --json --no-headers --project --select --show-secrets
+
+## orbit variable get
+One variable of a project.
+  + --dry-run --jq --json --key --no-headers --output --project --select --show-secrets
+
+## orbit variable list
+The variables of a project.
+  -o, --output string  output format: gofmt, json, keys, kv, table, tpl, vals, yaml
+  + --dry-run --environment --jq --json --no-headers --project --select --show-secrets
+
+## orbit variable page
+The variables of a project, a page at a time.
+  --after string  start after this cursor
+  --all  follow every page
+  --first int  the page size
+  --limit int  the first N items, following the pages
+  -o, --output string  output format: json, keys, kv, table, tpl, vals, yaml
+  + --dry-run --jq --json --no-headers --project --select --show-secrets
+
+## orbit variable set
+Set a variable of a project.
+  --input-json json  the whole VariableInput: «B16»
+  --value-stdin  (required) (secret: read from stdin)
+  + --dry-run --environment --jq --json --key --no-headers --note --output --project --select --show-secrets --yes
+
+# cmdlist_valued: what differs from cmdlist
+# not there: orbit, orbit account, orbit account check-pin, orbit account codes, orbit account login, orbit account master-key, orbit account show, orbit api, orbit api graphql, orbit connection, orbit connection create, orbit connection import, orbit credential, orbit credential get, orbit credential import, orbit credential list, orbit credential rotate, orbit describe, orbit environment, orbit environment by-key, orbit health, orbit person, orbit person invite, orbit probe, orbit project, orbit project delete, orbit project get, orbit project list, orbit project set-pin, orbit search, orbit token, orbit token create, orbit variable, orbit variable delete, orbit variable export, orbit variable get, orbit variable list, orbit variable page, orbit variable set
+
+## orbit2
+The orbit2 app
+Available Commands:
+  api  Call the API directly
+  check-pin  Check a pin against the policy.
+  create-connection  Create a connection.
+  create-token  Create an API token; its value is shown once.
+  credential  One credential.
+  credentials  Every credential.
+  delete-project  Delete a project and everything in it.
+  delete-variable  Delete a variable of a project.
+  deploys-with-key  The deploy key an environment uses.
+  describe  Describe the commands for programs and agents
+  export-variables  Every variable of a project with its value, for a program.
+  health  Is the service up?
+  import-connection  Import a connection as one object.
+  import-credentials Import credentials as JSON.
+  invite-person  Invite a person.
+  login  Sign a person in.
+  master-key  The master key of the account.
+  me  The person signed in.
+  project  One project by its slug.
+  projects  Every project.
+  recovery-codes  The recovery codes of the account.
+  search  Search everything.
+  set-pin  Change a project's PIN.
+  set-variable  Set a variable of a project.
+  variable  One variable of a project.
+  variable-page  The variables of a project, a page at a time.
+  variables  The variables of a project.
+  + --force
+
+## orbit2 api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+  + --force
+
+## orbit2 api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  + --dry-run --file --force --jq --json --no-headers --output --query --reveal --var --var-stdin
+
+## orbit2 check-pin
+Check a pin against the policy.
+  --pin string  (from the app when left out)
+  + --dry-run --force --jq --json --output --person
+
+## orbit2 create-connection
+Create a connection.
+  + --auth-json --dry-run --force --headers --input-json --jq --json --name --no-headers --output --select --url
+
+## orbit2 create-token
+Create an API token; its value is shown once.
+  --label string  (required)
+  + --dry-run --force --jq --json --no-headers --output --reveal --scopes --select
+
+## orbit2 credential
+One credential.
+  --id string  (required)
+  + --dry-run --force --jq --json --no-headers --output --reveal --select
+
+## orbit2 credentials
+Every credential.
+  + --dry-run --force --jq --json --no-headers --output --reveal --select
+
+## orbit2 delete-project
+Delete a project and everything in it.
+  + --dry-run --force --jq --json --output --slug
+
+## orbit2 delete-variable
+Delete a variable of a project.
+  + --dry-run --force --jq --json --key --output --project
+
+## orbit2 deploys-with-key
+The deploy key an environment uses.
+  --project-key string  (from the app when left out)
+  + --dry-run --force --jq --json --limit --no-headers --output --reveal --select
+
+## orbit2 describe
+Describe the commands for programs and agents
+  orbit2 describe [COMMAND] [flags]
+  --json  compact JSON
+  + --force --llms
+
+## orbit2 export-variables
+Every variable of a project with its value, for a program.
+  + --dry-run --force --jq --json --no-headers --output --project --reveal --select
+
+## orbit2 health
+Is the service up?
+  + --dry-run --force --jq --json --no-headers --output --select
+
+## orbit2 import-connection
+Import a connection as one object.
+  + --auth-json --dry-run --force --headers --input-json --jq --json --name --no-headers --output --select --url
+
+## orbit2 import-credentials
+Import credentials as JSON.
+  --payload json  (required) JSON, @file or - for stdin
+  + --dry-run --force --jq --json --label --no-headers --output --reveal --select
+
+## orbit2 invite-person
+Invite a person.
+  + --dry-run --email --force --jq --json --no-headers --output --role --select
+
+## orbit2 login
+Sign a person in.
+  + --dry-run --email --force --jq --json --no-headers --output --pin --reveal --select
+
+## orbit2 master-key
+The master key of the account.
+  + --dry-run --force --jq --json --output --reveal
+
+## orbit2 me
+The person signed in.
+  + --dry-run --force --jq --json --no-headers --output --select
+
+## orbit2 project
+One project by its slug.
+  + --dry-run --force --jq --json --no-headers --output --reveal --select --slug
+
+## orbit2 projects
+Every project.
+  + --dry-run --force --jq --json --no-headers --output --reveal --select
+
+## orbit2 recovery-codes
+The recovery codes of the account.
+  + --dry-run --force --jq --json --output
+
+## orbit2 search
+Search everything.
+  --text string  (required)
+  + --dry-run --force --jq --json --no-headers --output --reveal --select
+
+## orbit2 set-pin
+Change a project's PIN.
+  + --dry-run --force --jq --json --no-headers --output --pin --reveal --select --slug
+
+## orbit2 set-variable
+Set a variable of a project.
+  --input-json json  the whole VariableInput: JSON, @file or - for stdin
+  --value string  (required)
+  + --dry-run --environment --force --jq --json --key --no-headers --note --output --project --reveal --select
+
+## orbit2 variable
+One variable of a project.
+  + --dry-run --force --jq --json --key --no-headers --output --project --reveal --select
+
+## orbit2 variable-page
+The variables of a project, a page at a time.
+  --after string
+  --first int
+  -o, --output string  output format: json, yaml
+  + --dry-run --force --jq --json --project --reveal --select
+
+## orbit2 variables
+The variables of a project.
+  + --dry-run --environment --force --jq --json --no-headers --output --project --reveal --select
+
+# cmdlist_secret: what differs from cmdlist_valued
+
+## orbit2 deploys-with-key
+-  --project-key string  (from the app when left out)
+
+# cmdlist_variants: what differs from cmdlist_valued
+
+## orbit2 check-pin
+-  --pin string  (from the app when left out)
++  --pin string  (default HOOK-DEFAULT)
+
+## orbit2 create-connection
+-  + --auth-json --dry-run --force --headers --input-json --jq --json --name --no-headers --output --select --url
++  --name string  (from the app when left out)
++  + --auth-json --dry-run --force --headers --input-json --jq --json --no-headers --output --select --url
+
+## orbit2 import-credentials
+-  --payload json  (required) JSON, @file or - for stdin
++  --payload json  JSON, @file or - for stdin (from the app when left out)
+
+## orbit2 login
+-  + --dry-run --email --force --jq --json --no-headers --output --pin --reveal --select
++  --pin string  (from the app when left out)
++  + --dry-run --email --force --jq --json --no-headers --output --reveal --select
+
+## orbit2 set-pin
+-  + --dry-run --force --jq --json --no-headers --output --pin --reveal --select --slug
++  --pin file  a file, or - for stdin (from the app when left out)
++  + --dry-run --force --jq --json --no-headers --output --reveal --select --slug
+
+# On many pages
+  --auth-json json  the whole AuthInput (must hold user, pin): JSON, @file or - for stdin
+  --dry-run  print the request and send nothing
+  --email string  (required)
+  --environment string
+  --file string  a file with the document, or - for stdin
+  --headers json  a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)
+  --input-json json  the whole ConnectionInput: JSON, @file or - for stdin
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --key string  (required)
+  --label string
+  --limit int
+  --llms  the llms.txt page
+  --name string  (required)
+  --no-headers  tables without a header row
+  --note string
+  --person string
+  --pin string  (required)
+  --pin-stdin  (required) (secret: read from stdin)
+  --project string  (required)
+  --query string  the document
+  --reveal  print secret fields unmasked
+  --role string  one of ADMIN|MEMBER|VIEWER (default MEMBER)
+  --scopes string  (repeat it)
+  --select string  GraphQL selection that replaces the default
+  --show-secrets  print secret fields unmasked
+  --slug string  (required)
+  --url string  (required)
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  -o, --output string  output format: json, table, yaml
+  -y, --force  answer yes to confirmations
+  -y, --yes  answer yes to confirmations

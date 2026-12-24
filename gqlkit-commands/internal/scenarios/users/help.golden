@@ -1,0 +1,151 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## acme
+The acme app
+Available Commands:
+  api  Call the API directly
+  describe  Describe the commands for programs and agents
+  invite-user Invite a user until a time.
+  report  Daily reports
+  team  Read and delete teams
+  user  Read and change users
+  user-count  Count users
+
+## acme api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## acme api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --bare --dry-run --jq --json --output --show-secrets
+
+## acme describe
+Describe the commands for programs and agents
+  acme describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## acme invite-user
+Invite a user until a time.
+  --email string  (required) Where the invitation goes.
+  --expires-at time  (required) When the invitation ends. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --jq --json --output
+
+## acme report
+Daily reports
+Available Commands:
+  daily  The report of one day.
+
+## acme report daily
+The report of one day.
+  --day time  (required) The day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --jq --json --output
+
+## acme team
+Read and delete teams
+Available Commands:
+  delete  Delete a team.
+  list  Every team.
+  + --bare --dry-run --jq --json --output --select
+
+## acme team delete
+Delete a team.
+  acme team delete SLUG [flags]
+  --slug string  (required: the word SLUG or this flag) The team's slug.
+  -y, --yes  answer yes to confirmations
+  + --dry-run --jq --json --output
+
+## acme team list
+Every team.
+  + --bare --dry-run --jq --json --output --select
+
+## acme user
+Read and change users
+Available Commands:
+  create  Create a user.
+  delete  Delete a user.
+  get  One user.
+  list  List users, a page at a time.
+  set-key  Set a user's API key.
+  stats  Count users per role
+  --all  follow every page
+  --limit int  the first N items, following the pages; one page without it (default 20)
+  --offset int  Skip this many users.
+  -o, --output string  output format: apikeys, env, json, keys, table, yaml
+  --role string  Only this role. one of ADMIN|MEMBER|VIEWER
+  --since time  Only users created after this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  + --bare --dry-run --jq --json --select --show-secrets
+
+## acme user create
+Create a user.
+  --address-json json  The postal address. the whole AddressInput (must hold street, city): JSON, @file or - for stdin
+  --email string  Where mail goes.
+  --input-json json  the whole CreateUserInput: «B16»
+  --name string  (required) The user's name.
+  --phones json  (required) the phones. a PhoneInput or a list of them (must hold number): JSON, @file or - for stdin (repeat it)
+  --phrase-stdin  (required) The first phrase. (secret: read from stdin)
+  --role string  The role. one of ADMIN|MEMBER|VIEWER
+  + --bare --dry-run --jq --json --output --select --show-secrets
+
+## acme user delete
+Delete a user.
+  acme user delete ID [flags]
+  --id string  (required: the word ID or this flag) The user's id.
+  -y, --yes  answer yes to confirmations
+  + --dry-run --jq --json --output
+
+## acme user get
+One user.
+  acme user get ID [flags]
+  --id string  (required: the word ID or this flag) The user's id.
+  -o, --output string  output format: card, env, json, table, yaml
+  + --bare --dry-run --jq --json --select --show-secrets
+
+## acme user list
+List users, a page at a time.
+  --all  follow every page
+  --limit int  the first N items, following the pages; one page without it (default 20)
+  --offset int  Skip this many users.
+  -o, --output string  output format: apikeys, env, json, keys, table, yaml
+  --role string  Only this role. one of ADMIN|MEMBER|VIEWER
+  --since time  Only users created after this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  + --bare --dry-run --jq --json --select --show-secrets
+
+## acme user set-key
+Set a user's API key.
+  --id string  (required) The user's id.
+  --key-stdin  (required) The new key. (secret: read from stdin)
+  + --bare --dry-run --jq --json --output --select --show-secrets
+
+## acme user stats
+Count users per role
+  --by string  count by. one of role|domain
+  + --bare --dry-run --jq --json --output
+
+## acme user-count
+Count users
+Available Commands:
+  get  How many users have a role.
+
+## acme user-count get
+How many users have a role.
+  --role string  Only this role. one of ADMIN|MEMBER|VIEWER
+  + --dry-run --jq --json --output
+
+# On many pages
+  --bare  tables without a header row
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --select string  GraphQL selection that replaces the default
+  --show-secrets  print secret fields unmasked
+  -n, --dry-run  print the request and send nothing
+  -o, --output string  output format: json, table, yaml

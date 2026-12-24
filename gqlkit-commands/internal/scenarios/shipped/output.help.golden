@@ -1,0 +1,86 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## output
+Variables and API tokens of a project
+Available Commands:
+  api  Call the API directly
+  describe  Describe the commands for programs and agents
+  token  Commands for token
+  variable  Commands for variable
+  --host string  API URL (also ACME_ENV_HOST; default http://localhost:8094)
+
+## output api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## output api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output --show-secrets
+
+## output describe
+Describe the commands for programs and agents
+  acme-env describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## output token
+Commands for token
+Available Commands:
+  create  Create an API token.
+  list  List the API tokens.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## output token create
+Create an API token. The answer is the only place its value is shown.
+  --name string  (required)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## output token list
+List the API tokens.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## output variable
+Commands for variable
+Available Commands:
+  export  Export the variables an environment sees, with their real values.
+  get  Get one variable of a project.
+  list  List the variables of a project.
+  -o, --output string  output format: json, keys, markdown, table, yaml
+  + --dry-run --jq --json --no-headers --project --select --show-secrets
+
+## output variable export
+Export the variables an environment sees, with their real values.
+  --environment string  (required)
+  -f, --format string  output format: dotenv, json, plain, shell, yaml
+  -o, --output string  output format: dotenv, json, plain, shell, yaml
+  + --dry-run --jq --json --project
+
+## output variable get
+Get one variable of a project.
+  acme-env variable get KEY [flags]
+  --key string  (required: the word KEY or this flag)
+  + --dry-run --jq --json --no-headers --output --project --select --show-secrets
+
+## output variable list
+List the variables of a project.
+  -o, --output string  output format: json, keys, markdown, table, yaml
+  + --dry-run --jq --json --no-headers --project --select --show-secrets
+
+# On many pages
+  --dry-run  print the request and send nothing
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --no-headers  tables without a header row
+  --project string  (required)
+  --select string  GraphQL selection that replaces the default
+  --show-secrets  print secret fields unmasked
+  -o, --output string  output format: json, table, yaml

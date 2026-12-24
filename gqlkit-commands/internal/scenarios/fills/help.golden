@@ -1,0 +1,206 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## fills
+The fills app
+Available Commands:
+  api  Call the API directly
+  at-station  At a station
+  at-station-opt At a station opt
+  clear  Run the clear mutation
+  create-user  Create a user
+  del-zone  Del a zone
+  describe  Describe the commands for programs and agents
+  keep  Run the keep mutation
+  list  Rows of an org, a team and a project.
+  list-crew  List a crew
+  make-show  Make a show
+  make-show-opt  Make a show opt
+  make-show-req  Make a show req
+  many-zone  Many a zone
+  mk  Run the mk mutation
+  move-user  Move a user
+  one  Get an one
+  pair  Get a pair
+  post  Run the post mutation
+  rm  Run the rm mutation
+  save-bare  Save a bare
+  save-found  Save a found
+  save-next  Save a next
+  save-own  Save an own
+  sign-in  Sign an in
+  sw  Run the sw mutation
+  two  Get a two
+  two-crew  Get a two crew
+  zone-word  Zone a word
+  --org string  the organization
+  --slug string  project slug
+  --target string  where to (default "main")
+  --team string  the team
+
+## fills api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## fills api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output
+
+## fills at-station
+At a station
+  + --dry-run --jq --json --output --station
+
+## fills at-station-opt
+At a station opt
+  + --dry-run --jq --json --output --station
+
+## fills clear
+Run the clear mutation
+  + --dry-run --jq --json --output
+
+## fills create-user
+Create a user
+  --name string  (required)
+  + --dry-run --jq --json --output
+
+## fills del-zone
+Del a zone
+  --zone string  (from the app when left out)
+  + --dry-run --jq --json --output
+
+## fills describe
+Describe the commands for programs and agents
+  fills describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## fills keep
+Run the keep mutation
+  --in-json json  the whole In: JSON, @file or - for stdin
+  --l string  (repeat it)
+  --n int  (default 3)
+  --s string
+  --x string
+  --y string
+  + --dry-run --jq --json --output
+
+## fills list
+Rows of an org, a team and a project.
+  + --dry-run --jq --json --no-headers --output --select
+
+## fills list-crew
+List a crew
+  + --dry-run --jq --json --no-headers --output --select
+
+## fills make-show
+Make a show
+  --input-json json  the whole NewShow: JSON, @file or - for stdin
+  --title string
+  + --dry-run --jq --json --output --station
+
+## fills make-show-opt
+Make a show opt
+  --input-json json  the whole NewShow: JSON, @file or - for stdin
+  --title string
+  + --dry-run --jq --json --output --station
+
+## fills make-show-req
+Make a show req
+  --input-json json  the whole NewShowReq: JSON, @file or - for stdin
+  --title string
+  + --dry-run --jq --json --output --station
+
+## fills many-zone
+Many a zone
+  --ids string  (repeat it)
+  --zone string  (from the app when left out)
+  + --dry-run --jq --json --output
+
+## fills mk
+Run the mk mutation
+  --n int
+  + --dry-run --jq --json --output
+
+## fills move-user
+Move a user
+  --name string  (required)
+  + --dry-run --jq --json --output
+
+## fills one
+Get an one
+  + --dry-run --jq --json --no-headers --output --select
+
+## fills pair
+Get a pair
+  + --dry-run --jq --json --no-headers --output --select
+
+## fills post
+Run the post mutation
+  --body string
+  --owner string  (required)
+  + --dry-run --jq --json --output
+
+## fills rm
+Run the rm mutation
+  + --dry-run --jq --json --output
+
+## fills save-bare
+Save a bare
+  + --dry-run --jq --json --name --output
+
+## fills save-found
+Save a found
+  + --dry-run --jq --json --name --output
+
+## fills save-next
+Save a next
+  + --dry-run --jq --json --name --output
+
+## fills save-own
+Save an own
+  --org-id string
+  + --dry-run --jq --json --name --output
+
+## fills sign-in
+Sign an in
+  --name string  (required)
+  --org-id string
+  + --dry-run --jq --json --output
+
+## fills sw
+Run the sw mutation
+  --preview  (required) sends the opposite of apply
+  --replace  (required) --replace is replace, --replace=false is merge
+  + --dry-run --jq --json --output
+
+## fills two
+Get a two
+  + --dry-run --jq --json --no-headers --output --select
+
+## fills two-crew
+Get a two crew
+  + --dry-run --jq --json --no-headers --output --select
+
+## fills zone-word
+Zone a word
+  fills zone-word ZONE [flags]
+  --zone string  (required: the word ZONE or this flag)
+  + --dry-run --jq --json --output
+
+# On many pages
+  --dry-run  print the request and send nothing
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --name string
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  --station string  (from the app when left out)
+  -o, --output string  output format: json, table, yaml

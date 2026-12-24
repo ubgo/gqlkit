@@ -1,0 +1,192 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
+
+## pager
+The pager app
+Available Commands:
+  api  Call the API directly
+  conn  List conn results
+  cur-in  List cur in results
+  cur-size  List cur size results
+  describe  Describe the commands for programs and agents
+  edge  List edge results
+  edge-conn  List edge conn results
+  edge-off  List edge off results
+  live  List live results
+  live-cur  List live cur results
+  live-num  List live num results
+  num-size  List num size results
+  off-in  List off in results
+  off-req  List off req results
+  off-size  List off size results
+  orders  Get orders
+  orders-cur  Get an orders cur
+  picked  List picked results
+  posts  List posts
+  relay  List relay results
+  start  List start results
+  start-cur  Start a cur
+  start-num  Start a num
+  valued  List valued results
+  zero  List zero results
+
+## pager api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## pager api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output
+
+## pager conn
+List conn results
+  --after string
+  --first int
+  -o, --output string  output format: json, yaml
+  + --dry-run --jq --json --select
+
+## pager cur-in
+List cur in results
+  --page-json json  the whole CurIn: JSON, @file or - for stdin
+  + --after --all --dry-run --jq --json --limit --no-headers --output --select
+
+## pager cur-size
+List cur size results
+  --pg-json json  the whole CurSize: JSON, @file or - for stdin
+  + --after --all --dry-run --jq --json --limit --no-headers --output --select
+
+## pager describe
+Describe the commands for programs and agents
+  pager describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## pager edge
+List edge results
+  --first int  the page size
+  + --after --all --dry-run --jq --json --limit --no-headers --output --select
+
+## pager edge-conn
+List edge conn results
+  --after string
+  --first int
+  -o, --output string  output format: json, yaml
+  + --dry-run --jq --json --select
+
+## pager edge-off
+List edge off results
+  --limit int
+  --offset int
+  + --dry-run --jq --json --no-headers --output --select
+
+## pager live
+List live results
+  -o, --output string  output format: ids, json, table, yaml
+  + --all --dry-run --jq --json --limit --no-headers --offset --select
+
+## pager live-cur
+List live cur results
+  + --after --all --dry-run --jq --json --limit --no-headers --output --select
+
+## pager live-num
+List live num results
+  --page int  start at this page
+  --size int  the page size
+  + --all --dry-run --jq --json --limit --no-headers --output --select
+
+## pager num-size
+List num size results
+  --page int  start at this page
+  --pg-json json  the whole NumSize: JSON, @file or - for stdin
+  --size int  the page size (required with another field of pg)
+  + --all --dry-run --jq --json --limit --no-headers --output --select
+
+## pager off-in
+List off in results
+  --page-json json  the whole OffIn: JSON, @file or - for stdin
+  + --all --dry-run --jq --json --limit --no-headers --offset --output --select
+
+## pager off-req
+List off req results
+  --page-json json  the whole OffReq: JSON, @file or - for stdin
+  + --all --dry-run --jq --json --limit --no-headers --offset --output --select
+
+## pager off-size
+List off size results
+  --pg-json json  the whole OffSize: JSON, @file or - for stdin
+  + --all --dry-run --jq --json --limit --no-headers --offset --output --select
+
+## pager orders
+Get orders
+  -o, --output string  output format: ids, json, table, yaml
+  + --all --dry-run --jq --json --limit --no-headers --offset --select
+
+## pager orders-cur
+Get an orders cur
+  --after string
+  --limit int
+  + --dry-run --jq --json --no-headers --output --select
+
+## pager picked
+List picked results
+  + --dry-run --jq --json --no-headers --output --select
+
+## pager posts
+List posts
+  --first int
+  --start-after string
+  + --dry-run --jq --json --no-headers --output --select
+
+## pager relay
+List relay results
+  --first int  the page size
+  + --after --all --dry-run --jq --json --limit --no-headers --output --select
+
+## pager start
+List start results
+  --limit int  the first N items, following the pages; one page without it (default 4)
+  --offset int  start here (default 3)
+  + --all --dry-run --jq --json --no-headers --output --select
+
+## pager start-cur
+Start a cur
+  --after string  start after this cursor (default 2)
+  + --all --dry-run --jq --json --limit --no-headers --output --select
+
+## pager start-num
+Start a num
+  --no int  start at this page
+  --size int  the page size (default 1)
+  + --all --dry-run --jq --json --limit --no-headers --output --select
+
+## pager valued
+List valued results
+  --limit int
+  --offset int
+  + --dry-run --jq --json --no-headers --output --select
+
+## pager zero
+List zero results
+  --no int  start at this page (default 0)
+  --size int  the page size
+  + --all --dry-run --jq --json --limit --no-headers --output --select
+
+# On many pages
+  --after string  start after this cursor
+  --all  follow every page
+  --dry-run  print the request and send nothing
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --limit int  the first N items, following the pages
+  --no-headers  tables without a header row
+  --offset int  start here
+  --select string  GraphQL selection that replaces the default
+  -o, --output string  output format: json, table, yaml
