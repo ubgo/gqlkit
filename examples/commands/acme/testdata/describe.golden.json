@@ -450,7 +450,8 @@
           "arg": "input.tags",
           "type": "[String!]",
           "kind": "string",
-          "list": true
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas"
         },
         {
           "flag": "input-json",
@@ -974,7 +975,8 @@
           "arg": "input.tags",
           "type": "[String!]",
           "kind": "string",
-          "list": true
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas"
         },
         {
           "flag": "input-json",

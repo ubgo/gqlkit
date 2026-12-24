@@ -196,13 +196,13 @@ func (inv *invocation) valueFlags(fs *pflag.FlagSet, c *commandspec.Command) {
 
 // customFlags mounts the flags a custom command declares, their notes
 // (required, choices, forms) after the doc as an argument's are.
-func (inv *invocation) customFlags(fs *pflag.FlagSet, c *commandspec.CustomSpec) {
-	for _, name := range sortedKeys(c.Flags) {
+func (inv *invocation) customFlags(fs *pflag.FlagSet, c *commandspec.Command) {
+	for _, name := range sortedKeys(c.Custom.Flags) {
 		if fs.Lookup(name) != nil {
 			continue
 		}
-		d := c.Flags[name]
-		doc := withNotes(d.Doc, commandspec.CustomFlagNotes(d))
+		d := c.Custom.Flags[name]
+		doc := withNotes(d.Doc, commandspec.CustomFlagNotes(inv.list, c, name))
 		switch d.Type {
 		case commandspec.CustomFlagBool:
 			// A switch whose text the input stage reads (admitCustom).

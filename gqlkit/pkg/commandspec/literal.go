@@ -502,7 +502,7 @@ func ListItems(l *List, a *Arg, words []string) []string {
 // SplitItems is ListItems of a list of the given comma rule; choices says
 // whether it is a list of choices, anyText whether an item may be any text.
 func SplitItems(comma string, words []string, choices, anyText bool) []string {
-	splits := comma == CommaAll || comma == CommaEnums && choices
+	splits := splitsAtCommas(comma, choices)
 	switch {
 	case len(words) == 1 && strings.TrimSpace(words[0]) == EmptyList && (splits || !anyText):
 		return []string{}

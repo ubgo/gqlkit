@@ -71,11 +71,11 @@ stdout:
   |   -h, --help                         help for insert
   |       --jq string                    jq expression over the answer
   |       --json                         compact JSON (-o json on one line)
-  |       --m stringArray                (each value int; default [[]]; JSON: one item, @file or -)
+  |       --m stringArray                (each value int; repeat the flag; default [[]]; JSON: one item, @file or -)
   |       --on-conflict-json string      The whole OnConflict; field flags override its fields (JSON, @file or -)
   |   -o, --output string                output format: json, line, table, yaml
-  |       --tags stringArray             (default [])
-  |       --update-columns stringArray   (one of email|name; default [])
+  |       --tags stringArray             (repeat the flag; default [])
+  |       --update-columns stringArray   (one of email|name; repeat the flag, or separate with commas; default [])
 
 ## I2: any result that is true
 $ repro set-roles --login l
@@ -294,7 +294,7 @@ $ repro grid
   |   repro grid [flags]
   | 
   | Flags:
-  |       --cells stringArray   (required; each value one of LOW|HIGH; JSON: one item, @file or -)
+  |       --cells stringArray   (required; each value one of LOW|HIGH; repeat the flag; JSON: one item, @file or -)
   |       --dry-run             print the request and send nothing
   |   -h, --help                help for grid
   |       --jq string           jq expression over the answer
@@ -313,7 +313,7 @@ $ repro grid
 $ repro describe --json grid
 exit: 0
 stdout:
-  | {"app":"repro","version":"v1.0.0","command":{"name":"grid","kind":"mutation","operation":"grid","summary":"Run the grid mutation","flags":[{"flag":"cells","arg":"cells","type":"[[Cell!]!]","kind":"json","list":true,"required":true,"items":{"type":"Cell","kind":"enum","choices":["LOW","HIGH"]},"forms":"JSON: one item"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["json","line","table","yaml"]},"returns":"Int"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+  | {"app":"repro","version":"v1.0.0","command":{"name":"grid","kind":"mutation","operation":"grid","summary":"Run the grid mutation","flags":[{"flag":"cells","arg":"cells","type":"[[Cell!]!]","kind":"json","list":true,"required":true,"items":{"type":"Cell","kind":"enum","choices":["LOW","HIGH"]},"listForm":"repeat the flag","forms":"JSON: one item"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["json","line","table","yaml"]},"returns":"Int"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## I22: two values that differ in case
 $ repro set

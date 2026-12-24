@@ -6,6 +6,7 @@ import (
 	"math"
 	"math/big"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -80,6 +81,40 @@ func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) 
 		return nil, usage("%s takes text or a whole number (an ID)", label)
 	}
 	return asJSONText(v), nil // a custom scalar's value: the server reads it
+}
+
+// pickedValue is what a lookup found, read as a value's fallback and the
+// argument's flag read it: text is JSON for an argument that takes JSON, and
+// so is each item of a list of it.
+func (inv *invocation) pickedValue(a *commandspec.Arg, x any, label specText) (any, error) {
+	if !takesJSON(a) {
+		return pickedText(a, x), nil
+	}
+	switch v := x.(type) {
+	case string:
+		if err := emptySecret(a, v, inData, label); err != nil {
+			return nil, err
+		}
+		return inv.admitWord(a, v, label)
+	case []any:
+		if !a.List {
+			return x, nil // a list is a value of the scalar
+		}
+		out := slices.Clone(v)
+		for i := range v {
+			s, isText := v[i].(string)
+			if !isText {
+				continue
+			}
+			item, err := inv.admitWord(a, s, label)
+			if err != nil {
+				return nil, err
+			}
+			out[i] = item
+		}
+		return out, nil
+	}
+	return x, nil
 }
 
 // pickedText is what a lookup found for a String as text: a number there

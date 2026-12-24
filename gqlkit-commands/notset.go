@@ -87,13 +87,13 @@ func (sc *valueScope) orItself(g *gathered, c *commandspec.Command, a *commandsp
 // command line: its word, its flag, --<flag>-stdin for a secret, the flag of
 // the object it is a field of. A flag the app hides is not named. There is
 // none under Ctx.Call, nor where a flag already typed would be left with
-// nothing to fill (refuseTwice).
+// nothing to fill (refuseUnread).
 func (sc *valueScope) ownWays(g *gathered, c *commandspec.Command, a *commandspec.Arg) []specText {
 	if g.fs.cc == nil {
 		return nil
 	}
 	others := slices.DeleteFunc(slices.Clone(c.Args), func(o *commandspec.Arg) bool { return o == a || g.flagged[o] || g.left[o] })
-	if c.Custom == nil && sc.typedUnread(a, sc.valuesRead(g, others)) != "" {
+	if read, err := sc.valuesRead(g, others, true); err != nil || c.Custom == nil && sc.typedUnread(a, read) != "" {
 		return nil
 	}
 	var ways []specText

@@ -430,5 +430,8 @@ func (inv *invocation) printDryRun(c *commandspec.Command, cl *call) error {
 		// its handler calls asks nothing.
 		out.Set("confirm", inv.question)
 	}
+	if len(inv.unsure) > 0 {
+		out.Set("confirmUnsure", inv.unsure)
+	}
 	return output.WriteShownJSON(inv.app.out, out)
 }

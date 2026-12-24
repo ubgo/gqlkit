@@ -870,7 +870,7 @@ stdout:
   | - `--count` int
   | - `--planted-at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
   | - `--harvest-on` date, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
-  | - `--labels` list of string
+  | - `--labels` list of string, repeat the flag
   | - `--meta` JSON, @file or -
   | - `--bed-id` string
   | - `--input-json` JSON, @file or -: The whole NewPlant; field flags override its fields
@@ -898,7 +898,7 @@ stdout:
   | List plants.
   | 
   | - `--status` enum, one of SEEDLING|GROWING|READY|SOLD
-  | - `--labels` list of string
+  | - `--labels` list of string, repeat the flag
   | - `--limit` int, page size and stop: API argument limit
   | - `--after` string
   | 
@@ -910,7 +910,7 @@ stdout:
   | 
   | Move plants to a bed.
   | 
-  | - `IDS` (position 2, or `--ids`) list of string, required: the words IDS... or this flag
+  | - `IDS` (position 2, or `--ids`) list of string, required: the words IDS... or this flag, repeat the flag
   | - `BED_ID` (position 1, or `--bed-id`) string, required: the word BED_ID or this flag
   | 
   | ### `sprout plant names`

@@ -77,6 +77,8 @@ type invocation struct {
 	asked bool
 	// question is what a dry run says the run would ask ("": nothing).
 	question string
+	// unsure is what of it only a real run knows (dryConfirm).
+	unsure []string
 
 	argv  []string   // the command line, as given
 	doubt *flagDoubt // a flag of it that reads two ways

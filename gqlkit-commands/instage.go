@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -68,6 +69,9 @@ const (
 	// positional word, the items of a list flag or a variadic positional.
 	// Only it may name a file or stdin (typedText).
 	inText inWay = iota
+	// inReadText is a value's flag whose file or stdin is read already, its
+	// list items apart (admitTypedValues).
+	inReadText
 	// inValueText is a named value's text no person typed: the app's
 	// setting, a default, what a lookup found. It is the value itself: an
 	// answer that could name a file would have it read and sent.
@@ -81,7 +85,7 @@ const (
 	// (goValue).
 	inData
 	// inPicked is the data a list lookup found for the argument: as inData,
-	// and a number for a String is its text (pickedText).
+	// and text is read as the flag's is (pickedValue).
 	inPicked
 )
 
@@ -113,7 +117,9 @@ func (inv *invocation) admit(a *commandspec.Arg, in inValue) (any, error) {
 			return nil, err
 		}
 		if in.way == inPicked {
-			v = pickedText(a, v)
+			if v, err = inv.pickedValue(a, v, label); err != nil {
+				return nil, err
+			}
 		}
 		return inv.admitData(a, v, label)
 	case inStdin, inPrompt:
@@ -186,11 +192,18 @@ func (inv *invocation) admitItems(a *commandspec.Arg, in inValue, label specText
 		at.at = specText(commandspec.EnvName(a.Name)) // IDS[1], not "IDS (or --ids)[1]"
 	}
 	w := &typeWalk{}
-	for i, s := range commandspec.ListItems(inv.list, a, in.words) {
+	words := in.words
+	if in.way != inReadText {
+		words = commandspec.ListItems(inv.list, a, words)
+	}
+	if slices.ContainsFunc(in.words, func(s string) bool { return commandspec.ListForID(a, s) }) {
+		return nil, usage("%s takes one ID at a time, not a JSON list of them; give each on its own", label)
+	}
+	for i, s := range words {
 		if err := emptySecret(&commandspec.Arg{Type: item, Required: strings.HasSuffix(item, "!")}, s, inText, at.nth(i).at); err != nil {
 			return nil, err
 		}
-		if commandspec.EmptyItem(inv.list, a, s) {
+		if in.way != inReadText && commandspec.EmptyItem(inv.list, a, s) {
 			return nil, emptyItem(label)
 		}
 		s, err := inv.typedText(a, in.way, s)

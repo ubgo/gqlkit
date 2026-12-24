@@ -99,7 +99,7 @@ func (c *Ctx) Value(name string) (value, source string, err error) {
 
 // RequireValue resolves a value or fails with exit 2 naming its sources.
 func (c *Ctx) RequireValue(name string) (string, error) {
-	rv, err := c.inv.values().value(name, true)
+	rv, err := c.inv.values().value(name)
 	if err != nil {
 		return "", err
 	}

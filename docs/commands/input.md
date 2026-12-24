@@ -1,8 +1,8 @@
 # How a command reads its input
 
-One set of rules reads every value: a word, a flag, a field of an input object's JSON, `Ctx.Call`'s variables, `api graphql --var`, a hook's default. A value they refuse is exit 2 before anything is sent, lookups included, naming the flag, the word or the place in the JSON (`input.phones[1].number`), never the value.
+One set of rules reads a word, a flag, a field of an input object's JSON, `Ctx.Call`'s variables, `api graphql --var`, a hook's default. A value they refuse is exit 2 before anything is sent, lookups included, naming the flag, the word or the place in the JSON (`input.phones[1].number`), never the value.
 
-A `Ctx.Call` variable may be any Go value: a struct, a pointer, a slice, a `json.RawMessage` such as another call's `Result.Raw`. It is read as `encoding/json` writes it, then checked as above. A nil slice is an empty list, a `[]byte` (its JSON is base64) is refused for a `String`, an `ID` or a number, and a value that is no JSON (a channel) is exit 1, `internal`.
+A `Ctx.Call` variable may be any Go value: a struct, a pointer, a slice, a `json.RawMessage` (another `Result.Raw`). It is read as `encoding/json` writes it, then checked as above. A nil slice is an empty list, a `[]byte` (its JSON is base64) is refused for a `String`, an `ID` or a number, and a value that is no JSON (a channel) is exit 1, `internal`.
 
 ## Contents
 
@@ -28,13 +28,13 @@ $ acme todo get 1 --json true
 
 After `--` it is a word: `--replace -- p1 merge` passes `merge`. Any other word is ordinary (`--replace p1`).
 
-A flag that takes one value is given once: a second is refused. A switch may come twice with one value, not with two (`--all --all=false`). A list flag repeats, once per item; [`Flags.Lists.Comma`](generator.md#list-wide-settings) says which split at commas too. JSON never splits (`--sizes '{"w":1,"h":2}'`). A list of input objects takes JSON lists too, adding their items (`--sizes @sizes.json`); a list of lists or of any JSON takes one item each time.
+A flag that takes one value is given once: a second is refused. A switch may come twice, not with two values (`--all --all=false`). A list flag repeats, once per item; [`Flags.Lists.Comma`](generator.md#list-wide-settings) says which split at commas too, as help, `describe` (`listForm`) and `llms.txt` do. A JSON list as one `ID` (`--ids '["a","b"]'`) is refused. JSON never splits (`--sizes '{"w":1,"h":2}'`). A list of input objects takes JSON lists too, adding their items (`--sizes @sizes.json`); a list of lists or of any JSON takes one item each time.
 
-An empty item is refused, never dropped (`--levels "$UNSET"`, `a,,b`, `a,`), where the list splits at commas or takes enum values, `Choices`, numbers, switches or times: an empty filter may mean every row. `[]` alone (`--levels '[]'`) sends an empty list. A list of text that does not split takes both as the text they are; `--input-json` or `api graphql --var 'tags=[]'` sends it none.
+An empty item is refused, never dropped (`--levels "$UNSET"`, `a,,b`, `a,`), where the list splits at commas or takes enum values, `Choices`, numbers, switches or times: an empty filter may mean every row. `[]` alone (`--levels '[]'`) sends an empty list. A list of text that does not split takes both as text; `--input-json` or `api graphql --var 'tags=[]'` sends it none.
 
 ## Numbers
 
-Numbers are sent with every digit typed. Forms JSON lacks are sent as the number meant:
+Numbers are sent with every digit. Forms JSON lacks are sent as the number:
 
 | Typed | Sent |
 |---|---|
@@ -49,7 +49,7 @@ Numbers are sent with every digit typed. Forms JSON lacks are sent as the number
 
 Text is sent byte for byte, a NUL and byte order mark included; a secret read from stdin loses one last newline, a file argument none. Text that is not UTF-8 is refused from every source, since JSON cannot carry it (`iconv -f latin1 -t utf-8` converts). So is half of an emoji in JSON (`"\ud83d"`). A byte order mark before JSON is skipped. JSON from stdin whose first character starts none is refused there, the rest unread.
 
-An enum value or a choice is taken in any case (`--role admin` is `ADMIN`), unless the app turned that off. Written exactly it is that; `Low`, of both `low` and `LOW`, is refused; so is a value the app left out.
+An enum value or a choice is taken in any case (`--role admin` is `ADMIN`), unless the app turned that off. Written exactly it is that; `Low`, of both `low` and `LOW`, is refused; so is one the app left out.
 
 At most 4 MiB for a secret that is no JSON and a typed answer, 256 MiB for the rest. Longer input is exit 2.
 

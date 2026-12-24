@@ -211,6 +211,7 @@ func (inv *invocation) describeRun(o *output.Object, c *commandspec.Command) {
 			d := inv.describeValue(v)
 			if c.ValueRepeats(v) {
 				d.Set("list", true)
+				d.Set("listForm", commandspec.ValueListForm(inv.list, c, v))
 			}
 			if needed, orFlags := commandspec.ValueNeeded(inv.list, c, v); needed {
 				// A run fails without it, unless the app's settings give it

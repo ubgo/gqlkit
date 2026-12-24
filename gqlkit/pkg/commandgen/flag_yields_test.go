@@ -31,7 +31,7 @@ type Page { hasNextPage: Boolean! endCursor: String }`
 	cases := []clash{
 		{name: "region", hook: func(m *Model, c *commandspec.Command) {
 			m.Values = map[string]*commandspec.Value{"region": {Flag: commandspec.Ptr("region")}}
-			c.Values = []string{"region"}
+			c.Values, c.Custom = []string{"region"}, &commandspec.CustomSpec{Mode: commandspec.ModeWrap} // whose code reads it
 		}},
 		{name: "other", hook: func(_ *Model, c *commandspec.Command) {
 			c.Arg("after").Flag = "other"

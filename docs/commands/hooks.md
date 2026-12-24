@@ -507,12 +507,12 @@ func badNoFlag(m *commandgen.Model) error {
 ## Pitfalls
 
 - **A hook's own document must keep the selection text.** `--select` replaces `{ <SelectPlaceholder> }` in the document as written. A hook that writes another selection (`{ id name }`) fails generation, and `Mount` refuses such a list. Use `c.SelectPlaceholder` ([step 7](#step-7--send-your-own-document)) or `m.Select`.
-- **`m.Field` returns nil** when the schema renames a field, and using it panics. Use `m.Edit` and `m.Rename`, which fail naming the field.
+- **`m.Field` returns nil** when the schema renames a field, and using it panics. `m.Edit` and `m.Rename` fail naming it.
 - **Names from `Naming` fall back; names from a hook fail.** A taken generated name falls back, with a note. A hook's name that clashes fails generation, as does a `Groups` entry for a group no command is in.
 - **`Naming.Flag` does not touch the runner's flags**, and the default whole-object flag is `<arg>-json` whatever the style: set `WholeFlag` too.
 - **`FilterArgs` cannot drop a required argument with no default**, and **`FilterFields` is not access control**: `--select` still reaches the field.
 - **`Confirm.If` must be an exported top-level function of an importable package**: a closure, a method or a function in `gen`'s `main` package fails generation.
-- **A question is skipped without a terminal only with `--yes`**; otherwise the command exits 10, not run. `--dry-run` shows the question.
+- **A question is skipped without a terminal only with `--yes`**; otherwise the command exits 10, not run. `--dry-run` shows the question, or [cannot tell](agents.md#preview-with---dry-run).
 - **`Hidden` is not secret.** A hidden command runs and is listed by `describe --json`.
 - **Collect before `m.Remove`**: removing while ranging over `m.Commands` skips the next command.
 - **Settings of one argument mean the same in any order.** Two that cannot both hold (a position and `m.Fill`) fail generation, naming both. A `...` name must be the last position; a secret cannot be positional.

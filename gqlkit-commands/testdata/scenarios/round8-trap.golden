@@ -515,7 +515,7 @@ stdout:
   | Run the put mutation
   | 
   | - `--text` string
-  | - `--list` list of string
+  | - `--list` list of string, repeat the flag
   | - `--obj` JSON, @file or -
   | 
   | ### `trap quit WAY`
@@ -557,7 +557,7 @@ stdout:
   | - `--mode` (string, one of Red|blue): how
   | - `--n` (int): how many
   | - `--since` (duration, 90m, 1h30m, 7d or 2w): how long
-  | - `--tag` (strings): tags
+  | - `--tag` (strings, repeat the flag): tags
   | - `--user` (-u) (string): who
   | 
   | Scoped runner flags here: `--yes`, `--show-secrets`, `--no-headers`.

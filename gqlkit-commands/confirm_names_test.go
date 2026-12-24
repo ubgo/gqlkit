@@ -97,6 +97,7 @@ type Query { a: Int } type Mutation { drop(id: ID!, role: Role, ticket: Ticket, 
 		one(m, c)
 		m.Values["note"] = &commandspec.Value{}
 		c.Values = append(c.Values, "note")
+		c.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap} // the code may read it
 	}
 	if _, err := build("note", value); err == nil || !strings.Contains(err.Error(), "{note} may be ticket.note or the value note") {
 		t.Errorf("a field and a value of one name: %v", err)
