@@ -1,0 +1,81 @@
+"A point in time (Config.Scalars: time)."
+scalar Time
+"Any JSON."
+scalar JSON
+
+enum Color { RED BLUE }
+enum JobState { RUNNING DONE FAILED }
+enum EventKind { CREATED SHARED DELETED }
+enum Visibility { PUBLIC PRIVATE }
+enum ImportMode { MERGE REPLACE }
+
+type Query {
+  "The signed-in user."
+  viewer: User!
+  "One widget by id"
+  widget(workspaceId: ID!, id: ID!): Widget
+  "Widgets of a workspace, newest first"
+  widgets(workspaceId: ID!, filter: WidgetFilter, first: Int, after: String): WidgetConnection!
+  "Jobs of a workspace"
+  jobs(workspaceId: ID!, state: JobState, limit: Int, offset: Int): JobPage!
+  "What happened in a workspace"
+  events(filter: EventFilter, page: PageInput): EventPage!
+  "Every report"
+  reports(pageNo: Int, pageSize: Int): ReportPage!
+  "One report in a file format of the server"
+  renderReport(id: ID!, output: String!): String!
+  "Variables of a project"
+  variables(projectId: ID!, environmentId: ID): [Variable!]!
+}
+
+type Mutation {
+  "Create a widget"
+  createWidget(input: CreateWidgetInput!): Widget!
+  "Delete a widget"
+  deleteWidget(workspaceId: ID!, id: ID!, force: Boolean = false): Boolean!
+  "Share a widget by link"
+  shareWidget(id: ID!, visibility: Visibility, note: String, silent: Boolean, days: Int, tags: [String!]): Widget!
+  "Set a variable"
+  setVariable(projectId: ID!, key: String!, value: String!): Variable!
+  "Set many variables"
+  importVariables(projectId: ID!, items: [VariableInput!]!, mode: ImportMode = MERGE): [Variable!]!
+}
+
+type User { id: ID! name: String! apiToken: String! }
+
+type Widget { id: ID! name: String! color: Color owner: User createdAt: Time! tags: [String!]! }
+type WidgetConnection { nodes: [Widget!]! pageInfo: PageInfo! }
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+
+type Job { id: ID! state: JobState! progress: Float }
+type JobPage { rows: [Job!]! page: PageFacts! }
+type PageFacts { total: Int! limit: Int! offset: Int! }
+
+type Event { id: ID! kind: EventKind! at: Time! }
+type EventPage { items: [Event!]! next: String }
+
+type Report { id: ID! name: String! }
+type ReportPage { rows: [Report!]! totalPages: Int! }
+
+type Variable { key: String! value: String! secret: Boolean! }
+
+input PageInput { limit: Int after: String }
+input EventFilter { workspaceId: ID kinds: [EventKind!] }
+input WidgetFilter { teamId: ID color: Color tags: [String!] createdAfter: Time }
+
+input CreateWidgetInput {
+  workspaceId: ID!
+  name: String!
+  color: Color = RED
+  style: StyleInput
+  "The key the widget signs with."
+  signingKey: String
+  "Any JSON."
+  metadata: JSON
+  parts: [PartInput!]
+  source: String
+}
+input StyleInput { width: Int! border: Color }
+input PartInput { name: String! parts: [PartInput!] }
+
+input VariableInput { key: String! value: String! secret: Boolean = false }

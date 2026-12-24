@@ -1,134 +1,274 @@
 package commands
 
 import (
+	"os"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
 )
 
-// builtins are the commands the runner adds beside the generated ones, as
-// the list's Agents settings turn them on: describe and api graphql.
-// Version, completion and sign-in are the app's own.
-func (inv *invocation) builtins() ([]*cobra.Command, error) {
-	var out []*cobra.Command
-	if commandspec.IsTrue(inv.list.Agents.Describe) {
-		out = append(out, inv.describeCommand())
+// describeCommand prints what the generator wrote about the commands.
+func (a *App) describeCommand() *cobra.Command {
+	var llms, compact bool
+	cmd := &cobra.Command{
+		Use: "describe [COMMAND]", Short: "Describe the commands for programs and agents",
+		Args: AnyWords(),
 	}
-	if commandspec.IsTrue(inv.list.Agents.RawAPI) {
-		api, err := inv.apiCommand()
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, api)
+	cmd.Flags().BoolVar(&compact, "json", false, "compact JSON")
+	if a.set.Llms != nil {
+		cmd.Flags().BoolVar(&llms, "llms", false, "the llms.txt page")
 	}
-	return out, nil
-}
-
-// apiCommand is `api graphql`: a raw document through the app's Send, with
-// the same output, error mapping and --dry-run as the generated commands.
-func (inv *invocation) apiCommand() (*cobra.Command, error) {
-	api := &cobra.Command{Use: commandspec.BuiltinAPI, Short: "Raw API calls for what the commands do not cover"}
-	var query, file, stdinVar string
-	var rawVars []string
-	name := inv.app.root.Name()
-	spec := commandspec.APIGraphQL()
-	doc := func(flag string) string { return spec.Custom.Flags[flag].Doc }
-	g := &cobra.Command{
-		Use:   "graphql",
-		Short: spec.Summary,
-		Long:  spec.Summary + ".\n\n" + spec.Doc,
-		Args:  cobra.NoArgs,
-		Example: "  " + name + " api graphql --query 'query { __typename }'\n" +
-			"  " + name + " api graphql --file op.graphql --var id=42",
-		RunE: func(cc *cobra.Command, _ []string) error {
-			return inv.runAPI(cc, query, file, stdinVar, rawVars)
-		},
-	}
-	g.Flags().StringVar(&query, commandspec.APIFlagQuery, "", doc(commandspec.APIFlagQuery))
-	g.Flags().StringVar(&file, commandspec.APIFlagFile, "", doc(commandspec.APIFlagFile))
-	g.Flags().StringArrayVar(&rawVars, commandspec.APIFlagVar, nil, doc(commandspec.APIFlagVar))
-	g.Flags().StringVar(&stdinVar, commandspec.APIFlagVarStdin, "", doc(commandspec.APIFlagVarStdin))
-	// The output flags of a generated command (no --select: the document
-	// is the selection).
-	if err := inv.translationFlags(inv.app.root, g, spec); err != nil {
-		return nil, err
-	}
-	inv.rawAPI, inv.rawSpec = g, spec
-	api.AddCommand(g)
-	return api, nil
-}
-
-// runAPI sends the document of --query or --file with the --var
-// variables (and the one --var-stdin reads), as api graphql.
-func (inv *invocation) runAPI(cc *cobra.Command, query, file, stdinVar string, rawVars []string) error {
-	inv.cmd = cc
-	out, err := inv.stageFor(nil, false)
-	if err != nil {
-		return err
-	}
-	doc, err := inv.apiDocument(query, file)
-	if err != nil {
-		return err
-	}
-	vars, err := inv.admitVars(inv.list, doc, rawVars, stdinVar, cc.Flags().Changed(commandspec.APIFlagVarStdin))
-	if err != nil {
-		return err
-	}
-	inv.written.add(doc)
-	cl := inv.admitRaw(apiGraphQL, doc, vars)
-	if cc.Flags().Changed(commandspec.APIFlagVarStdin) {
-		// The way in for a secret: what stdin gave is never shown.
-		cl.secretVars[stdinVar] = true
-	}
-	if err := out.beforeSend(doc); err != nil {
-		return err
-	}
-	if inv.g.dryRun {
-		return inv.printDryRun(&commandspec.Command{}, cl)
-	}
-	data, partial, err := inv.call(cl)
-	if err != nil {
-		return err
-	}
-	res, err := newResult(nil, doc, data, partial)
-	if err != nil {
-		return err
-	}
-	return inv.printResult(nil, res)
-}
-
-// apiDocument is the document of --query, or of the --file it names ("-"
-// for stdin).
-func (inv *invocation) apiDocument(query, file string) (string, error) {
-	for _, flag := range []string{commandspec.APIFlagQuery, commandspec.APIFlagFile} {
-		if f := inv.cmd.Flags().Lookup(flag); f != nil && f.Changed && strings.TrimSpace(f.Value.String()) == "" {
-			return "", emptyFlag(specText("--" + f.Name))
-		}
-	}
-	if query != "" && file != "" {
-		return "", usage("--query and --file both give the document; pass one of them")
-	}
-	doc, input := query, specText("--"+commandspec.APIFlagQuery)
-	if file != "" {
-		input = specText("--" + commandspec.APIFlagFile)
-		var err error
-		if file == stdinPath {
-			if doc, err = inv.readStdin(input, inv.app.limits.input); err != nil {
-				return "", err
+	cmd.RunE = func(_ *cobra.Command, words []string) error {
+		if llms {
+			if compact || len(words) > 0 {
+				return usage("--llms prints one whole page; it takes no COMMAND and no --json")
 			}
-		} else if doc, err = inv.readFile(file); err != nil {
-			return "", inv.fileError(input, err)
+			_, err := a.run.out.Write(a.set.Llms)
+			return err
+		}
+		v, err := a.described(words)
+		if err != nil {
+			return err
+		}
+		return JSON.f.Write(a.run.out, v, output.Options{Pretty: a.terminal().Out && !compact})
+	}
+	return cmd
+}
+
+// described is the whole description, or with the words of a command or a group
+// only the commands under that name.
+func (a *App) described(words []string) (any, error) {
+	v, err := output.Decode(a.set.Describe)
+	all, ok := v.(*output.Object)
+	if err != nil || !ok {
+		return nil, internal("the description of the commands is no JSON")
+	}
+	if a.opts.Version != "" {
+		all.Set("version", a.opts.Version)
+	}
+	if len(words) == 0 {
+		return all, nil
+	}
+	cmd, rest, err := a.root.Find(words)
+	if err != nil || len(rest) > 0 {
+		return nil, usage("there is no command %q", strings.Join(words, " "))
+	}
+	name := a.nameOf(cmd)
+	list, _ := all.Values["commands"].([]any)
+	list = slices.DeleteFunc(list, func(c any) bool {
+		one, _ := c.(*output.Object)
+		is, _ := one.Values["name"].(string)
+		return is != name && !strings.HasPrefix(is, name+" ")
+	})
+	if len(list) == 0 {
+		return nil, usage("%s is not one of the described commands; see its --help", name)
+	}
+	all.Set("commands", list)
+	return all, nil
+}
+
+// apiCommand is `api graphql`, which sends any document.
+func (a *App) apiCommand() *cobra.Command {
+	api := a.Group("api", "Call the API directly")
+	cmd := &cobra.Command{
+		Use: "graphql", Short: "Send a GraphQL document; prints the data object",
+		Long: "Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.",
+		Args: Words(0),
+	}
+	var query, file, secret ownFlag
+	var vars []string
+	query.name, file.name, secret.name = "query", "file", "var-stdin"
+	addOwn(cmd, &query, query.name, "", "the document")
+	addOwn(cmd, &file, file.name, "", "a file with the document, or - for stdin")
+	cmd.Flags().StringArrayVar(&vars, "var", nil, "NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)")
+	addOwn(cmd, &secret, secret.name, "", "the NAME of a variable whose value is read from stdin")
+	a.Output(cmd, OutputSpec{Secrets: len(a.set.Secrets) > 0, Formats: []Format{JSON, Table(), YAML}})
+	a.DryRun(cmd)
+	a.Run(cmd, func(c *Ctx, _ []string) error {
+		doc, err := c.rawDocument(query, file)
+		if err != nil {
+			return err
+		}
+		q, err := parser.ParseQuery(&ast.Source{Input: doc})
+		if err != nil {
+			return usage("the document cannot be read: %v", err)
+		}
+		if len(q.Operations) != 1 {
+			return usage("the document holds %d operations, and a request is one", len(q.Operations))
+		}
+		in := &rawInput{c: c, op: q.Operations[0], doc: q, vars: map[string]any{}}
+		if err := in.read(vars, secret, query.given); err != nil {
+			return err
+		}
+		return c.sendRaw(Request{Command: a.nameOf(cmd), Kind: string(in.op.Operation), Document: doc, Variables: in.vars})
+	})
+	api.AddCommand(cmd)
+	return api
+}
+
+func (c *Ctx) rawDocument(query, file ownFlag) (string, error) {
+	switch {
+	case query.given == file.given:
+		return "", usage("give the document with --query or with --file")
+	case query.given:
+		return query.text, nil
+	}
+	return c.readFile(file.text, "--file")
+}
+
+// readFile is the text of a file, or of stdin for "-".
+func (c *Ctx) readFile(path, by string) (string, error) {
+	if path == "-" {
+		return c.readStdin(by, maxInput)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return "", usage("%s: %v", by, err)
+	}
+	defer func() { _ = f.Close() }()
+	return c.await(func() (string, error) { return readText(f, by, maxInput) })
+}
+
+func (c *Ctx) sendRaw(req Request) error {
+	if c.DryRun() {
+		return c.printRequest(req)
+	}
+	fields, err := c.app.set.secretsOf(req.Document)
+	if err != nil {
+		return usage("the document cannot be read: %v", err)
+	}
+	resp, err := c.send(req)
+	if err != nil {
+		return err
+	}
+	failed := c.app.answerError(resp)
+	if failed != nil && !hasData(resp) {
+		return failed
+	}
+	res, err := c.newResult(nil, resp.Data, fields)
+	if err != nil {
+		return err
+	}
+	if err := c.Print(res); err != nil {
+		return err
+	}
+	if failed != nil {
+		return failed
+	}
+	return nil
+}
+
+// rawInput are the variables of `api graphql`.
+type rawInput struct {
+	c    *Ctx
+	doc  *ast.QueryDocument
+	op   *ast.OperationDefinition
+	vars map[string]any
+}
+
+// read takes the variables, and refuses a secret in the command line: others
+// see it, and the shell keeps it.
+func (in *rawInput) read(given []string, secret ownFlag, inline bool) error {
+	secretVars, literals := in.secretPlaces()
+	if len(literals) > 0 && inline {
+		return usage("the document has a secret written in it; pass it as a variable with --var-stdin, or the document with --file")
+	}
+	in.c.run.secrets.add(literals...)
+	for _, v := range given {
+		name, text, ok := strings.Cut(v, "=")
+		if !ok {
+			return usage("--var takes NAME=VALUE")
+		}
+		x, err := in.value(name, text)
+		if err != nil {
+			return err
+		}
+		if secretVars[name] || in.holdsSecret(x) {
+			return usage("--var %s holds a secret; pass it with --var-stdin %s", name, name)
+		}
+		in.vars[name] = x
+	}
+	if !secret.given {
+		return nil
+	}
+	text, err := in.c.stdinSecret("--" + secret.name)
+	if err != nil {
+		return err
+	}
+	in.vars[secret.text], err = in.value(secret.text, text)
+	return err
+}
+
+// value is a variable's text by its type in the document.
+func (in *rawInput) value(name, text string) (any, error) {
+	def := in.op.VariableDefinitions.ForName(name)
+	switch _, twice := in.vars[name]; {
+	case def == nil:
+		return nil, usage("the document has no variable $%s", name)
+	case twice:
+		return nil, usage("the variable %s is given twice", name)
+	case def.Type.NamedType == "String" || def.Type.NamedType == "ID":
+		return text, nil
+	}
+	if v, err := output.Decode([]byte(text)); err == nil {
+		return v, nil
+	}
+	return text, nil
+}
+
+// secretPlaces are the variables that fill a secret argument or input field, and
+// the texts written in such a place.
+func (in *rawInput) secretPlaces() (vars map[string]bool, literals []string) {
+	vars = map[string]bool{}
+	var walk func(v *ast.Value, secret bool)
+	walk = func(v *ast.Value, secret bool) {
+		if v == nil {
+			return
+		}
+		switch {
+		case v.Kind == ast.Variable:
+			vars[v.Raw] = vars[v.Raw] || secret
+			if def := in.op.VariableDefinitions.ForName(v.Raw); def != nil {
+				walk(def.DefaultValue, secret)
+			}
+		case v.Kind == ast.ObjectValue || v.Kind == ast.ListValue:
+			for _, child := range v.Children {
+				walk(child.Value, secret || in.isSecret(child.Name))
+			}
+		case secret && v.Kind != ast.NullValue:
+			literals = append(literals, v.Raw)
 		}
 	}
-	if strings.TrimSpace(doc) == "" {
-		return "", usage("api graphql needs --query or --file")
+	var fields func(set ast.SelectionSet, depth int)
+	fields = func(set ast.SelectionSet, depth int) {
+		for _, f := range fieldsOf(in.doc, set, nil) {
+			for _, arg := range f.Arguments {
+				walk(arg.Value, in.isSecret(arg.Name))
+			}
+			if depth < maxDepth {
+				fields(f.SelectionSet, depth+1)
+			}
+		}
 	}
-	if err := utf8Text(input, doc); err != nil {
-		return "", err
+	fields(in.op.SelectionSet, 0)
+	return vars, literals
+}
+
+func (in *rawInput) isSecret(name string) bool {
+	return slices.Contains(in.c.app.set.SecretInputs, name)
+}
+
+// holdsSecret is whether a JSON value has a field with a secret input's name.
+func (in *rawInput) holdsSecret(v any) bool {
+	switch t := v.(type) {
+	case []any:
+		return slices.ContainsFunc(t, in.holdsSecret)
+	case *output.Object:
+		return slices.ContainsFunc(t.Keys, func(k string) bool { return in.isSecret(k) || in.holdsSecret(t.Values[k]) })
 	}
-	if query != "" {
-		return doc, inv.admitTypedDocument(doc)
-	}
-	return doc, nil
+	return false
 }

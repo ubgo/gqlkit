@@ -1,0 +1,54 @@
+package commands
+
+import (
+	"bufio"
+	"context"
+	"sync"
+	"sync/atomic"
+
+	"github.com/spf13/cobra"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+)
+
+// run is one Execute of the program: what it knows and what it has done.
+type run struct {
+	app     *App
+	ctx     context.Context
+	out     *stdout
+	secrets secretSet
+	// change is what became of the run's last mutation (changeNone, ...).
+	change atomic.Int32
+
+	// asking keeps one question, and one reader of stdin, at a time.
+	asking  sync.Mutex
+	in      *bufio.Reader
+	inTaken string // what read stdin: "--file"
+
+	// looking keeps one lookup at a time, so two that ask the same send one.
+	looking sync.Mutex
+	lookups map[string]*Response
+
+	// plan is what a dry run has to say beside the request.
+	planning sync.Mutex
+	planned  []any
+	question string
+
+	printing sync.Mutex
+	printed  bool
+}
+
+func newRun(ctx context.Context, a *App) *run {
+	r := &run{app: a, lookups: map[string]*Response{}, in: bufio.NewReader(a.opts.Stdin)}
+	r.ctx = context.WithValue(ctx, runKey{}, r)
+	r.out = &stdout{ctx: r.ctx, w: a.opts.Stdout}
+	return r
+}
+
+func (r *run) newCtx(cmd *cobra.Command) *Ctx {
+	return &Ctx{Context: r.ctx, Cmd: cmd, Stdin: r.in, Stdout: r.out, Stderr: r.app.opts.Stderr, app: r.app, run: r, flags: r.app.flagsOf(cmd)}
+}
+
+// note tells the person something that is no failure.
+func (r *run) note(text string) {
+	_, _ = r.app.opts.Stderr.Write([]byte("note: " + output.OneLine(r.secrets.hide(text)) + "\n"))
+}
