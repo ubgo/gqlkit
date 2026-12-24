@@ -19,6 +19,9 @@ func (inv *invocation) resolve(key string) (any, error) {
 		return nil, internal(`the list has no resolver "%s"`, specText(key))
 	}
 	r := b.Resolve
+	if err := lookupReads("the lookup", key, r.Query); err != nil {
+		return nil, err
+	}
 	if r.Cache != commandspec.CacheNone || inv.g.dryRun {
 		unlock, err := inv.busy.lock(inv.ctx, waitKey{waitResolver, key})
 		if err != nil {
@@ -49,7 +52,7 @@ func (inv *invocation) resolve(key string) (any, error) {
 		keep(inv.cache, inv.cache.resolved, key, any(x))
 		return x, nil
 	}
-	ans, err := inv.send(inv.admitRaw(commandspec.ResolveCommand+key, commandspec.KindQuery, r.Query, vars))
+	ans, err := inv.send(inv.admitRaw(commandspec.ResolveCommand+key, r.Query, vars))
 	if err != nil {
 		return nil, err
 	}
@@ -65,6 +68,16 @@ func (inv *invocation) resolve(key string) (any, error) {
 	}
 	keep(inv.cache, inv.cache.resolved, key, res[0])
 	return res[0], nil
+}
+
+// lookupReads refuses a lookup's document that does more than read, before
+// anything is sent. The generator refuses one in a list; Go code may have
+// written this one.
+func lookupReads(what specText, name, doc string) error {
+	if commandspec.LookupFault(doc) != "" {
+		return internal("the document of %s %s cannot be sent: %s", what, codeName(name), specText(commandspec.LookupFault(doc)))
+	}
+	return nil
 }
 
 // docVars returns the variables a document declares, filled from the

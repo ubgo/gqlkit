@@ -62,7 +62,7 @@ func values(m *commandgen.Model) error {
 | `Flag` | The flag added to every command whose arguments use the value, through a lookup too; one the command has for something else stays (a note says so). `nil` is the kebab case of the name; `commandspec.Ptr("")` is no flag (what `Fill` creates), and is needed where the value fills a [secret](#pitfalls). |
 | `Short` | A one-letter alias. |
 | `Default` | A fixed value when neither the flag nor the app gave one (no `Fallback` is then sent); what an argument it fills refuses fails generation (`""` for a required ID). |
-| `Fallback` | `&commandspec.Fallback{Query, Pick}`: a query sent when nothing else gave a value, for an optional argument too. `Pick` is jq over the answer and must give one value. Values whose fallbacks share a query send it once per run. |
+| `Fallback` | `&commandspec.Fallback{Query, Pick}`: a query sent when nothing else gave a value, for an optional argument too. It runs before the confirmation, so a mutation, a subscription or two operations are refused, here, in a list lookup and in `commands.Query`. `Pick` is jq over the answer and must give one value. Values whose fallbacks share a query send it once per run. |
 | `Doc` | The flag's help text. |
 
 A custom command has the flags of the values its `Command.Values` names; `c.Value` reads any. Help, `describe` and `llms.txt` say what a run without the flag uses, or that it is `required`.
@@ -177,7 +177,7 @@ func lookups(m *commandgen.Model) error {
 | `commandspec.Resolve` field | Meaning |
 |---|---|
 | `Uses` | The values the lookup needs; each is resolved first (a missing required one is exit 2). |
-| `Query` | The lookup document, checked against the schema when the list is generated. Its variables are filled from `Uses` by name, else from values of the same name. |
+| `Query` | The lookup document: one query, checked against the schema when the list is generated. Its variables are filled from `Uses` by name, else from values of the same name. |
 | `Pick` | jq over the answer, with the used values as `$vars`. It must give exactly one value that is not `null`. |
 | `NotFound` | The exit-5 message when `Pick` gives nothing; `{value}` placeholders are filled from `Uses`; each value shows as `(not shown)` (an error never holds variables). |
 | `Cache` | `commandspec.CacheRun` (the default): one lookup per run for each key. `commandspec.CacheNone`: every time it is needed. |

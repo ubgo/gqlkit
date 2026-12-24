@@ -175,7 +175,7 @@ func behaviour(m *commandgen.Model) error {
 | `Aliases` | `[]` | Other names (`[]string{"ls"}`); each one word, in the command's group. |
 | `Kind` | `query` or `mutation` | `custom` for a command written in Go. |
 | `Field` | the root field | The operation sent. |
-| `Summary` | first sentence of the schema description, else built from the name ("Create a todo", "List todos") | One line in help. A deprecated operation says so. |
+| `Summary` | first sentence of the schema description, else built from the name ("Create a todo", "List todos") | One line in help; a deprecated operation says so. |
 | `Doc` | the schema description | Long help. |
 | `Examples` | none | Shown in `--help`, `describe` and `llms.txt`. |
 | `Hidden` | false | Callable, but only `describe --json` shows it. A group of hidden commands is hidden too. |
@@ -356,9 +356,9 @@ A problem fails `Generate`, naming the command:
 - names: two commands, aliases or built-ins (`help`, `completion`) on one path, or a command and a group; an alias in another group; a word a shell reads for itself;
 - flags: one a hook named that the command has (the generator's own are renamed, with a note), a short form twice, flagless or not one letter, `help` or `-h` taken;
 - positions: a gap, a positional or [flag-filled](values.md#pitfalls) secret;
-- documents: every one is valid and one operation; a command's answers its `Field`, takes each argument's variable and needs none a run may not send;
+- documents: each is valid and one operation; a command's answers its `Field`, takes each argument's variable and needs none a run may not send;
 - arguments: what one sends (`Kind`, `List`, `File`, `Bool`, `Invert`, `Choices`, `Default`) fits its type, as does a `Pick`; `Field` names an input field; a required one can be given (unless `Hidden`);
-- lookups: `Pick` reads one plain value the query selects, values give the variables it needs, `NotFound` names `Uses`;
+- lookups: one query; `Pick` reads one plain value the query selects, values give the variables it needs, `NotFound` names `Uses`;
 - paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read; they and the arguments named are of the right kind;
 - what `Confirm.When` reads: a variable, input field or enum value the command lacks, a comparison with another kind (an ID or time is text; not keys jq builds);
 - what `Output` reads: a column, `From`, `Path`, `Key`, `Value` or template field the document lacks (a note where an after hook or wrapper may add it; for `Output.Formats`, one no command has);
@@ -383,7 +383,7 @@ gen: commandgen: RequireHelp: 1 without help (describe it in the schema, or set 
 exit status 1
 ```
 
-Fix it in the schema or with `Doc` in a hook. Not checked: hidden commands and flags, filled arguments, `--<flag>-stdin`, the global `--limit`. `commandgen.MissingHelp(list)` returns the same list.
+Fix it in the schema or with `Doc` in a hook. Not checked: hidden commands, flags, filled arguments, `--<flag>-stdin`, the global `--limit`. `commandgen.MissingHelp(list)` returns the same list.
 
 ## Translation flags
 

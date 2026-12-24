@@ -2,6 +2,7 @@ package commandgen
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -35,7 +36,7 @@ func TestADocumentIsOneOperation(t *testing.T) {
 			return nil
 		}
 	}
-	runFits(t, fitsSDL, []fitCase{
+	cases := []fitCase{
 		{"a command's", command(two), "command me get: Document: " + says, ""},
 		{"a command's, one", command("query A { me { ...F } } fragment F on W { id }"), "", ""},
 		{"one a before hook may change", hooked, "", says},
@@ -43,7 +44,16 @@ func TestADocumentIsOneOperation(t *testing.T) {
 		{"a value's, one", fallback("query A { me { id } }"), "", ""},
 		{"a lookup's", resolve(two), `Arguments["slug"].Resolve.Query: ` + says, ""},
 		{"a lookup's, one", resolve("{ me { id } }"), "", ""},
-	})
+	}
+	// A lookup only reads (J48): one that changes ran before the
+	// confirmation, and said to be a query.
+	for _, op := range []string{"mutation { other { id } }", "subscription { tick { id } }"} {
+		for _, doc := range []string{op, "# { me { id } }\n" + op, "\ufeff" + op, "fragment F on W { id } " + strings.Replace(op, "{ id }", "{ ...F }", 1)} {
+			says := "it holds a " + strings.Fields(op)[0] + ", and a lookup only reads"
+			cases = append(cases, fitCase{doc, fallback(doc), `Values["slug"].Fallback.Query: ` + says, ""}, fitCase{doc, resolve(doc), `Arguments["slug"].Resolve.Query: ` + says, ""})
+		}
+	}
+	runFits(t, fitsSDL+" type Subscription { tick: W }", cases)
 }
 
 // TestADocumentNeedsWhatTheCommandSends (blind test 8, J35): a variable the

@@ -52,7 +52,7 @@ func (g *generator) documentFits(c *commandspec.Command) []error {
 		}
 	}
 	if c.Kind != commandspec.KindCustom && c.Kind != string(op.Operation) {
-		errs = append(errs, softError{misfit("Kind", "%s, and the document is a %s", c.Kind, op.Operation), "what a run does with an empty answer goes by Kind"})
+		errs = append(errs, softError{misfit("Kind", "%s, and the document is a %s", c.Kind, op.Operation), "a run and describe go by the document"})
 	}
 	fields := fieldsUnder(op.SelectionSet)
 	switch root := fields[c.Field]; {

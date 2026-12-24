@@ -42,7 +42,8 @@ type Request struct {
 	Command string
 	// Operation is the root field ("todos"); "" for a raw document.
 	Operation string
-	// Kind is query or mutation.
+	// Kind is query or mutation: mutation when any operation of the
+	// document is one, so only a query is safe to send again.
 	Kind      string
 	Document  string
 	Variables map[string]any
