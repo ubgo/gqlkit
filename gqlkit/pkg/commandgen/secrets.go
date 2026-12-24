@@ -276,8 +276,8 @@ func (g *generator) spreadSecrets() {
 	for _, c := range g.list.Commands {
 		for _, a := range c.Args {
 			over := g.objectsOver(c, a)
-			if len(over) > 0 && g.givenBy(a) == "" && g.secretTypes[over[len(over)-1].def.Name+"."+ownName(a)] {
-				a.Secret = true
+			if len(over) > 0 && !a.Secret && !g.chosen[a] && g.givenBy(a) == "" && g.secretTypes[over[len(over)-1].def.Name+"."+ownName(a)] {
+				a.Secret, g.spread[a] = true, true
 			}
 		}
 	}

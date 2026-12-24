@@ -109,7 +109,8 @@ func TestSecretInAFixedValue(t *testing.T) {
 		}, "Set gives steps.more.step.password"},
 		{"an object inside another", func(m *Model) error { return m.Set(m.Field("replace"), "i.next", step) }, "argument i.next: Set gives i.next.password"},
 		{"the field itself", func(m *Model) error { return m.Set(m.Field("replace"), "i.password", "FIXED") }, "argument i.password: Set gives i.password"},
-		{"its default", func(m *Model) error { m.Field("replace").Arg("i.password").Default = "FIXED"; return nil }, "i.password has both Secret and Default"},
+		{"its default", func(m *Model) error { m.Field("replace").Arg("i.password").Default = "FIXED"; return nil }, "argument i.password: Default gives i.password, which is secret"},
+		{"another setting of the field", func(m *Model) error { return m.Positional(m.Field("replace"), "i.password") }, "i.password has both Secret (of another command) and Positional"},
 		{"none", func(m *Model) error { return m.Set(m.Field("replace"), "steps", []any{map[string]any{"name": "a"}}) }, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -128,7 +129,6 @@ func TestSecretInAFixedValue(t *testing.T) {
 	}
 }
 
-const regressionSDL = `
 // Build changes nothing a hook gave: a value two hooks share, or two runs, would
 // be another one the second time.
 func TestAHookKeepsWhatItGave(t *testing.T) {
@@ -177,6 +177,7 @@ func TestAHookKeepsWhatItGave(t *testing.T) {
 	}
 }
 
+const regressionSDL = `
 scalar X
 enum Level { low Low HIGH }
 type Query { leveled(level: Level): T under(_: Int!): T items: [T!]! held: [Holder!]! }

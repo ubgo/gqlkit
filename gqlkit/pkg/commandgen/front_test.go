@@ -281,6 +281,17 @@ func TestConflicts(t *testing.T) {
 		{"L10", func(m *Model) error { return m.Positional(m.Field("deleteWidget"), "note", "id") }, []string{"widget delete", "argument id is required", "optional word NOTE"}},
 		{"M7 a default outside the choices, the schema's own too", arg("createWidget", "input.color", func(a *spec) { a.Default, a.Choices = "RED", []string{"BLUE"} }), []string{"input.color: Default", `"RED" is not one of its choices`}},
 		{"C18 default object", fill("moveWidget", "page.size", "Size"), []string{"page.size", "default the schema gives the whole object"}},
+		{"a Set beside its flag is named so", func(m *Model) error {
+			if err := m.Set(m.Field("createWidget"), "filter.teamId", "t"); err != nil {
+				return err
+			}
+			m.Field("createWidget").Arg("filter.teamId").Flag = "team"
+			return nil
+		}, []string{"argument filter.teamId: Set always sends"}},
+		{"a FillWhenGiven in an object that is always there", func(m *Model) error {
+			return steps(m.FillWhenGiven(m.Field("createWidget"), "input.key", "Value"), m.Fill(m.Field("widgets"), "limit", "Value"))
+		}, []string{"Code.Value", `FillWhenGiven("Value")`}},
+		{"--yes left out of a command of the app that asks", both(add("x", commandspec.CustomSpec{Asks: true}), func(m *Model) error { m.Command("x").NoFlags = []string{"yes"}; return nil }), []string{"NoFlags drops --yes, which Custom.Asks needs"}},
 		{"C15 one wrapper of two commands", func(m *Model) error {
 			w := &commandspec.CustomSpec{Mode: "wrap", Code: "Around"}
 			m.Field("widget").Custom, m.Field("names").Custom = w, w

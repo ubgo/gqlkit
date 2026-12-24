@@ -205,6 +205,14 @@ func (g *generator) isRunnerLimit(c *commandspec.Command, a *commandspec.Arg) bo
 	return on && c.Paging != nil && a.Name == c.Paging.Limit && a.Flag == name
 }
 
+// asker is the setting by which a command asks.
+func asker(c *commandspec.Command) string {
+	if c.Confirm != nil {
+		return "Confirm"
+	}
+	return "Custom.Asks"
+}
+
 // asks is whether a command may ask before it runs.
 func asks(c *commandspec.Command) bool {
 	return c.Confirm != nil || added(c) && c.Custom.Asks

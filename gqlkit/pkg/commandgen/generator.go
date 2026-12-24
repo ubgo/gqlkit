@@ -26,8 +26,10 @@ type generator struct {
 	// hook's. defaults are the schema's.
 	flags    map[*commandspec.Arg]string
 	defaults map[*commandspec.Arg]any
-	// chosen are the arguments whose Default a hook set.
-	chosen map[*commandspec.Arg]bool
+	// chosen are the arguments whose Default a hook set, fixed those whose Set
+	// became one, since a person may give another; spread are secret by another
+	// command, and there the fields of an object that every run sends.
+	chosen, fixed, spread, there map[*commandspec.Arg]bool
 	// required is each argument's Required as the schema has it.
 	required map[*commandspec.Arg]bool
 	// sent are the values a hook's Default, or paging, makes the code send
@@ -60,7 +62,7 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		schema: schema, cfg: cfg, opts: o, list: &commandspec.List{}, nouns: schemaNouns(schema),
 		ops: map[*commandspec.Command]*Operation{}, generated: map[*commandspec.Command]string{},
 		selects: map[*commandspec.Command]string{}, written: map[*commandspec.Command]string{},
-		flags: map[*commandspec.Arg]string{}, defaults: map[*commandspec.Arg]any{}, chosen: map[*commandspec.Arg]bool{}, required: map[*commandspec.Arg]bool{}, sent: map[*commandspec.Arg]any{},
+		flags: map[*commandspec.Arg]string{}, defaults: map[*commandspec.Arg]any{}, chosen: map[*commandspec.Arg]bool{}, fixed: map[*commandspec.Arg]bool{}, spread: map[*commandspec.Arg]bool{}, there: map[*commandspec.Arg]bool{}, required: map[*commandspec.Arg]bool{}, sent: map[*commandspec.Arg]any{},
 		pageStart: map[*commandspec.Arg]any{},
 		renamed:   map[*commandspec.Command]map[string]string{},
 	}
@@ -105,9 +107,9 @@ func (g *generator) build(pkg string) (*Model, error) {
 // follows from it. Every fault is told, not only the first.
 func (g *generator) finish() error {
 	l := g.list
+	ownCopies(l)
 	if err := g.settleList(); err != nil {
 		return err
-	ownCopies(l)
 	}
 	l.Commands = slices.DeleteFunc(l.Commands, func(c *commandspec.Command) bool { return c == nil })
 	for _, c := range l.Commands {

@@ -131,7 +131,7 @@ func (g *generator) stillNeeded(c *commandspec.Command, o object, a *commandspec
 // alwaysSent reports whether the generated code gives the argument in every
 // run, whatever the person types.
 func (g *generator) alwaysSent(a *commandspec.Arg) bool {
-	return a.Set != nil || a.Fill != nil && !a.Fill.WhenGiven || g.hookDefault(a) != nil
+	return a.Set != nil || a.Fill != nil && (!a.Fill.WhenGiven || g.there[a]) || g.hookDefault(a) != nil
 }
 
 // hookDefault is the default a hook set, nil for the schema's own.

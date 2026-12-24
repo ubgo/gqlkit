@@ -207,13 +207,13 @@ func (g *generator) checkOutput(c *commandspec.Command) error {
 		case c.Paging != nil && (key == commandspec.FlagAll || key == commandspec.FlagLimit):
 			bad("NoFlags drops --%s, which Paging needs", key)
 		case asks(c) && key == commandspec.FlagYes:
-			bad("NoFlags drops --%s, which Confirm needs: without a terminal nobody could answer", key)
+			bad("NoFlags drops --%s, which %s needs: without a terminal nobody could answer", key, asker(c))
 		case key == commandspec.FlagOutput && c.Output != nil && len(g.formatsOf(c)) > 1 && c.Output.FormatFlag == "":
 			bad("NoFlags drops --%s, and Output has the formats %s, which nobody could choose", key, strings.Join(g.formatsOf(c), ", "))
 		}
 	}
 	if asks(c) && g.cfg.Flags[commandspec.FlagYes].Off {
-		bad("Config.Flags turns off --yes, which Confirm needs: without a terminal nobody could answer")
+		bad("Config.Flags turns off --yes, which %s needs: without a terminal nobody could answer", asker(c))
 	}
 	if c.Output == nil {
 		return errors.Join(errs...)

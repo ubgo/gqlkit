@@ -78,6 +78,9 @@ func (g *generator) checkArg(c *commandspec.Command, a *commandspec.Arg) []error
 	positional := setting{"Positional", a.Positional > 0}
 	def := setting{"Default", g.chosen[a]}
 	choices := setting{"Choices", !slices.Equal(a.Choices, g.ownChoices(c, a))}
+	if g.spread[a] {
+		secret.name = "Secret (of another command)"
+	}
 	fill, set := setting{"Fill", a.Fill != nil}, setting{"Set", a.Set != nil}
 	if a.Fill != nil {
 		fill.name = fillText(a.Fill)
@@ -197,7 +200,7 @@ func (g *generator) readSettings(c *commandspec.Command, a *commandspec.Arg) []e
 	}
 	if a.Set != nil {
 		if a.Set = read("Set", a.Set); a.Flag != "" {
-			a.Default, g.sent[a], a.Set = a.Set, a.Set, nil // a person may give another
+			a.Default, g.sent[a], g.fixed[a], a.Set = a.Set, a.Set, true, nil // a person may give another
 		}
 	}
 	if g.chosen[a] && g.sent[a] == nil {
@@ -270,7 +273,7 @@ func (g *generator) checkObjects(c *commandspec.Command) []error {
 			continue
 		}
 		if a.Fill != nil && a.Fill.WhenGiven && g.objectsOver(c, a)[0].required {
-			a.Fill.WhenGiven = false // the object is always there
+			g.there[a] = true // so the field is as well
 		}
 		if by := g.givenBy(a); by != "" && g.alwaysSent(a) {
 			if err := g.checkAlwaysSent(c, a, by); err != nil {
@@ -292,7 +295,7 @@ func (g *generator) givenBy(a *commandspec.Arg) string {
 	switch {
 	case a.Fill != nil:
 		return fillText(a.Fill)
-	case a.Set != nil:
+	case a.Set != nil || g.fixed[a]:
 		return "Set"
 	case g.sent[a] != nil:
 		return "Default"
