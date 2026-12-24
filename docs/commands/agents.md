@@ -39,14 +39,14 @@ $ acme echo < /dev/null
 {"code":"usage","message":"no terminal to ask for the message; pass it with --message-stdin","exit":2}
 ```
 
-A command that asks sends nothing (but lookups) and exits 10 without `--yes`:
+A command that asks sends only lookups and exits 10 without `--yes`:
 
 ```console
 $ acme todo delete 1 < /dev/null
 {"code":"confirmation_required","message":"todo delete changes data; pass --yes to run it without a terminal.","exit":10}
 ```
 
-Pipes get no colour or spinner.
+Pipes get no colour.
 
 ## Output is stable JSON
 
@@ -119,13 +119,13 @@ $ acme describe --json todo stats
 
 A secret is its `--<flag>-stdin` switch: `valueKind`, `"secret": true`, `requiredWithoutTerminal`. Positionals are under `positional`. Only here: hidden commands and `HiddenFlag` arguments (`"hidden": true`).
 
-A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` what each value sends. `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. [`defaultWhen`](input.md#what-a-flag-left-out-means) has those for when object `when` is given (`byJSON`: by JSON); any field flag drops one with `replacedByFields`. `needs` are fields its JSON needs, by their path inside it; `needsWhen` and `requiredWhen` count once their object is given or filled, a path from the argument (`o.auth`). `listForm` says how a list is given, `items` what a list of lists holds. A command's `values` have these keys too (`choices` `[]`: no text fits all it fills). `inputs` has each input type's fields, `enums` their enums' values (with COMMAND, 50 types; `inputsMore` counts the rest). A `required` value, or argument it fills, needs its flag or the app; `orFlags` give what it fills instead, `argDefaults` is its default. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code).
+A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` what each value sends. `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. [`defaultWhen`](input.md#what-a-flag-left-out-means) has those for when object `when` is given (`byJSON`: by JSON); any field flag drops one with `replacedByFields`. `needs` are fields its JSON needs, by their path inside it; `needsWhen` and `requiredWhen` count once their object is given, or filled with no default holding them, a path from the argument (`o.auth`). `listForm` says how a list is given, `items` what a list of lists holds. A command's `values` have these keys too (`choices` `[]`: no text fits all it fills). `inputs` has each input type's fields, `enums` their enums' values (with COMMAND, 50 types; `inputsMore` counts the rest). A `required` value, or argument it fills, needs its flag or the app; `orFlags` give what it fills instead, `argDefaults` is its default. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code); `matchNeeded`: asking without its `match` is exit 2.
 
 COMMAND is a generated command, a group (`kind` `group`; `runs`: its list), `describe`, `api graphql` (`builtin`), or the app's own, cobra's (`app`). A group shows its `commands` and what its list command takes.
 
 ## llms.txt
 
-The generator writes `llms.txt` beside the command list, and `describe --llms` prints it (with COMMAND or `--json`: exit 2): the translation flags, every visible command (and `api graphql`) with its flags, scoped runner flags and examples, the output and error rules and the exit codes. It starts:
+The generator writes `llms.txt` beside the command list, and `describe --llms` prints it (with COMMAND or `--json`: exit 2): the translation flags, every visible command (and `api graphql`) with its flags, scoped runner flags and examples, the output and error rules, the exit codes:
 
 ```console
 $ acme describe --llms | head -n 7
@@ -154,16 +154,16 @@ A `SKILL.md` is front matter, then `describe --llms`. Each release:
 
 ## Preview with --dry-run
 
-`--dry-run` prints one JSON line, `{lookups?, operation, kind, document, variables, confirm?, confirmUnsure?}`, and never calls `Send`. Secret variables are redacted; `confirm` is the run's question.
+`--dry-run` prints one JSON line, `{lookups?, operation, kind, document, variables, confirm?, confirmUnsure?}`, never calling `Send`. `confirm` is the run's question.
 
-`lookups` holds each lookup a real run sends, once and in order, with its `document` and `variables`; what one finds is a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`. `confirmUnsure` lists what hangs on one: `asks` (it may not ask at all), `text` (`confirm` shows a stand-in), `match` (`--confirm` was not compared).
+`lookups` holds each lookup a run sends, once, in order, with `document` and `variables`; what one finds is a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`. `confirmUnsure` lists what hangs on one: `asks` (it may not ask), `text` (`confirm` shows a stand-in), `match` (`--confirm` not compared, or none to type back).
 
 ```console
 $ acme todo complete-all --dry-run
 {"operation":"completeAllTodos","kind":"mutation","document":"mutation { completeAllTodos }","variables":{},"confirm":"Mark every todo done?"}
 ```
 
-No hooks run; `--jq` is ignored.
+No hooks run, nor `--jq`.
 
 ## Secrets
 

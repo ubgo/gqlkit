@@ -20,6 +20,7 @@ type CommandFacts struct {
 	objects  map[string]*objectFacts // by variable
 	needs    map[*Arg]map[string]bool
 	inputs   InputFields
+	starts   map[started]any         // startedBy
 	vars     map[string]documentVar  // nil until asked for
 	byValue  map[string][]sourceNeed // nil until asked for
 	uses     map[string]*valueUse    // nil until asked for (valueUses)
@@ -40,7 +41,7 @@ type objectFacts struct {
 // FactsOf are the facts of c, a command of l; nil for an argument that is in
 // no command.
 func FactsOf(l *List, c *Command) *CommandFacts {
-	f := &CommandFacts{Command: c, list: l, objects: map[string]*objectFacts{}, needs: map[*Arg]map[string]bool{}, inputs: InputFields{}}
+	f := &CommandFacts{Command: c, list: l, objects: map[string]*objectFacts{}, needs: map[*Arg]map[string]bool{}, inputs: InputFields{}, starts: map[started]any{}}
 	if c == nil {
 		return f
 	}
