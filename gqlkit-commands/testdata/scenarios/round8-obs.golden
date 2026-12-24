@@ -815,7 +815,7 @@ $ obs
   request 1 variables: null
 + raw
   exit 0
-  | {"credentials":[{"id":"c1","token":"••••••","codes":"••••••"}]}
+  | {"credentials":[{"id":"c1","token":"••••••","codes":["••••••"]}]}
   request 1 variables: null
 + api graphql --query '{ credentials { token } }'
   exit 0
@@ -925,7 +925,7 @@ $ obs telescope list
 host: http://ADDR/query
 exit: 8
 stderr:
-  | {"code":"unavailable","message":"failed to execute request: Post \"«closed»\": dial tcp «closed»: connect: connection refused","exit":8}
+  | {"code":"unavailable","message":"failed to execute request: Post \"«closed»\": dial tcp «closed»: connect: connection refused (the lookup of site failed; only lookups were sent)","exit":8}
 
 ## ok: two pages of describe
 $ obs describe --json --llms

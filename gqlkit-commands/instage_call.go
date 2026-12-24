@@ -2,7 +2,6 @@ package commands
 
 import (
 	"cmp"
-	"encoding/json"
 	"slices"
 	"strings"
 	"time"
@@ -22,7 +21,8 @@ import (
 // fields at every depth, null items where a list takes none, and the page
 // size. g.flagged are the arguments the person gave by flag or word, so an
 // error blames that and nothing else; later those a source may still fill.
-func (sc *valueScope) admitCall(g *gathered, c *commandspec.Command, vars map[string]any, later []*commandspec.Arg) error {
+func (sc *valueScope) admitCall(g *gathered, vars map[string]any, later []*commandspec.Arg) error {
+	c := g.facts
 	for _, a := range c.Args {
 		if a.Field == "" {
 			continue
@@ -37,16 +37,20 @@ func (sc *valueScope) admitCall(g *gathered, c *commandspec.Command, vars map[st
 		}
 		setVar(vars, a, n)
 	}
-	walks, err := sc.admitInputs(c, vars)
+	walks, err := sc.admitInputs(c.Command, vars)
 	if err != nil {
 		return err
 	}
-	if err := sc.checkRequired(g, c, vars, later); err != nil {
+	whole := map[string]bool{} // the variables that may still come from a source, whole
+	for _, a := range later {
+		whole[a.Var] = whole[a.Var] || a.Field == ""
+	}
+	if err := sc.checkRequired(g, vars, whole); err != nil {
 		return err
 	}
 	for _, a := range c.Args {
 		if w := walks[a]; w != nil {
-			if objectAwaited(later, a.Var) {
+			if whole[a.Var] {
 				w.missing = nil // what is to come may hold it
 			}
 			if err := sc.checkWalk(c, a, w, g.flagged); err != nil {
@@ -57,7 +61,7 @@ func (sc *valueScope) admitCall(g *gathered, c *commandspec.Command, vars map[st
 	if err := sc.checkFieldsOfSentObjects(c, vars); err != nil {
 		return err
 	}
-	return sc.checkPageSize(g, c, vars)
+	return sc.checkPageSize(g, vars)
 }
 
 // admitInputs checks every input object the call sends, whichever way it
@@ -78,7 +82,7 @@ func (inv *invocation) admitInputs(c *commandspec.Command, vars map[string]any) 
 		if !ok {
 			continue
 		}
-		w := &typeWalk{}
+		w := newWalk()
 		n, err := inv.admitTyped(w, nil, a.Type, v, place{at: specText(a.Name)})
 		if err != nil {
 			return nil, err
@@ -123,7 +127,7 @@ func (inv *invocation) admitLookupVar(vd *ast.VariableDefinition, rv resolvedVal
 // holds a secret field, given on the command line: argv is visible to
 // other users and shell history. It runs before anything is read
 // (resolver lookups included), so a refused call sends nothing.
-func (inv *invocation) admitArgv(fs Flags, c *commandspec.Command, preset map[string]any) error {
+func (inv *invocation) admitArgv(fs Flags, c *commandspec.CommandFacts, preset map[string]any) error {
 	for _, a := range c.Args {
 		if _, ok := preset[a.Name]; ok || a.Positional > 0 || a.Flag == "" || !fs.Changed(a.Flag) {
 			continue
@@ -144,15 +148,15 @@ func (inv *invocation) admitArgv(fs Flags, c *commandspec.Command, preset map[st
 // the object's JSON text holds (null included), or nil. JSON that does not
 // parse holds a field when the field's name shows quoted in it; JSON that
 // is not an object holds none (admit refuses it as not an object).
-func heldSecret(c *commandspec.Command, whole *commandspec.Arg, text string) *commandspec.Arg {
+func heldSecret(c *commandspec.CommandFacts, whole *commandspec.Arg, text string) *commandspec.Arg {
 	if whole.Kind != commandspec.ArgObject || whole.Field != "" || whole.Secret {
 		return nil
 	}
 	var v any
-	broken := json.Unmarshal([]byte(text), &v) != nil
+	broken := decodeInto([]byte(text), &v) != nil
 	obj, isObj := v.(map[string]any)
-	for _, a := range c.Args {
-		if a.Var != whole.Var || a.Field == "" || !a.Secret {
+	for _, a := range c.FieldsOf(whole.Var) {
+		if !a.Secret {
 			continue
 		}
 		name := a.Field[strings.LastIndex(a.Field, ".")+1:]
@@ -179,18 +183,19 @@ func holdsPath(obj map[string]any, path string) bool {
 // required input object that nothing fills, naming the flag that gives it. An
 // object is judged once no field of it is waited for (later): a value, a
 // lookup or the app may still start it.
-func (sc *valueScope) checkRequired(g *gathered, c *commandspec.Command, vars map[string]any, later []*commandspec.Arg) error {
+func (sc *valueScope) checkRequired(g *gathered, vars map[string]any, later map[string]bool) error {
+	c := g.facts
 	for _, a := range c.Args {
 		if !a.Required || a.Kind == commandspec.ArgObject {
 			continue
 		}
-		if v, ok := getVar(vars, a); (!ok || g.byDefault(a) && v != any(awaited{})) && !objectAwaited(later, a.Var) && !sc.isPending(vars[a.Var]) {
+		if v, ok := getVar(vars, a); (!ok || g.byDefault(a) && v != any(awaited{})) && !later[a.Var] && !sc.isPending(vars[a.Var]) {
 			return usage("%s: %s is required", specText(c.Name), specText(argLabel(a)))
 		}
 	}
 	for _, a := range c.Args {
 		if _, sent := vars[a.Var]; !sent && a.Field == "" && a.Kind == commandspec.ArgObject && a.Needed() {
-			if slices.ContainsFunc(later, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field != "" }) {
+			if _, field := later[a.Var]; field {
 				continue
 			}
 			return usage("%s: %s is required: give %s", specText(c.Name), specText(a.Name), joinedTexts(sc.waysOfObject(c, a), " or "))
@@ -199,21 +204,12 @@ func (sc *valueScope) checkRequired(g *gathered, c *commandspec.Command, vars ma
 	return nil
 }
 
-// objectAwaited reports whether the whole input object of variable name may
-// still come from its source.
-func objectAwaited(later []*commandspec.Arg, name string) bool {
-	return slices.ContainsFunc(later, func(a *commandspec.Arg) bool { return a.Var == name && a.Field == "" })
-}
-
 // waysOfObject are the ways to give input object whole: its own flag, those
 // of its fields, and those of the values that fill a field.
-func (sc *valueScope) waysOfObject(c *commandspec.Command, whole *commandspec.Arg) []specText {
+func (sc *valueScope) waysOfObject(c *commandspec.CommandFacts, whole *commandspec.Arg) []specText {
 	ways, own := []specText{specText(argLabel(whole))}, false
 	var values []specText
-	for _, f := range c.Args {
-		if f.Var != whole.Var || f.Field == "" {
-			continue
-		}
+	for _, f := range c.FieldsOf(whole.Var) {
 		own = own || f.Flag != "" && !f.HiddenFlag || f.Positional > 0
 		if flags := sc.flagsFor(f); f.Source != nil && flags != "" && !slices.Contains(values, flags) {
 			values = append(values, flags)
@@ -229,9 +225,9 @@ func (sc *valueScope) waysOfObject(c *commandspec.Command, whole *commandspec.Ar
 // whole-object argument a hook took out, so List.Inputs may not hold its
 // type: the object must not be sent without a required field that has an
 // argument. A field is needed only where its parent object is sent.
-func (sc *valueScope) checkFieldsOfSentObjects(c *commandspec.Command, vars map[string]any) error {
+func (sc *valueScope) checkFieldsOfSentObjects(c *commandspec.CommandFacts, vars map[string]any) error {
 	for _, a := range c.Args {
-		if a.Field == "" || a.Default != nil || !strings.HasSuffix(a.Type, "!") || hasWhole(c, a) {
+		if a.Field == "" || a.Default != nil || !strings.HasSuffix(a.Type, "!") || c.WholeOf(a.Var) != nil {
 			continue
 		}
 		parent, ok := vars[a.Var].(map[string]any)
@@ -252,17 +248,13 @@ func (sc *valueScope) checkFieldsOfSentObjects(c *commandspec.Command, vars map[
 	return nil
 }
 
-// hasWhole reports whether a field's input object is an argument itself.
-func hasWhole(c *commandspec.Command, f *commandspec.Arg) bool {
-	return slices.ContainsFunc(c.Args, func(a *commandspec.Arg) bool { return a.Var == f.Var && a.Field == "" })
-}
-
 // checkPageSize refuses a page size below 1 given through a paged
 // command's page-size argument, as --limit 0 is refused: --all would
 // otherwise replace it silently, and one page would send it as given. A
 // page-size argument --limit fills is checked too: Call vars may give it.
 // The generator's default, sent as it is, is not the person's.
-func (inv *invocation) checkPageSize(g *gathered, c *commandspec.Command, vars map[string]any) error {
+func (inv *invocation) checkPageSize(g *gathered, vars map[string]any) error {
+	c := g.facts
 	if c.Paging == nil {
 		return nil
 	}
@@ -345,8 +337,9 @@ func (inv *invocation) admitCustomFlag(d *commandspec.CustomFlag, fl *pflag.Flag
 			vals = flags.Strings(key)
 		}
 		fold := commandspec.IsTrue(inv.list.Flags.Enums.CaseInsensitive)
+		words := commandspec.WordsOf(d.Choices, fold)
 		for i, v := range vals {
-			ch, ok := commandspec.MatchChoice(d.Choices, v, fold)
+			ch, ok := words.Match(v)
 			if !ok {
 				return notAChoice(label, d.Choices)
 			}

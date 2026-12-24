@@ -937,7 +937,7 @@ $ orchard tree plant --orchard-id o --name n --species
 + apple --planted-at soon
   exit 2
   stderr:
-  | {"code":"usage","message":"--planted-at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--planted-at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 
 ## ok: an input as JSON
 $ orchard tree plant --orchard-id o --input-json

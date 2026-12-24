@@ -100,15 +100,15 @@ $ probe opt
 + --t 7D
   exit 2
   stderr:
-  | {"code":"usage","message":"--t takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--t takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 + --t 1y
   exit 2
   stderr:
-  | {"code":"usage","message":"--t takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--t takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 + --t null
   exit 2
   stderr:
-  | {"code":"usage","message":"--t takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--t takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 + --s= --i=0 --b=false --j null
   exit 0
   | true

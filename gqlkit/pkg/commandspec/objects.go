@@ -11,12 +11,12 @@ import "strings"
 // request with StartObject, and the pages say what a run uses from it
 // (startedBy).
 
-// StartObject makes the input objects on the way to field argument a of c in
+// StartObject makes the input objects on the way to field argument a in
 // vars, for a field that nobody typed, and returns the one that holds the
 // field with the field's name in it. An object that is there stays; one that
 // is not starts as its default: the argument's own, then that of each field.
-func (l *List) StartObject(c *Command, vars map[string]any, a *Arg) (in map[string]any, name string) {
-	typ, def := l.serverObject(c, a.Var)
+func (c *CommandFacts) StartObject(vars map[string]any, a *Arg) (in map[string]any, name string) {
+	typ, def := c.serverObject(a)
 	in, name = vars, a.Var
 	for _, next := range strings.Split(a.Field, ".") {
 		v, there := in[name]
@@ -28,7 +28,7 @@ func (l *List) StartObject(c *Command, vars map[string]any, a *Arg) (in map[stri
 			}
 			in[name] = obj
 		}
-		f := l.Inputs[NamedType(typ)].field(next)
+		f := c.inputs.Field(c.list.Inputs[NamedType(typ)], next)
 		if typ, def = "", nil; f != nil {
 			typ, def = f.Type, f.Default
 		}
@@ -39,27 +39,27 @@ func (l *List) StartObject(c *Command, vars map[string]any, a *Arg) (in map[stri
 
 // FillField puts v in vars for argument a, which nobody typed: a whole
 // argument at its variable, a field over its objects' defaults (StartObject).
-func (l *List) FillField(c *Command, vars map[string]any, a *Arg, v any) {
+func (c *CommandFacts) FillField(vars map[string]any, a *Arg, v any) {
 	if a.Field == "" {
 		vars[a.Var] = v
 		return
 	}
-	in, name := l.StartObject(c, vars, a)
+	in, name := c.StartObject(vars, a)
 	in[name] = v
 }
 
-// serverObject is the type of the input object of variable name, and the
-// default the server has for it. One that the app sends is not the server's:
-// it is in the request before its fields are.
-func (l *List) serverObject(c *Command, name string) (typ string, def any) {
-	whole := wholeOf(c, name)
+// serverObject is the type of the input object that argument a is a field of,
+// and the default the server has for it. One that the app sends is not the
+// server's: it is in the request before its fields are.
+func (c *CommandFacts) serverObject(a *Arg) (typ string, def any) {
+	whole := c.wholeOf(a)
 	if typ = whole.Type; whole.SendDefault {
 		return typ, nil
 	}
-	if def = ServerDefault(c, whole); (def == nil || typ == "") && c != nil {
+	if def = ServerDefault(c, whole); def == nil || typ == "" {
 		// A hook took the default from the help, or the object's argument:
 		// the document still has both, and the server uses it.
-		docType, docDef := variableOf(c.Document, name)
+		docType, docDef, _ := c.variable(a.Var)
 		if typ == "" {
 			typ = docType
 		}
@@ -68,19 +68,6 @@ func (l *List) serverObject(c *Command, name string) (typ string, def any) {
 		}
 	}
 	return typ, def
-}
-
-// wholeOf is the argument that is the whole input object of variable name, or
-// a stand-in for one that a hook took away.
-func wholeOf(c *Command, name string) *Arg {
-	if c != nil {
-		for _, a := range c.Args {
-			if a.Var == name && a.Field == "" {
-				return a
-			}
-		}
-	}
-	return &Arg{Name: name, Var: name, Kind: ArgObject}
 }
 
 // copyJSON is a copy of a JSON value that shares no object or list with it.
@@ -111,11 +98,23 @@ const (
 	byJSON           // JSON that gives the object without the field asked about
 )
 
+// started is a question to startedBy.
+type started struct {
+	whole *Arg
+	how   givenBy
+	path  string
+}
+
 // startedBy is what a run sends for input object whole, nil for nothing, once
 // the person gave the object at path that way ("" is whole itself), beside
 // what the app sends on every run. The value a filled field gets is not told:
-// it is there.
-func (l *List) startedBy(c *Command, whole *Arg, how givenBy, path string) any {
+// it is there. Every field of an object asks the same, so the answer is kept:
+// nobody changes it.
+func (c *CommandFacts) startedBy(whole *Arg, how givenBy, path string) any {
+	ask := started{whole, how, path}
+	if v, known := c.starts[ask]; known {
+		return v
+	}
 	vars := map[string]any{}
 	if d, ok := whole.sentDefault().(map[string]any); ok && how != byJSON {
 		vars[whole.Var] = copyJSON(d)
@@ -123,26 +122,25 @@ func (l *List) startedBy(c *Command, whole *Arg, how givenBy, path string) any {
 	if how != byNobody {
 		openObjects(vars, whole.Var, path)
 	}
-	if c == nil {
-		return vars[whole.Var]
-	}
-	for _, f := range c.Args {
-		if f.Var == whole.Var && l.alwaysTyped(whole, f) {
+	fields := c.FieldsOf(whole.Var)
+	for _, f := range fields {
+		if alwaysTyped(whole, f) {
 			openObjects(vars, whole.Var, parentPath(f.Field))
 		}
 	}
-	for _, f := range c.Args {
-		if f.Var == whole.Var && f.Field != "" && (l.alwaysFills(f) || f.Required && f.Source != nil) {
-			l.FillField(c, vars, f, filledIn{})
+	for _, f := range fields {
+		if c.list.alwaysFills(f) || f.Required && f.Source != nil {
+			c.FillField(vars, f, filledIn{})
 		}
 	}
+	c.starts[ask] = vars[whole.Var]
 	return vars[whole.Var]
 }
 
 // holds reports whether v, an object of type typ, has its needed field at path
 // as the server reads it: an object left out on the way is its default, and
 // where that is none and the object may stay out, the field may too.
-func (l *List) holds(typ string, v any, path string) bool {
+func (c *CommandFacts) holds(typ string, v any, path string) bool {
 	for {
 		name, rest, nested := strings.Cut(path, ".")
 		obj, _ := v.(map[string]any)
@@ -150,7 +148,7 @@ func (l *List) holds(typ string, v any, path string) bool {
 		if !nested {
 			return next != nil
 		}
-		f := l.Inputs[NamedType(typ)].field(name)
+		f := c.inputs.Field(c.list.Inputs[NamedType(typ)], name)
 		switch {
 		case f == nil:
 			typ = ""
@@ -172,7 +170,7 @@ type filledIn struct{}
 // alwaysTyped reports whether every run has the person type field f of whole:
 // one that a hook or the schema requires and that nothing else gives. The
 // object's default then never counts.
-func (l *List) alwaysTyped(whole, f *Arg) bool {
+func alwaysTyped(whole, f *Arg) bool {
 	return f.Required && f.Field != "" && f.Source == nil && f.sentDefault() == nil && at(whole.sentDefault(), f.Field) == nil
 }
 

@@ -32,9 +32,9 @@ func (d *runFlags) change() change {
 	switch {
 	case d.open.Load() > 0:
 		return changeSent
-	case d.changed.Load() && d.refused.Load():
+	case d.changed.Load() > 0 && d.refused.Load():
 		return changeEarlier
-	case d.changed.Load():
+	case d.changed.Load() > 0:
 		return changeRan
 	}
 	return changeNone
@@ -43,7 +43,7 @@ func (d *runFlags) change() change {
 // ran and turnedDown end one change that was sent (open): it ran, or the
 // server never got it or refused it. One that is neither stays open.
 func (d *runFlags) ran() {
-	d.changed.Store(true)
+	d.changed.Add(1)
 	d.refused.Store(false)
 	d.open.Add(-1)
 }
@@ -51,6 +51,13 @@ func (d *runFlags) ran() {
 func (d *runFlags) turnedDown() {
 	d.refused.Store(true)
 	d.open.Add(-1)
+}
+
+// disowned takes back that a change ran: the server answered it without an
+// error, and an after hook found in the answer that it was refused.
+func (d *runFlags) disowned() {
+	d.refused.Store(true)
+	d.changed.Add(-1)
 }
 
 // unsent ends a change whose Send failed, when that says it did not run.
@@ -70,20 +77,22 @@ func (d *runFlags) unsent(err error, sent *delivery) {
 // that the request was handled), an error below
 // the change's own field and an error of one of several changes leave open
 // whether something ran.
-func (d *runFlags) settle(c *call, n *answerNode, resp *Response, data any, refused *Error) {
+// It reports whether the change ran.
+func (d *runFlags) settle(c *call, n *answerNode, resp *Response, data any, refused *Error) bool {
 	if refused == nil || (&answer{data: data}).rootValue(c) {
 		d.ran()
-		return
+		return true
 	}
 	if resp.Status == http.StatusSeeOther || resp.Status >= http.StatusInternalServerError || refused.Exit == commandspec.ExitUnavailable {
-		return
+		return false
 	}
 	for _, e := range resp.Errors {
 		if len(e.Path) > 1 || len(e.Path) == 1 && n.width() > 1 {
-			return
+			return false
 		}
 	}
 	d.turnedDown()
+	return false
 }
 
 // width is how many fields the node's selection asks for.

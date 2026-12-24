@@ -56,10 +56,15 @@ func SecretsIn(list *List, q *ast.QueryDocument) DocumentSecrets {
 		return out
 	}
 	for _, op := range q.Operations {
+		defs := make(map[string]*ast.VariableDefinition, len(op.VariableDefinitions))
+		for _, vd := range op.VariableDefinitions {
+			defs[vd.Variable] = vd
+		}
 		for _, f := range rootFields(q, op.SelectionSet, map[string]bool{}) {
 			for _, c := range commandsOfField(list, f.Name, string(op.Operation)) {
+				held := secretsOf(c)
 				for _, a := range f.Arguments {
-					out.addSecrets(c, op, a.Value, a.Name, nil)
+					out.addSecrets(held, defs, a.Value, a.Name, nil)
 				}
 			}
 		}
@@ -67,21 +72,39 @@ func SecretsIn(list *List, q *ast.QueryDocument) DocumentSecrets {
 	return out
 }
 
+// commandSecrets are the secret arguments of a command: by name, and those
+// that are fields of the object at a path.
+type commandSecrets struct {
+	*Command
+	named map[string]*Arg
+	under map[string][]*Arg
+}
+
+func secretsOf(c *Command) commandSecrets {
+	s := commandSecrets{c, map[string]*Arg{}, map[string][]*Arg{}}
+	for _, a := range c.Args {
+		if !a.Secret {
+			continue
+		}
+		s.named[a.Name] = a
+		for path := a.Name; strings.Contains(path, "."); {
+			path = path[:strings.LastIndex(path, ".")]
+			s.under[path] = append(s.under[path], a)
+		}
+	}
+	return s
+}
+
 // addSecrets adds the secrets of v, the value at path (input.token for
 // {token: ...}) of an argument of c. in is the secret argument v is a part
 // of already, or nil.
-func (d *DocumentSecrets) addSecrets(c *Command, op *ast.OperationDefinition, v *ast.Value, path string, in *SecretUse) {
+func (d *DocumentSecrets) addSecrets(c commandSecrets, defs map[string]*ast.VariableDefinition, v *ast.Value, path string, in *SecretUse) {
 	if v == nil {
 		return
 	}
-	u := SecretUse{Cmd: c}
-	for _, arg := range c.Args {
-		switch {
-		case arg.Name == path && arg.Secret:
-			u.Arg = arg
-		case arg.Secret && strings.HasPrefix(arg.Name, path+"."):
-			u.Fields = append(u.Fields, &Arg{Name: arg.Name, Field: strings.TrimPrefix(arg.Name, path+"."), Secret: true})
-		}
+	u := SecretUse{Cmd: c.Command, Arg: c.named[path]}
+	for _, arg := range c.under[path] {
+		u.Fields = append(u.Fields, &Arg{Name: arg.Name, Field: strings.TrimPrefix(arg.Name, path+"."), Secret: true})
 	}
 	if in == nil && u.Arg != nil {
 		in = &u
@@ -94,16 +117,16 @@ func (d *DocumentSecrets) addSecrets(c *Command, op *ast.OperationDefinition, v 
 		if u.Arg != nil || len(u.Fields) > 0 {
 			d.Vars[v.Raw] = append(d.Vars[v.Raw], u)
 		}
-		if vd := op.VariableDefinitions.ForName(v.Raw); vd != nil {
-			d.addSecrets(c, op, vd.DefaultValue, path, in)
+		if vd := defs[v.Raw]; vd != nil {
+			d.addSecrets(c, defs, vd.DefaultValue, path, in)
 		}
 	case ast.ObjectValue:
 		for _, ch := range v.Children {
-			d.addSecrets(c, op, ch.Value, path+"."+ch.Name, in)
+			d.addSecrets(c, defs, ch.Value, path+"."+ch.Name, in)
 		}
 	case ast.ListValue:
 		for _, ch := range v.Children {
-			d.addSecrets(c, op, ch.Value, path, in)
+			d.addSecrets(c, defs, ch.Value, path, in)
 		}
 	case ast.NullValue:
 	default:

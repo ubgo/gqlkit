@@ -176,7 +176,7 @@ var formatReads = map[string][]string{
 	FormatTable:    {"Columns", "From"},
 	FormatLines:    {"Path"},
 	FormatTemplate: {"Text"},
-	FormatGo:       {"Name"},
+	FormatGo:       {"Name", "Columns"},
 }
 
 // formatSettings are the names of the settings f has, but its Kind.
@@ -212,6 +212,10 @@ func (ck *checker) format(key string, f *Format) {
 		}
 	}
 	switch f.Kind {
+	case FormatGo:
+		if slices.ContainsFunc(f.Columns, func(c Column) bool { return c.Func != nil }) {
+			ck.bad("%s: a go format's Columns are the fields its renderer reads: each a Path, not a Func", key)
+		}
 	case FormatKeyValue:
 		if f.Key == "" || f.Value == "" {
 			ck.bad("%s: keyvalue needs Key and Value", key)
@@ -309,10 +313,11 @@ func (ck *checker) command(c *Command) {
 	for _, f := range c.NoFlags {
 		ck.oneOf(key+": NoFlags", f, GlobalFlagValues)
 	}
+	facts := FactsOf(ck.list, c)
 	for _, a := range c.Args {
-		ck.arg(key+": argument "+a.Name, c, a)
+		ck.arg(key+": argument "+a.Name, facts, a)
 		ck.literals(key+": argument "+a.Name, c, a)
-		if w := secretWhole(c, a); w != nil && a.Flag != "" {
+		if w := facts.secretWhole(a); w != nil && a.Flag != "" {
 			ck.bad("%s: argument %s: a field of the secret %s has a flag (--%s), which would put it on the command line; the generator drops it", key, a.Name, w.Name, a.Flag)
 		}
 	}
@@ -458,6 +463,9 @@ func (ck *checker) custom(key string, c *Command) {
 	if cu.Mode == ModeWrap && (cu.Passthrough || len(cu.Positional) > 0) {
 		ck.bad("%s: a wrapped command takes the arguments of the generated one; Positional and Passthrough are for modes %s and %s", key, ModeAdd, ModeReplace)
 	}
+	if cu.Select && cu.Mode != ModeReplace {
+		ck.bad("%s: Select is for a replaced command (mode %s)", key, ModeReplace)
+	}
 	if cu.MoreArgs && cu.Mode != ModeAdd {
 		ck.bad("%s: MoreArgs is for a new command (mode %s)", key, ModeAdd)
 	}
@@ -475,14 +483,9 @@ func (ck *checker) custom(key string, c *Command) {
 
 // secretWhole is the secret whole-object argument a field argument belongs
 // to, or nil.
-func secretWhole(c *Command, a *Arg) *Arg {
-	if a.Field == "" {
-		return nil
-	}
-	for _, w := range c.Args {
-		if w.Kind == ArgObject && w.Field == "" && w.Var == a.Var && w.Secret {
-			return w
-		}
+func (c *CommandFacts) secretWhole(a *Arg) *Arg {
+	if w := c.object(a.Var).whole; a.Field != "" && w != nil && w.Kind == ArgObject && w.Secret {
+		return w
 	}
 	return nil
 }

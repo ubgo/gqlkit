@@ -28,7 +28,7 @@ func (inv *invocation) pageRun(c *commandspec.Command) *pageRun {
 // may still get a value.
 func (sc *valueScope) admitGathered(g *gathered, c *commandspec.Command, vars map[string]any, later []*commandspec.Arg) error {
 	if g.pages == nil || c.Paging == nil {
-		return sc.admitCall(g, c, vars, later)
+		return sc.admitCall(g, vars, later)
 	}
 	p := sc.newPagerTo(c, &call{vars: vars, sized: g.sized, typed: g.typed, filled: g.filled, secretVars: g.secret}, nil, g.pages.limit)
 	first, added := p.firstVars(), []*commandspec.Arg(nil)
@@ -49,7 +49,7 @@ func (sc *valueScope) admitGathered(g *gathered, c *commandspec.Command, vars ma
 			added = append(added, a)
 		}
 	}
-	if err := sc.admitCall(g, c, sent, later); err != nil {
+	if err := sc.admitCall(g, sent, later); err != nil {
 		return err
 	}
 	for _, a := range added {

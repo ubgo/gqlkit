@@ -20,7 +20,7 @@
   | error: commandgen: command sheep: argument output: Secret and File: a secret's text comes from stdin, a file's too (--output-stdin < FILE); take File out ⏎(no newline)
 
 ## probe J7: a default that is no age
-  | error: commandgen: command echo: argument at: Default "0" is not a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)) ⏎(no newline)
+  | error: commandgen: command echo: argument at: Default "0" is not a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w) ⏎(no newline)
 
 ## probe J33: an object for a text
   | error: commandgen: command echo: argument mode: Choices are for text, numbers, times and enums; this argument is object ⏎(no newline)
@@ -137,7 +137,7 @@ $ bits
   | - `--id` string
   | - `--n` int, default 5
   | - `--level` enum, one of LOW|HIGH, default HIGH
-  | - `--at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
   | - `--tags` list of string, repeat the flag
   | - `--loose` string
   | 
@@ -162,13 +162,13 @@ $ bits
   | Run the echo query
   | 
   | - `--mode` string, one of Merge|replace
-  | - `--at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
-  | - `--on` date, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
+  | - `--on` date, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
   | - `--kind` enum, one of BIG|small|Small
   | - `--kinds` list of enum, one of BIG|small|Small, repeat the flag, or separate with commas
   | - `--tags` list of string, repeat the flag
   | - `--ns` list of int, repeat the flag
-  | - `--times` list of time, repeat the flag, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--times` list of time, repeat the flag, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
   | - `--n` int
   | - `--price` float
   | 
@@ -506,15 +506,15 @@ $ bits echo --at
 + 0
   exit 2
   stderr:
-  | {"code":"usage","message":"--at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 + 500ms
   exit 2
   stderr:
-  | {"code":"usage","message":"--at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 + 7
   exit 2
   stderr:
-  | {"code":"usage","message":"--at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 
 ## J7: now
 $ bits echo --at
@@ -637,7 +637,7 @@ $ bits
   | - `--id` string
   | - `--n` int, default 5
   | - `--level` enum, one of LOW|HIGH, default HIGH
-  | - `--at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
   | - `--tags` list of string, repeat the flag
   | - `--loose` string
   | 
@@ -662,13 +662,13 @@ $ bits
   | Run the echo query
   | 
   | - `--mode` string, one of Merge|replace
-  | - `--at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
-  | - `--on` date, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
+  | - `--on` date, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
   | - `--kind` enum, one of BIG|small|Small
   | - `--kinds` list of enum, one of BIG|small|Small, repeat the flag, or separate with commas
   | - `--tags` list of string, repeat the flag
   | - `--ns` list of int, repeat the flag
-  | - `--times` list of time, repeat the flag, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--times` list of time, repeat the flag, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
   | - `--n` int
   | - `--price` float
   | 
@@ -1152,7 +1152,7 @@ $ bits echo --on
 + soon
   exit 2
   stderr:
-  | {"code":"usage","message":"--on takes a date (YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--on takes a date (YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 
 ## ok: a selection that leaves its place
 $ bits items --select

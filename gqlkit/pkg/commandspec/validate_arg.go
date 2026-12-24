@@ -74,7 +74,7 @@ func (ck *checker) argWays(key string, a *Arg) {
 	}
 }
 
-func (ck *checker) arg(key string, c *Command, a *Arg) {
+func (ck *checker) arg(key string, c *CommandFacts, a *Arg) {
 	ck.oneOf(key+": Kind", a.Kind, ArgKindValues)
 	ck.short(key+": Short", a.Short)
 	if a.Secret && a.Positional > 0 {
@@ -102,7 +102,7 @@ func (ck *checker) arg(key string, c *Command, a *Arg) {
 		ck.bad("%s: Source.Value and Source.Resolve are exclusive", key)
 	case s.Value != "":
 		ck.valueName(key+": Source.Value", s.Value)
-		if a.Secret || secretWhole(c, a) != nil {
+		if a.Secret || c.secretWhole(a) != nil {
 			ck.secretValue(key, s.Value)
 		}
 	case s.Resolve != "":

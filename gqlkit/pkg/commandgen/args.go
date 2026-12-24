@@ -197,9 +197,10 @@ const overridesDoc = "; field flags override its fields"
 // wholeDocs drops overridesDoc from a whole-object flag with no field
 // flags beside it: Flatten 0, an object of objects only, a secret object
 // (secretObjects), or field flags a hook took away.
-func wholeDocs(c *commandspec.Command) {
+func (g *generator) wholeDocs(c *commandspec.Command) {
+	facts := commandspec.FactsOf(g.list, c)
 	for _, w := range c.Args {
-		if generated := wholeDoc(commandspec.NamedType(w.Type)); w.Kind == commandspec.ArgObject && w.Doc == generated+overridesDoc && !commandspec.HasFieldFlags(c, w) {
+		if generated := wholeDoc(commandspec.NamedType(w.Type)); w.Kind == commandspec.ArgObject && w.Doc == generated+overridesDoc && !commandspec.HasFieldFlags(facts, w) {
 			w.Doc = generated
 		}
 	}

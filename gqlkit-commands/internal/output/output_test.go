@@ -108,7 +108,7 @@ func TestMask(t *testing.T) {
 		t.Fatalf("list mask: %s", b.String())
 	}
 	keyed := decode(t, `{"a":{"secret":"x"}}`)
-	MaskKeysWhen(keyed, map[string]bool{"secret": true}, nil, nil, "***")
+	MaskKeysWhen(keyed, NamedSecrets{Keys: map[string]bool{"secret": true}}, "***")
 	b.Reset()
 	_ = WriteJSONLine(&b, keyed)
 	if !strings.Contains(b.String(), `"***"`) {
@@ -243,7 +243,7 @@ func TestMaskWhen(t *testing.T) {
 		t.Errorf("MaskWhen:\n got %s\nwant %s", b.String(), want)
 	}
 	keyed := decode(t, in)
-	MaskKeysWhen(keyed, map[string]bool{"value": true}, map[string]string{"value": "secret"}, nil, "***")
+	MaskKeysWhen(keyed, NamedSecrets{Keys: map[string]bool{"value": true}, When: map[string]string{"value": "secret"}}, "***")
 	b.Reset()
 	_ = WriteJSONLine(&b, keyed)
 	if b.String() != want {

@@ -105,7 +105,7 @@ A taken name (another command, a group or a built-in has it) becomes the field i
 | `Operation` field | Meaning |
 |---|---|
 | `Name` | The root field (`setVariable`). |
-| `Kind` | `commandspec.KindQuery` or `KindMutation`. Subscriptions never become commands. |
+| `Kind` | `commandspec.KindQuery` or `KindMutation`. Subscriptions become none. |
 | `Field` | The schema's `*ast.FieldDefinition`. |
 | `ListLike` | The answer is a list, a connection or a recognised page shape. |
 | `Paging` | The paging style the answer looks like (`relay`, `cursor`, `offset`), or `""`. A hint only. |
@@ -319,6 +319,7 @@ m.Add(&commandspec.Command{
 | `MoreArgs` | A new command takes any number of words after its `Positional` ones. |
 | `Flags` | `map[string]*CustomFlag{Type (string, bool, int, strings, duration), Doc, Short, Required, Choices}`. The runner refuses a run without a `Required` flag or with a value outside `Choices` (exit 2) before the handler runs, completes `Choices` in the shell, and splits a `strings` value at commas as `Flags.Lists.Comma` says. |
 | `Passthrough` | Everything after `--` is handed over untouched. |
+| `Select` | Keeps `--select` on a replaced command (its handler prints any fields). |
 
 A custom command's `Values` lists the values it reads, so their flags are added.
 
@@ -339,15 +340,15 @@ A failing template, any other block no template calls, text outside a block and 
 
 ## The summary
 
-`Summary` says what the generator decided; `Summary.Text()` renders it ([an example](paging.md#the-summary)).
+`Summary` says what the generator decided; `Summary.Text()` renders it ([example](paging.md#the-summary)).
 
 | Part | Lists |
 |---|---|
-| `Paged` | Paged commands and their style. |
-| `Unpaged` | List-like queries left unpaged. |
-| `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`), gone once acted on. Its line of Go works as is, or it says why none would. |
+| `Paged` | Paged commands, their style. |
+| `Unpaged` | List-like queries not paged. |
+| `Hints` | What a hook could switch on (`paging`, `table`: a page's items as rows, `confirm`, `secret`, `scalar`), gone once acted on. Its line of Go works as is, or it says why none would. |
 | `Notes` | Renamed flags and commands, names given to verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, commands with only `__typename` to select, skipped subscriptions, files no longer generated. |
-| `Changes` | From `Generate`: what changed since the list in `Output`, once per command or app setting: first what may break a script (`Breaks`: names gone, runner flags renamed or off, inputs now required, other types, values, defaults, lookups, positions, confirmations, formats (a table's columns by title), paging, exit codes; answer fields gone, retyped, nullable, masked or unmasked), then additions, a second way to give an argument and wider types. Not compared: facts an older list lacks, help texts, your Go code. |
+| `Changes` | From `Generate`: changes since the list in `Output`, once per command or setting: first what may break a script (`Breaks`: names gone, runner flags renamed or off, inputs now required, other types, values, defaults, lookups, positions, confirmations, formats (a table's columns by title), paging, exit codes; answer fields gone, retyped, nullable, masked or unmasked), then additions, a second way to give an argument and wider types. Not compared: facts an older list lacks, help texts, your Go code. |
 
 ## Checks after the hooks
 
@@ -383,7 +384,7 @@ gen: commandgen: RequireHelp: 1 without help (describe it in the schema, or set 
 exit status 1
 ```
 
-Fix it in the schema or with `Doc` in a hook. Not checked: hidden commands, flags, filled arguments, `--<flag>-stdin`, the global `--limit`. `commandgen.MissingHelp(list)` returns the same list.
+Fix it in the schema or hooks. Not checked: hidden commands, flags, filled arguments, `--<flag>-stdin`, the global `--limit`. `commandgen.MissingHelp(list)` returns the same list.
 
 ## Translation flags
 
@@ -395,7 +396,7 @@ Values and arguments: [Values and lookups](values.md#precedence). The output for
 
 ## Try it
 
-The shaping example (its tests check every output quoted here and in [the guide](hooks.md)):
+The shaping example (tests check all output here and in [the guide](hooks.md)):
 
 ```console
 $ cd examples/commands/shaping
@@ -412,15 +413,15 @@ $ grep -n 'Confirm:\|Hidden:\|NoFlags:' cmdlist/commands_gen.go
 255:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
 ```
 
-A hook's setting is a plain field there, a Go function (`shape.ForcedDelete`) an import. `go run ./gen -bare` summarises the config without hooks.
+A hook's setting is a plain field there, a Go function an import; `go run ./gen -bare` leaves the hooks out.
 
 ## Pitfalls
 
-- **`llms.txt` with other flag settings than `Mount`'s** describes another app: pass `Mount`'s variable, not a copy ([why](flags.md#share-the-flag-settings-with-mount)).
-- **`Generate` writes, `Build` does not.** Only the freshness test notices a stale `cmdlist/`: keep it in every app's tests.
+- **`llms.txt` with other flag settings than `Mount`'s** describes another app: pass `Mount`'s variable ([why](flags.md#share-the-flag-settings-with-mount)).
+- **`Generate` writes, `Build` does not.** Only the freshness test notices a stale `cmdlist/`: keep it.
 
 ## Related
 
-- [Shape the generated commands](hooks.md), step by step; [Getting started](getting-started.md).
+- [Shape the generated commands](hooks.md); [Getting started](getting-started.md).
 - [Paging](paging.md), [Values and lookups](values.md), [Output and secrets](output.md).
 - [The runner in Go](runner.md), [Translation flags](flags.md), [Agents and scripts](agents.md).

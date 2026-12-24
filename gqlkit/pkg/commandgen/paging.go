@@ -259,6 +259,7 @@ func (g *generator) overrideShape(cmd *commandspec.Command, f *ast.FieldDefiniti
 	}
 	if path, item := g.itemsPath(f, spec.Items); path != nil {
 		sh = g.followItems(sh, def, path, item)
+		sh.followed = true
 	}
 	return sh, nil
 }

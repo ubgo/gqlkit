@@ -66,6 +66,9 @@ type stage struct {
 	// ownFields: the table shows the fields of the --jq result in hand, not
 	// the command's columns (columnsFit).
 	ownFields bool
+	// gives is what gave the answer in hand: the fields its document asks
+	// for are the table's columns.
+	gives heldRoot
 	// ctx ends a print and out is where it writes (printing).
 	ctx context.Context
 	out io.Writer
@@ -256,12 +259,32 @@ func (s *stage) maskedPage(page any, byName bool) ([]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	n, mask := len(items), s.inv.list.Secrets.Mask
-	items, err = output.MaskedItems(s.masked(output.Clone(page), byName), s.c.Paging.Items, mask)
+	return maskedItemsOf(s.masked(output.Clone(page), byName), s.c, len(items), s.inv.list.Secrets.Mask)
+}
+
+// maskedItemsOf is the n items of a masked page of c's.
+func maskedItemsOf(page any, c *commandspec.Command, n int, mask string) ([]any, error) {
+	items, err := output.MaskedItems(page, c.Paging.Items, mask)
 	if err != nil || len(items) == n {
 		return items, err
 	}
 	return slices.Repeat([]any{mask}, n), nil
+}
+
+// maskedPages is the kept items of pages of c's, each masked as its page is.
+func (inv *invocation) maskedPages(c *commandspec.Command, pages []keptPage) (any, error) {
+	out := []any{}
+	for _, p := range pages {
+		items, err := pageItems(c, p.data)
+		if err == nil {
+			items, err = maskedItemsOf(inv.mask(c, output.Clone(p.data), false), c, len(items), inv.list.Secrets.Mask)
+		}
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, items[:min(len(items), p.n)]...)
+	}
+	return out, nil
 }
 
 // maskedAnswer is an answer (real values) masked, as this format prints
@@ -291,16 +314,26 @@ func (s *stage) masked(data any, byName bool) any {
 	if s.showsSecrets() {
 		return data
 	}
+	var own []heldRoot
+	if byName && s.raw { // JSON text, which may be an answer's own bytes
+		var pages []keptPage
+		own, pages = s.inv.heldRoots(data)
+		if len(own) == 1 {
+			s.gives = own[0] // the table has the columns of the Result
+		}
+		if pages != nil {
+			if items, err := s.inv.maskedPages(own[0].c, pages); err == nil {
+				return s.inv.maskHeld(items)
+			}
+			own = nil
+		}
+	}
 	if s.atPaths {
 		data = s.inv.mask(s.c, data, false)
 	}
 	if byName {
-		var own []*commandspec.Command
-		if s.raw { // JSON text, which may be an answer's own bytes
-			own = s.inv.heldRoots(data)
-		}
-		for _, c := range own {
-			data = s.inv.mask(c, data, false)
+		for _, root := range own {
+			data = s.inv.mask(root.c, data, false)
 		}
 		if data = s.inv.maskHeld(data); len(own) > 0 {
 			return data
@@ -394,6 +427,11 @@ func (s *stage) writeOptions(records bool) output.Options {
 		// A paged command's selection is its items' (the generator wraps
 		// it in the page), and by now its rows are the items (print).
 		o.Selection = cmp.Or(inv.g.selectSet, c.SelectPlaceholder)
+	}
+	if s.gives.doc != "" && f.def.Kind == commandspec.FormatTable && len(o.Columns) == 0 && len(f.def.Columns) == 0 && inv.g.jq == "" {
+		if rows, missing := printedShape(inv.list, s.gives.c, s.gives.doc).at(cmp.Or(f.def.From, o.From)); !missing {
+			o.Fields = rows.columns()
+		}
 	}
 	return o
 }

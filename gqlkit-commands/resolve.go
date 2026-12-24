@@ -54,7 +54,7 @@ func (sc *valueScope) resolve(key string) (found any, err error) {
 		keep(sc.cache, sc.cache.resolved, key+with, any(x))
 		return x, nil
 	}
-	ans, err := sc.send(sc.admitRaw(commandspec.ResolveCommand+key, r.Query, vars))
+	ans, err := sc.sendLookup(key, sc.admitRaw(commandspec.ResolveCommand+key, r.Query, vars))
 	if err != nil {
 		return nil, err
 	}

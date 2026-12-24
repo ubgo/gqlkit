@@ -1,6 +1,7 @@
 package store
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 
@@ -28,7 +29,9 @@ func selectFields(document string, data any) (any, error) {
 		return nil, err
 	}
 	var plain any
-	if err := json.Unmarshal(b, &plain); err != nil {
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.UseNumber() // each number as it is
+	if err := dec.Decode(&plain); err != nil {
 		return nil, err
 	}
 	return project(plain, root.SelectionSet), nil

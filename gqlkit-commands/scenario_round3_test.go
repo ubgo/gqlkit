@@ -175,7 +175,7 @@ func round3FreightHook(m *commandgen.Model) error {
 			return m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingRelay, Max: 2})
 		}),
 		m.Edit("shipment", func(c *commandspec.Command) error {
-			c.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace}
+			c.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace, Select: true}
 			return m.Positional(c, "id")
 		}),
 		m.Edit("cancelShipment", func(c *commandspec.Command) error {

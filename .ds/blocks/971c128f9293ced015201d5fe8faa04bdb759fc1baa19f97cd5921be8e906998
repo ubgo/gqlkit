@@ -1,0 +1,12 @@
+func spelling(h *commands.HookCtx) error {
+	var data any
+	dec := json.NewDecoder(bytes.NewReader(h.Data))
+	dec.UseNumber() // a float64 would round an id past 2^53
+	if err := dec.Decode(&data); err != nil {
+		return err
+	}
+	respell(data)
+	b, err := json.Marshal(data)
+	h.Data = b
+	return err
+}

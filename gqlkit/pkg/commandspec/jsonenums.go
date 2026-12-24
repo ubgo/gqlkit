@@ -2,6 +2,7 @@ package commandspec
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -34,9 +35,16 @@ type jsonEnum struct {
 func JSONEnumNotes(l *List, c *Command) map[*Arg][]string {
 	notes := map[*Arg][]string{}
 	named := map[string]string{} // enum type: where its values are named
+	own := map[string]bool{}     // the arguments whose values a flag or word names
+	enums, facts := enumsOf(l), FactsOf(l, c)
 	for _, a := range c.Args {
-		if len(a.Choices) > 0 && a.Flag != "" && !a.HiddenFlag && !a.Switch() && named[NamedType(a.Type)] == "" && sameEnum(l, a) {
-			named[NamedType(a.Type)] = "--" + a.Flag
+		if len(a.Choices) == 0 || a.Switch() {
+			continue
+		}
+		flagged := a.Flag != "" && !a.HiddenFlag
+		own[a.Name] = own[a.Name] || flagged || a.Positional > 0
+		if typ := NamedType(a.Type); flagged && named[typ] == "" && len(enums[typ]) > 0 && slices.Equal(enums[typ], a.Choices) {
+			named[typ] = "--" + a.Flag // it takes every value: a hook may have left some out
 		}
 	}
 	// A word without a flag has no line in help: it is not what the others
@@ -47,7 +55,7 @@ func JSONEnumNotes(l *List, c *Command) map[*Arg][]string {
 		if a.Flag == "" && a.Positional == 0 || l.Inputs[NamedType(a.Type)] == nil {
 			continue
 		}
-		enums := jsonEnums(l, c, a)
+		enums := jsonEnums(l, facts, a, own)
 		for i, e := range enums {
 			if i == maxJSONEnums {
 				notes[a] = append(notes[a], fmt.Sprintf("%d more enums; describe --json lists them all", len(enums)-i))
@@ -79,20 +87,20 @@ func boolInt(b bool) int {
 	return 0
 }
 
-// sameEnum reports whether an argument takes every value of its enum: a
-// hook may have left some out.
-func sameEnum(l *List, a *Arg) bool {
-	for _, t := range l.Inputs {
-		if t == nil {
+// enumsOf are the values of the enums that the input types have fields of.
+func enumsOf(l *List) map[string][]string {
+	enums := map[string][]string{}
+	for _, name := range slices.Sorted(maps.Keys(l.Inputs)) {
+		if l.Inputs[name] == nil {
 			continue // a list by hand; ValidateList tells it
 		}
-		for _, f := range t.Fields {
-			if len(f.Choices) > 0 && NamedType(f.Type) == NamedType(a.Type) {
-				return slices.Equal(f.Choices, a.Choices)
+		for _, f := range l.Inputs[name].Fields {
+			if typ := NamedType(f.Type); len(f.Choices) > 0 && enums[typ] == nil {
+				enums[typ] = f.Choices
 			}
 		}
 	}
-	return false
+	return enums
 }
 
 // jsonEnums are the enums inside the JSON of argument a, breadth first,
@@ -100,7 +108,7 @@ func sameEnum(l *List, a *Arg) bool {
 // itself, but for one entered where fields have flags of their own
 // (FieldFlagLevels): those deeper down have none. A field found again in such
 // a type is not listed twice.
-func jsonEnums(l *List, c *Command, a *Arg) []*jsonEnum {
+func jsonEnums(l *List, c *CommandFacts, a *Arg, own map[string]bool) []*jsonEnum {
 	type object struct {
 		name, path string
 		on, ends   []string // the types on the way, and those not to enter again
@@ -127,7 +135,7 @@ func jsonEnums(l *List, c *Command, a *Arg) []*jsonEnum {
 				if !slices.Contains(ends, typ) {
 					queue = append(queue, object{typ, path + listBrackets(f.Type), on, ends, o.level + 1, o.again || slices.Contains(on, typ)})
 				}
-			case len(f.Choices) > 0 && !hasOwnFlag(c, a.Name+"."+path) && (!o.again || !found[o.name+"."+f.Name]):
+			case len(f.Choices) > 0 && !own[a.Name+"."+path] && (!o.again || !found[o.name+"."+f.Name]):
 				found[o.name+"."+f.Name] = true
 				e := byName[typ]
 				if e == nil {
@@ -141,14 +149,6 @@ func jsonEnums(l *List, c *Command, a *Arg) []*jsonEnum {
 		}
 	}
 	return out
-}
-
-// hasOwnFlag reports whether a flag or word of the command gives the field
-// and names its values.
-func hasOwnFlag(c *Command, name string) bool {
-	return slices.ContainsFunc(c.Args, func(a *Arg) bool {
-		return a.Name == name && len(a.Choices) > 0 && !a.Switch() && (a.Flag != "" && !a.HiddenFlag || a.Positional > 0)
-	})
 }
 
 // listBrackets is [] for each list level of a GraphQL type.

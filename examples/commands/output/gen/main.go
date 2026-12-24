@@ -82,14 +82,15 @@ func secrets(m *commandgen.Model) error {
 
 // formats adds formats every command has: one key per line for xargs, a
 // sentence per variable from a template, and a Markdown table written in
-// Go (main.go registers it with app.Format). It also caps the columns a
+// Go (main.go registers it with app.Format), with the fields it reads in
+// Columns: an answer without one is refused. It also caps the columns a
 // table makes up by itself.
 // ds:def id=formats-je8ht9np
 func formats(m *commandgen.Model) error {
 	m.Output.Formats = map[string]*commandspec.Format{
 		names.FormatKeys:     {Kind: commandspec.FormatLines, Path: ".key"},
 		names.FormatReport:   {Kind: commandspec.FormatTemplate, Text: "{{range .}}{{.key}} is seen by {{len .environments}} environment(s)\n{{end}}"},
-		names.FormatMarkdown: {Kind: commandspec.FormatGo},
+		names.FormatMarkdown: {Kind: commandspec.FormatGo, Columns: commandspec.Columns("key", "secret", ".environments[].name")},
 	}
 	m.Output.Table.MaxColumns = 3
 	return nil

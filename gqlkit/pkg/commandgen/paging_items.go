@@ -18,6 +18,11 @@ import (
 // answer ("edges", "node"), and their type; nil where the jq makes values of
 // its own, or nothing says where they come from.
 func (g *generator) itemsPath(f *ast.FieldDefinition, items string) ([]string, *ast.Definition) {
+	if t := g.pageGrid(f, items); t != nil && t != f.Type {
+		if item := g.schema.Types[t.Name()]; item != nil && item.Kind == ast.Object {
+			return fieldNames(items), item // the objects in the rows' lists
+		}
+	}
 	out, why := jqshape.Misses(items, g.namedValue(".", f.Type, nil), false)
 	if why != "" || out.Elem == nil {
 		return nil, nil

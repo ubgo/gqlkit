@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"strconv"
 
 	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/graphqlclient"
@@ -105,7 +104,7 @@ func restError(raw []byte) (code, msg string) {
 		Code    any             `json:"code"`
 		Message string          `json:"message"`
 	}
-	if json.Unmarshal(raw, &body) != nil {
+	if decodeInto(raw, &body) != nil {
 		return "", ""
 	}
 	if len(body.Error) > 0 {
@@ -117,7 +116,7 @@ func restError(raw []byte) (code, msg string) {
 		switch {
 		case json.Unmarshal(body.Error, &s) == nil:
 			return "", s
-		case json.Unmarshal(body.Error, &nested) == nil:
+		case decodeInto(body.Error, &nested) == nil:
 			return scalarCode(nested.Code), nested.Message
 		}
 	}
@@ -129,8 +128,8 @@ func scalarCode(v any) string {
 	switch t := v.(type) {
 	case string:
 		return t
-	case float64:
-		return strconv.FormatFloat(t, 'f', -1, 64)
+	case json.Number:
+		return textOf(t)
 	}
 	return ""
 }

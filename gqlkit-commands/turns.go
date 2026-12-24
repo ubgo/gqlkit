@@ -45,7 +45,7 @@ func (inv *invocation) gatherInTurns(g *gathered, c *commandspec.Command, args [
 		inv.seen.secretVars(g.vars, secret)
 		known := g.vars
 		if len(g.later) > 0 {
-			known = inv.withAwaited(c, g.vars, g.later)
+			known = g.withAwaited(g.later)
 		}
 		if g.turn == turnGiven || len(g.later) < len(args) {
 			if err := g.scope.admitGathered(g, c, known, g.later); err != nil {
@@ -86,12 +86,12 @@ func (inv *invocation) gatherAll(g *gathered, c *commandspec.Command, args []*co
 	return g.later, nil
 }
 
-// turnOf is the turn argument a, which nobody gave, has to wait for; now is
-// the turn being taken: from turnApp on the app may be asked.
-func (sc *valueScope) turnOf(a *commandspec.Arg, now turn) (turn, error) {
+// turnOf is the turn argument a, which nobody gave, has to wait for:
+// from turnApp on the app may be asked.
+func (sc *valueScope) turnOf(g *gathered, a *commandspec.Arg) (turn, error) {
 	switch {
 	case a.Source == nil:
-		if a.Secret && commandspec.AlwaysNeeded(sc.list, a) {
+		if a.Secret && commandspec.AlwaysNeeded(g.facts, a) {
 			return turnPrompt, nil
 		}
 		return turnGiven, nil
@@ -103,7 +103,7 @@ func (sc *valueScope) turnOf(a *commandspec.Arg, now turn) (turn, error) {
 	switch {
 	case v == nil || sc.valueAtHand(name, v):
 		return turnGiven, nil
-	case sc.app.opts.Value != nil && now < turnApp:
+	case sc.app.opts.Value != nil && g.turn < turnApp:
 		return turnApp, nil
 	case v.Fallback == nil:
 		return turnGiven, nil // nothing to look up: set, or missing
@@ -131,15 +131,15 @@ func (sc *valueScope) valueAtHand(name string, v *commandspec.Value) bool {
 // awaited stands in a check of a call for a value still to be asked for.
 type awaited struct{}
 
-// withAwaited is a copy of a call's variables with every argument that
+// withAwaited is a copy of the call's variables with every argument that
 // will have a value, but has not yet, awaited. An optional one with no
 // default counts only where its object is sent anyway: it alone may never
 // send the object.
-func (inv *invocation) withAwaited(c *commandspec.Command, vars map[string]any, later []*commandspec.Arg) map[string]any {
-	out := output.Clone(vars).(map[string]any)
+func (g *gathered) withAwaited(later []*commandspec.Arg) map[string]any {
+	out := output.Clone(g.vars).(map[string]any)
 	for _, a := range later {
 		if a.Required || hasDefault(a) || parentSent(out, a) && a.Field != "" {
-			inv.list.FillField(c, out, a, awaited{})
+			g.facts.FillField(out, a, awaited{})
 		}
 	}
 	return out

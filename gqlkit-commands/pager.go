@@ -15,10 +15,12 @@ import (
 
 // pager follows the pages of one command for --all and --limit.
 type pager struct {
-	inv  *invocation
-	c    *commandspec.Command
-	cl   *call
-	spec *commandspec.PagingSpec
+	inv *invocation
+	c   *commandspec.Command
+	// facts are c's, for the objects that the paging arguments are in.
+	facts *commandspec.CommandFacts
+	cl    *call
+	spec  *commandspec.PagingSpec
 	// out prints each page's items as it arrives when it streams; without
 	// it (or not streaming) the pages are collected and printed as one
 	// list only when every page came back, so a failing page prints
@@ -84,7 +86,7 @@ func (inv *invocation) runPaged(c *commandspec.Command, cl *call, out *stage) er
 func (inv *invocation) newPagerTo(c *commandspec.Command, cl *call, out *stage, limit int) *pager {
 	spec := c.Paging
 	p := &pager{
-		inv: inv, c: c, cl: cl, spec: spec, out: out,
+		inv: inv, c: c, facts: commandspec.FactsOf(inv.list, c), cl: cl, spec: spec, out: out,
 		stream: out != nil && out.streams(),
 		size:   inv.list.Paging.PageSize, max: inv.list.Paging.MaxItems,
 		limitArg: c.Arg(spec.Limit), cursorArg: c.Arg(spec.Cursor), offsetArg: c.Arg(spec.Offset), pageArg: c.Arg(spec.Page),
@@ -194,7 +196,7 @@ func (p *pager) position(vars map[string]any, a *commandspec.Arg) (int, bool) {
 	v, ok := getVar(vars, a)
 	if !ok && a.Field != "" {
 		// The object it is in starts as its default (vars).
-		in, name := p.inv.list.StartObject(p.c, output.Clone(vars).(map[string]any), a)
+		in, name := p.facts.StartObject(output.Clone(vars).(map[string]any), a)
 		v, ok = in[name]
 	}
 	if !ok {
@@ -346,7 +348,7 @@ func (p *pager) wrongShape(path, kind string) error {
 // have without them.
 func (p *pager) vars(size int) map[string]any {
 	vars := output.Clone(p.cl.vars).(map[string]any)
-	fill := func(a *commandspec.Arg, v any) { p.inv.list.FillField(p.c, vars, a, v) }
+	fill := func(a *commandspec.Arg, v any) { p.facts.FillField(vars, a, v) }
 	if p.limitArg != nil && size > 0 {
 		fill(p.limitArg, size)
 	}

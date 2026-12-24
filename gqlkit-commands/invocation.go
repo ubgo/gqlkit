@@ -41,9 +41,13 @@ type invocation struct {
 	picked atomic.Pointer[askedSecrets]
 	// did is what the run did so far, cache what it looked up; both are
 	// shared by the goroutines of a handler (shared.go).
-	did   runFlags
-	cache *runCache
-	now   callTime // the time of the calls being gathered (clock)
+	did runFlags
+	// notWhole are the answers the app's Go code got that are not whole.
+	notWhole notWholes
+	cache    *runCache
+	now      callTime // the time of the calls being gathered (clock)
+	// choices are the choices of arguments read so far.
+	choices choiceSets
 	// busy has the lookups on their way and the print being drawn.
 	busy *keyedLock
 	// printInside is the error of a print asked for inside the one being
@@ -107,6 +111,8 @@ type invocation struct {
 	// specOf is the list's command each generated or custom command was
 	// mounted from, so describe finds it by any path that reaches it.
 	specOf map[*cobra.Command]*commandspec.Command
+	// commandOf is specOf the other way round.
+	commandOf map[*commandspec.Command]*cobra.Command
 	// groupList is the list command a bare group runs, by group.
 	groupList map[*cobra.Command]*commandspec.Command
 	// rawAPI is `api graphql` and rawSpec its declaration (nil when off).
@@ -139,7 +145,7 @@ func registerCompletion(cmd *cobra.Command, flag string, fn cobra.CompletionFunc
 }
 
 func newInvocation(a *App, ctx context.Context) *invocation {
-	inv := &invocation{app: a, ctx: ctx, list: a.list, cache: newRunCache(), ours: map[*cobra.Command]bool{}, generated: map[*cobra.Command]bool{}, specOf: map[*cobra.Command]*commandspec.Command{}, groupList: map[*cobra.Command]*commandspec.Command{}, builtinCmds: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}, flagMounts: map[*cobra.Command]commandspec.FlagMount{}}
+	inv := &invocation{app: a, ctx: ctx, list: a.list, choices: choiceSets{named: a.list.TypesNamed()}, cache: newRunCache(), ours: map[*cobra.Command]bool{}, generated: map[*cobra.Command]bool{}, specOf: map[*cobra.Command]*commandspec.Command{}, commandOf: map[*commandspec.Command]*cobra.Command{}, groupList: map[*cobra.Command]*commandspec.Command{}, builtinCmds: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}, flagMounts: map[*cobra.Command]commandspec.FlagMount{}}
 	inv.busy = newKeyedLock(func() error { return inv.interrupted() })
 	return inv
 }

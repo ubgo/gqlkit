@@ -30,7 +30,7 @@ var graphQLName = regexp.MustCompile(`^[_A-Za-z][_0-9A-Za-z]*$`)
 func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []string, stdinVar string, fromStdin bool) (map[string]any, error) {
 	q, _ := parser.ParseQuery(&ast.Source{Input: doc}) // nil: the server says what is wrong
 	secrets := secretVars(commandspec.SecretsIn(list, q).Vars)
-	vars := map[string]any{}
+	vars, declared := map[string]any{}, declaredVars(q)
 	for _, kv := range raw {
 		k, v, ok := strings.Cut(kv, "=")
 		switch {
@@ -45,7 +45,7 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 		if _, twice := vars[k]; twice {
 			return nil, usage("--%s gives a variable twice; give each once", specText(commandspec.APIFlagVar))
 		}
-		vd := declaredVar(q, k)
+		vd := declared[k]
 		x, err := inv.varValue(vd, v, varLabel(specText("--"+commandspec.APIFlagVar), vd))
 		if a := secrets.of(k, x); a != nil {
 			return nil, usage("--%s gives the secret %s of %s on the command line; pass that variable with --%s NAME and its value on stdin", specText(commandspec.APIFlagVar), specText(a.Arg.Name), specText(a.Cmd.Field), specText(commandspec.APIFlagVarStdin))
@@ -59,7 +59,7 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 		return nil, err
 	}
 	if fromStdin {
-		if err := inv.admitStdinVar(q, vars, stdinVar, secrets); err != nil {
+		if err := inv.admitStdinVar(q, declared[stdinVar], vars, stdinVar, secrets); err != nil {
 			return nil, err
 		}
 	}
@@ -67,18 +67,17 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 }
 
 // admitStdinVar adds the variable --var-stdin reads to vars.
-func (inv *invocation) admitStdinVar(q *ast.QueryDocument, vars map[string]any, stdinVar string, secrets secretVars) error {
+func (inv *invocation) admitStdinVar(q *ast.QueryDocument, vd *ast.VariableDefinition, vars map[string]any, stdinVar string, secrets secretVars) error {
 	if !graphQLName.MatchString(stdinVar) {
 		return usage("--%s takes NAME, a GraphQL variable name (letters, digits and _, not starting with a digit)", specText(commandspec.APIFlagVarStdin))
 	}
 	if _, twice := vars[stdinVar]; twice {
 		return usage("--%s and --%s both give the variable%s; give it once", specText(commandspec.APIFlagVar), specText(commandspec.APIFlagVarStdin), userWord(stdinVar))
 	}
-	text, err := inv.stdinVarText(inv.isInputVar(q, stdinVar))
+	text, err := inv.stdinVarText(vd != nil && inv.list.Inputs[vd.Type.Name()] != nil)
 	if err != nil {
 		return err
 	}
-	vd := declaredVar(q, stdinVar)
 	x, broken := inv.varValue(vd, text, varLabel(specText("--"+commandspec.APIFlagVarStdin), vd))
 	stdinVars := map[string]any{stdinVar: x}
 	// A value read as text is the variable's whole value, kept out of
@@ -120,13 +119,6 @@ func (inv *invocation) stdinVarText(object bool) (string, error) {
 	return trimNewline(text), err
 }
 
-// isInputVar reports whether the document declares variable name an input
-// object the list knows, or a list of them: nothing but JSON gives one.
-func (inv *invocation) isInputVar(q *ast.QueryDocument, name string) bool {
-	vd := declaredVar(q, name)
-	return vd != nil && inv.list.Inputs[vd.Type.Name()] != nil
-}
-
 // varKinds are the kinds of GraphQL's built-in scalars, as a variable of
 // that type is read.
 var varKinds = map[string]string{"String": commandspec.ArgString, idType: commandspec.ArgString, intType: commandspec.ArgInt, "Float": commandspec.ArgFloat, "Boolean": commandspec.ArgBool}
@@ -139,11 +131,9 @@ var varKinds = map[string]string{"String": commandspec.ArgString, idType: comman
 // before sending, naming the flag and the variable. Of a variable of
 // another type only null is checked here; the rest is the server's.
 func (inv *invocation) admitVarTypes(q *ast.QueryDocument, vars map[string]any, flag specText) error {
-	if q == nil {
-		return nil
-	}
+	declared := declaredVars(q)
 	for _, k := range sortedKeys(vars) {
-		vd := declaredVar(q, k)
+		vd := declared[k]
 		if vd == nil {
 			continue
 		}
@@ -159,7 +149,7 @@ func (inv *invocation) admitVarTypes(q *ast.QueryDocument, vars map[string]any, 
 // admitVar admits one variable's value as the type its document declares.
 func (inv *invocation) admitVar(vd *ast.VariableDefinition, v any, label specText) (any, error) {
 	leaf, _ := inv.varLeaf(vd)
-	w := &typeWalk{}
+	w := newWalk()
 	n, err := inv.admitTyped(w, leaf, vd.Type.String(), v, place{at: label})
 	switch {
 	case err != nil:
@@ -182,16 +172,21 @@ func varLabel(flag specText, vd *ast.VariableDefinition) specText {
 	return flag + " " + specText(name)
 }
 
-// declaredVar is a document's declaration of a variable, nil for none.
-func declaredVar(q *ast.QueryDocument, name string) *ast.VariableDefinition {
-	if q != nil {
-		for _, op := range q.Operations {
-			if vd := op.VariableDefinitions.ForName(name); vd != nil {
-				return vd
+// declaredVars are the variables a document declares, by name: the first of
+// each. None for a document that does not parse.
+func declaredVars(q *ast.QueryDocument) map[string]*ast.VariableDefinition {
+	out := map[string]*ast.VariableDefinition{}
+	if q == nil {
+		return out
+	}
+	for _, op := range q.Operations {
+		for _, vd := range op.VariableDefinitions {
+			if out[vd.Variable] == nil {
+				out[vd.Variable] = vd
 			}
 		}
 	}
-	return nil
+	return out
 }
 
 // varLeaf is how the innermost value of a document's variable is read: by
@@ -200,7 +195,7 @@ func declaredVar(q *ast.QueryDocument, name string) *ast.VariableDefinition {
 func (inv *invocation) varLeaf(vd *ast.VariableDefinition) (leaf *commandspec.Arg, known bool) {
 	name := vd.Type.Name()
 	leaf = &commandspec.Arg{Name: vd.Variable, Kind: varKinds[name]}
-	switch t := inv.list.TypeNamed(name); {
+	switch t := inv.choices.named(name); {
 	case leaf.Kind != "":
 	case inv.list.Inputs[name] != nil:
 		leaf.Kind = commandspec.ArgObject

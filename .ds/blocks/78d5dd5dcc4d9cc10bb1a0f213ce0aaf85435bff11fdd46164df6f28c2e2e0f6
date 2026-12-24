@@ -1,0 +1,25 @@
+func rotateKey(c *commands.Ctx) error {
+	if len(c.Args) != 1 {
+		return usage("widget rotate-key takes one widget id")
+	}
+	if c.IsTerminal() {
+		if _, err := fmt.Fprintln(c.Stderr, "The old key stops working at once."); err != nil {
+			return err
+		}
+	}
+	key, err := c.ReadSecret("New key:", names.FlagKeyStdin)
+	if err != nil {
+		return err
+	}
+	if err := c.Confirm(fmt.Sprintf("Rotate the key of widget %s?", c.Args[0])); err != nil {
+		return err
+	}
+	res, err := c.Call(names.CommandSetKey, map[string]any{"id": c.Args[0], "key": key})
+	if err != nil || res == nil { // res is nil on --dry-run
+		return err
+	}
+	if err := res.Partial(); err != nil { // an error beside the answer: do not say it was rotated
+		return err
+	}
+	return c.Print(rotation{Widget: c.Args[0], RotatedAt: c.Now().UTC().Format(time.RFC3339), Command: c.Name()})
+}

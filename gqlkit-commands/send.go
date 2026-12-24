@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/errmap"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -52,7 +53,8 @@ type Request struct {
 	Sensitive bool
 }
 
-// Response is the server's answer.
+// Response is the server's answer. The runner reads it and works on a copy:
+// a sender may give one it keeps again, to several runs at once.
 type Response struct {
 	Data       json.RawMessage `json:"data,omitempty"`
 	Errors     []GraphQLError  `json:"errors,omitempty"`
@@ -62,6 +64,31 @@ type Response struct {
 	Status int `json:"-"`
 	// RequestID is shown in error lines when the sender has one.
 	RequestID string `json:"-"`
+}
+
+// copy is the response as the runner's own, to change and to hand to hooks:
+// the app may keep the one its sender gave.
+func (r *Response) copy() *Response {
+	own := *r
+	own.Data = bytes.Clone(r.Data)
+	own.Extensions = copyMap(r.Extensions)
+	own.Errors = slices.Clone(r.Errors)
+	for i := range own.Errors {
+		e := &own.Errors[i]
+		e.Extensions, e.Fields = copyMap(e.Extensions), copyMap(e.Fields)
+		if e.Path != nil {
+			e.Path = output.Clone(e.Path).([]any)
+		}
+	}
+	return &own
+}
+
+// copyMap is copyVars that leaves nil nil.
+func copyMap(m map[string]any) map[string]any {
+	if m == nil {
+		return nil
+	}
+	return copyVars(m)
 }
 
 // call is one GraphQL request with what the runner needs about it.
@@ -95,6 +122,9 @@ type call struct {
 	asked       *commandspec.Command
 	secretPaths []string
 	secretWhen  map[string]string
+	// lookup is what the request looks up (sendLookup), "" for one that is no
+	// lookup.
+	lookup specText
 	// typed and filled are who gave each argument (gathered.typed): a field
 	// in neither came with its object's default. sourced are the arguments a
 	// value or a lookup filled, and scope the values as the call was given
@@ -125,6 +155,9 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	}
 	mutation := c.kind == commandspec.KindMutation
 	inv.did.sent.Store(true)
+	if c.lookup == "" {
+		inv.did.asked.Store(true)
+	}
 	if mutation {
 		inv.did.open.Add(1)
 	}
@@ -140,6 +173,7 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	if resp == nil {
 		return nil, failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "the sender returned no answer")
 	}
+	resp = resp.copy()
 	got := resp.Data
 	if len(inv.hooksFor(inv.list.Hooks.After, c.command)) > 0 {
 		got = bytes.Clone(got) // a hook may write into it
@@ -291,13 +325,14 @@ func (inv *invocation) finish(c *call, resp *Response) (*answer, error) {
 	if failed {
 		refused = inv.mapError(resp, firstError(resp))
 	}
-	if c.kind == commandspec.KindMutation && err == nil {
-		inv.did.settle(c, n, resp, data, refused)
-	}
+	ran := c.kind == commandspec.KindMutation && err == nil && inv.did.settle(c, n, resp, data, refused)
 	ans := &answer{Response: resp, served: data, sent: c.vars}
 	if len(inv.hooksFor(inv.list.Hooks.After, c.command)) > 0 {
 		before := bytes.Clone(resp.Data) // a hook may write into Data itself
 		if err := inv.runAfterHooks(c, resp); err != nil {
+			if ran && refused == nil && errors.As(err, new(*verdict)) {
+				inv.did.disowned()
+			}
 			return nil, hookFailedToo(refused, err)
 		}
 		if !bytes.Equal(before, resp.Data) {
@@ -312,6 +347,8 @@ func (inv *invocation) finish(c *call, resp *Response) (*answer, error) {
 		return ans, nil
 	}
 	if len(resp.Errors) > 0 && ans.rootValue(c) {
+		failure := *refused
+		refused.unread = &failure
 		refused.Exit = commandspec.ExitPartial
 		if inv.serverCode(resp.Errors[0]) == "" {
 			refused.Code = commandspec.CodePartial

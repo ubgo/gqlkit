@@ -14,6 +14,8 @@ Every command under Commands takes each flag below where its note says (no note:
   - `widgets widget export` takes it as `-o, --x-output`
 - `--jq`: jq expression over the answer
 - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
+  - not on `widgets widget rename`
+  - not on `widgets widget show`
 - `--all`: follow every page (paged commands)
 - `--limit`: give the first N items, following the pages (paged commands)
 - `-y, --yes`: answer yes to confirmations (every command; does nothing where nothing asks)
@@ -99,6 +101,16 @@ Paint a widget.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
+### `widgets widget rename ID NAME`
+
+Give a widget another name, one no other widget has.
+
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
+- `NAME` (position 2, or `--name`) string, required: the word NAME or this flag
+- `--workspace` value workspaceId, looked up when left out
+
+Scoped runner flags here: `--no-headers`.
+
 ### `widgets widget rotate-key ID`
 
 Set a new signing key on a widget, asking first
@@ -126,7 +138,7 @@ One widget.
 - `ID` (position 1, or `--id`) string, required: the word ID or this flag
 - `--workspace` value workspaceId, looked up when left out
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Scoped runner flags here: `--no-headers`.
 
 ### `widgets api graphql`
 
