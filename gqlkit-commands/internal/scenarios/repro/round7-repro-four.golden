@@ -1,0 +1,16 @@
+# Scenario round7-repro-four: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   rows (rows): offset
+
+## ok: two rows a page
+$ repro rows --limit 3 --jq length
+exit: 0
+stdout:
+  | 3
+request 1: query($limit: Int, $offset: Int) { rows(limit: $limit, offset: $offset) { id hidden } }
+  variables: {"limit":2,"offset":0}
+request 2: query($limit: Int, $offset: Int) { rows(limit: $limit, offset: $offset) { id hidden } }
+  variables: {"limit":1,"offset":2}
+

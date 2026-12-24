@@ -1,0 +1,665 @@
+# Scenario round7-repro: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   lines (lines): cursor
+  |   orders (orders): relay
+  |   rows (rows): offset
+  |   usage (usage): page
+  | not paged (fetched once, as the server answers):
+  |   old (old)
+  |   panes (panes)
+  |   probes (probes)
+  |   settings (settings)
+  |   widget list (widgets)
+  | changes that run without asking:
+  |   archive (archive)
+  |   clear (clear)
+  |   drop (drop)
+  |   grid (grid)
+  |   insert (insert)
+  |   insert-users (insertUsers)
+  |   invite (invite)
+  |   keep (keep)
+  |   label (label)
+  |   logout (logout)
+  |   note (note)
+  |   save (save)
+  |   scale (scale)
+  |   set (set)
+  |   size (size)
+  |   store (store)
+  |   tag (tag)
+  | notes:
+  |   command drop: --force would be the flag of several arguments, so input.force is --input-force
+  |   command log: --n would be the flag of several arguments, so in.n is --in-n
+  |   command set: --level would be the flag of several arguments, so i.level is --i-level
+  |   command store: --pin would be the flag of several arguments, so in.pin is --in-pin
+
+## probe I7: a default that is broken JSON
+  | error: commandgen: command label: argument labels: Default "{\"by\":" is not JSON, which this argument takes; write a text as "\"{\\\"by\\\":\"", or give a Go value ⏎(no newline)
+
+## probe I22: a default that could be two enum values
+  | error: commandgen: command set: argument level: Default "Low" is not one of low, LOW ⏎(no newline)
+
+## probe I15: m.Select on a page
+  | built ⏎(no newline)
+
+## probe I16: a list of objects in a question
+  | error: commandgen: command ports: Confirm.Message: {p.n} is neither an argument nor a word of Confirm.With; the command has p ⏎(no newline)
+
+## probe I41: a default in an object that needs another field
+  | error: commandgen: command save: argument input.size: Default always sends the optional object input, which also requires input.title; leave that field out of the hook ⏎(no newline)
+
+## probe I31: a command named completion
+  | error: commandgen: command "completion" (query thing) takes the name of the built-in completion; rename it in a hook ⏎(no newline)
+
+## I1: a field with a default is not required
+$ repro insert --email e --constraint pk
+exit: 0
+stdout:
+  | 1
+request 1: mutation($email: String!, $on_conflict: OnConflict, $tags: [String!], $m: [[Int!]!]) { insert(email: $email, on_conflict: $on_conflict, tags: $tags, m: $m) }
+  variables: {"email":"e","on_conflict":{"constraint":"pk"}}
+
+## I1: in help
+$ repro insert --help
+exit: 0
+stdout:
+  | Run the insert mutation
+  | 
+  | Usage:
+  |   repro insert [flags]
+  | 
+  | Flags:
+  |       --constraint string       (required with another field of on_conflict)
+  |       --dry-run                 print the request and send nothing
+  |       --email string            (required)
+  |   -h, --help                    help for insert
+  |       --jq string               jq expression over the answer
+  |       --json                    compact JSON (-o json on one line)
+  |       --m json                  the whole list as JSON, @file or - for stdin; each value int (default [[]])
+  |       --on-conflict-json json   the whole OnConflict: JSON, @file or - for stdin
+  |   -o, --output string           output format: json, table, yaml
+  |       --tags string             (repeat it; default [])
+  |       --update-columns string   of email|name (repeat it, or split at commas; default [])
+  | 
+  | Global Flags:
+  |       --project string   project slug (default "web")
+
+## I2: any result that is true
+$ repro set-roles --login l
++ --roles owner
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Sure? There is no terminal to ask: pass --yes for yes.","exit":10}
++ --roles owner --roles member
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Sure? There is no terminal to ask: pass --yes for yes.","exit":10}
++ --roles member --roles owner
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Sure? There is no terminal to ask: pass --yes for yes.","exit":10}
++ --roles member
+  exit 0
+  | 1
+  request 1 variables: {"login":"l","roles":["member"]}
+
+## I3: a default two objects deep
+$ repro create
++ --input-json '{"price":{"amount":"1"}}'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Sure? There is no terminal to ask: pass --yes for yes.","exit":10}
++ --input-json '{"price":{"amount":"1","currency":"USD"}}'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Sure? There is no terminal to ask: pass --yes for yes.","exit":10}
++ --input-json '{"price":{"amount":"1","currency":"EUR"}}'
+  exit 0
+  | 1
+  request 1 variables: {"input":{"price":{"amount":"1","currency":"EUR"}}}
+
+## I3: in a list's item
+$ repro ports
++ --p '{"n":80}'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Sure? There is no terminal to ask: pass --yes for yes.","exit":10}
++ --p '{"n":80,"proto":"udp"}'
+  exit 0
+  | 1
+  request 1 variables: {"p":[{"n":80,"proto":"udp"}]}
+
+## I3: an argument whose default is []
+$ repro purge
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Sure? There is no terminal to ask: pass --yes for yes.","exit":10}
++ --ids a
+  exit 0
+  | 1
+  request 1 variables: {"ids":["a"]}
+
+## I4: a whole number in a Float field
+$ repro probes -o line
+server answers: {"data":{"probes":[{"id":"a","cpu":3},{"id":"b","cpu":0.5}]}}
+exit: 0
+stdout:
+  | a 3.00 busy
+  | b 0.50
+request 1: query { probes { id cpu } }
+  variables: null
+
+## I6: what is wrong is found before the lookup
+$ repro scale --env DEV
++ --replicas x
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--replicas is not a whole number","exit":2}
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing --replicas","exit":2}
+
+## I6: also a wrong enum
+$ repro scale --env nope --replicas 1
+exit: 2
+stderr:
+  | {"code":"usage","message":"--env is not one of DEV|PROD","exit":2}
+
+## I6: a right call looks up
+$ repro scale --env DEV --replicas 2
+exit: 0
+stdout:
+  | 1
+request 1: query { me }
+  variables: null
+request 2: mutation($projectId: ID!, $env: Env!, $replicas: Int!) { scale(projectId: $projectId, env: $env, replicas: $replicas) }
+  variables: {"env":"DEV","projectId":"id-1","replicas":2}
+
+## I7: a hook's default is what the flag reads
+$ repro label
++ 
+  exit 0
+  | 1
+  request 1 variables: {"h":["OK","DOWN"],"labels":{"by":"cli"},"m":[[1,2]]}
++ --m '[1,2]'
+  exit 0
+  | 1
+  request 1 variables: {"h":["OK","DOWN"],"labels":{"by":"cli"},"m":[[1],[2]]}
++ --labels '{"by":"cli"}' --m '[[1,2]]' --h OK,DOWN
+  exit 0
+  | 1
+  request 1 variables: {"h":["OK","DOWN"],"labels":{"by":"cli"},"m":[[1,2]]}
+
+## I15: --select on a page whose items are jq
+$ repro orders
+server answers: {"data":{"orders":{"edges":[{"node":{"id":"1","number":1},"cursor":"a"}],"pageInfo":{"hasNextPage":false,"endCursor":"a"}}}}
++ --all
+  exit 0
+  | {"id":"1","number":1}
+  request 1 variables: {"first":100}
++ --all --select number
+  exit 0
+  | {"number":1}
+  request 1 variables: {"first":100}
++ --select number
+  exit 0
+  | {"edges":[{"node":{"number":1}}],"pageInfo":{"hasNextPage":false,"endCursor":"a"}}
+  request 1 variables: null
+
+## I17: a question over the schema's default
+$ repro deploy
++ --dry-run
+  exit 0
+  | {"operation":"deploy","kind":"mutation","document":"mutation($env: String) { deploy(env: $env) }","variables":{},"confirm":"Deploy to PROD?"}
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Deploy to PROD? There is no terminal to ask: pass --yes for yes.","exit":10}
++ --yes
+  exit 0
+  | 1
+  request 1 variables: null
++ --env PROD --yes
+  exit 0
+  | 1
+  request 1 variables: {"env":"PROD"}
++ --env dev
+  exit 0
+  | 1
+  request 1 variables: {"env":"dev"}
+
+## I20: an answer with no field to ask for
+$ repro admin
+server answers: {"data":{"admin":{"__typename":"Admin"}}}
+exit: 0
+stdout:
+  | {"__typename":"Admin"}
+request 1: query { admin { __typename } }
+  variables: null
+
+## I21: a list of lists of an enum
+$ repro grid
++ --help
+  exit 0
+  | Run the grid mutation
+  | 
+  | Usage:
+  |   repro grid [flags]
+  | 
+  | Flags:
+  |       --cells json      (required) the whole list as JSON, @file or - for stdin; each value one of LOW|HIGH
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for grid
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |   -o, --output string   output format: json, table, yaml
+  | 
+  | Global Flags:
+  |       --project string   project slug (default "web")
++ --cells '[["NOPE"]]'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--cells: cells[0][0] is not one of LOW|HIGH","exit":2}
++ --cells '[["high"]]'
+  exit 0
+  | 1
+  request 1 variables: {"cells":[["HIGH"]]}
+
+## I21: as describe says it
+$ repro describe --json grid
+exit: 0
+stdout:
+  | {"app":"repro","version":"v1.0.0","command":{"name":"grid","kind":"mutation","operation":"grid","summary":"Run the grid mutation","flags":[{"flag":"cells","arg":"cells","type":"[[Cell!]!]","kind":"json","list":true,"required":true,"items":{"type":"Cell","kind":"enum","choices":["LOW","HIGH"]},"doc":"(required) the whole list as JSON, @file or - for stdin; each value one of LOW|HIGH"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["json","table","yaml"]},"returns":"Int"},"enums":{"Cell":["LOW","HIGH"]},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]},"appFlags":[{"flag":"project","kind":"string","doc":"project slug"}]}
+
+## I22: two values that differ in case
+$ repro set
++ --level LOW
+  exit 0
+  | 1
+  request 1 variables: {"level":"LOW"}
++ --level low
+  exit 0
+  | 1
+  request 1 variables: {"level":"low"}
++ --level low --i-json '{"level":"LOW"}'
+  exit 0
+  | 1
+  request 1 variables: {"i":{"level":"LOW"},"level":"low"}
+
+## I22: one that is neither
+$ repro set --level Low
+exit: 2
+stderr:
+  | {"code":"usage","message":"--level fits low and LOW; write the one you mean in its own case","exit":2}
+
+## I23: a page starts where it starts
+$ repro usage --page 3
+server answers: {"data":{"usage":{"rows":[1,2,3,4,5],"pages":3}}}
++ --limit 5
+  exit 0
+  | 1
+  | 2
+  | 3
+  | 4
+  | 5
+  request 1 variables: {"page":3}
++ --all
+  exit 0
+  | 1
+  | 2
+  | 3
+  | 4
+  | 5
+  request 1 variables: {"page":3}
+
+## I25: a word in backquotes is no flag's value
+$ repro find --help
+exit: 0
+stdout:
+  | Run the find query
+  | 
+  | Usage:
+  |   repro find [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for find
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |       --old             Only 'archived' ones
+  |   -o, --output string   output format: json, table, yaml
+  |       --query string    Filter by 'status:open'
+  | 
+  | Global Flags:
+  |       --project string   project slug (default "web")
+
+## I26: a selection with its braces
+$ repro thing --select
++ '{ id }'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select is no GraphQL selection: give fields without outer braces, like 'id name'","exit":2}
++ id
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: null
+
+## I27: a bare group's values
+$ repro 
++ describe --json service
+  exit 0
+  | {"app":"repro","version":"v1.0.0","command":{"name":"service","kind":"group","summary":"Commands for service","commands":["list"],"runs":"service list","flags":[],"filled":["projectId"],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["json","table","yaml"]},"returns":"Int"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]},"appFlags":[{"flag":"project","kind":"string","doc":"project slug"}]}
++ service --help
+  exit 0
+  | Commands for service
+  | 
+  | Usage:
+  |   repro service [flags]
+  |   repro service [command]
+  | 
+  | Available Commands:
+  |   list        Run the service list query
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for service
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |   -o, --output string   output format: json, table, yaml
+  | 
+  | Global Flags:
+  |       --project string   project slug (default "web")
+  | 
+  | Use "repro service [command] --help" for more information about a command.
+
+## I29: the flags of a command in Go are checked
+$ repro sweep --id 1
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing --reason","exit":2}
++ --reason r --scope nope
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--scope is not one of cache|all","exit":2}
++ --reason r --keep abc
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--keep is not a whole number","exit":2}
++ --reason r --age 5x
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--age is not a length of time: use one like 90m, 7d or 2w","exit":2}
++ --reason r --scope CACHE --keep 3 --age 5m
+  exit 0
+  stderr:
+  | reason="r" keep=3 age=5m0s scope="cache"
+  request 1 variables: {"id":"1"}
+
+## I30: a list as long as MaxItems is whole
+$ repro rows
++ --all --jq length (server mode rows 4)
+  exit 0
+  | 4
+  request 1 variables: {"limit":2,"offset":0}
+  request 2 variables: {"limit":2,"offset":2}
+  request 3 variables: {"limit":1,"offset":4}
++ --all --jq length (server mode rows 5)
+  exit 11
+  | 4
+  stderr:
+  | {"code":"paging_capped","message":"stopped at 4 items, the most one run collects, and more follow; pass --limit N to read up to N","exit":11}
+  request 1 variables: {"limit":2,"offset":0}
+  request 2 variables: {"limit":2,"offset":2}
+  request 3 variables: {"limit":1,"offset":4}
+
+## I33: an empty page that leads on
+$ repro lines --all --jq 'map(.id)'
+server answers: {"data":{"lines":{"items":[{"id":"1"}],"next":"b"}}}
+server answers: {"data":{"lines":{"items":[],"next":"c"}}}
+server answers: {"data":{"lines":{"items":[{"id":"3"}],"next":null}}}
+exit: 0
+stdout:
+  | ["1","3"]
+request 1: query($limit: Int, $after: String) { lines(limit: $limit, after: $after) { items { id } next } }
+  variables: {"limit":100}
+request 2: query($limit: Int, $after: String) { lines(limit: $limit, after: $after) { items { id } next } }
+  variables: {"after":"b","limit":100}
+request 3: query($limit: Int, $after: String) { lines(limit: $limit, after: $after) { items { id } next } }
+  variables: {"after":"c","limit":100}
+
+## I38: a key that is no plain name
+$ repro report
++ cpu -o table
+  exit 0
+  | CPU  OK
+  | 7    2
++ cpu-usage -o table
+  exit 0
+  | CPU USAGE  OK
+  | 7          2
++ app/name -o table
+  exit 0
+  | APP/NAME  OK
+  | 7         2
++ p.95 -o table
+  exit 0
+  | OK  P.95
+  | 2   7
++ a.b -o table
+  exit 0
+  | A.B  OK
+  | 7    2
++ cpu-usage
+  exit 0
+  | [{"cpu-usage":7,"ok":2}]
+
+## I39: a secret as an object's key
+$ repro uses
+exit: 0
+stdout:
+  | {"last":"••••••"}
+  | {"••••••":3}
+request 1: query { account { id token } }
+  variables: null
+
+## I39: in the mask mode, as YAML
+$ repro uses -o yaml
+env: AGENT=1
+exit: 0
+stdout:
+  | last: ••••••
+  | ---
+  | ••••••: 3
+request 1: query { account { id token } }
+  variables: null
+
+## I47: a secret in any Go type, in a dry run
+$ repro keep-pin
++ struct --dry-run
+  exit 0
+  | {"operation":"store","kind":"mutation","document":"mutation($in: Creds, $pin: String, $creds: JSON) { store(in: $in, pin: $pin, creds: $creds) }","variables":{"in":{"pin":"[redacted]","title":"t"}}}
++ text --dry-run
+  exit 0
+  | {"operation":"store","kind":"mutation","document":"mutation($in: Creds, $pin: String, $creds: JSON) { store(in: $in, pin: $pin, creds: $creds) }","variables":{"pin":"[redacted]"}}
++ title --dry-run
+  exit 0
+  | {"operation":"store","kind":"mutation","document":"mutation($in: Creds, $pin: String, $creds: JSON) { store(in: $in, pin: $pin, creds: $creds) }","variables":{"in":{"title":"[redacted]"}}}
++ json --dry-run
+  exit 0
+  | {"operation":"store","kind":"mutation","document":"mutation($in: Creds, $pin: String, $creds: JSON) { store(in: $in, pin: $pin, creds: $creds) }","variables":{"creds":{"pin":"[redacted]"}}}
+
+## I47: in an error that quotes it
+$ repro keep-pin
++ struct (server mode quote)
+  exit 1
+  stderr:
+  | {"code":"REFUSED","message":"refused: {\"in\":{\"pin\":\"[redacted]\",\"title\":\"t\"}}","exit":1}
+  request 1 variables: {"in":{"pin":"«pin»","title":"t"}}
++ text (server mode quote)
+  exit 1
+  stderr:
+  | {"code":"REFUSED","message":"refused: {\"pin\":\"[redacted]\"}","exit":1}
+  request 1 variables: {"pin":"«pin»"}
++ title (server mode quote)
+  exit 1
+  stderr:
+  | {"code":"REFUSED","message":"refused: {\"in\":{\"title\":\"[redacted]\"}}","exit":1}
+  request 1 variables: {"in":{"title":"«pin»"}}
++ json (server mode quote)
+  exit 1
+  stderr:
+  | {"code":"REFUSED","message":"refused: {\"creds\":{\"pin\":\"[redacted]\"}}","exit":1}
+  request 1 variables: {"creds":{"pin":"«pin»"}}
+
+## I40: a nil slice is an empty list
+$ repro late
+exit: 0
+stdout:
+  | []
+  | {"late":[]}
+  | []
+
+## I49: the app's own flag rules
+$ repro sign-in
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"required flag(s) \"team\" not set","exit":2}
++ --team t --web --code
+  exit 2
+  stderr:
+  | {"code":"usage","message":"if any flags in the group [web code] are set none of the others can be; [code web] were all set","exit":2}
++ --team t --web
+  exit 0
+
+## I49: a flag every command needs
+$ repro thing
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"required flag(s) \"org\" not set","exit":2}
++ --org a
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: null
+
+## I42: a list given by its words
+$ repro 
++ by 1
+  exit 0
+  | 1
+  request 1 variables: {"ids":[1]}
++ by 1 2
+  exit 0
+  | 1
+  request 1 variables: {"ids":[1,2]}
++ by --ids 1
+  exit 0
+  | 1
+  request 1 variables: {"ids":[1]}
++ docs --items [[1,2],[3]]
+  exit 0
+  | 1
+  request 1 variables: {"items":[[1,2],[3]]}
++ docs --items [[1,2]]
+  exit 0
+  | 1
+  request 1 variables: {"items":[[1,2]]}
++ matrix --rows [[1,2],[3]]
+  exit 0
+  | 1
+  request 1 variables: {"rows":[[1,2],[3]]}
++ matrix --rows [[1,2]]
+  exit 0
+  | 1
+  request 1 variables: {"rows":[[1,2]]}
+
+## I43: an enum by its flag
+$ repro paint --e
++ red
+  exit 0
+  | 1
+  request 1 variables: {"e":"RED"}
++ nope
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--e is not one of RED|DARK_BLUE","exit":2}
+
+## I43: and in a document of one's own
+$ repro api graphql --query 'query($e: Color) { paint(e: $e) }' --var
++ e=RED
+  exit 0
+  | {"paint":1}
+  request 1 variables: {"e":"RED"}
++ e=red
+  exit 0
+  | {"paint":1}
+  request 1 variables: {"e":"red"}
+
+## I43: scalars with a kind
+$ repro 
++ log --since 7d --n 007
+  exit 0
+  | 1
+  request 1 variables: {"n":7,"since":"2026-12-16T12:00:00Z"}
+
+## I46: a Go SDK's types in a call
+$ repro go-types
++ enum
+  exit 0
+  request 1 variables: {"role":"ADMIN"}
++ pointer
+  exit 0
+  request 1 variables: {"n":5}
++ struct
+  exit 0
+  request 1 variables: {"in":{"title":"a"}}
++ named-text
+  exit 0
+  request 1 variables: {"text":"ADMIN"}
+
+## I48: flags before the command's words
+$ repro 
++ --json widget list
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: null
++ -o table widget list
+  exit 0
+  | ID
+  | id-1
+  | id-2
+  request 1 variables: null
++ --jq . widget list
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: null
++ --dry-run widget get --id 1
+  exit 0
+  | {"operation":"widget","kind":"query","document":"query($id: ID!) { widget(id: $id) { id } }","variables":{"id":"1"}}
++ widget --json get --id 1
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: {"id":"1"}
+
+## I48: one no command has
+$ repro 
++ --nope widget list
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown flag: --nope","exit":2}
++ widget --nope get --id 1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown flag: --nope","exit":2}
++ widget list --nope
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown flag: --nope","exit":2}
+

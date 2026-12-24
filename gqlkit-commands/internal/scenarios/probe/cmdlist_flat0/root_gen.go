@@ -1153,9 +1153,9 @@ func optCommand(app *commands.App, _ Code) *cobra.Command {
 	ddFlag := commands.Repeat(commands.DateFlag(cmd, "dd", "a day (YYYY-MM-DD) or an age (7d) (repeat it)"))
 	bigsFlag := commands.Repeat(commands.WholeFlag(cmd, "bigs", "(repeat it)"))
 	jjFlag := commands.JSONFlag(cmd, "jj", "the whole list as JSON, @file or - for stdin")
-	gridFlag := commands.JSONFlag(cmd, "grid", "the whole list as JSON, @file or - for stdin")
-	sgridFlag := commands.JSONFlag(cmd, "sgrid", "the whole list as JSON, @file or - for stdin")
-	egridFlag := commands.JSONFlag(cmd, "egrid", "the whole list as JSON, @file or - for stdin")
+	gridFlag := commands.JSONFlag(cmd, "grid", "the whole list as JSON, @file or - for stdin; each value int")
+	sgridFlag := commands.JSONFlag(cmd, "sgrid", "the whole list as JSON, @file or - for stdin; each value string")
+	egridFlag := commands.JSONFlag(cmd, "egrid", "the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

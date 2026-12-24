@@ -215,8 +215,8 @@ Create a shipment
 - `--input-parcels` object, a list, required: (required) a ParcelInput (must hold label, items): JSON, @file or - for stdin (repeat it)
 - `--input-carriers` enum, a list: of FASTCO|SLOWCO|AIRCO|SEACO (repeat it, or split at commas)
 - `--input-hazards` enum, a list: of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)
-- `--input-grid` json: the whole list as JSON, @file or - for stdin
-- `--input-serials` json: the whole list as JSON, @file or - for stdin
+- `--input-grid` json: the whole list as JSON, @file or - for stdin; each value int
+- `--input-serials` json: the whole list as JSON, @file or - for stdin; each value string
 - `--input-api-key-stdin` string, read from stdin
 - `--input-notes` json: JSON, @file or - for stdin
 

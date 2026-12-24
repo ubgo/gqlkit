@@ -340,9 +340,9 @@ Echo of every nullable kind.
 - `--dd` date, a list: a day (YYYY-MM-DD) or an age (7d) (repeat it)
 - `--bigs` int, a list: (repeat it)
 - `--jj` json: the whole list as JSON, @file or - for stdin
-- `--grid` json: the whole list as JSON, @file or - for stdin
-- `--sgrid` json: the whole list as JSON, @file or - for stdin
-- `--egrid` json: the whole list as JSON, @file or - for stdin
+- `--grid` json: the whole list as JSON, @file or - for stdin; each value int
+- `--sgrid` json: the whole list as JSON, @file or - for stdin; each value string
+- `--egrid` json: the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue
 
 Formats: json, table, yaml.
 

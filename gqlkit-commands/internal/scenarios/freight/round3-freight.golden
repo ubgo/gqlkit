@@ -237,13 +237,13 @@ stdout:
   |       --input-from-json json        the whole AddressInput: JSON, @file or - for stdin
   |       --input-from-line1 string     (required)
   |       --input-from-name string      (required)
-  |       --input-grid json             the whole list as JSON, @file or - for stdin
+  |       --input-grid json             the whole list as JSON, @file or - for stdin; each value int
   |       --input-hazards string        of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)
   |       --input-json json             the whole ShipmentInput: JSON, @file or - for stdin
   |       --input-notes json            JSON, @file or - for stdin
   |       --input-parcels json          (required) a ParcelInput (must hold label, items): JSON, @file or - for stdin (repeat it)
   |       --input-reference string      (required)
-  |       --input-serials json          the whole list as JSON, @file or - for stdin
+  |       --input-serials json          the whole list as JSON, @file or - for stdin; each value string
   |       --input-to-city string        (required)
   |       --input-to-country string     (required)
   |       --input-to-json json          the whole AddressInput: JSON, @file or - for stdin
@@ -1249,8 +1249,8 @@ stdout:
   | - `--input-parcels` object, a list, required: (required) a ParcelInput (must hold label, items): JSON, @file or - for stdin (repeat it)
   | - `--input-carriers` enum, a list: of FASTCO|SLOWCO|AIRCO|SEACO (repeat it, or split at commas)
   | - `--input-hazards` enum, a list: of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)
-  | - `--input-grid` json: the whole list as JSON, @file or - for stdin
-  | - `--input-serials` json: the whole list as JSON, @file or - for stdin
+  | - `--input-grid` json: the whole list as JSON, @file or - for stdin; each value int
+  | - `--input-serials` json: the whole list as JSON, @file or - for stdin; each value string
   | - `--input-api-key-stdin` string, read from stdin
   | - `--input-notes` json: JSON, @file or - for stdin
   | 

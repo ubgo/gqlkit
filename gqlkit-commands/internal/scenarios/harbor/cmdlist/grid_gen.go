@@ -25,7 +25,7 @@ var GridListOp = &commands.Operation[GridListVars, [][]int]{
 
 func gridListCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "List grid results", Args: commands.Words(0)}
-	rowsFlag := commands.JSONFlag(cmd, "rows", "(required) the whole list as JSON, @file or - for stdin")
+	rowsFlag := commands.JSONFlag(cmd, "rows", "(required) the whole list as JSON, @file or - for stdin; each value int")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

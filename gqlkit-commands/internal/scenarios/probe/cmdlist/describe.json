@@ -812,7 +812,11 @@
           "type": "[[Int!]!]",
           "kind": "json",
           "list": true,
-          "doc": "the whole list as JSON, @file or - for stdin"
+          "items": {
+            "type": "Int",
+            "kind": "int"
+          },
+          "doc": "the whole list as JSON, @file or - for stdin; each value int"
         },
         {
           "flag": "sgrid",
@@ -820,7 +824,11 @@
           "type": "[[String]]",
           "kind": "json",
           "list": true,
-          "doc": "the whole list as JSON, @file or - for stdin"
+          "items": {
+            "type": "String",
+            "kind": "string"
+          },
+          "doc": "the whole list as JSON, @file or - for stdin; each value string"
         },
         {
           "flag": "egrid",
@@ -828,7 +836,17 @@
           "type": "[[Color!]!]",
           "kind": "json",
           "list": true,
-          "doc": "the whole list as JSON, @file or - for stdin"
+          "items": {
+            "type": "Color",
+            "kind": "enum",
+            "choices": [
+              "RED",
+              "GREEN",
+              "BLUE",
+              "deep_blue"
+            ]
+          },
+          "doc": "the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue"
         },
         {
           "flag": "size-json",
@@ -2567,7 +2585,11 @@
           "type": "[[Int!]!]",
           "kind": "json",
           "list": true,
-          "doc": "the whole list as JSON, @file or - for stdin"
+          "items": {
+            "type": "Int",
+            "kind": "int"
+          },
+          "doc": "the whole list as JSON, @file or - for stdin; each value int"
         },
         {
           "flag": "sgrid",
@@ -2575,7 +2597,11 @@
           "type": "[[String]]",
           "kind": "json",
           "list": true,
-          "doc": "the whole list as JSON, @file or - for stdin"
+          "items": {
+            "type": "String",
+            "kind": "string"
+          },
+          "doc": "the whole list as JSON, @file or - for stdin; each value string"
         },
         {
           "flag": "egrid",
@@ -2583,7 +2609,17 @@
           "type": "[[Color!]!]",
           "kind": "json",
           "list": true,
-          "doc": "the whole list as JSON, @file or - for stdin"
+          "items": {
+            "type": "Color",
+            "kind": "enum",
+            "choices": [
+              "RED",
+              "GREEN",
+              "BLUE",
+              "deep_blue"
+            ]
+          },
+          "doc": "the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue"
         }
       ],
       "runnerFlags": [
@@ -3600,7 +3636,11 @@
           "type": "[[Int!]!]",
           "kind": "json",
           "list": true,
-          "doc": "the whole list as JSON, @file or - for stdin"
+          "items": {
+            "type": "Int",
+            "kind": "int"
+          },
+          "doc": "the whole list as JSON, @file or - for stdin; each value int"
         },
         {
           "flag": "sgrid",
@@ -3608,7 +3648,11 @@
           "type": "[[String]]",
           "kind": "json",
           "list": true,
-          "doc": "the whole list as JSON, @file or - for stdin"
+          "items": {
+            "type": "String",
+            "kind": "string"
+          },
+          "doc": "the whole list as JSON, @file or - for stdin; each value string"
         },
         {
           "flag": "egrid",
@@ -3616,7 +3660,17 @@
           "type": "[[Color!]!]",
           "kind": "json",
           "list": true,
-          "doc": "the whole list as JSON, @file or - for stdin"
+          "items": {
+            "type": "Color",
+            "kind": "enum",
+            "choices": [
+              "RED",
+              "GREEN",
+              "BLUE",
+              "deep_blue"
+            ]
+          },
+          "doc": "the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue"
         },
         {
           "flag": "size-json",

@@ -2249,7 +2249,11 @@
           "type": "[[Int!]!]",
           "kind": "json",
           "list": true,
-          "doc": "the whole list as JSON, @file or - for stdin"
+          "items": {
+            "type": "Int",
+            "kind": "int"
+          },
+          "doc": "the whole list as JSON, @file or - for stdin; each value int"
         },
         {
           "flag": "wait",

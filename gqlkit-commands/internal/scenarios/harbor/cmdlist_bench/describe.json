@@ -1246,7 +1246,11 @@
           "kind": "json",
           "list": true,
           "required": true,
-          "doc": "(required) the whole list as JSON, @file or - for stdin"
+          "items": {
+            "type": "Int",
+            "kind": "int"
+          },
+          "doc": "(required) the whole list as JSON, @file or - for stdin; each value int"
         }
       ],
       "runnerFlags": [

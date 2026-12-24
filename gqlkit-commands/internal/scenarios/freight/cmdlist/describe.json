@@ -1253,7 +1253,11 @@
           "type": "[[Int!]!]",
           "kind": "json",
           "list": true,
-          "doc": "the whole list as JSON, @file or - for stdin"
+          "items": {
+            "type": "Int",
+            "kind": "int"
+          },
+          "doc": "the whole list as JSON, @file or - for stdin; each value int"
         },
         {
           "flag": "input-serials",
@@ -1261,7 +1265,11 @@
           "type": "[[String!]!]",
           "kind": "json",
           "list": true,
-          "doc": "the whole list as JSON, @file or - for stdin"
+          "items": {
+            "type": "String",
+            "kind": "string"
+          },
+          "doc": "the whole list as JSON, @file or - for stdin; each value string"
         },
         {
           "flag": "input-api-key-stdin",

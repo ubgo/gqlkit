@@ -14,6 +14,7 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/orchard"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/probe"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/relay"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/repro"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/sprout"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/start"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/two"
@@ -41,5 +42,6 @@ func apps() map[string][]harness.List {
 		"hand":     hand.Lists(),
 		"orchard":  orchard.Lists(),
 		"relay":    relay.Lists(),
+		"repro":    repro.Lists(),
 	}
 }

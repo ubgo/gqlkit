@@ -380,7 +380,7 @@ Create a service
 - `--key` string: (required with another field of healthCheck.tls)
 - `--labels` json: JSON, @file or - for stdin
 - `--cpu` float
-- `--matrix` json: the whole list as JSON, @file or - for stdin
+- `--matrix` json: the whole list as JSON, @file or - for stdin; each value int
 - `--wait` bool: (default true)
 
 Formats: json, table, yaml.
