@@ -47,6 +47,16 @@ func (p *plan) publicNames(f *goFile, secrets map[string]string) {
 	if len(reach) == 0 {
 		return
 	}
+	if len(public) > 0 {
+		f.p("Public: []string{%s},", quotedList(public))
+	}
+	p.leads(f, reach)
+}
+
+// leads writes which type a field gives, for the types on the way to those of
+// reach.
+func (p *plan) leads(f *goFile, reach map[string]bool) {
+	g := p.g
 	for grown := true; grown; {
 		grown = false
 		for name, d := range g.schema.Types {
@@ -54,9 +64,6 @@ func (p *plan) publicNames(f *goFile, secrets map[string]string) {
 				reach[name], grown = true, true
 			}
 		}
-	}
-	if len(public) > 0 {
-		f.p("Public: []string{%s},", quotedList(public))
 	}
 	f.p("Leads: map[string]map[string]string{")
 	for _, name := range sortedKeys(reach) {
