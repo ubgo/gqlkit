@@ -392,6 +392,10 @@ func TestStdoutThatFails(t *testing.T) {
 		if code := s.run("run", "--", "x"); code != want {
 			t.Errorf("%v, dropped: exit %d %s", err, code, s.stderr.String())
 		}
+		s = &session{t: t, stdoutTo: failingWriter{err}}
+		if code := s.run("widget", "get", "w1", "--dry-run"); code != want || want != 0 && !strings.Contains(s.stderr.String(), "no request was sent") {
+			t.Errorf("%v, dry run: exit %d %s", err, code, s.stderr.String())
+		}
 	}
 }
 

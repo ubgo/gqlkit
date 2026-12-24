@@ -88,7 +88,11 @@ func (r *run) finish(err error) int {
 		return ExitOK // the reader of stdout has what it wanted (| head)
 	}
 	if failed := r.out.failed.Load(); failed != nil && r.ctx.Err() == nil {
-		err = &Error{Code: CodeOutputFailed, Message: "the output could not be written: " + (*failed).Error(), Exit: ExitOutputFailed}
+		text := "the output could not be written: " + (*failed).Error()
+		if r.dry {
+			text += "; no request was sent"
+		}
+		err = &Error{Code: CodeOutputFailed, Message: text, Exit: ExitOutputFailed}
 	}
 	e := r.asError(err)
 	if e == nil {

@@ -129,3 +129,35 @@ func TestNullForNeededJSON(t *testing.T) {
 		t.Errorf("exit %d, %d requests: %s", code, len(sent), errs)
 	}
 }
+
+// A row the server could not give is null beside an error. The pairs of the
+// others print, and the error says what is missing.
+func TestPairsOfAPartialAnswer(t *testing.T) {
+	t.Parallel()
+	type pair struct {
+		Key   string `json:"key"`
+		Value string `json:"value"`
+	}
+	for style, want := range map[string]string{commands.Dotenv: "A=1\n", commands.JSONObject: `{"A":"1"}` + "\n"} {
+		var out, errs strings.Builder
+		app, err := commands.New(&cobra.Command{Use: "acme"}, commands.Settings{}, commands.Options{
+			Stdout: &out, Stderr: &errs, Terminal: &commands.Terminal{},
+			Send: func(context.Context, *cobra.Command, commands.Request) (*commands.Response, error) {
+				return &commands.Response{Status: 200, Data: json.RawMessage(`{"x":[{"key":"A","value":"1"},null]}`), Errors: []commands.GraphQLError{{Message: "no access"}}}, nil
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		op := &commands.Operation[noVars, []pair]{Command: "x", Field: "x", Kind: commands.KindQuery, Document: "{ x { key value } }"}
+		cmd := &cobra.Command{Use: "x", Args: commands.Words(0)}
+		format := app.Output(cmd, commands.OutputSpec{Formats: []commands.Format{commands.KeyValue("env", style, "key", "value")}, Default: "env"})
+		app.Run(cmd, func(c *commands.Ctx, _ []string) error { return commands.Run(c, format, op, noVars{}) })
+		if err := app.Add(cmd); err != nil {
+			t.Fatal(err)
+		}
+		if code := app.Execute([]string{"x"}); code != commands.ExitPartial || out.String() != want || !strings.Contains(errs.String(), "no access") {
+			t.Errorf("%s: exit %d, printed %q: %s", style, code, out.String(), errs.String())
+		}
+	}
+}

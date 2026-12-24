@@ -27,7 +27,7 @@ func TestRedirects(t *testing.T) {
 		"a 301":         {301, "/moved", ""},
 		"another host":  {307, otherHost, "not followed"},
 		"a 303":         {303, "/moved", "says the request was handled"},
-		"round and on":  {307, "/", "too many"},
+		"round and on":  {307, "/", "stopped after 10 redirects"},
 		"no address":    {307, "::", "no URL"},
 	} {
 		var got []string

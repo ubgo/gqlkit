@@ -72,6 +72,9 @@ func (c *Ctx) answerOf(op *operation, resp *Response, fields []SecretField) (*an
 		return nil, wrongAnswer("its data is no JSON")
 	}
 	c.run.secrets.keepSecrets(v, fields)
+	if partial != nil {
+		c.run.holes.Store(true)
+	}
 	return &answer{v: v, secrets: fields, partial: partial, nullList: op.NullList}, nil
 }
 

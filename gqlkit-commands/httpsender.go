@@ -192,7 +192,7 @@ func sameHost(next *http.Request, via []*http.Request) error {
 	case via[len(via)-1].URL.Scheme == "https" && next.URL.Scheme != "https":
 		return refuse("from https to " + next.URL.Scheme + ", which is not followed: the credentials would go unencrypted. Change the endpoint")
 	case len(via) >= maxRedirects:
-		return refuse(fmt.Sprintf("too many: %d", maxRedirects))
+		return refuse(fmt.Sprintf("too many: stopped after %d redirects", maxRedirects))
 	}
 	if next.Body == nil && first.GetBody != nil {
 		body, err := first.GetBody()

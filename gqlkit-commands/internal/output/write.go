@@ -50,6 +50,9 @@ type Options struct {
 	// stands gives the mask.
 	Mask string
 	Now  time.Time
+	// Holes says that the server could not give everything: a null row has no
+	// pair, and the error beside the data says why.
+	Holes bool
 	// Note is told what a format could not say.
 	Note func(string)
 }

@@ -24,13 +24,16 @@ type pair struct {
 
 // writeKeyValue writes one line, or one member of an object, per row. What a
 // style cannot hold is refused before anything is written, and no pair is left
-// out.
+// out but that of a row the server could not give.
 func writeKeyValue(w io.Writer, data any, f Format, o Options) error {
 	var pairs []pair
 	seen := map[string]bool{}
 	oneEach := f.Style == commandspec.KVJSON || f.Style == commandspec.KVYAML
 	nulls := 0
 	for _, r := range rowsOf(data) {
+		if r == nil && o.Holes {
+			continue
+		}
 		p, err := readPair(r, f, o)
 		if err != nil {
 			return err
