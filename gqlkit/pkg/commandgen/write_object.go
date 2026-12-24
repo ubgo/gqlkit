@@ -343,6 +343,7 @@ func (w *fn) callFill(a *commandspec.Arg, value string) {
 	switch {
 	case strings.HasPrefix(x.goType, "[]"):
 		w.f.p("if %s != nil {\n%s = *%s\n}", name, at, name)
+		w.notNil(at, x)
 	case strings.HasPrefix(x.goType, "commands.Opt["):
 		w.f.p("%s = commands.OptOf(%s)", at, name)
 	default:

@@ -175,6 +175,15 @@ func (w *fn) give(a *commandspec.Arg) {
 	}
 }
 
+// notNil makes the nil a function gives for a required list the empty list that
+// is sent for it, so that a question and a dry run show that too.
+func (w *fn) notNil(at string, x goField) {
+	if strings.HasPrefix(x.goType, "[]") {
+		w.f.use(x.goType)
+		w.f.p("if %s == nil {\n%s = %s{}\n}", at, at, x.goType)
+	}
+}
+
 // fill writes the call of the app's Go for one argument.
 func (w *fn) fill(a *commandspec.Arg) {
 	at, x := w.field(a)
@@ -191,6 +200,7 @@ func (w *fn) fill(a *commandspec.Arg) {
 			return
 		}
 		w.assign(at, "commands.Fill"+path)
+		w.notNil(at, x)
 	}
 	switch {
 	case !has(a):

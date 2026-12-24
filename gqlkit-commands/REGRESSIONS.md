@@ -237,6 +237,7 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Blind test of v2, L7, L10: `Choices`, `Bool` or `File` beside a fill without a flag did nothing; an optional word before a required one took its word. | `gqlkit/pkg/commandgen` `TestConflicts` (L7, L10) |
 | Blind test of v2, L8: `Columns("name", "owner.name")` gave two columns one title, and a column of jq had its code for a title. | `gqlkit/pkg/commandspec` `TestColumnTitles` |
 | The matrix of v2: `total: 0` beside rows, or `totalPages` behind the page just read, ended a run with a cut list and exit 0. The end was "the total is reached", also where it was long past. | `gqlkit-commands/internal/matrix` `TestPaging` ("counts none", "counts less") |
+| The matrix of v2: a nil list a function gave for a required list was sent as `[]`, and shown as null by the question and the dry run. Only the encoder of a request knew that rule. | `gqlkit-commands/internal/matrix` `TestArguments` (Fill, `lr`) |
 
 ## Bugs replayed by a scenario app
 
