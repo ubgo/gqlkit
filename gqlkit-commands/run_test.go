@@ -3,6 +3,7 @@ package commands_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"strings"
@@ -487,7 +488,7 @@ func TestEveryPairOfFlags(t *testing.T) {
 				s := &session{t: t}
 				if command == "report list" { // page 3 is there
 					s.answer = func(asked) string {
-						return `{"data":{"reports":{"rows":[{"id":"r1","name":"One"}],"totalPages":3}}}`
+						return fmt.Sprintf(`{"data":{"reports":{"rows":[{"id":"r%d","name":"One"}],"totalPages":3}}}`, len(s.requests))
 					}
 				}
 				code := s.run(args...)

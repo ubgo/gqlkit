@@ -374,9 +374,8 @@ server answers: {"data":{"orders":{"edges":[{"cursor":"a","node":{"id":"o1","num
 exit: 11
 stdout:
   | o1
-  | o1
 stderr:
-  | {"code":"paging_loop","message":"the server gave a next cursor it had already given; stopped after 2 items instead of reading the same pages again","exit":11}
+  | {"code":"paging_loop","message":"the server sent the same page again; stopped after 1 items","exit":11}
 request 1: query($first: Int, $after: String, $filter: OrderFilter, $sortKey: OrderSortKey, $reverse: Boolean) { orders(first: $first, after: $after, filter: $filter, sortKey: $sortKey, reverse: $reverse) { edges { node { id number status total { amount currency } customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } lineItems { sku quantity price { amount currency } } note createdAt closedOn } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } totalCount } }
   variables: {"first":100}
 request 2: query($first: Int, $after: String, $filter: OrderFilter, $sortKey: OrderSortKey, $reverse: Boolean) { orders(first: $first, after: $after, filter: $filter, sortKey: $sortKey, reverse: $reverse) { edges { node { id number status total { amount currency } customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } lineItems { sku quantity price { amount currency } } note createdAt closedOn } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } totalCount } }

@@ -239,7 +239,7 @@ func (a *App) answerError(resp *Response) *Error {
 	e.Exit = a.exitFor(e.Code, resp.Status)
 	switch {
 	case hasData(resp):
-		e.Exit = ExitPartial
+		e.status, e.Exit = e.Exit, ExitPartial
 		e.Code = cmpText(e.Code, CodePartial)
 	case e.Code == "":
 		e.Code = a.exitName(e.Exit)
@@ -254,7 +254,7 @@ func (a *App) lookupFailed(partial *Error, name string) error {
 	if code == CodePartial {
 		code = ""
 	}
-	e.Exit = a.exitFor(code, 0)
+	e.Exit = e.status
 	e.Code = cmpText(code, a.exitName(e.Exit))
 	e.Message += " (the lookup " + name + " failed)"
 	return &e

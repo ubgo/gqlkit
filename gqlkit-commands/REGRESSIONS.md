@@ -618,6 +618,14 @@ Most of these bugs were in a text, in help or in the look of the output. The fil
 | A `--jq` with a misspelt field on a change: the change ran and printed `null`. | `gqlkit/pkg/commandgen` `TestJQIsTriedBeforeAChange` (`jqMisspelt`; `jqMissed` are the wrong programs that are still sent) |
 | `api graphql --var-stdin` read a program that never ends up to 4 MiB before it refused the wrong JSON of an input object. | `TestAWrongStartOfJSONIsRefusedAtOnce` |
 | A server that gives its last page again past the end, by its own count, had its items printed again up to `MaxItems`. | `TestPagesStop` (the last page again; equal pages that are honest); `internal/matrix` `TestPaging`, servers `repeats` and `equal` |
+| Second blind test of the rewrite, P4: a server that ignores the position asked for gave its first page up to the total, printed again and again, with exit 0. | `TestRegressionThePageBefore` (every style); `TestPagesStop`; `orchard` and `pager` steps |
+| Second blind test of the rewrite, P5: a later page that failed lost what a table, YAML or `--jq` had collected, and its exit code did not say that the list was a part. | `TestRegressionALaterPageFails`; `internal/matrix` `TestPaging`; `depot`, `sprout` and `probe` steps |
+| Second blind test of the rewrite, P7: a wrapper that called `next` again after a failure got an error about the second call. | `TestRegressionNextAfterAFailure` |
+| Second blind test of the rewrite, P10: an age on a day was counted in UTC. | `TestRegressionTheDayOfTheClock` (New York, Berlin, a day of 23 and of 25 hours) |
+| Second blind test of the rewrite, P11: `--name $NAME --dry-run` with `NAME` unset named a thing `--dry-run` and ran for real. | `TestRegressionAFlagAsAValue`; `vault` steps P11 |
+| Second blind test of the rewrite, P13: a null `pageInfo`, `hasNextPage` or parent of a cursor, and a total that became null, ended a list with exit 0. | `TestRegressionANullEndMark` (every style); `probe` steps F60 |
+| Second blind test of the rewrite, P14: a lookup that failed with a status and data had exit 1. | `TestRegressionTheStatusOfALookup`; `vault` steps P14 |
+| Second blind test of the rewrite, P16: a null in a template printed `<no value>`. | `internal/output` `TestRegressionNullInATemplate` |
 
 ## Promises that are broken
 

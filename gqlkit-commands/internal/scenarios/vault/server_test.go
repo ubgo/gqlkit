@@ -41,9 +41,13 @@ func project(slug string) any {
 	return h.Obj{"id": "p_" + slug, "slug": slug, "name": names[slug], "archived": false, "environments": all}
 }
 
-// resolve is the vault's server. Its modes: denied, conflict, partial.
+// resolve is the vault's server. Its modes: denied, conflict,
+// partial and "raw STATUS BODY" of the lookup of a project.
 func resolve(c *h.Call) any {
 	str := func(name string) string { return fake.Str(c.Args, name) }
+	if raw, ok := h.RawMode(c); ok && c.Field == "projectBySlug" {
+		return raw
+	}
 	if c.Field != "projectBySlug" {
 		switch c.Mode {
 		case "denied":

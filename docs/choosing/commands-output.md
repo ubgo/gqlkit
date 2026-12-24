@@ -20,6 +20,8 @@ Leave JSON as the default in a pipe: every caller expects it. Change `Output.Def
 
 A template is one line in a hook, checked against the fields the command asks for. As soon as it needs a condition on two fields, or escaping, write it in Go: the rows have types there, and you can test it.
 
+A null in a template prints as empty text, with a note on stderr; `{{if .value}}` skips it.
+
 ## `m.Select` or columns?
 
 Columns choose what a table shows; `m.Select` chooses what is asked of the server, for every format. Leave a big or secret field out with `m.Select`, and people can still ask for it with `--select`.

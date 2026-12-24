@@ -450,69 +450,84 @@ $ sprout plant count
   | {"code":"unavailable","message":"the server answered HTTP 504","exit":8}
   request 1 variables: null
 
-## ok: a second page that fails: only a pipe has the first
+## P5: a second page that fails: every format has the first
 $ sprout plant list --all
 + (server mode raw@2 429 <html>)
-  exit 7
+  exit 11
   | {"id":"p1","name":"Basil 1","status":"GROWING","organic":false,"height":1.5,"price":1.10,"count":9007199254740991,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":1},"bed":{"id":"b1","name":"North","note":null}}
   | {"id":"p2","name":"Basil 2","status":"GROWING","organic":true,"height":3,"price":2.10,"count":9007199254740992,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":2},"bed":{"id":"b1","name":"North","note":null}}
   | {"id":"p3","name":"Basil 3","status":"GROWING","organic":false,"height":4.5,"price":3.10,"count":9007199254740993,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":3},"bed":{"id":"b1","name":"North","note":null}}
   stderr:
-  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+  | {"code":"rate_limited","message":"the server answered HTTP 429 (the list is a part: the run ended after 3 items)","exit":11}
   request 1 variables: {"limit":3}
   request 2 variables: {"after":"c3","limit":3}
 + --jq length (server mode raw@2 429 <html>)
-  exit 7
+  exit 11
+  | 3
   stderr:
-  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+  | {"code":"rate_limited","message":"the server answered HTTP 429 (the list is a part: the run ended after 3 items)","exit":11}
   request 1 variables: {"limit":3}
   request 2 variables: {"after":"c3","limit":3}
 + -o table (server mode raw@2 429 <html>)
-  exit 7
+  exit 11
+  | ID  NAME     STATUS   ORGANIC  HEIGHT  PRICE  COUNT             PLANTED
+  | p1  Basil 1  GROWING  false    1.5     1.10   9007199254740991  9mo ago
+  | p2  Basil 2  GROWING  true     3       2.10   9007199254740992  9mo ago
+  | p3  Basil 3  GROWING  false    4.5     3.10   9007199254740993  9mo ago
   stderr:
-  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+  | {"code":"rate_limited","message":"the server answered HTTP 429 (the list is a part: the run ended after 3 items)","exit":11}
   request 1 variables: {"limit":3}
   request 2 variables: {"after":"c3","limit":3}
 + (server mode raw@2 503 <html>)
-  exit 8
+  exit 11
   | {"id":"p1","name":"Basil 1","status":"GROWING","organic":false,"height":1.5,"price":1.10,"count":9007199254740991,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":1},"bed":{"id":"b1","name":"North","note":null}}
   | {"id":"p2","name":"Basil 2","status":"GROWING","organic":true,"height":3,"price":2.10,"count":9007199254740992,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":2},"bed":{"id":"b1","name":"North","note":null}}
   | {"id":"p3","name":"Basil 3","status":"GROWING","organic":false,"height":4.5,"price":3.10,"count":9007199254740993,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":3},"bed":{"id":"b1","name":"North","note":null}}
   stderr:
-  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  | {"code":"unavailable","message":"the server answered HTTP 503 (the list is a part: the run ended after 3 items)","exit":11}
   request 1 variables: {"limit":3}
   request 2 variables: {"after":"c3","limit":3}
 + --jq length (server mode raw@2 503 <html>)
-  exit 8
+  exit 11
+  | 3
   stderr:
-  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  | {"code":"unavailable","message":"the server answered HTTP 503 (the list is a part: the run ended after 3 items)","exit":11}
   request 1 variables: {"limit":3}
   request 2 variables: {"after":"c3","limit":3}
 + -o table (server mode raw@2 503 <html>)
-  exit 8
+  exit 11
+  | ID  NAME     STATUS   ORGANIC  HEIGHT  PRICE  COUNT             PLANTED
+  | p1  Basil 1  GROWING  false    1.5     1.10   9007199254740991  9mo ago
+  | p2  Basil 2  GROWING  true     3       2.10   9007199254740992  9mo ago
+  | p3  Basil 3  GROWING  false    4.5     3.10   9007199254740993  9mo ago
   stderr:
-  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  | {"code":"unavailable","message":"the server answered HTTP 503 (the list is a part: the run ended after 3 items)","exit":11}
   request 1 variables: {"limit":3}
   request 2 variables: {"after":"c3","limit":3}
 + (server mode hangup@2)
-  exit 8
+  exit 11
   | {"id":"p1","name":"Basil 1","status":"GROWING","organic":false,"height":1.5,"price":1.10,"count":9007199254740991,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":1},"bed":{"id":"b1","name":"North","note":null}}
   | {"id":"p2","name":"Basil 2","status":"GROWING","organic":true,"height":3,"price":2.10,"count":9007199254740992,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":2},"bed":{"id":"b1","name":"North","note":null}}
   | {"id":"p3","name":"Basil 3","status":"GROWING","organic":false,"height":4.5,"price":3.10,"count":9007199254740993,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":3},"bed":{"id":"b1","name":"North","note":null}}
   stderr:
-  | {"code":"unavailable","message":"cannot reach «closed»: EOF","exit":8}
+  | {"code":"unavailable","message":"cannot reach «closed»: EOF (the list is a part: the run ended after 3 items)","exit":11}
   request 1 variables: {"limit":3}
   request 2 variables: {"after":"c3","limit":3}
 + --jq length (server mode hangup@2)
-  exit 8
+  exit 11
+  | 3
   stderr:
-  | {"code":"unavailable","message":"cannot reach «closed»: EOF","exit":8}
+  | {"code":"unavailable","message":"cannot reach «closed»: EOF (the list is a part: the run ended after 3 items)","exit":11}
   request 1 variables: {"limit":3}
   request 2 variables: {"after":"c3","limit":3}
 + -o table (server mode hangup@2)
-  exit 8
+  exit 11
+  | ID  NAME     STATUS   ORGANIC  HEIGHT  PRICE  COUNT             PLANTED
+  | p1  Basil 1  GROWING  false    1.5     1.10   9007199254740991  9mo ago
+  | p2  Basil 2  GROWING  true     3       2.10   9007199254740992  9mo ago
+  | p3  Basil 3  GROWING  false    4.5     3.10   9007199254740993  9mo ago
   stderr:
-  | {"code":"unavailable","message":"cannot reach «closed»: EOF","exit":8}
+  | {"code":"unavailable","message":"cannot reach «closed»: EOF (the list is a part: the run ended after 3 items)","exit":11}
   request 1 variables: {"limit":3}
   request 2 variables: {"after":"c3","limit":3}
 

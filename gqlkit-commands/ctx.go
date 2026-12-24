@@ -3,6 +3,7 @@ package commands
 import (
 	"context"
 	"io"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -59,18 +60,24 @@ func Handle[In any](c *Ctx, f func(*Ctx, In) error, in In) error {
 }
 
 // Wrap runs the app's Go around a generated command, once every flag typed was
-// read. next sends the request and prints the answer; a second call is an
-// error, so a change is never sent twice.
+// read. next sends the request and prints the answer. A second call sends
+// nothing: it gives the error of the first, or one of its own after a good one.
 func Wrap[A any](c *Ctx, args A, f func(c *Ctx, args A, next func() error) error, next func() error) error {
 	if err := c.allRead(); err != nil {
 		return err
 	}
 	var sent atomic.Bool
+	var one sync.Mutex
+	var failed error
 	c.wrapping = &sent
 	return f(c, args, func() error {
-		if sent.Swap(true) {
+		one.Lock()
+		defer one.Unlock()
+		if failed == nil && !sent.Swap(true) {
+			failed = next()
+		} else if failed == nil {
 			return internal("the wrapper of %s calls next a second time, which would send the request again", c.app.nameOf(c.Cmd))
 		}
-		return next()
+		return failed
 	})
 }

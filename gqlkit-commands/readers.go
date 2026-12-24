@@ -120,7 +120,13 @@ func readTime(text, layout string, now time.Time) (string, error) {
 	if err != nil || !ageText.MatchString(age) {
 		return "", errors.New("is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)")
 	}
-	return now.Add(sign * d).UTC().Format(layout), nil
+	if layout == time.RFC3339 {
+		now = now.UTC()
+	} else if strings.ContainsAny(age, "dw") { // a day by the calendar, which a change of the clocks makes no shorter
+		_, offset := now.Zone()
+		now = now.UTC().Add(time.Duration(offset) * time.Second)
+	}
+	return now.Add(sign * d).Format(layout), nil
 }
 
 func absoluteTime(text, layout string) (string, bool) {

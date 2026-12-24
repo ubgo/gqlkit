@@ -5,8 +5,10 @@ import (
 	"cmp"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -44,9 +46,10 @@ type pages struct {
 type moreState int
 
 const (
-	ended   moreState = iota
-	unsaid            // the answer does not say: the next page does
-	follows           // the server said so
+	ended    moreState = iota
+	unsaid             // the answer does not say: the next page does
+	follows            // the server said so
+	unmarked           // the end mark is null, and no page follows
 )
 
 // PageRequest is what the person asked for.
@@ -113,7 +116,12 @@ func (p OffsetPages) pager() pages {
 func (p CursorPages) pager() pages {
 	return pages{
 		limitVar: p.LimitVar, positionVar: p.CursorVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems, reads: []string{p.Next},
-		step: func(page any, _ int, _ any) (any, moreState, error) { return cursorAt(page, p.Next, ended) },
+		step: func(page any, _ int, _ any) (any, moreState, error) {
+			if in, _, nested := cutLast(p.Next); nested && output.At(page, in) == nil {
+				return nil, unmarked, nil // what holds the cursor is null
+			}
+			return cursorAt(page, p.Next, ended)
+		},
 	}
 }
 
@@ -125,7 +133,7 @@ func (p RelayPages) pager() pages {
 			if err != nil || more != nil && !*more {
 				return nil, ended, err
 			}
-			state := ended // neither field says that more follow
+			state := unmarked
 			if more != nil {
 				state = follows
 			}
@@ -289,11 +297,15 @@ type walk struct {
 	// idle are the pages in a row that gave no item.
 	idle int
 	seen map[string]bool
-	// said is the largest total a page gave, shrunk that a later one gave less.
+	// said is the largest total a page gave, shrunk that a later one gave less or none.
 	said   int
 	shrunk bool
 	// last are the items of the page before.
 	last []any
+	// taken is whether a page was read to its end, gap which end mark the last one
+	// lacks against the schema.
+	taken bool
+	gap   string
 	// partial is the first error of a page that came with data, or why the
 	// pages could not be followed to their end.
 	partial error
@@ -336,19 +348,17 @@ func (w *walk) begin() {
 func (w *walk) run() error {
 	for {
 		page, err := w.next()
-		if err != nil {
-			return err // items printed stay, collected ones do not print
+		done := page == nil || err != nil
+		if !done {
+			done, err = w.take(page)
 		}
-		if page == nil {
-			break
-		}
-		done, err := w.take(page)
-		if err != nil {
-			return err // items printed stay, collected ones do not print
+		if err = w.part(err); err != nil {
+			return err
 		}
 		if done {
 			break
 		}
+		w.taken = true
 	}
 	if !w.stream {
 		if w.kept == nil {
@@ -359,6 +369,20 @@ func (w *walk) run() error {
 		}
 	}
 	return w.partial
+}
+
+// part makes err, which ends the run before the end of the list, the reason why
+// what came is a part of it; it is err itself where nothing came yet, on Ctrl-C
+// and where the items cannot be printed.
+func (w *walk) part(err error) error {
+	var e *Error
+	if !w.taken && w.count == 0 || w.c.run.ctx.Err() != nil || !errors.As(err, &e) || e.Exit == ExitOutputFailed {
+		return err
+	}
+	said := *e
+	said.Exit, said.Message = ExitPartial, fmt.Sprintf("%s (the list is a part: the run ended after %d items)", e.Message, w.count)
+	w.partial = &said
+	return nil
 }
 
 // next asks for the next page.
@@ -389,12 +413,16 @@ func (w *walk) next() (*answer, error) {
 		w.partial = cmp.Or(w.partial, error(a.partial))
 		return a, nil
 	}
-	for _, path := range append(w.reads, w.items) {
-		if why := lacks(a.v, w.answer, path, "data"); why != "" {
-			return nil, wrongAnswer(why)
-		}
+	if why := lacks(a.v, w.answer, w.items, "data"); why != "" {
+		return nil, wrongAnswer(why)
 	}
-	return a, w.c.fits(a, w.answer)
+	for _, path := range w.reads {
+		w.gap = cmpText(w.gap, lacks(a.v, w.answer, path, "data"))
+	}
+	if err = w.c.fits(a, w.answer); err != nil && w.gap != "" && strings.HasSuffix(err.Error(), w.gap) {
+		err = nil // the items are printed before the run says so
+	}
+	return a, err
 }
 
 // lacks says which field on a path the paging reads is missing from a page, or
@@ -448,8 +476,8 @@ func (w *walk) take(a *answer) (done bool, err error) {
 	if !ok {
 		return true, wrongPage(cmpText(w.items, "answer"), "a list")
 	}
-	if w.again(page, items) {
-		w.cut(CodePagingLoop, "the server sent its last page again, though by its own count the list was over; stopped after %d", w.count)
+	if raw, _ := output.ListAt(page, w.items); a.partial == nil && w.again(raw) {
+		w.cut(CodePagingLoop, "the server sent the same page again; stopped after %d items", w.count)
 		return true, nil
 	}
 	left := w.most - w.count
@@ -457,6 +485,10 @@ func (w *walk) take(a *answer) (done bool, err error) {
 	w.count += len(kept)
 	if err := w.keep(kept); err != nil {
 		return true, err
+	}
+	if w.gap != "" {
+		w.cut(CodePagingCut, "%s, so nothing says whether more items follow; stopped after %d", w.gap, w.count)
+		return true, nil
 	}
 	next, more, err := w.step(page, len(items), w.position)
 	if err != nil {
@@ -468,20 +500,21 @@ func (w *walk) take(a *answer) (done bool, err error) {
 	return w.follow(next, more, len(items), len(items) > len(kept)), nil
 }
 
-// again is whether a page past the end, by the server's own count, is the page
-// before it. Equal pages alone prove nothing: a list of states has them.
-func (w *walk) again(page any, items []any) bool {
+// again is whether a page is the one before it, or the start of it where only
+// so many items were asked for. Two equal rows in that one show that the rows do not
+// tell the items apart, as a list of states does, and then it proves nothing.
+func (w *walk) again(items []any) bool {
 	before := w.last
 	w.last = items
-	total, _ := countAt(page, w.total)
-	at, _ := wholeAt(w.position, "")
-	if total == nil || at == nil || len(items) == 0 || len(items) > len(before) || !reflect.DeepEqual(items, before[:len(items)]) {
+	if len(items) == 0 || len(items) > len(before) || len(items) < len(before) && (w.sameSize || len(items) < w.most-w.count) || !reflect.DeepEqual(items, before[:len(items)]) {
 		return false
 	}
-	if first, _ := w.start.(int); w.sameSize { // it counts pages
-		return *at >= first+*total
+	for i, row := range before {
+		if slices.ContainsFunc(before[:i], func(other any) bool { return reflect.DeepEqual(row, other) }) {
+			return false
+		}
 	}
-	return *at >= *total
+	return true
 }
 
 // compareTotal notes a total smaller than an earlier page's. Rows were deleted
@@ -493,6 +526,7 @@ func (w *walk) compareTotal(page any) error {
 	}
 	total, err := wholeAt(page, w.total)
 	if err != nil || total == nil {
+		w.shrunk = w.shrunk || w.said > 0
 		return err
 	}
 	w.shrunk = w.shrunk || *total < w.said
@@ -533,9 +567,12 @@ func (w *walk) follow(next any, more moreState, rows int, over bool) (done bool)
 	}
 	switch {
 	case more == ended && w.shrunk:
-		w.cut(CodePagingCut, "the server's total became smaller while its pages were read, so items may be missing; stopped after %d", w.count)
+		w.cut(CodePagingCut, "the server's total became smaller or null while its pages were read, so items may be missing; stopped after %d", w.count)
 		return true
 	case more == ended:
+		return true
+	case more == unmarked:
+		w.cut(CodePagingCut, "the page's end mark is null, so nothing says whether more items follow; stopped after %d", w.count)
 		return true
 	case next == nil:
 		w.cut(CodePagingCut, "the server says that more items follow and gives no way to read them; stopped after %d", w.count)
