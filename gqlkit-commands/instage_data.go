@@ -39,6 +39,9 @@ func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) 
 		if n, isNum := v.(json.Number); isNum {
 			return inv.admitWord(a, n.String(), label) // exact, as given
 		}
+		if n, whole := goWhole(v); whole {
+			return n, inv.amongChoices(a, n.String(), label) // a float64 would round it
+		}
 		if f, ok := anyNumber(v); ok {
 			return f, inv.amongChoices(a, strconv.FormatFloat(f, 'g', -1, 64), label)
 		}
@@ -184,6 +187,18 @@ func wholeNumber(v any) (int64, bool) {
 		return int64(rv.Uint()), true
 	}
 	return 0, false
+}
+
+// goWhole is the digits of a whole number of a Go type that is no float.
+func goWhole(v any) (json.Number, bool) {
+	switch v.(type) {
+	case float32, float64, string:
+		return "", false
+	}
+	if n, ok := wholeNumber(v); ok {
+		return json.Number(strconv.FormatInt(n, 10)), true
+	}
+	return bigWhole(v)
 }
 
 // bigWhole is a whole number past int64 (a BigInt scalar mapped to

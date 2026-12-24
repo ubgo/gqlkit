@@ -22,6 +22,9 @@ type shape struct {
 	// lists are the lists of the answer that a paging style alone may take
 	// for the items (pageLists); more than one, and it cannot tell.
 	lists []string
+	// args are the arguments a paging style alone fills, by part, with
+	// those it cannot choose between (styleArg).
+	args map[string]styleArg
 	// otherRows: the rows are not known to be itemType's objects (plain
 	// values, lists, items at a path the generator does not follow), so its
 	// fields make no columns: the runner reads them off the rows.

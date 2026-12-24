@@ -318,7 +318,7 @@ func (inv *invocation) lookup(doc string, vars map[string]any) (found any, err e
 	if err != nil {
 		return nil, err
 	}
-	data := output.Plain(ans.data)
+	data := output.Kept(ans.data)
 	keep(inv.cache, inv.cache.answers, key, data)
 	return data, nil
 }

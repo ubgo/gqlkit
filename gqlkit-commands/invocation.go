@@ -80,8 +80,9 @@ type invocation struct {
 	// unsure is what of it only a real run knows (dryConfirm).
 	unsure []string
 
-	argv  []string // the command line, as given
-	flags Flags    // the running command's flags
+	argv  []string   // the command line, as given
+	doubt *flagDoubt // a flag of it that reads two ways
+	flags Flags      // the running command's flags
 	// onces are the runner's single-value flags, which refuse a second
 	// value in one run (takeOnce).
 	onces []*onceValue

@@ -58,7 +58,7 @@ func (sc *valueScope) resolve(key string) (found any, err error) {
 	if err != nil {
 		return nil, err
 	}
-	res, err := jqx.Run(r.Pick, output.Plain(ans.data), uses)
+	res, err := jqx.Run(r.Pick, output.Kept(ans.data), uses)
 	if err != nil {
 		return nil, err
 	}
