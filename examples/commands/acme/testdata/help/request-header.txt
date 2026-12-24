@@ -11,7 +11,7 @@ Flags:
       --jq string       jq expression over the answer
       --json            compact JSON (-o json on one line)
       --name string     (required: the word NAME or this flag)
-  -o, --output string   output format: json, table, yaml
+  -o, --output string   output format: json, yaml
 
 Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)

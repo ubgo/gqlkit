@@ -9,7 +9,7 @@ Flags:
       --id string       (required: the word ID or this flag)
       --jq string       jq expression over the answer
       --json            compact JSON (-o json on one line)
-  -o, --output string   output format: json, table, yaml
+  -o, --output string   output format: json, yaml
   -y, --yes             answer yes to confirmations
 
 Global Flags:

@@ -40,6 +40,7 @@ type Widget struct {
 	Color     string  `json:"color"`
 	PaintedBy *string `json:"paintedBy"`
 	project   string
+	key       string
 }
 
 // Server is the fake API; its zero value is not usable, call New.
@@ -55,7 +56,7 @@ type Server struct {
 // docs) and ws_labs (project main).
 func New() *Server {
 	w := func(id, name, color, project string) *Widget {
-		return &Widget{ID: id, Name: name, Color: color, project: project}
+		return &Widget{ID: id, Name: name, Color: color, project: project, key: "key-of-" + id}
 	}
 	return &Server{
 		names: map[string]string{WorkspaceAcme: "Acme", WorkspaceLabs: "Labs"},
@@ -66,7 +67,7 @@ func New() *Server {
 		widgets: map[string]map[string]*Widget{
 			WorkspaceAcme: {
 				"w1": w("w1", "Sprocket", "red", "prj_main"),
-				"w2": w("w2", "Gear", "grey", "prj_main"),
+				"w2": w("w2", "Gear", "gray", "prj_main"),
 				"w3": w("w3", "Cog", "blue", "prj_docs"),
 			},
 			WorkspaceLabs: {"w4": w("w4", "Spring", "green", "prj_lab")},
@@ -193,6 +194,11 @@ func (s *Server) answer(field string, args map[string]any) (any, string) {
 			return wd, ""
 		}
 		return nil, ""
+	case "widgetKey":
+		if wd := s.widgets[ws][str("id")]; wd != nil {
+			return map[string]string{"widgetId": wd.ID, "key": wd.key}, ""
+		}
+		return nil, ""
 	}
 	return s.mutate(field, ws, str)
 }
@@ -238,6 +244,7 @@ func (s *Server) mutate(field, ws string, str func(string) string) (any, string)
 		delete(s.widgets[ws], wd.ID)
 		return true, ""
 	case "setWidgetKey":
+		wd.key = str("key")
 		return true, ""
 	}
 	return nil, "unknown field " + field

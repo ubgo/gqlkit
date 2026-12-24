@@ -15,7 +15,6 @@ Flags:
       --json            compact JSON (-o json on one line)
       --no-headers      tables without a header row
   -o, --output string   output format: json, table, yaml
-  -y, --yes             answer yes to confirmations
 
 Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)

@@ -1,4 +1,4 @@
-Raw API calls for what the commands do not cover
+Call the API directly
 
 Usage:
   acme api [flags]

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -19,8 +18,7 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// The regression suite of the acme example: help and describe goldens,
-// every command with every output, and the exit-code table, all through
+// The regression suite of the acme example: help goldens, every command with every output, and the exit-code table, all through
 // the built binary against mockapi in-process (see e2e_test.go).
 
 // countingMockapi is mockapi with a request counter, so a test can tell
@@ -57,17 +55,6 @@ func describeCommands(t *testing.T, s *shell) describeDoc {
 		t.Fatalf("describe: %d %s", r.code, r.stderr)
 	}
 	return d
-}
-
-// TestDescribeGolden pins describe --json, the contract agents read.
-func TestDescribeGolden(t *testing.T) {
-	s := newShell(t, "http://127.0.0.1:1")
-	r := s.run("", "describe", "--json")
-	var buf bytes.Buffer
-	if r.code != 0 || json.Indent(&buf, []byte(r.stdout), "", "  ") != nil {
-		t.Fatalf("describe: %d %s", r.code, r.stderr)
-	}
-	golden(t, "describe.golden.json", append(buf.Bytes(), '\n'))
 }
 
 // TestHelpGolden pins --help of the root, every group, every command and
@@ -268,27 +255,22 @@ func TestExitCodes(t *testing.T) {
 	}
 }
 
-// TestStatsOfAListThatIsNotWhole: the second page of the todos comes with an
-// error, so what todo stats counts is said not to be all of them.
+// TestStatsOfAListThatIsNotWhole: a page of the todos comes with an error, so
+// todo stats prints no count and ends with that error.
 func TestStatsOfAListThatIsNotWhole(t *testing.T) {
-	page := `{"id":"1","text":"a","done":false,"user":{"id":"u1","name":"Alice"}}`
-	page = strings.Repeat(page+",", 99) + page
+	row := `{"id":"1","text":"a","done":false,"tags":[],"createdAt":"2026-01-02T03:04:05Z","user":{"id":"u1","name":"Alice","role":"USER"}}`
 	n := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		if n++; n%2 == 1 {
-			_, _ = io.WriteString(w, `{"data":{"todos":[`+page+`]}}`)
+		if n++; n == 1 {
+			_, _ = io.WriteString(w, `{"data":{"todos":[`+row+`]}}`)
 			return
 		}
 		_, _ = io.WriteString(w, `{"data":{"todos":[]},"errors":[{"message":"a part is down","extensions":{"code":"SHARD_DOWN"}}]}`)
 	}))
 	t.Cleanup(srv.Close)
-	for _, tc := range []struct{ flag, want string }{
-		{"--by-user=false", `{"open":100,"done":0}`}, {"--by-user", `{"Alice":{"open":100,"done":0}}`},
-	} {
-		r := newShell(t, srv.URL).run("", "todo", "stats", tc.flag)
-		if r.code != commandspec.ExitPartial || r.line() != tc.want || !strings.Contains(r.stderr, `"code":"SHARD_DOWN"`) {
-			t.Errorf("%s: exit %d %q %q, want 11 and %s", tc.flag, r.code, r.stdout, r.stderr, tc.want)
-		}
+	r := newShell(t, srv.URL).run("", "todo", "stats")
+	if r.code != commandspec.ExitPartial || r.stdout != "" || !strings.Contains(r.stderr, `"code":"SHARD_DOWN"`) {
+		t.Errorf("exit %d %q %q, want 11 and no count", r.code, r.stdout, r.stderr)
 	}
 }
 

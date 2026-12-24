@@ -1,15 +1,14 @@
-// Command widgets is a command line for the widgets API of
-// schema.graphqls, built with gqlkit-commands. It shows every Go
-// extension point of the runner: a value answered in Go with a lookup,
-// commands added, replaced and wrapped in Go, a passthrough command, hooks
-// before and after each request, and the mount options (renamed flags,
-// the clash prefix, streams and clock for tests).
+// Command widgets is a command line for the widgets API of schema.graphqls,
+// built with gqlkit-commands. It shows where an app's own Go goes in: values
+// the commands are filled with, a wrapper, commands written in Go, a table
+// column, and a Sender that logs and that tells a refused change.
 //
-// Try it against the in-memory API: `go run ./cmd/fakeapi` in one
-// terminal, then `go run . widget list` in another.
+// Try it against the in-memory API: `go run ./cmd/fakeapi` in one terminal,
+// then `go run . widget list` in another.
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -18,83 +17,91 @@ import (
 
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 
 	"examples/commands/custom/cmdlist"
-	"examples/commands/custom/names"
 )
 
 // Environment variables the app reads.
 const (
 	envHost      = "WIDGETS_HOST"
 	envWorkspace = "WIDGETS_WORKSPACE"
-	envProject   = "WIDGETS_PROJECT"
 	envAudit     = "WIDGETS_AUDIT"
+	envAgent     = "WIDGETS_AGENT"
 )
 
 // defaultHost is where `go run ./cmd/fakeapi` listens.
 const defaultHost = "http://127.0.0.1:8099"
 
 func main() {
-	commands.End(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))
+	commands.End(newApp(os.Getenv, commands.Options{}).Execute(os.Args[1:]))
 }
 
-// newApp builds the app; getenv and opts let tests set the environment,
-// the streams, the terminal and the clock.
+// newApp builds the app; getenv and opts let tests set the environment, the
+// streams, the terminal and the clock.
 // ds:def id=custom-newapp-kjz3yan4
 func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	root := &cobra.Command{Use: "widgets", Short: "Widgets of a workspace"}
-	host := strings.TrimRight(getenv(envHost), "/")
-	if host == "" {
-		host = defaultHost
-	}
-	opts.Send = commands.HTTPSender(host+"/query", nil)
-	opts.Value = appValue(getenv)
-	// The generator gets the same two settings (gen/main.go), so the
-	// generated llms.txt and describe --llms agree.
-	opts.Flags = names.Flags
-	opts.ClashPrefix = names.ClashPrefix
-	app := commands.MustMount(root, cmdlist.List(), opts)
-	app.Handle(names.CommandWhereami, whereami)
-	app.Handle(names.CommandShow, showWidget)
-	app.Handle(names.CommandExists, widgetExists)
-	app.Handle(names.CommandRotateKey, rotateKey)
-	app.Handle(names.CommandExec, execProgram)
-	app.Wrap(names.CommandDelete, deleteWidget)
-	app.Hook(names.HookAudit, audit(getenv, app))
-	app.Hook(names.HookCheckKey, checkKey, commands.NeedsSecrets)
-	app.Hook(names.HookSpelling, spelling)
-	app.Hook(names.HookRefused, refused)
-	return app
+	root.PersistentFlags().StringP("workspace", "w", "", "workspace id (also "+envWorkspace+"; default: the API key's)")
+	root.PersistentFlags().String("project", "main", "project slug")
+
+	a := &app{getenv: getenv}
+	opts.Send = a.send
+	// An agent sees no secret, whatever flags it passes.
+	opts.MaskSecrets = func() bool { return getenv(envAgent) == "1" }
+	return cmdlist.MustMount(root, a.code(), opts)
 }
 
-// appValue answers values from the app's side: the workspace from
-// WIDGETS_WORKSPACE, and the signed-in user from the API with
-// commands.Query. Anything else is left to the list (flag, default,
-// fallback).
-// ds:def id=custom-appvalue-v4vahuf8
-func appValue(getenv func(string) string) commands.ValueFunc {
-	return func(ctx context.Context, _ *cobra.Command, name string) (string, bool, error) {
-		switch name {
-		case names.ValueWorkspace:
-			ws := getenv(envWorkspace)
-			return ws, ws != "", nil
-		case names.ValueMe:
-			data, err := commands.Query(ctx, "query { me { id } }", nil)
-			if err != nil {
-				return "", false, err // commands.ErrDryRun included: return it as it is
-			}
-			var answer struct{ Me struct{ ID string } }
-			if err := json.Unmarshal(data, &answer); err != nil {
-				return "", false, err
-			}
-			return answer.Me.ID, answer.Me.ID != "", nil
+// app is what the app's Go shares.
+type app struct{ getenv func(string) string }
+
+// code is the app's Go that the generated commands call. A function that is
+// missing or of another type does not compile, or is refused by Mount.
+// ds:def id=custom-code-7rk2mwq9
+func (a *app) code() cmdlist.Code {
+	return cmdlist.Code{
+		// Values the commands are filled with.
+		WorkspaceID: a.workspaceID, ProjectID: a.projectID, Me: me,
+		// Around the generated commands.
+		WorkspaceTitle: a.workspaceTitle, AroundDelete: aroundDelete, WidgetURL: widgetURL,
+		// Commands written in Go.
+		WhereamiCommand: a.whereami, WidgetExistsCommand: a.widgetExists,
+		WidgetRotateKeyCommand: a.rotateKey, WidgetEnvCommand: a.widgetEnv, ExecCommand: a.exec,
+	}
+}
+
+// send sends every request: the generated commands', the lookups' and those of
+// the commands written in Go. With WIDGETS_AUDIT=1 it says which on stderr.
+// ds:def id=custom-send-592k85gm
+func (a *app) send(ctx context.Context, cmd *cobra.Command, req commands.Request) (*commands.Response, error) {
+	if a.getenv(envAudit) == "1" {
+		// Never the variables: they hold real secrets here.
+		if _, err := fmt.Fprintf(cmd.ErrOrStderr(), "audit: %s (%s)\n", req.Command, req.Kind); err != nil {
+			return nil, err
 		}
-		return "", false, nil
 	}
+	host := cmp.Or(strings.TrimRight(a.getenv(envHost), "/"), defaultHost)
+	resp, err := commands.HTTPSender(host+"/query", nil)(ctx, cmd, req)
+	if err != nil {
+		return nil, err
+	}
+	return refused(resp)
 }
 
-// usage is the exit-2 error a handler returns for wrong arguments.
-func usage(format string, args ...any) error {
-	return commands.Exit(commandspec.ExitUsage, commandspec.CodeUsage, fmt.Sprintf(format, args...))
+// refused makes an error of a change the API refuses in its answer. Without it
+// such a run would print the answer and be exit 0.
+// ds:def id=custom-refused-4tq8vn2c
+func refused(resp *commands.Response) (*commands.Response, error) {
+	var answer map[string]json.RawMessage // by root field
+	if err := json.Unmarshal(resp.Data, &answer); err != nil || len(resp.Errors) > 0 {
+		return resp, nil // no data, or the server says itself what is wrong
+	}
+	for _, field := range answer {
+		var payload struct {
+			UserErrors []struct{ Message string }
+		}
+		if json.Unmarshal(field, &payload) == nil && len(payload.UserErrors) > 0 {
+			return nil, commands.Exit(commands.ExitConflict, commands.CodeConflict, "the API refused the change: "+payload.UserErrors[0].Message)
+		}
+	}
+	return resp, nil
 }

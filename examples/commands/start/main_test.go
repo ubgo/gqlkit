@@ -25,9 +25,6 @@ import (
 // mockapi served in-process, in page order (the guide creates, deletes and
 // updates todos), and compare the page's output with the real one.
 
-// guide is the page whose transcripts this example backs.
-const guide = "../../../docs/commands/getting-started.md"
-
 // appCommand is the built app as the guide runs it.
 const appCommand = "./acme"
 
@@ -60,7 +57,7 @@ func serve(t *testing.T) {
 
 // runPage runs one transcript command in-process: stdout and stderr go to
 // one buffer in the order written, as a terminal shows them.
-func runPage(t *testing.T, r tryit.Run) string {
+func runPage(t *testing.T, r tryit.Run) (string, int) {
 	t.Helper()
 	for _, kv := range r.Env {
 		name, value, _ := strings.Cut(kv, "=")
@@ -77,50 +74,40 @@ func runPage(t *testing.T, r tryit.Run) string {
 	if r.Stdin != nil {
 		stdin = *r.Stdin
 	}
-	run(r.Args, commands.Options{
+	code := run(r.Args, commands.Options{
 		Stdin: strings.NewReader(stdin), Stdout: &out, Stderr: &out,
 		Terminal: &commands.Terminal{In: r.Stdin == nil, Out: !r.Pipe, Err: true},
 		Now:      func() time.Time { return pageClock },
 	})
-	return out.String()
+	return out.String(), code
 }
 
 // TestGuideTranscripts runs every "Try it" command of the guide.
 func TestGuideTranscripts(t *testing.T) {
-	page, err := os.ReadFile(guide)
-	if err != nil {
-		t.Fatal(err)
-	}
-	runs, err := tryit.Runs(string(page), "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(runs) < 15 {
-		t.Fatalf("found %d commands in %s; the transcripts were not read", len(runs), guide)
-	}
 	t.Setenv("ACME_TOKEN", "")
 	serve(t)
 	started := time.Now().Add(-time.Minute)
-	fresh := func(ts string) bool {
-		at, err := time.Parse(time.RFC3339, ts)
-		return err == nil && at.After(started)
-	}
-	for _, r := range runs {
-		switch {
-		case r.Args[0] == appCommand:
-			r.Args = r.Args[1:]
-		case slices.Equal(r.Args[:3], genCommand):
-			continue // the generator's summary: gen/main_test.go
-		case slices.Equal(r.Args[:3], goRunApp):
-			r.Args = r.Args[3:]
-		default:
-			t.Errorf("%s: the test cannot run %q", r, r.Args[0])
-			continue
-		}
-		if got := r.Shown(runPage(t, r)); !tryit.SameOutput(r.Want, got, fresh) {
-			t.Errorf("%s\n got:\n%s\nwant (the page):\n%s", r, got, r.Want)
-		}
-	}
+	tryit.Page{
+		Path: "../../../docs/commands/getting-started.md",
+		Run: func(t *testing.T, r tryit.Run) (string, int, bool) {
+			switch {
+			case r.Args[0] == appCommand:
+				r.Args = r.Args[1:]
+			case slices.Equal(r.Args[:3], genCommand):
+				return "", 0, true // the generator's summary: gen/main_test.go
+			case slices.Equal(r.Args[:3], goRunApp):
+				r.Args = r.Args[3:]
+			default:
+				t.Fatalf("%s: the test cannot run %q", r, r.Args[0])
+			}
+			out, code := runPage(t, r)
+			return out, code, false
+		},
+		Fresh: func(ts string) bool {
+			at, err := time.Parse(time.RFC3339, ts)
+			return err == nil && at.After(started)
+		},
+	}.Check(t, 15)
 }
 
 // TestBuild builds the program as Step 4 does (`go build -o acme .`) and

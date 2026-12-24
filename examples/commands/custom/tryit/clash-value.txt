@@ -1,1 +1,0 @@
-gqlkit-commands: widget list: --workspace clashes with a flag of the app; rename one, the command's in a generator hook (Arg.Flag, Value.Flag or Custom.Flags)

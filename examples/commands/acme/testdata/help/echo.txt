@@ -8,8 +8,8 @@ Flags:
   -h, --help            help for echo
       --jq string       jq expression over the answer
       --json            compact JSON (-o json on one line)
-      --message-stdin   the message, read from stdin (no value: pipe the text on stdin; required without a terminal; a terminal asks for it; secret)
-  -o, --output string   output format: json, table, yaml
+      --message-stdin   (required) the message, read from stdin (secret: read from stdin)
+  -o, --output string   output format: json, yaml
 
 Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)

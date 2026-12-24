@@ -116,7 +116,7 @@ func TestEveryTranscriptIsChecked(t *testing.T) {
 			if !strings.Contains(string(src), `"`+filepath.ToSlash(rel)+`"`) {
 				t.Errorf("%s: checker %s does not read the page (no %q in it)", page, c.file, rel)
 			}
-			if i == 0 && len(runs) > 0 && !strings.Contains(string(src), `Runs(`) && !strings.Contains(string(src), `pageRuns(`) {
+			if i == 0 && len(runs) > 0 && !strings.Contains(string(src), `.Check(`) {
 				t.Errorf("%s: checker %s reads no transcripts", page, c.file)
 			}
 			for _, tag := range c.tags {

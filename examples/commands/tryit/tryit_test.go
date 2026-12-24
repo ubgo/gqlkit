@@ -1,6 +1,10 @@
 package tryit
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 // TestRuns reads one tagged and one untagged transcript with each bit of
 // shell the guides use.
@@ -47,4 +51,25 @@ func TestSameOutput(t *testing.T) {
 	if SameOutput("at 2020-01-01T00:00:00Z\n", "at 2021-01-01T00:00:00Z\n", fresh) {
 		t.Error("an old time was taken as fresh")
 	}
+}
+
+// TestUpdate writes the real outputs into a page, longer and shorter ones than
+// it has, and leaves the rest of the page alone.
+func TestUpdate(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "page.md")
+	before := "# Page\n\n```console\n$ app one\nold\n$ app two\na\nb\n$ app three\nsame\n```\n\nEnd.\n"
+	if err := os.WriteFile(path, []byte(before), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	page := Page{Path: path, Run: func(_ *testing.T, r Run) (string, int, bool) {
+		return map[string]string{"one": "new\nlines\n", "two": "", "three": "same\n"}[r.Args[1]], 0, false
+	}}
+	t.Setenv(UpdateEnv, "1")
+	page.Check(t, 3)
+	want := "# Page\n\n```console\n$ app one\nnew\nlines\n$ app two\n$ app three\nsame\n```\n\nEnd.\n"
+	if got, err := os.ReadFile(path); err != nil || string(got) != want {
+		t.Errorf("%v %q", err, got)
+	}
+	t.Setenv(UpdateEnv, "")
+	page.Check(t, 3)
 }

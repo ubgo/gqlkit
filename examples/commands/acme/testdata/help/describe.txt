@@ -1,12 +1,12 @@
-Describe every command, or one: a command of the list, a group, describe, api graphql or one of the app's own: flags, the runner flags each command takes, values, output, paging, exit codes. It prints JSON by default, indented on a terminal; --json prints it on one line. --llms prints the whole llms.txt page instead.
+Describe the commands for programs and agents
 
 Usage:
   acme describe [COMMAND] [flags]
 
 Flags:
   -h, --help   help for describe
-      --json   machine-readable JSON
-      --llms   print the llms.txt page
+      --json   compact JSON
+      --llms   the llms.txt page
 
 Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)

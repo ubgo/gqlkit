@@ -8,7 +8,7 @@ Flags:
   -h, --help            help for ping
       --jq string       jq expression over the answer
       --json            compact JSON (-o json on one line)
-  -o, --output string   output format: json, table, yaml
+  -o, --output string   output format: json, yaml
 
 Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)

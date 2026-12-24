@@ -31,6 +31,12 @@ type Widget {
   paintedBy: ID
 }
 
+"The key a widget signs its reports with."
+type WidgetKey {
+  widgetId: ID!
+  key: String!
+}
+
 "Why a change was refused."
 type UserError {
   message: String!
@@ -55,6 +61,8 @@ type Query {
   widgets(workspaceId: ID!, projectId: ID!): [Widget!]!
   "One widget."
   widget(workspaceId: ID!, id: ID!): Widget
+  "The signing key of a widget."
+  widgetKey(workspaceId: ID!, id: ID!): WidgetKey
   "A widget's data in a file format (csv or json)."
   exportWidget(workspaceId: ID!, id: ID!, output: String!): String!
 }
