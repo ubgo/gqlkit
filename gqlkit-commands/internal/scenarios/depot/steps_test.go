@@ -112,7 +112,8 @@ func faults() []h.Step {
 			says("DEPOT_SHUT", 71), says("DEPOT_SHUT.now", 1), says("stock.none", 6), says("stock.low", 73), says("stock.", 73), says("widget.NOT_FOUND", 5), says("NOT_FOUND.widget", 5), says("NOT_FOUNDED", 1),
 			says("stock.NOT_FOUND", 5), says("plan.QUOTA.day", 72), says("other", 1)),
 		h.Ln("a status without a code", "widget get w1").Each(h.V("").Mode("raw 429 slow down").Exits(7), h.V("").Mode("raw 401 who").Exits(3), h.V("").Mode("raw 502 bad").Exits(8)),
-		h.Ln("a code on a list's second page", "widget list --all --select id").Mode("raw@3 503 busy").Exits(8).Prints("{\"id\":\"w1\"}\n{\"id\":\"w2\"}\n{\"id\":\"w3\"}\n{\"id\":\"w4\"}\n{\"id\":\"w5\"}\n{\"id\":\"w6\"}\n{\"id\":\"w7\"}\n{\"id\":\"w8\"}\n"),
+		h.Ln("a list's second page that fails", "widget list --all --select id").Mode("raw@3 503 busy").Exits(11).Says("HTTP 503 (the list is a part: the run ended after 8 items)").Each(
+			h.V("--jq length").Prints("8\n"), h.V("-o table --no-headers").Shows("w1", "w8")).Also(h.V("").Prints("{\"id\":\"w1\"}\n{\"id\":\"w2\"}\n{\"id\":\"w3\"}\n{\"id\":\"w4\"}\n{\"id\":\"w5\"}\n{\"id\":\"w6\"}\n{\"id\":\"w7\"}\n{\"id\":\"w8\"}\n")),
 		h.Ln("a wrapper with an exit of its own", "whoami").Each(
 			h.V("--jq .email").Exits(0).Sends("null").Prints(`"alice@example.com"`+"\n"), h.V("").Mode("nobody").Exits(70).Prints("").Says("no_operator", "this key belongs to no operator"),
 			h.V("").Mode("code x.NOT_FOUND").Exits(70), h.V("").Mode("code DEPOT_SHUT").Exits(71), h.V("--dry-run").Exits(0).Sends().Shows(`"operation":"me"`)),

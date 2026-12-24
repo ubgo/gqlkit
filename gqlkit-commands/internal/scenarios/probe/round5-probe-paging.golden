@@ -774,6 +774,11 @@ request 2: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage
 ## ok: the cap
 $ probe off --all --jq length
 server answers: {"data":{"off":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"},{"id":"4","name":"n4"},{"id":"5","name":"n5"},{"id":"6","name":"n6"},{"id":"7","name":"n7"},{"id":"8","name":"n8"},{"id":"9","name":"n9"},{"id":"10","name":"n10"}]}}
+server answers: {"data":{"off":[{"id":"11","name":"n11"},{"id":"12","name":"n12"},{"id":"13","name":"n13"},{"id":"14","name":"n14"},{"id":"15","name":"n15"},{"id":"16","name":"n16"},{"id":"17","name":"n17"},{"id":"18","name":"n18"},{"id":"19","name":"n19"},{"id":"20","name":"n20"}]}}
+server answers: {"data":{"off":[{"id":"21","name":"n21"},{"id":"22","name":"n22"},{"id":"23","name":"n23"},{"id":"24","name":"n24"},{"id":"25","name":"n25"},{"id":"26","name":"n26"},{"id":"27","name":"n27"},{"id":"28","name":"n28"},{"id":"29","name":"n29"},{"id":"30","name":"n30"}]}}
+server answers: {"data":{"off":[{"id":"31","name":"n31"},{"id":"32","name":"n32"},{"id":"33","name":"n33"},{"id":"34","name":"n34"},{"id":"35","name":"n35"},{"id":"36","name":"n36"},{"id":"37","name":"n37"},{"id":"38","name":"n38"},{"id":"39","name":"n39"},{"id":"40","name":"n40"}]}}
+server answers: {"data":{"off":[{"id":"41","name":"n41"},{"id":"42","name":"n42"},{"id":"43","name":"n43"},{"id":"44","name":"n44"},{"id":"45","name":"n45"},{"id":"46","name":"n46"},{"id":"47","name":"n47"},{"id":"48","name":"n48"},{"id":"49","name":"n49"},{"id":"50","name":"n50"}]}}
+server answers: {"data":{"off":[{"id":"51","name":"n51"},{"id":"52","name":"n52"},{"id":"53","name":"n53"},{"id":"54","name":"n54"},{"id":"55","name":"n55"},{"id":"56","name":"n56"},{"id":"57","name":"n57"},{"id":"58","name":"n58"},{"id":"59","name":"n59"},{"id":"60","name":"n60"}]}}
 exit: 11
 stdout:
   | 50
@@ -838,11 +843,11 @@ stderr:
 request 1: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
   variables: {"first":10}
 
-## ok: a failing second page: NDJSON printed stays, collected formats print nothing
+## P5: a failing second page: every format prints the first
 $ probe relay --all
 server mode: err2
 + 
-  exit 1
+  exit 11
   | {"id":"i1","name":"Item 1","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
   | {"id":"i2","name":"Item 2","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
   | {"id":"i3","name":"Item 3","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
@@ -854,39 +859,71 @@ server mode: err2
   | {"id":"i9","name":"Item 9","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
   | {"id":"i10","name":"Item 10","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
   stderr:
-  | {"code":"BROKEN","message":"boom","exit":1}
+  | {"code":"BROKEN","message":"boom (the list is a part: the run ended after 10 items)","exit":11}
   request 1 variables: {"first":10}
   request 2 variables: {"after":"c10","first":10}
 + --jq length
-  exit 1
+  exit 11
+  | 10
   stderr:
-  | {"code":"BROKEN","message":"boom","exit":1}
+  | {"code":"BROKEN","message":"boom (the list is a part: the run ended after 10 items)","exit":11}
   request 1 variables: {"first":10}
   request 2 variables: {"after":"c10","first":10}
 + -o table
-  exit 1
+  exit 11
+  | ID   NAME     PRICE  BIG  AT  DAY  ACTIVE  META
+  | i1   Item 1
+  | i2   Item 2
+  | i3   Item 3
+  | i4   Item 4
+  | i5   Item 5
+  | i6   Item 6
+  | i7   Item 7
+  | i8   Item 8
+  | i9   Item 9
+  | i10  Item 10
   stderr:
-  | {"code":"BROKEN","message":"boom","exit":1}
+  | {"code":"BROKEN","message":"boom (the list is a part: the run ended after 10 items)","exit":11}
   request 1 variables: {"first":10}
   request 2 variables: {"after":"c10","first":10}
-+ -o yaml
-  exit 1
++ --select id -o yaml
+  exit 11
+  | - id: i1
+  | - id: i2
+  | - id: i3
+  | - id: i4
+  | - id: i5
+  | - id: i6
+  | - id: i7
+  | - id: i8
+  | - id: i9
+  | - id: i10
   stderr:
-  | {"code":"BROKEN","message":"boom","exit":1}
+  | {"code":"BROKEN","message":"boom (the list is a part: the run ended after 10 items)","exit":11}
   request 1 variables: {"first":10}
   request 2 variables: {"after":"c10","first":10}
 + -o ids
-  exit 1
+  exit 11
+  | i1
+  | i2
+  | i3
+  | i4
+  | i5
+  | i6
+  | i7
+  | i8
+  | i9
+  | i10
   stderr:
-  | {"code":"BROKEN","message":"boom","exit":1}
+  | {"code":"BROKEN","message":"boom (the list is a part: the run ended after 10 items)","exit":11}
   request 1 variables: {"first":10}
   request 2 variables: {"after":"c10","first":10}
 
-## ok: a failing second page: NDJSON printed stays, collected formats print nothing
+## P5: a failing second page: every format prints the first
 $ probe relay --all
 server mode: http2
 + 
-  exit 8
+  exit 11
   | {"id":"i1","name":"Item 1","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
   | {"id":"i2","name":"Item 2","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
   | {"id":"i3","name":"Item 3","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
@@ -898,31 +935,63 @@ server mode: http2
   | {"id":"i9","name":"Item 9","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
   | {"id":"i10","name":"Item 10","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
   stderr:
-  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  | {"code":"unavailable","message":"the server answered HTTP 503 (the list is a part: the run ended after 10 items)","exit":11}
   request 1 variables: {"first":10}
   request 2 variables: {"after":"c10","first":10}
 + --jq length
-  exit 8
+  exit 11
+  | 10
   stderr:
-  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  | {"code":"unavailable","message":"the server answered HTTP 503 (the list is a part: the run ended after 10 items)","exit":11}
   request 1 variables: {"first":10}
   request 2 variables: {"after":"c10","first":10}
 + -o table
-  exit 8
+  exit 11
+  | ID   NAME     PRICE  BIG  AT  DAY  ACTIVE  META
+  | i1   Item 1
+  | i2   Item 2
+  | i3   Item 3
+  | i4   Item 4
+  | i5   Item 5
+  | i6   Item 6
+  | i7   Item 7
+  | i8   Item 8
+  | i9   Item 9
+  | i10  Item 10
   stderr:
-  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  | {"code":"unavailable","message":"the server answered HTTP 503 (the list is a part: the run ended after 10 items)","exit":11}
   request 1 variables: {"first":10}
   request 2 variables: {"after":"c10","first":10}
-+ -o yaml
-  exit 8
++ --select id -o yaml
+  exit 11
+  | - id: i1
+  | - id: i2
+  | - id: i3
+  | - id: i4
+  | - id: i5
+  | - id: i6
+  | - id: i7
+  | - id: i8
+  | - id: i9
+  | - id: i10
   stderr:
-  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  | {"code":"unavailable","message":"the server answered HTTP 503 (the list is a part: the run ended after 10 items)","exit":11}
   request 1 variables: {"first":10}
   request 2 variables: {"after":"c10","first":10}
 + -o ids
-  exit 8
+  exit 11
+  | i1
+  | i2
+  | i3
+  | i4
+  | i5
+  | i6
+  | i7
+  | i8
+  | i9
+  | i10
   stderr:
-  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  | {"code":"unavailable","message":"the server answered HTTP 503 (the list is a part: the run ended after 10 items)","exit":11}
   request 1 variables: {"first":10}
   request 2 variables: {"after":"c10","first":10}
 

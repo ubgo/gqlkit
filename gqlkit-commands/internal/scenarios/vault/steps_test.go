@@ -118,8 +118,24 @@ func scopes() []h.Step {
 		h.Ln("an empty one", "var list -p ''").Env(envProject, "web").Exits(2).Sends().Says("--project"),
 		h.Ln("one given twice", "var list -p web -p ops").Exits(2).Sends(),
 		h.Ln("a dry run looks nothing up", "var list -p web --dry-run").Exits(0).Sends().Shows(`{"lookups":[{"document":"query($slug: String!)`, `"variables":{"environmentId":"$lookup:environmentId","projectId":"$lookup:projectId"}`),
+		h.Ln("P11: a flag is no value", "").Exits(2).Sends().Each(
+			h.V("var list -p --dry-run").Says("write --project=--dry-run"), h.V("var get --key -o -p web").Says("write --key=-o"), h.V("history -p web --since --first 5").Says("write --since=--first"),
+			h.V("-p --jq . var list")),
+		h.Ln("P11: unless it is written with =", "var get -p web").Exits(5).Each(h.V("--key=--dry-run").Sends(web, `"key":"--dry-run"`), h.V("-- --dry-run").Sends(web, `"key":"--dry-run"`)),
+		statuses(),
 		h.Ln("not allowed", "var list -p web").Mode("denied").Exits(1).Says("not yours", `"code":"FORBIDDEN"`),
 	}
+}
+
+// statuses are failed lookups whose answer is whole all the same (P14).
+func statuses() h.Step {
+	step := h.Ln("P14: a lookup's status, with data and without", "var unset -p web A --yes").Sends(web).Prints("").Says("only lookups were sent")
+	for _, s := range []struct{ status, exit int }{{401, 3}, {403, 4}, {404, 5}, {409, 6}, {429, 7}, {500, 8}, {503, 8}} {
+		for _, found := range []string{`null`, `{"id":"p_web","name":"Web shop","environments":[{"id":"e1","name":"dev"}]}`} {
+			step = step.Also(h.V("").Mode(fmt.Sprintf(`raw %d {"data":{"projectBySlug":%s}}`, s.status, found)).Exits(s.exit))
+		}
+	}
+	return step
 }
 
 // raw are documents a person writes: a field is known by its type.

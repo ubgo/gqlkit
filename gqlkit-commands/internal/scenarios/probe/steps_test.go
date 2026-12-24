@@ -15,12 +15,21 @@ func relay(rows, hasNext, end string) string {
 	return h.Data("relay", `{"nodes":`+rows+`,"pageInfo":{"hasNextPage":`+hasNext+`,"endCursor":`+end+`}}`)
 }
 
+// tens are n pages of ten rows each.
+func tens(n int) []string {
+	pages := make([]string, n)
+	for i := range pages {
+		pages[i] = h.Data("off", h.RowsJSON(10*i+1, 10))
+	}
+	return pages
+}
+
 // nullTotal is a numbered list whose server does not say how much there is: it
-// is read until a page is empty.
+// is read until a page is empty, and nothing says that this was the end (P13).
 func nullTotal(note, field, total string) h.Step {
 	page := func(rows string) string { return h.Data(field, `{"rows":`+rows+`,`+total+`}`) }
 	line := map[string]string{"num": "num --all", "numMore": "num-more --all"}[field]
-	return h.Ln(note, line).Answer(page(h.RowsJSON(1, 10)), page(h.RowsJSON(11, 1)), page("[]")).Exits(0)
+	return h.Ln(note, line).Answer(page(h.RowsJSON(1, 10)), page(h.RowsJSON(11, 1)), page("[]")).Exits(11).Says("paging_cut").Shows(`"id":"11"`)
 }
 
 func probeFindings() []h.Step {
@@ -259,18 +268,15 @@ func probePaging() []h.Step {
 		relayAll("ok: an empty page", 11, "paging_loop", relay(one, "true", `"a"`), relay("[]", "true", `"b"`)),
 		h.Ln("ok: fewer pages than before", "num --all").Answer(h.Data("num", `{"rows":`+h.RowsJSON(1, 10)+`,"totalPages":3}`), h.Data("num", `{"rows":`+h.RowsJSON(11, 10)+`,"totalPages":1}`), h.Data("num", `{"rows":[],"totalPages":1}`)).Exits(11).Says("paging_cut"),
 		h.Ln("ok: a null page where 3 were said", "num --all").Answer(h.Data("num", `{"rows":`+h.RowsJSON(1, 10)+`,"totalPages":3}`), h.Data("num", "null")).Exits(11).Says("paging_cut"),
-		h.Ln("ok: the cap", "off --all --jq length").Answer(h.Data("off", h.RowsJSON(1, 10))).Exits(11).Says("paging_capped").Prints("50\n"),
+		h.Ln("ok: the cap", "off --all --jq length").Answer(tens(6)...).Exits(11).Says("paging_capped").Prints("50\n"),
 		h.Ln("ok: --limit above the cap", "off --limit 60 --jq length").Answer(h.Data("off", h.RowsJSON(1, 60))).Exits(0).Prints("60\n"),
 		relayAll("ok: a partial page goes on", 11, "partial", relay(one, "true", `"a"`), strings.TrimSuffix(relay(two, "true", `"b"`), "}")+`,"errors":[{"message":"part"}]}`, relay(three, "false", "null")),
 		relayAll("ok: items that are no list", 1, "api_error", relay(`{"a":1}`, "false", "null")),
 		relayAll("ok: hasNextPage a text", 1, "api_error", relay(one, `"true"`, `"x"`)),
 	)
-	for _, f := range []struct {
-		mode string
-		exit int
-	}{{"err2", 1}, {"http2", 8}} {
-		steps = append(steps, h.Ln("ok: a failing second page: NDJSON printed stays, collected formats print nothing", "relay --all").Mode(f.mode).Exits(f.exit).Each(
-			h.V("").Shows(`"name":"Item 10"`).Never("Item 11"), h.V("--jq length").Prints(""), h.V("-o table").Prints(""), h.V("-o yaml").Prints(""), h.V("-o ids").Prints("")))
+	for _, mode := range []string{"err2", "http2"} {
+		steps = append(steps, h.Ln("P5: a failing second page: every format prints the first", "relay --all").Mode(mode).Exits(11).Says("the list is a part").Each(
+			h.V("").Shows(`"name":"Item 10"`).Never("Item 11"), h.V("--jq length").Prints("10\n"), h.V("-o table").Shows("Item 10").Never("Item 11"), h.V("--select id -o yaml").Shows("id: i10"), h.V("-o ids").Shows("i10\n")))
 	}
 	for _, f := range []string{"", " -o table", " -o yaml", " -o tpl", " --jq '.[]'", " -o gofmt"} {
 		steps = append(steps, h.Ln("ok: a reader that goes away", "off --all"+f).CloseAfter(20).Exits(0))

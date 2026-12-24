@@ -52,7 +52,7 @@ func sproutFindings() []h.Step {
 	add(statuses, bodies,
 		h.Ln("H51: an error in such an answer is still one", "plant delete p1 --yes").Mode(`raw 202 {"errors":[{"message":"not now","extensions":{"code":"CONFLICT"}}]}`).Exits(6).Prints("").Says("CONFLICT"),
 		h.Ln("ok: a dry run of --all shows the first request of the run", "plant list --all --dry-run").Exits(0).Sends().Shows(`"variables":{"limit":3}`),
-		h.Ln("H51: the second page", "plant list --all --jq length").Mode("raw@2 202 <html>").Exits(1).Prints(""),
+		h.Ln("H51: the second page", "plant list --all --jq length").Mode("raw@2 202 <html>").Exits(11).Prints("3\n"),
 		h.Ln("H51: an app's own sender with no answer", "plant delete p1 --yes").Env("SEND", "empty").Exits(1).Prints(""),
 	)
 
@@ -224,12 +224,9 @@ func sproutFailures() []h.Step {
 	for _, s := range [][2]int{{400, 1}, {401, 3}, {403, 4}, {404, 5}, {409, 6}, {418, 1}, {422, 1}, {429, 7}, {500, 8}, {502, 8}, {503, 8}, {504, 8}} {
 		byStatus = byStatus.Also(h.V("").Mode(page(s[0])).Exits(s[1]))
 	}
-	second := h.Ln("ok: a second page that fails: only a pipe has the first", "plant list --all")
-	for _, f := range []struct {
-		mode string
-		exit int
-	}{{"raw@2 429 <html>", 7}, {"raw@2 503 <html>", 8}, {"hangup@2", 8}} {
-		second = second.Also(h.V("").Mode(f.mode).Exits(f.exit).Shows(`"id":"p3"`).Never(`"id":"p4"`), h.V("--jq length").Mode(f.mode).Exits(f.exit).Prints(""), h.V("-o table").Mode(f.mode).Exits(f.exit).Prints(""))
+	second := h.Ln("P5: a second page that fails: every format has the first", "plant list --all").Exits(11).Says("a part")
+	for _, mode := range []string{"raw@2 429 <html>", "raw@2 503 <html>", "hangup@2"} {
+		second = second.Also(h.V("").Mode(mode).Shows(`"id":"p3"`).Never(`"id":"p4"`), h.V("--jq length").Mode(mode).Prints("3\n"), h.V("-o table").Mode(mode).Shows("Basil 3").Never("Basil 4"))
 	}
 	const seven = `{"data":{"plantCount":7}}`
 	return []h.Step{byStatus, second,
