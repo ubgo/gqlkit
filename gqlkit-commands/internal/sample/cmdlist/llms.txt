@@ -1,0 +1,276 @@
+# acme
+
+> Widgets of a workspace
+
+Sign-in, the server address and the app's own flags are described by `acme --help`.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations (every command takes it)
+- `--dry-run`: print the request and send nothing
+- `--show-secrets`: print secret fields unmasked
+- `--no-headers`: tables without a header row
+
+## Groups
+
+- `acme event`: What happened
+- `acme job`: Background jobs
+- `acme report`: Reports
+- `acme variable` (also `variables`, `var`): Variables of a project; alone it runs `acme variable list`
+- `acme widget`: Widgets
+
+## Commands
+
+### `acme event list`
+
+What happened in a workspace
+
+- `--kinds` enum, a list: of CREATED|SHARED|DELETED (repeat it, or split at commas)
+- `--page-json` object: the whole PageInput: JSON, @file or - for stdin
+- `--after` string: start after this cursor
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `acme init [DIR]`
+
+Set up a project folder
+
+- `DIR` word
+- `--force` bool: replace the files there are
+- `-n, --name` string, required: (required) the project's name
+
+Runner flags: `--yes`, `--dry-run`.
+
+### `acme job list`
+
+Jobs of a workspace
+
+- `--state` enum: one of RUNNING|DONE|FAILED
+- `--offset` int: start here
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `acme report list`
+
+Every report
+
+- `--page-no` int: start at this page
+- `--page-size` int: the page size
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `acme report render ID`
+
+One report in a file format of the server
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--output` string, required: (required)
+
+Formats: json, yaml.
+
+Runner flags: `--cli-output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `acme run -- COMMAND...`
+
+Run a program with the project's variables
+
+- `--keep-env` bool: also give the program this shell's variables
+- `-- COMMAND...` the program to run
+
+Runner flags: `--yes`.
+
+### `acme status`
+
+The project and workspace in use
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--no-headers`.
+
+### `acme variable export`
+
+Variables of a project as key-value lines
+
+- `-e, --environment` string: (from the app when left out)
+
+Formats: dotenv, json, shell; dotenv without a flag; also --format.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `acme variable import`
+
+Set many variables
+
+- `--items` object, a list, required: (required) a VariableInput: @file or - for stdin, it holds a secret (repeat it)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `acme variable list`
+
+Variables of a project
+
+- `-e, --environment` string: (from the app when left out)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `acme variable set KEY`
+
+Set a variable
+
+- `KEY` or `--key` string: (required: the word KEY or this flag)
+- `--value-stdin` string, required, read from stdin, a terminal asks for it: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `acme whoami`
+
+The signed-in user.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `acme widget create`
+
+Create a widget
+
+- `--input-json` object: the whole CreateWidgetInput: JSON, @file or - for stdin
+- `--name` string, required: (required)
+- `--color` enum: one of RED|BLUE (default RED)
+- `--style-json` object: the whole StyleInput: JSON, @file or - for stdin
+- `--style-width` int: (required with another field of style)
+- `--style-border` enum: one of RED|BLUE
+- `--signing-key-stdin` string, read from stdin, a terminal asks for it: The key the widget signs with.
+- `--metadata` json: Any JSON. JSON, @file or - for stdin
+- `--parts` object, a list: a PartInput: JSON, @file or - for stdin (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `acme widget delete ID`
+
+Delete a widget
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--force` bool: (default false)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `acme widget get ID`
+
+One widget by id
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: card, json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+```
+acme widget get w1
+acme widget get w1 -o card
+```
+
+### `acme widget list`
+
+Widgets of a workspace, newest first
+
+- `--filter-json` object: the whole WidgetFilter: JSON, @file or - for stdin
+- `--color` enum: one of RED|BLUE
+- `--tags` string, a list: (repeat it)
+- `--created-after` time: a time (RFC 3339), a day or an age (7d)
+- `--first` int: the page size
+- `--after` string: start after this cursor
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, markdown, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `acme widget share ID [TAGS...]`
+
+Share a widget by link
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--public` bool: --public is PUBLIC, --public=false is PRIVATE
+- `--note-file` string: a file, or - for stdin
+- `--notify` bool: sends the opposite of silent
+- `--days` int: (default 7)
+- `TAGS` or `--tags` string, a list: (the words TAGS or this flag, repeated)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `acme api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 70: locked
+- 130: interrupted
