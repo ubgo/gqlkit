@@ -12,26 +12,26 @@ var MyselfOp = &commands.Operation[MyselfVars, MyselfResult]{
 	Document: "{ me { id } }",
 }
 
-// OrgTeamOp is a document of the app's own.
-var OrgTeamOp = &commands.Operation[OrgTeamVars, OrgTeamResult]{
-	Command: "OrgTeam", Kind: commands.KindQuery,
-	Document: "query($org: ID!) { t: teamOf(org: $org) { id } }",
-}
-
 // OrgCrewOp is a document of the app's own.
 var OrgCrewOp = &commands.Operation[OrgCrewVars, OrgCrewResult]{
 	Command: "OrgCrew", Kind: commands.KindQuery,
 	Document: "query($org: ID) { c: crewOf(org: $org) { id } }",
 }
 
-// TeamProjectOp is a document of the app's own.
-var TeamProjectOp = &commands.Operation[TeamProjectVars, TeamProjectResult]{
-	Command: "TeamProject", Kind: commands.KindQuery,
-	Document: "query($team: ID!, $slug: String!) { projectOf(team: $team, slug: $slug) { id } }",
+// OrgTeamOp is a document of the app's own.
+var OrgTeamOp = &commands.Operation[OrgTeamVars, OrgTeamResult]{
+	Command: "OrgTeam", Kind: commands.KindQuery,
+	Document: "query($org: ID!) { t: teamOf(org: $org) { id } }",
 }
 
 // StationOp is a document of the app's own.
 var StationOp = &commands.Operation[StationVars, StationResult]{
 	Command: "Station", Kind: commands.KindQuery,
 	Document: "query($slug: String!) { stationBySlug(slug: $slug) { id } }",
+}
+
+// TeamProjectOp is a document of the app's own.
+var TeamProjectOp = &commands.Operation[TeamProjectVars, TeamProjectResult]{
+	Command: "TeamProject", Kind: commands.KindQuery,
+	Document: "query($team: ID!, $slug: String!) { projectOf(team: $team, slug: $slug) { id } }",
 }

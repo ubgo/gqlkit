@@ -522,6 +522,22 @@ type StationStatsResultByGenre struct {
 	Count int   `json:"count"`
 }
 
+// FindStationVars are the variables of FindStationOp.
+type FindStationVars struct {
+	Network commands.ID `json:"network"`
+	Station string      `json:"station"`
+}
+
+// FindStationResult is the answer of FindStationOp.
+type FindStationResult struct {
+	StationBySlug *FindStationResultStationBySlug `json:"stationBySlug,omitzero"`
+}
+
+// FindStationResultStationBySlug is stationBySlug in FindStationResult.
+type FindStationResultStationBySlug struct {
+	ID commands.ID `json:"id"`
+}
+
 // KeyNetworkVars are the variables of KeyNetworkOp.
 type KeyNetworkVars struct{}
 
@@ -545,21 +561,5 @@ type MyselfResult struct {
 
 // MyselfResultMe is me in MyselfResult.
 type MyselfResultMe struct {
-	ID commands.ID `json:"id"`
-}
-
-// FindStationVars are the variables of FindStationOp.
-type FindStationVars struct {
-	Network commands.ID `json:"network"`
-	Station string      `json:"station"`
-}
-
-// FindStationResult is the answer of FindStationOp.
-type FindStationResult struct {
-	StationBySlug *FindStationResultStationBySlug `json:"stationBySlug,omitzero"`
-}
-
-// FindStationResultStationBySlug is stationBySlug in FindStationResult.
-type FindStationResultStationBySlug struct {
 	ID commands.ID `json:"id"`
 }

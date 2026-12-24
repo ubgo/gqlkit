@@ -6,14 +6,14 @@ import (
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
 
-// MeOp is a document of the app's own.
-var MeOp = &commands.Operation[MeVars, MeResult]{
-	Command: "Me", Kind: commands.KindQuery,
-	Document: "{ me { id } }",
-}
-
 // HarborBySlugOp is a document of the app's own.
 var HarborBySlugOp = &commands.Operation[HarborBySlugVars, HarborBySlugResult]{
 	Command: "HarborBySlug", Kind: commands.KindQuery,
 	Document: "query($slug: String!) { harborBySlug(slug: $slug) { id } }",
+}
+
+// MeOp is a document of the app's own.
+var MeOp = &commands.Operation[MeVars, MeResult]{
+	Command: "Me", Kind: commands.KindQuery,
+	Document: "{ me { id } }",
 }

@@ -12,16 +12,16 @@ var OwnKeyOp = &commands.Operation[OwnKeyVars, OwnKeyResult]{
 	Document: "query { currentKey { workspaceId } }",
 }
 
-// ProjectBySlugOp is a document of the app's own.
-var ProjectBySlugOp = &commands.Operation[ProjectBySlugVars, ProjectBySlugResult]{
-	Command: "ProjectBySlug", Kind: commands.KindQuery,
-	Document: "query($workspace: ID!, $project: String!) { project(workspaceId: $workspace, slug: $project) { id } }",
-}
-
 // PathOp is a document of the app's own.
 var PathOp = &commands.Operation[PathVars, PathResult]{
 	Command: "Path", Kind: commands.KindQuery,
 	Document: "query { facts { path } }",
+}
+
+// ProjectBySlugOp is a document of the app's own.
+var ProjectBySlugOp = &commands.Operation[ProjectBySlugVars, ProjectBySlugResult]{
+	Command: "ProjectBySlug", Kind: commands.KindQuery,
+	Document: "query($workspace: ID!, $project: String!) { project(workspaceId: $workspace, slug: $project) { id } }",
 }
 
 // WordOp is a document of the app's own.

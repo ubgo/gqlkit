@@ -126,21 +126,6 @@ type KeyWorkspaceResultCurrentAccessKey struct {
 	WorkspaceID commands.ID `json:"workspaceId"`
 }
 
-// WorkspaceNameVars are the variables of WorkspaceNameOp.
-type WorkspaceNameVars struct {
-	ID commands.ID `json:"id"`
-}
-
-// WorkspaceNameResult is the answer of WorkspaceNameOp.
-type WorkspaceNameResult struct {
-	Workspace *WorkspaceNameResultWorkspace `json:"workspace,omitzero"`
-}
-
-// WorkspaceNameResultWorkspace is workspace in WorkspaceNameResult.
-type WorkspaceNameResultWorkspace struct {
-	Name string `json:"name"`
-}
-
 // ProjectBySlugVars are the variables of ProjectBySlugOp.
 type ProjectBySlugVars struct {
 	WorkspaceID commands.ID `json:"workspaceId"`
@@ -168,4 +153,19 @@ type ViewerResult struct {
 // ViewerResultMe is me in ViewerResult.
 type ViewerResultMe struct {
 	ID commands.ID `json:"id"`
+}
+
+// WorkspaceNameVars are the variables of WorkspaceNameOp.
+type WorkspaceNameVars struct {
+	ID commands.ID `json:"id"`
+}
+
+// WorkspaceNameResult is the answer of WorkspaceNameOp.
+type WorkspaceNameResult struct {
+	Workspace *WorkspaceNameResultWorkspace `json:"workspace,omitzero"`
+}
+
+// WorkspaceNameResultWorkspace is workspace in WorkspaceNameResult.
+type WorkspaceNameResultWorkspace struct {
+	Name string `json:"name"`
 }

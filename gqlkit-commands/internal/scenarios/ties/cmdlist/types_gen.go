@@ -262,6 +262,19 @@ type OwnKeyResultCurrentKey struct {
 	WorkspaceID commands.ID `json:"workspaceId"`
 }
 
+// PathVars are the variables of PathOp.
+type PathVars struct{}
+
+// PathResult is the answer of PathOp.
+type PathResult struct {
+	Facts *PathResultFacts `json:"facts,omitzero"`
+}
+
+// PathResultFacts is facts in PathResult.
+type PathResultFacts struct {
+	Path string `json:"path"`
+}
+
 // ProjectBySlugVars are the variables of ProjectBySlugOp.
 type ProjectBySlugVars struct {
 	Workspace commands.ID `json:"workspace"`
@@ -276,19 +289,6 @@ type ProjectBySlugResult struct {
 // ProjectBySlugResultProject is project in ProjectBySlugResult.
 type ProjectBySlugResultProject struct {
 	ID commands.ID `json:"id"`
-}
-
-// PathVars are the variables of PathOp.
-type PathVars struct{}
-
-// PathResult is the answer of PathOp.
-type PathResult struct {
-	Facts *PathResultFacts `json:"facts,omitzero"`
-}
-
-// PathResultFacts is facts in PathResult.
-type PathResultFacts struct {
-	Path string `json:"path"`
 }
 
 // WordVars are the variables of WordOp.

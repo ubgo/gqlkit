@@ -228,6 +228,21 @@ type MyselfResultMe struct {
 	ID commands.ID `json:"id"`
 }
 
+// OrgCrewVars are the variables of OrgCrewOp.
+type OrgCrewVars struct {
+	Org *commands.ID `json:"org,omitzero"`
+}
+
+// OrgCrewResult is the answer of OrgCrewOp.
+type OrgCrewResult struct {
+	C *OrgCrewResultC `json:"c,omitzero"`
+}
+
+// OrgCrewResultC is c in OrgCrewResult.
+type OrgCrewResultC struct {
+	ID commands.ID `json:"id"`
+}
+
 // OrgTeamVars are the variables of OrgTeamOp.
 type OrgTeamVars struct {
 	Org commands.ID `json:"org"`
@@ -243,18 +258,18 @@ type OrgTeamResultT struct {
 	ID commands.ID `json:"id"`
 }
 
-// OrgCrewVars are the variables of OrgCrewOp.
-type OrgCrewVars struct {
-	Org *commands.ID `json:"org,omitzero"`
+// StationVars are the variables of StationOp.
+type StationVars struct {
+	Slug string `json:"slug"`
 }
 
-// OrgCrewResult is the answer of OrgCrewOp.
-type OrgCrewResult struct {
-	C *OrgCrewResultC `json:"c,omitzero"`
+// StationResult is the answer of StationOp.
+type StationResult struct {
+	StationBySlug *StationResultStationBySlug `json:"stationBySlug,omitzero"`
 }
 
-// OrgCrewResultC is c in OrgCrewResult.
-type OrgCrewResultC struct {
+// StationResultStationBySlug is stationBySlug in StationResult.
+type StationResultStationBySlug struct {
 	ID commands.ID `json:"id"`
 }
 
@@ -271,20 +286,5 @@ type TeamProjectResult struct {
 
 // TeamProjectResultProjectOf is projectOf in TeamProjectResult.
 type TeamProjectResultProjectOf struct {
-	ID commands.ID `json:"id"`
-}
-
-// StationVars are the variables of StationOp.
-type StationVars struct {
-	Slug string `json:"slug"`
-}
-
-// StationResult is the answer of StationOp.
-type StationResult struct {
-	StationBySlug *StationResultStationBySlug `json:"stationBySlug,omitzero"`
-}
-
-// StationResultStationBySlug is stationBySlug in StationResult.
-type StationResultStationBySlug struct {
 	ID commands.ID `json:"id"`
 }

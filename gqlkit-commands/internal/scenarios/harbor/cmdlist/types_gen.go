@@ -1134,19 +1134,6 @@ type WeatherGetResult struct {
 	At    commands.Time `json:"at"`
 }
 
-// MeVars are the variables of MeOp.
-type MeVars struct{}
-
-// MeResult is the answer of MeOp.
-type MeResult struct {
-	Me MeResultMe `json:"me"`
-}
-
-// MeResultMe is me in MeResult.
-type MeResultMe struct {
-	ID commands.ID `json:"id"`
-}
-
 // HarborBySlugVars are the variables of HarborBySlugOp.
 type HarborBySlugVars struct {
 	Slug string `json:"slug"`
@@ -1159,5 +1146,18 @@ type HarborBySlugResult struct {
 
 // HarborBySlugResultHarborBySlug is harborBySlug in HarborBySlugResult.
 type HarborBySlugResultHarborBySlug struct {
+	ID commands.ID `json:"id"`
+}
+
+// MeVars are the variables of MeOp.
+type MeVars struct{}
+
+// MeResult is the answer of MeOp.
+type MeResult struct {
+	Me MeResultMe `json:"me"`
+}
+
+// MeResultMe is me in MeResult.
+type MeResultMe struct {
 	ID commands.ID `json:"id"`
 }

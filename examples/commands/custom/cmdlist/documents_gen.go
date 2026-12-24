@@ -12,12 +12,6 @@ var KeyWorkspaceOp = &commands.Operation[KeyWorkspaceVars, KeyWorkspaceResult]{
 	Document: "query { currentAccessKey { workspaceId } }",
 }
 
-// WorkspaceNameOp is a document of the app's own.
-var WorkspaceNameOp = &commands.Operation[WorkspaceNameVars, WorkspaceNameResult]{
-	Command: "WorkspaceName", Kind: commands.KindQuery,
-	Document: "query($id: ID!) { workspace(id: $id) { name } }",
-}
-
 // ProjectBySlugOp is a document of the app's own.
 var ProjectBySlugOp = &commands.Operation[ProjectBySlugVars, ProjectBySlugResult]{
 	Command: "ProjectBySlug", Kind: commands.KindQuery,
@@ -28,4 +22,10 @@ var ProjectBySlugOp = &commands.Operation[ProjectBySlugVars, ProjectBySlugResult
 var ViewerOp = &commands.Operation[ViewerVars, ViewerResult]{
 	Command: "Viewer", Kind: commands.KindQuery,
 	Document: "query { me { id } }",
+}
+
+// WorkspaceNameOp is a document of the app's own.
+var WorkspaceNameOp = &commands.Operation[WorkspaceNameVars, WorkspaceNameResult]{
+	Command: "WorkspaceName", Kind: commands.KindQuery,
+	Document: "query($id: ID!) { workspace(id: $id) { name } }",
 }

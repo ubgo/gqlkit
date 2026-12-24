@@ -6,6 +6,12 @@ import (
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
 
+// FindStationOp is a document of the app's own.
+var FindStationOp = &commands.Operation[FindStationVars, FindStationResult]{
+	Command: "FindStation", Kind: commands.KindQuery,
+	Document: "query($network: ID!, $station: String!) { stationBySlug(networkId: $network, slug: $station) { id } }",
+}
+
 // KeyNetworkOp is a document of the app's own.
 var KeyNetworkOp = &commands.Operation[KeyNetworkVars, KeyNetworkResult]{
 	Command: "KeyNetwork", Kind: commands.KindQuery,
@@ -16,10 +22,4 @@ var KeyNetworkOp = &commands.Operation[KeyNetworkVars, KeyNetworkResult]{
 var MyselfOp = &commands.Operation[MyselfVars, MyselfResult]{
 	Command: "Myself", Kind: commands.KindQuery,
 	Document: "{ me { id } }",
-}
-
-// FindStationOp is a document of the app's own.
-var FindStationOp = &commands.Operation[FindStationVars, FindStationResult]{
-	Command: "FindStation", Kind: commands.KindQuery,
-	Document: "query($network: ID!, $station: String!) { stationBySlug(networkId: $network, slug: $station) { id } }",
 }
