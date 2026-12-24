@@ -170,7 +170,11 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 	if len(c.Aliases) > 0 {
 		o.Set("aliases", c.Aliases)
 	}
-	o.Set("kind", c.Kind)
+	kind := c.Kind
+	if kind != commandspec.KindCustom {
+		kind = commandspec.CommandKind(c) // what a run sends, as Request.Kind
+	}
+	o.Set("kind", kind)
 	if c.Kind == commandspec.KindCustom || c.Custom != nil {
 		o.Set("custom", c.Custom)
 	}

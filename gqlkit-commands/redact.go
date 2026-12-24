@@ -39,7 +39,7 @@ import (
 // shownRaw is the variables of a document written by hand as --dry-run
 // shows them: a lookup the dry run lists but does not send.
 func (inv *invocation) shownRaw(doc string, vars map[string]any) map[string]any {
-	cl := inv.admitRaw("", "", doc, vars)
+	cl := inv.admitRaw("", doc, vars)
 	return inv.shown(cl.vars, cl.secretVars, nil)
 }
 

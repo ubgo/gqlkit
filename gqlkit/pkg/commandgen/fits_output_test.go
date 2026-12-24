@@ -80,8 +80,14 @@ func TestOutputSettingsReadTheSelection(t *testing.T) {
 		".title.zork":  `.title is text (String!), so it has no "zork"`,
 		".tags.zork":   `.tags is a list ([String!]), so it has no "zork"`,
 		`.state=="NO"`: `State has no value "NO"`,
+		// J69 of blind test 8: jq that fails over every value of the type.
+		`.title | todate`:         `.title is text (String!), which todate does not take`,
+		`.owner.email | @sh | -.`: `text, which cannot be negated`,
+		`.state | keys`:           `.state is text (State), which keys does not take`,
+		`.title | test("(")`:      `the pattern of test is not a regular expression: missing closing )`,
 	}
-	good := []string{".title", ".owner.email", ".tags", ".tags[0]", ".meta.any.thing", `.["ti" + "tle"]`, ".zork // .title", ".state == \"OPEN\""}
+	good := []string{".title", ".owner.email", ".tags", ".tags[0]", ".meta.any.thing", `.["ti" + "tle"]`, ".zork // .title", ".state == \"OPEN\"",
+		`.state | has("a")`, ".owner | length", ".title | fromdate", ".tags | join(\",\")", ".meta | todate", ".id | tonumber"}
 	for _, field := range []string{"ws", "w", "conn", "conn paged", "box"} {
 		for _, p := range outputPlaces {
 			run := func(path string) error {
@@ -302,5 +308,24 @@ func TestDefaultColumnsFollowAHooksDocument(t *testing.T) {
 	}
 	if !slices.Equal(titles, []string{"ID", "STATE"}) {
 		t.Errorf("columns = %v", titles)
+	}
+}
+
+// A field that a fragment on another type or a directive may leave out is
+// null there, whatever its type says: jq that takes a null is no mistake.
+func TestAFieldLeftOutMayBeNull(t *testing.T) {
+	t.Parallel()
+	for sel, refused := range map[string]bool{
+		"title": true, "... on Named { title }": true, "... { title }": true,
+		"... on W { title }": false, "title @include(if: true)": false, "... @skip(if: false) { title }": false, "title ... on W { title }": true,
+	} {
+		_, err := gen(t, outputSDL, Hook(named), Hook(func(m *Model) error {
+			c := m.Field("named")
+			c.Output = &commandspec.CommandOutput{Define: map[string]*commandspec.Format{"x": {Kind: commandspec.FormatLines, Path: `.title | has("a")`}}}
+			return m.Select(c, "__typename "+sel)
+		}))
+		if (err != nil) != refused || err != nil && !strings.Contains(err.Error(), "which has does not take") {
+			t.Errorf("%s: %v, want refused %v", sel, err, refused)
+		}
 	}
 }

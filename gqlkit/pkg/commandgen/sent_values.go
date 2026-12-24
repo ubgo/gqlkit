@@ -27,7 +27,7 @@ func (g *generator) sentValue(name string, t *ast.Type, kind string, kindAt func
 		return anyValue
 	}
 	if t.Elem != nil {
-		return &jqValue{Kind: kindList, Name: name, Type: t.String(), Elem: g.sentValue(name+"[]", t.Elem, kind, kindAt)}
+		return &jqValue{Kind: kindList, Name: name, Type: t.String(), Elem: g.sentValue(name+"[]", t.Elem, kind, kindAt), MayNull: !t.NonNull}
 	}
 	def := g.schema.Types[t.Name()]
 	switch {
@@ -44,10 +44,10 @@ func (g *generator) sentValue(name string, t *ast.Type, kind string, kindAt func
 			v := g.sentValue(at, f.Type, kindAt(at, f.Type), kindAt)
 			if f.DefaultValue != nil {
 				if def, err := plainValue(commandspec.PlainValue(f.DefaultValue)); err == nil {
-					return orDefault(v, def)
+					return orNull(orDefault(v, def), true)
 				}
 			}
-			return v
+			return orNull(v, true) // a field may be left out
 		}
 		return v
 	case def.Kind != ast.Scalar || def.BuiltIn && def.Name != idType:
@@ -60,7 +60,7 @@ func (g *generator) sentValue(name string, t *ast.Type, kind string, kindAt func
 	if is == kindAny {
 		return anyValue
 	}
-	return &jqValue{Kind: is, Name: name, Type: t.String()}
+	return &jqValue{Kind: is, Name: name, Type: t.String(), MayNull: !t.NonNull}
 }
 
 // orDefault is v, which is def where nothing gives it: of any kind where

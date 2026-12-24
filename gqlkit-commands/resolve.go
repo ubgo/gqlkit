@@ -19,6 +19,9 @@ func (sc *valueScope) resolve(key string) (any, error) {
 		return nil, internal(`the list has no resolver "%s"`, specText(key))
 	}
 	r := b.Resolve
+	if err := checkLookupDocument("the lookup", key, r.Query); err != nil {
+		return nil, err
+	}
 	with := sc.withRead(lookupReads(r))
 	if r.Cache != commandspec.CacheNone || sc.g.dryRun {
 		unlock, err := sc.busy.lock(sc.ctx, waitKey{waitResolver, key, with})
@@ -50,7 +53,7 @@ func (sc *valueScope) resolve(key string) (any, error) {
 		keep(sc.cache, sc.cache.resolved, key+with, any(x))
 		return x, nil
 	}
-	ans, err := sc.send(sc.admitRaw(commandspec.ResolveCommand+key, commandspec.KindQuery, r.Query, vars))
+	ans, err := sc.send(sc.admitRaw(commandspec.ResolveCommand+key, r.Query, vars))
 	if err != nil {
 		return nil, err
 	}
@@ -66,6 +69,19 @@ func (sc *valueScope) resolve(key string) (any, error) {
 	}
 	keep(sc.cache, sc.cache.resolved, key+with, res[0])
 	return res[0], nil
+}
+
+// checkLookupDocument refuses a lookup's document that is not one operation,
+// or does more than read, before anything is sent. The generator refuses one
+// in a list; Go code may have written this one.
+func checkLookupDocument(what specText, name, doc string) error {
+	if commandspec.OperationsFault(doc) != "" {
+		return usage("the document of %s %s cannot be sent: %s", what, codeName(name), documentText(commandspec.OperationsFault(doc)))
+	}
+	if commandspec.LookupFault(doc) != "" {
+		return internal("the document of %s %s cannot be sent: %s", what, codeName(name), specText(commandspec.LookupFault(doc)))
+	}
+	return nil
 }
 
 // docVars returns the variables a document declares, filled from the

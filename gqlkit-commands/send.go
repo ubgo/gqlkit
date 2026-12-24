@@ -42,7 +42,8 @@ type Request struct {
 	Command string
 	// Operation is the root field ("todos"); "" for a raw document.
 	Operation string
-	// Kind is query or mutation.
+	// Kind is query or mutation: mutation when any operation of the
+	// document is one, so only a query is safe to send again.
 	Kind      string
 	Document  string
 	Variables map[string]any
@@ -162,6 +163,9 @@ func sendable(doc string, vars map[string]any) error {
 	if err := utf8Text(specText("the document"), doc); err != nil {
 		return err
 	}
+	if err := oneOperation("the document", doc); err != nil {
+		return err // where something is asked or sent first, it was refused before
+	}
 	for _, k := range sortedKeys(vars) {
 		// First, as it ends for a value that holds itself.
 		raw, err := json.Marshal(vars[k])
@@ -176,6 +180,21 @@ func sendable(doc string, vars map[string]any) error {
 		}
 	}
 	return nil
+}
+
+// oneOperation refuses a document (what names it) that holds two operations:
+// a request names none, so no server can tell which to run.
+func oneOperation(what specText, doc string) error {
+	if fault := commandspec.OperationsFault(doc); fault != "" {
+		return usage("%s cannot be sent: %s", what, documentText(fault))
+	}
+	return nil
+}
+
+// ownOperation is oneOperation for a command's own document, which Go code
+// may have changed after the generator checked it.
+func ownOperation(c *commandspec.Command) error {
+	return oneOperation(specText("the document of "+c.Name), c.Document)
 }
 
 // utf8Value reports whether every text in a variable is UTF-8.

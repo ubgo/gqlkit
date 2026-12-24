@@ -45,7 +45,8 @@ import (
 //   - Text the app, the API or a library wrote is a part too, a foreign
 //     one: an Exit or *Error message, any other error of a handler, hook,
 //     Sender or Value, a GraphQL error's message, an app name (codeName), a
-//     server's address (hostText). errorLine cleans each foreign part on
+//     server's address (hostText), a document's operations (documentText,
+//     which loses its secrets alone). errorLine cleans each foreign part on
 //     its own: every value the run saw (seen) is replaced in it, whatever
 //     its shape: each argv value and its pieces (not the command path's
 //     names or flag names), what stdin, a file or a prompt gave, and every
@@ -259,6 +260,13 @@ type codeName string
 
 func (n codeName) partText() string       { return string(n) }
 func (n codeName) cleaned(k known) string { return k.scrub(string(n)) }
+
+// documentText names a document's operations. A name stays though the
+// person typed it; a secret of the run does not.
+type documentText string
+
+func (d documentText) partText() string       { return string(d) }
+func (d documentText) cleaned(k known) string { return k.hideSecrets(string(d)) }
 
 // failure is a runner error with its code and exit.
 func failure(code string, exit int, format string, parts ...part) *Error {

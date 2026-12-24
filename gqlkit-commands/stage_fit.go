@@ -44,7 +44,7 @@ func (s *stage) answerFits(doc string) error {
 	if err := s.rowsKept(doc); err != nil {
 		return err
 	}
-	sh := printedShape(s.c, doc)
+	sh := printedShape(s.inv.list, s.c, doc)
 	s.decided = sh.known
 	err := s.fit(sh)
 	if (err != nil || s.toJSON) && s.fieldsAdded() {
@@ -83,7 +83,7 @@ func (s *stage) rowsMissing(doc string) string {
 	if s.c == nil || s.inv.g.selectSet == "" || doc == s.c.Document || s.fieldsAdded() {
 		return ""
 	}
-	own, given := printedShape(s.c, s.c.Document), printedShape(s.c, doc)
+	own, given := printedShape(s.inv.list, s.c, s.c.Document), printedShape(s.inv.list, s.c, doc)
 	if text := s.f.def.Text; text != "" {
 		if !given.list || !given.judged() || jqshape.TemplateSkips(text, own.whole()) != "" {
 			return ""
@@ -95,7 +95,7 @@ func (s *stage) rowsMissing(doc string) string {
 		return ""
 	}
 	if own.made != nil { // named from the answer on
-		own, given = answerShape(s.c, s.c.Document), answerShape(s.c, doc)
+		own, given = answerShape(s.inv.list, s.c, s.c.Document), answerShape(s.inv.list, s.c, doc)
 	}
 	own.types = answerTypesOf(s.c.Answer) // a wrapper changes no type of the document
 	given.list = false                    // the names lead on from an item
@@ -143,7 +143,7 @@ func (s *stage) jqMisfit(doc string) error {
 	if s.fieldsAdded() || s.wrapped() {
 		return nil
 	}
-	sh := answerShape(s.c, doc)
+	sh := answerShape(s.inv.list, s.c, doc)
 	if s.c != nil && s.c.Paging != nil && s.readsItems() {
 		sh = pageShape(s.c, sh)
 	}
@@ -208,10 +208,10 @@ func (s *stage) misfit(sh rowShape) error {
 		if err := reads(rows, specText(f.def.Key), true); err != nil {
 			return err
 		}
-		if rows.judged() && jqshape.Nothing(commandspec.FieldPath(f.def.Key), rows.row(rowName)) {
+		if rows.judged() && jqshape.Nothing(commandspec.FieldPath(f.def.Key), rows.oneRow()) {
 			return s.refused("a row has no key: " + specText(f.def.Key) + " gives nothing")
 		}
-		if rows.judged() && commandspec.NamesVariables(f.def.Style) && jqshape.NoName(commandspec.FieldPath(f.def.Key), rows.row(rowName)) != "" {
+		if rows.judged() && commandspec.NamesVariables(f.def.Style) && jqshape.NoName(commandspec.FieldPath(f.def.Key), rows.oneRow()) != "" {
 			return s.refused("a row's key (" + specText(f.def.Key) + ") is no text, so it names no variable")
 		}
 		return reads(rows, specText(f.def.Value), true)
@@ -314,7 +314,7 @@ func unread(rows rowShape, path specText, bare bool) specText {
 	if bare {
 		text = commandspec.FieldPath(text)
 	}
-	if _, why, _ := jqshape.Reads(text, rows.row(rowName)); why != nil {
+	if _, why, _ := jqshape.Reads(text, rows.oneRow()); why != nil {
 		return "it reads " + path + ", and " + specText(why.Full)
 	}
 	return ""

@@ -8,7 +8,7 @@ You have a generated list and a `main.go` that mounts it, as in [Getting started
 
 What every option shares, because the runner does it around the sender:
 
-- `req` holds the running command's name (`"lookup"` for a value's fallback or a `commands.Query` lookup, `"resolve <key>"` for a list lookup, `"api graphql"` for a raw document), the root field, `Kind` (`query` or `mutation`), the document, the real variables and `Sensitive`.
+- `req` holds the running command's name (`"lookup"` for a value's fallback or a `commands.Query` lookup, `"resolve <key>"` for a list lookup, `"api graphql"` for a raw document), the root field, `Kind` (`query` or `mutation`: a mutation wherever one stands in the document), the document, the real variables and `Sensitive`.
 - `ctx` is the run's context, cancelled on Ctrl-C.
 - `--dry-run` never reaches the sender: a generated command, `c.Call` and `c.Query` print the request and send nothing.
 - Paging calls the sender once per page; a lookup once per document and variables per run (the default cache).

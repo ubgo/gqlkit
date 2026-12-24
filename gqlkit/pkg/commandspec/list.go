@@ -56,7 +56,8 @@ type List struct {
 	// enum they answer has no fields.
 	// The generator fills it after the hooks and reads it at the next
 	// generation, to say in Summary.Changes which answers changed their
-	// type; the runner does not read it.
+	// type. The runner reads it before it sends a request, to tell a --jq
+	// that no answer of those types can satisfy.
 	Outputs map[string]map[string]string `json:"outputs,omitempty"`
 	// AppFlags are the flag settings the list was generated for. The
 	// generator writes them and reads them at the next generation, to say

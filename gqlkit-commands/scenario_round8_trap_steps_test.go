@@ -6,7 +6,7 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// round8TrapErrors are J64 and what the error maps were checked for.
+// round8TrapErrors are J64, J69, J70 and what the error maps were checked for.
 func round8TrapErrors() []step {
 	codeAt := func(path string) func(l *commandspec.List) {
 		return func(l *commandspec.List) { l.Errors.CodePath = path }
@@ -39,11 +39,16 @@ func round8TrapErrors() []step {
 		ln("ok: and one that was refused", "rename --id 1 --name x").never("may have run", "had run").each(coded("todo.gone").exits(5), raw(403, `{"message":"no"}`).exits(4)),
 		ln("ok: a secret the server repeats", "keep --id 1 --word-stdin").input("«typed»\n").mode(`raw 400 {"error":{"code":"todo.gone","message":"no `+round8Typed+` here"}}`).exits(5).says("It is gone: no ", "(not shown)").sends(`"word":"«typed»"`),
 		ln("ok: jq that fails over every answer keeps a change from running", "rename --id 1 --name x --jq").exits(2).sends().each(v("'.name | keys'"), v(`'range("a")'`), v("'getpath(1)'"), v("'nofn'")),
+		ln("J69: in every way it can fail", "rename --id 1 --name x --jq").exits(2).sends().says("--jq").each(
+			v("'.name | @tvs'"), v("'. | @csv'"), v("'.name | @tsv'"), v(`'.name - "a"'`), v("'-.name'"), v("'1/0'"), v("'.name | todate'")),
+		ln("J69: and jq that works for some answer sends it", "rename --id 1 --name x --jq").exits(0).sends(`{"id":"1","name":"x"}`).each(v("'.name | length'"), v("'[.id, .name] | @csv'"), v(`'.name + "a"'`)),
+		ln("J70: a wrong argument is named", "rename --id 1 --name x --jq").exits(2).sends().each(
+			v("'.name | splits(1)'").says("the pattern of splits is a number, not text"), v("'.name | ltrimstr(1)'").says("ltrimstr does not take its argument (a number)"), v(`'del("name")'`).says("del takes a path, such as .name, not a value")),
 		ln("ok: null where an item was due", "item --id 9").mode(`raw 200 {"data":{"item":null}}`).exits(5),
 	}
 }
 
-// round8TrapHandlers are J8, J17, J18 and J65, and the custom commands of
+// round8TrapHandlers are J8, J17, J18, J48 and J65, and the custom commands of
 // "Checked and right".
 func round8TrapHandlers() []step {
 	return []step{
@@ -54,6 +59,8 @@ func round8TrapHandlers() []step {
 		ln("J17: a question with three secrets", "ask --key-stdin").input("«typed»\n").term("in,out,err").exits(10).says("Replace [redacted] of s1 with [redacted] and [redacted]?").sends(`{"id":"s1"}`),
 		ln("J18: a secret inside a text", "pass").with("AUDIT").exits(0).says(`audit: put {"list":["[redacted]","plain"],"obj":{"a":"[redacted:2]"}}`).never("Bearer").sends(`{"id":"s1"}`, `{"list":["x «answer» y","plain"],"obj":{"a":"Bearer «answer»"}}`),
 		ln("ok: a session under other names", "show").mode(`data {"id":"s1","token":"` + round8Token + `","speed":12500000}`).exits(0).prints(`{"keyed":{"••••••":3},"other":"••••••","rate":"••••••"}` + "\n").sends(`{"id":"s1"}`),
+		ln("J48: a change behind a fragment is a change", "api graphql --dry-run --query").exits(0).sends().shows(`"kind":"mutation"`).each(
+			v("'fragment F on Item { id } mutation { rename(id: \"1\", name: \"b\") { ...F } }'"), v("'mutation { rename(id: \"1\", name: \"b\") { ...F } } fragment F on Item { id }'")),
 		ln("J71: and with the number written another way", "show").mode(`data {"id":"s1","token":"` + round8Token + `","speed":1.25E7}`).exits(0).prints(`{"keyed":{"••••••":3},"other":"••••••","rate":"••••••"}` + "\n").sends(`{"id":"s1"}`),
 		// Badge.token is no secret; Sess.token is.
 		ln("J43: a public field named as a secret one", "badges").exits(0).shows(`"token":"token-1"`).each(v(""), v("--select 'id token'")),

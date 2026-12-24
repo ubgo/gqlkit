@@ -28,7 +28,7 @@ type literalDoc struct {
 
 // literalDocs are every place a secret argument's value can be written: as
 // the argument, a field at any depth, in a whole secret object or JSON, as
-// a variable's default, through fragments, in a second operation, as a
+// a variable's default, through fragments, as a
 // block string, after non-ASCII text, as an enum.
 var literalDocs = []literalDoc{
 	{"argument", `{ echo(message: "%s") }`},
@@ -45,7 +45,6 @@ var literalDocs = []literalDoc{
 	{"default inside a secret object", `mutation($n: String = "%s") { keep(box: {name: $n}) }`},
 	{"fragment", `query { note(text: "x") ...F } fragment F on Query { echo(message: "%s") }`},
 	{"inline fragment", `query { note(text: "x") ... on Query { x: echo(message: "%s") } }`},
-	{"second operation", `query { note(text: "x") } query B { echo(message: "%s") }`},
 }
 
 func docSecretList(t *testing.T) []byte {

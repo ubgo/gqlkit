@@ -35,6 +35,7 @@ type Query { list(limit: Int, offset: Int, page: Int, after: String): Page! }`
 		for _, rows := range []string{".rows", ".data.rows"} {
 			t.Run(name+rows, func(t *testing.T) {
 				t.Parallel()
+				spec := spec // the two row paths of a style run at once
 				listOf := func(items string) []byte {
 					return genListWith(t, sdl, commandgen.Config{}, hook(func(m *commandgen.Model) error {
 						m.App.Name, m.Paging.PageSize = "acme", 2

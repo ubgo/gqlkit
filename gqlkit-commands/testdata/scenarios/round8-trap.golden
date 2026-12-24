@@ -208,7 +208,7 @@ $ trap rename --id 1 --name x --jq
 + '.name | keys'
   exit 2
   stderr:
-  | {"code":"usage","message":"--jq fails over this answer: keys does not take a plain value","exit":2}
+  | {"code":"usage","message":"--jq fails over this answer: keys does not take text","exit":2}
 + 'range("a")'
   exit 2
   stderr:
@@ -221,6 +221,67 @@ $ trap rename --id 1 --name x --jq
   exit 2
   stderr:
   | {"code":"usage","message":"--jq: function not defined (details not shown)","exit":2}
+
+## J69: in every way it can fail
+$ trap rename --id 1 --name x --jq
++ '.name | @tvs'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq: format not defined (details not shown)","exit":2}
++ '. | @csv'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: @csv does not take an object","exit":2}
++ '.name | @tsv'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: @tsv does not take text","exit":2}
++ '.name - "a"'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: text and text do not go together with -","exit":2}
++ '-.name'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: text cannot be negated","exit":2}
++ '1/0'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: it divides by zero","exit":2}
++ '.name | todate'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: todate does not take text","exit":2}
+
+## J69: and jq that works for some answer sends it
+$ trap rename --id 1 --name x --jq
++ '.name | length'
+  exit 0
+  | 6
+  request 1 variables: {"id":"1","name":"x"}
++ '[.id, .name] | @csv'
+  exit 0
+  | "\"id-1\",\"name-1\""
+  request 1 variables: {"id":"1","name":"x"}
++ '.name + "a"'
+  exit 0
+  | "name-1a"
+  request 1 variables: {"id":"1","name":"x"}
+
+## J70: a wrong argument is named
+$ trap rename --id 1 --name x --jq
++ '.name | splits(1)'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: the pattern of splits is a number, not text","exit":2}
++ '.name | ltrimstr(1)'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: ltrimstr does not take its argument (a number)","exit":2}
++ 'del("name")'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: del takes a path, such as .name, not a value","exit":2}
 
 ## ok: null where an item was due
 $ trap item --id 9
@@ -296,6 +357,15 @@ stdout:
   | {"keyed":{"••••••":3},"other":"••••••","rate":"••••••"}
 request 1: query($id: ID!) { sess(id: $id) { id token speed } }
   variables: {"id":"s1"}
+
+## J48: a change behind a fragment is a change
+$ trap api graphql --dry-run --query
++ 'fragment F on Item { id } mutation { rename(id: "1", name: "b") { ...F } }'
+  exit 0
+  | {"operation":"","kind":"mutation","document":"fragment F on Item { id } mutation { rename(id: \"1\", name: \"b\") { ...F } }","variables":{}}
++ 'mutation { rename(id: "1", name: "b") { ...F } } fragment F on Item { id }'
+  exit 0
+  | {"operation":"","kind":"mutation","document":"mutation { rename(id: \"1\", name: \"b\") { ...F } } fragment F on Item { id }","variables":{}}
 
 ## J71: and with the number written another way
 $ trap show

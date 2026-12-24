@@ -27,7 +27,7 @@ func TestAWrongArgumentIsNotTheValues(t *testing.T) {
 	blames := func(why *Reason) bool {
 		return why != nil && (strings.HasPrefix(why.Plain, "the pattern of ") || strings.HasPrefix(why.Plain, "the flags of ") || strings.Contains(why.Plain, "does not take its argument"))
 	}
-	everyValue := anyKind()
+	everyValue := anything()
 	for _, sh := range shapes {
 		everyValue = append(everyValue, sh.of...)
 	}

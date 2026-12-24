@@ -198,8 +198,8 @@ func varValue(list *commandspec.List, q *ast.QueryDocument, name, text string) (
 // variables are the ones the document passes to a secret argument or
 // input field (commandspec.SecretsIn), which --dry-run and hooks show as [redacted];
 // those, and one written into the document's text, are known as secret from
-// here on.
-func (inv *invocation) admitRaw(command, kind, doc string, vars map[string]any) *call {
+// here on. Its kind is read from the document (commandspec.DocumentKind).
+func (inv *invocation) admitRaw(command, doc string, vars map[string]any) *call {
 	q, _ := parser.ParseQuery(&ast.Source{Input: doc}) // nil: the server says what is wrong
 	secrets := commandspec.SecretsIn(inv.list, q)
 	for _, l := range secrets.Literals {
@@ -207,7 +207,7 @@ func (inv *invocation) admitRaw(command, kind, doc string, vars map[string]any) 
 	}
 	names := secretVars(secrets.Vars).names()
 	inv.seen.secretVars(vars, names)
-	return &call{command: command, kind: kind, doc: doc, vars: vars, secretVars: names}
+	return &call{command: command, kind: commandspec.DocumentKind(doc), doc: doc, vars: vars, secretVars: names}
 }
 
 // secretVars are a document's variables passed to secret arguments, by
