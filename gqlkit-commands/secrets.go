@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"html"
 	"net/url"
 	"slices"
@@ -47,7 +48,15 @@ func (s *secretSet) add(values ...string) {
 		if len(v) >= wholeWord {
 			quoted, _ := output.Marshal(v)
 			raw := []byte(v)
-			forms = append(forms, unquoted(string(quoted)), unquoted(strconv.Quote(v)), unquoted(strconv.QuoteToASCII(v)), html.EscapeString(v), url.QueryEscape(v), url.PathEscape(v), hex.EncodeToString(raw),
+			escaped, _ := json.Marshal(v) // as most servers write it, "<" as \u003c
+			for _, text := range [][]byte{quoted, escaped} {
+				// JSON in a text of JSON: a server that quotes the variables.
+				again, _ := output.Marshal(unquoted(string(text)))
+				forms = append(forms, unquoted(string(text)), unquoted(string(again)))
+			}
+			// SQL doubles a quote, and a log folds the blanks.
+			forms = append(forms, strings.ReplaceAll(v, "'", "''"), strings.Join(strings.Fields(v), " "))
+			forms = append(forms, unquoted(strconv.Quote(v)), unquoted(strconv.QuoteToASCII(v)), html.EscapeString(v), url.QueryEscape(v), url.PathEscape(v), hex.EncodeToString(raw),
 				base64.RawStdEncoding.EncodeToString(raw), base64.RawURLEncoding.EncodeToString(raw))
 		}
 		for _, f := range forms {

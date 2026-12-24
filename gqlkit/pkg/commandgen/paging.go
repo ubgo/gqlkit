@@ -204,6 +204,9 @@ func (g *generator) itemsAt(t *ast.Type, path string) (*ast.Type, error) {
 		list = t
 		return t.Elem, nil
 	}
+	if path != "" && slices.Contains(strings.Split(path, "."), "") { // jq, as earlier releases took it
+		return nil, fmt.Errorf("%q is not a path of fields (rows, edges.node); the answer itself is \"\"", path)
+	}
 	t, err := into(t)
 	if err != nil {
 		return nil, err

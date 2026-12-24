@@ -24,16 +24,10 @@ func misfit(v any, t reflect.Type, at string) string {
 		return misfit(v, t.Elem(), at)
 	}
 	switch {
-	case t == rawType:
+	case t == rawType, t == secretType && v != nil: // a secret is hidden whatever it is
 		return ""
 	case v == nil:
 		return at + " is null, and must not be"
-	case t == secretType:
-		switch v.(type) {
-		case *output.Object, []any:
-			return wrong("a plain value")
-		}
-		return ""
 	case t == reflect.TypeFor[ID]():
 		if _, ok := v.(json.Number); ok {
 			return ""
@@ -140,8 +134,16 @@ func readInto[R any](v any, secrets []SecretField, show bool) (out R, err error)
 	return out, nil
 }
 
-// seal is what Secret.UnmarshalJSON reads.
+// seal is what Secret.UnmarshalJSON reads, for each item of a list by itself: its
+// type is a list of Secret, however deep.
 func seal(v any, open, public bool) any {
+	if list, ok := v.([]any); ok {
+		out := make([]any, len(list))
+		for i, x := range list {
+			out[i] = seal(x, open, public)
+		}
+		return out
+	}
 	return &output.Object{Keys: []string{"$secret", "$open", "$public"}, Values: map[string]any{"$secret": v, "$open": open, "$public": public}}
 }
 

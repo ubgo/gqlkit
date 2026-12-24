@@ -493,3 +493,13 @@ func TestDescribe(t *testing.T) {
 		}
 	}
 }
+
+// A flag nobody has is named without what was typed after it in one word: that
+// may be a secret.
+func TestUnknownFlagHidesItsValue(t *testing.T) {
+	t.Parallel()
+	s := &session{t: t}
+	if code := s.run("widget", "get", "--pin zz7"); code != 2 || strings.Contains(s.stderr.String(), "zz7") || !strings.Contains(s.stderr.String(), "--pin") {
+		t.Errorf("exit %d: %s", code, s.stderr.String())
+	}
+}

@@ -1,0 +1,38 @@
+scalar Time
+scalar JSON
+scalar Date
+
+enum Power { ON OFF }
+
+type Widget { id: ID! n: Int }
+
+input Part { x: String }
+input Lock { x: String! }
+input Auth { user: String! tls: Lock }
+input Opts { name: String auth: Auth }
+input Address { city: String! zip: String }
+input Site { name: String! n: Int = 3 address: Address }
+
+type Query {
+  whole(a: Int!): Int
+  yes(a: Boolean!): Int
+  power(a: Power!): Int
+  time(a: Time!): Int
+  day(a: Date!): Int
+  json(a: JSON!): Int
+  texts(a: [String!]!): Int
+  powers(a: [Power!]!): Int
+  parts(a: [Part!]!): Int
+  body(a: String!): Int
+  color(a: String!): Int
+  between(from: Date, to: Power): Int
+  labels(format: String): Int
+  login(o: Opts, auth: Auth, tls: String): Int
+  all(org: ID!): [Widget!]!
+  widget(id: ID!): Widget
+}
+
+type Mutation {
+  makeSite(input: Site!): Int
+  drop(id: ID!, org: ID!): Boolean
+}

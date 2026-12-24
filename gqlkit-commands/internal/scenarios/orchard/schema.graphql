@@ -1,0 +1,132 @@
+"An RFC 3339 time."
+scalar DateTime
+"A calendar day."
+scalar Date
+"An exact decimal."
+scalar Decimal
+"Any JSON."
+scalar JSON
+
+enum Species { APPLE PEAR PLUM CHERRY }
+
+"A sensor on a tree."
+type Sensor {
+  id: ID!
+  label: String!
+  "The sensor's signing key."
+  key: String!
+  code: Int!
+  online: Boolean!
+}
+
+"A tree of an orchard."
+type Tree {
+  id: ID!
+  name: String!
+  species: Species!
+  heightCm: Int
+  price: Decimal
+  plantedAt: DateTime!
+  note: String
+  "Opens the tree's lock."
+  pin: String!
+  sensor: Sensor
+  tags: [String!]!
+  meta: JSON
+}
+
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+type TreeEdge { cursor: String! node: Tree }
+type TreeConnection { edges: [TreeEdge!]! pageInfo: PageInfo! totalCount: Int! }
+type Harvest { id: ID! crates: Int! pickedOn: Date! picker: String note: String }
+type HarvestPage { harvests: [Harvest]! nextCursor: String }
+type Reading { id: ID! value: Decimal! at: DateTime! sensor: Sensor! }
+type ReadingPage { readings: [Reading!]! hasMore: Boolean }
+type Setting { key: String! value: String secret: Boolean! }
+type AccessKey { id: ID! name: String! token: String! createdAt: DateTime! }
+type VaultKey { id: ID! token: String! parts: [String!]! serial: Int! owner: Worker }
+type Worker { id: ID! email: String! role: String! }
+type Orchard { id: ID! slug: String! name: String! }
+type Stats { trees: Int! byArea: [AreaCount!]! note: String }
+type AreaCount { area: String! count: Int! }
+union Hit = Tree | Worker
+
+input AddressInput { street: String! zip: String }
+input PlantInput {
+  orchardId: ID!
+  name: String!
+  species: Species!
+  heightCm: Int = 100
+  price: Decimal
+  plantedAt: DateTime
+  tags: [String!]
+  address: AddressInput
+}
+input WorkerInput { email: String! roles: [String!] address: AddressInput }
+
+"A sales contract."
+type Contract { id: ID! price: Decimal! big: Decimal! terms: JSON codes: [String!]! signed: Boolean! at: DateTime! buyer: Worker lines: [ContractLine!]! }
+type ContractLine { sku: String! cost: Decimal! }
+
+type Query {
+  "Get a contract."
+  contract(id: ID!): Contract
+  "List the contracts."
+  contracts: [Contract!]!
+  "List the trees."
+  trees(orchardId: ID!, first: Int, after: String, species: Species): TreeConnection!
+  "Get a tree."
+  tree(orchardId: ID!, id: ID!): Tree
+  "Show a tree with its web address."
+  treeCard(orchardId: ID!, id: ID!): Tree
+  "List the sensors."
+  sensors(orchardId: ID!, limit: Int, offset: Int): [Sensor!]!
+  "List the harvests."
+  harvests(orchardId: ID!, limit: Int, after: String): HarvestPage!
+  "List the readings."
+  readings(orchardId: ID!, page: Int, perPage: Int): ReadingPage!
+  "List the settings."
+  settings(orchardId: ID!): [Setting]!
+  "Export the settings with their values."
+  exportSettings(orchardId: ID!): [Setting]!
+  "List the access keys."
+  accessKeys: [AccessKey!]!
+  "Get a vault key."
+  vaultKey(id: ID!): VaultKey
+  "List the vault keys."
+  vaultKeys: [VaultKey!]!
+  "Count the trees."
+  countTrees(orchardId: ID!): Int!
+  "List the tags."
+  tags(orchardId: ID!): [String!]!
+  "The planting grid."
+  grid(orchardId: ID!): [[Int!]!]!
+  "Search everything."
+  search(text: String!): [Hit!]!
+  "Statistics of a time span."
+  stats(orchardId: ID!, from: DateTime, to: Date): Stats
+  orchardBySlug(slug: String!): Orchard
+  currentOrchard: Orchard
+  me: Worker
+}
+
+type Mutation {
+  "Plant a tree."
+  plantTree(input: PlantInput!): Tree!
+  "Remove a tree."
+  removeTree(orchardId: ID!, id: ID!): Boolean!
+  "Prune old trees."
+  pruneTrees(orchardId: ID!, olderThanDays: Int! = 30, species: Species): Int
+  "Set a setting."
+  setSetting(orchardId: ID!, key: String!, value: String!): Setting
+  "Create an access key. Its token is shown once."
+  createAccessKey(name: String!): AccessKey!
+  "Set a sensor's key."
+  rotateSensor(id: ID!, key: String!): Sensor!
+  "Register a worker."
+  registerWorker(input: WorkerInput!): Worker!
+  "Delete a harvest."
+  deleteHarvest(id: ID!): Boolean
+  "Move a harvest to another orchard."
+  moveHarvest(id: ID!, toOrchardId: ID!): Harvest
+}

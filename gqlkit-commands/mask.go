@@ -81,13 +81,29 @@ func standsFor(fields []*ast.Field, name string) bool {
 func maskIn(v any, fields []SecretField, mask string) any {
 	for _, f := range fields {
 		v = eachSecret(v, f, func(x any, public bool) any {
-			if public || x == nil {
+			if public {
 				return x
 			}
-			return mask
+			return masked(x, mask)
 		})
 	}
 	return v
+}
+
+// masked is mask in the place of a value, and in a list, however deep, in the
+// place of each item: a script that reads each gets as many.
+func masked(v any, mask string) any {
+	switch t := v.(type) {
+	case nil:
+		return nil
+	case []any:
+		out := make([]any, len(t))
+		for i, x := range t {
+			out[i] = masked(x, mask)
+		}
+		return out
+	}
+	return mask
 }
 
 // eachSecret is v with what change makes of each value a secret field has.

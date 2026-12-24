@@ -1,0 +1,39 @@
+scalar Zip
+scalar Blob
+scalar Decimal
+scalar Time
+scalar Day
+scalar Loose
+
+enum Level { LOW HIGH }
+enum Kind { BIG small Small }
+
+input Grid { tones: [[Level]] sizes: [[Int!]!] fine: [[Decimal]] }
+input Place { zip: Zip note: String loose: Loose }
+input Opts { days: Int = 30 force: Boolean = false }
+input Order { field: Level = LOW down: Boolean = true }
+input Ticket { id: ID note: String role: Level = LOW }
+
+type Item { id: ID! name: String size: Int }
+
+type Query {
+  paint(cells: [[Level]], grid: Grid): Boolean
+  shops(zip: Zip, zips: [Zip!], place: Place): [String!]
+  items(levels: [Level!], x: Level, o: Level, name: String! = "all"): [Item!]!
+  item(id: ID!): Item
+  blobs: [Blob]
+  need(place: Place!): Boolean
+  places(places: [Place!]): Boolean
+  echo(mode: String, at: Time, on: Day, kind: Kind, kinds: [Kind!], tags: [String!], ns: [Int!], times: [Time!], n: Int, price: Decimal): String
+  sheep(output: String): String
+  sheet(id: ID!, output: String!): String
+  ordered(by: Order = {field: HIGH, down: false}): [Item!]!
+}
+
+type Mutation {
+  purge(levels: [Level!]): Int
+  runJobs: [Blob]
+  wipe(opts: Opts = {days: 0, force: true}): Int!
+  deleteUser(id: ID!, ticket: Ticket): Int!
+  act(id: ID, n: Int = 5, level: Level = HIGH, at: Time, tags: [String!], loose: Loose): Int
+}

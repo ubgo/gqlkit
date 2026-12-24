@@ -1,0 +1,47 @@
+enum Mode { replace merge }
+
+type O { id: ID! }
+
+input NewShow { stationId: ID title: String }
+input NewShowReq { stationId: ID! title: String }
+input In { x: String y: String }
+
+type Query {
+  me: O
+  teamOf(org: ID!): O
+  crewOf(org: ID): O
+  projectOf(team: ID!, slug: String!): O
+  stationBySlug(slug: String!): O
+  ownerOf(text: String!): O
+  "Rows of an org, a team and a project."
+  list(org: ID, team: ID, project: ID): [O!]!
+  one(project: ID!): O
+  two(team: ID!): O
+  listCrew(org: ID, crew: ID): [O!]!
+  twoCrew(crew: ID!): O
+  pair(org: ID, owner: ID): O
+}
+
+type Mutation {
+  clear(team: ID!): Boolean
+  rm(project: ID!): Boolean
+  makeShow(input: NewShow!): Boolean
+  makeShowReq(input: NewShowReq!): Boolean
+  makeShowOpt(input: NewShow): Boolean
+  atStation(stationId: ID!): Boolean
+  atStationOpt(stationId: ID): Boolean
+  delZone(zone: ID): Boolean
+  manyZone(zone: ID!, ids: [ID!]): Boolean
+  zoneWord(zone: ID!): Boolean
+  sw(apply: Boolean!, mode: Mode!): Boolean
+  post(owner: ID!, body: String): Boolean
+  mk(org: ID!, n: Int): Boolean
+  keep(n: Int = 3, s: String, l: [String!], in: In): Boolean
+  signIn(name: String!, org: ID): String
+  createUser(name: String!, org: ID): String
+  moveUser(name: String!, org: ID): String
+  saveNext(name: String, org: ID): String
+  saveFound(name: String, org: ID): String
+  saveOwn(name: String, org: ID): String
+  saveBare(name: String, org: ID): String
+}

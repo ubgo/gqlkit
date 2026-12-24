@@ -45,6 +45,7 @@ func TestSampleSends(t *testing.T) {
 		"a filled filter":     {args: []string{"event", "list"}, vars: `{"filter":{"workspaceId":"ws1"}}`, out: answers["events"] + "\n"},
 		"events":              {args: []string{"event", "list", "--kinds", "created,SHARED", "--kinds", "deleted", "--after", "c1"}, vars: `{"filter":{"workspaceId":"ws1","kinds":["CREATED","SHARED","DELETED"]},"page":{"after":"c1"}}`},
 		"an empty list":       {args: []string{"event", "list", "--kinds", "[]"}, vars: `{"filter":{"workspaceId":"ws1","kinds":[]}}`},
+		"a plain value, bare": {args: []string{"report", "render", "r1", "--output", "csv", "-o", "table"}, vars: `{"id":"r1","output":"csv"}`, out: "id,name\n"},
 		"output is the API's": {args: []string{"report", "render", "r1", "--output", "csv", "-o", "yaml"}, vars: `{"id":"r1","output":"csv"}`, out: "id,name\n"},
 		"a group runs its list": {
 			args: []string{"var", "--project", "x", "-e", "e1"}, vars: `{"projectId":"p-x","environmentId":"e1"}`,
@@ -144,6 +145,7 @@ func TestSampleRefuses(t *testing.T) {
 		"a secret in argv":         {args: []string{"variable", "set", "DB", "--value", "zzz"}, says: "--value is secret"},
 		"no secret":                {args: []string{"variable", "set", "DB"}, says: "pass it with --value-stdin"},
 		"an empty secret":          {args: []string{"variable", "set", "DB", "--value-stdin"}, says: "stdin is empty"},
+		"no header to leave out":   {args: []string{"report", "render", "r1", "--output", "csv", "--no-headers"}, says: "unknown flag: --no-headers"},
 		"no such format":           {args: []string{"widget", "get", "w1", "-o", "zzz"}, says: "card, json, table, yaml"},
 		"two formats":              {args: []string{"widget", "get", "w1", "-o", "yaml", "--json"}, says: "different formats"},
 		"wrong jq":                 {args: []string{"widget", "get", "w1", "--jq", ".["}, says: "--jq"},

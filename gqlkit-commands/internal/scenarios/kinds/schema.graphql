@@ -1,0 +1,44 @@
+scalar JSON
+scalar Long
+scalar Time
+scalar Day
+
+enum Color { RED BLUE }
+
+type O { id: ID! }
+
+input Cell { a: Int! c: Color }
+input Filter { name: String n: Int }
+
+type Query {
+  "What a lookup and a fallback find."
+  look: JSON
+  crates(archived: String): [O!]!
+  users(state: String): [O!]!
+  find(at: Time, day: Day, days: [Day!]): Int
+  widgets(color: Color, order: [Color!], first: Int = 10, on: Boolean, filter: Filter): [O!]!
+  widget(id: ID!): O
+}
+
+type Mutation {
+  setGrid(f: [[Int!]!]!): Int
+  setGridBy(f: [[Int!]!]!): Int
+  setShades(f: [[Color!]!]!): Int
+  setShadesBy(f: [[Color!]!]!): Int
+  setAny(f: [JSON!]!): Int
+  setAnyBy(f: [JSON!]!): Int
+  setCellsBy(f: [[Cell!]!]!): Int
+  setJson(f: JSON!): Int
+  setJsonFound(f: JSON!): Int
+  setJsonFell(f: JSON!): Int
+  setOn(f: Boolean): Int
+  setRate(f: Float): Int
+  setRateFound(f: Float): Int
+  setRates(f: [[Float!]!]): Int
+  setLong(f: Long): Int
+  setWordBy(f: String!): Int
+  setJsonBy(f: JSON!): Int
+  createCrate(archived: Boolean, color: String): O
+  importUser(json: String): O
+  deleteWidget(id: ID!): Int
+}

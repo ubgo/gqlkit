@@ -173,7 +173,7 @@ func (g *generator) runnerFlags(c *commandspec.Command) []runnerFlag {
 		commandspec.FlagYes:         asks(c) || g.cfg.Flags[commandspec.FlagYes].Everywhere,
 		commandspec.FlagDryRun:      !added(c) || c.Custom.DryRun,
 		commandspec.FlagShowSecrets: g.masks(c),
-		commandspec.FlagNoHeaders:   shows && g.hasTable(c),
+		commandspec.FlagNoHeaders:   shows && g.hasHeaders(c),
 	}
 	var out []runnerFlag
 	for _, key := range commandspec.GlobalFlagValues {

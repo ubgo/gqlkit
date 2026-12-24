@@ -1,10 +1,14 @@
 package commands_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/spf13/cobra"
+	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
 
 // shop is a server with n items that serves them in each paging style, in pages
@@ -255,4 +259,61 @@ func strayCursor(a asked, events func(items, next string) string) string {
 	page, _ := a.Variables["page"].(map[string]any)
 	after, _ := page["after"].(string)
 	return events(`[]`, `"`+after+`x"`)
+}
+
+// An answer that is the list itself, with no count beside it, is followed by
+// its rows: until a page has none.
+func TestPagesOfABareList(t *testing.T) {
+	t.Parallel()
+	type vars struct {
+		Limit  *int `json:"limit,omitzero"`
+		Offset *int `json:"offset,omitzero"`
+	}
+	op := &commands.Operation[vars, []int]{
+		Command: "nums", Field: "nums", Kind: commands.KindQuery, Document: "query($limit: Int, $offset: Int) { nums(limit: $limit, offset: $offset) }",
+	}
+	for args, want := range map[string]string{"--all": "[1,2,3,4,5]", "--limit 4": "[1,2,3,4]", "": "[1,2,3]"} {
+		var out, errs strings.Builder
+		root := &cobra.Command{Use: "acme"}
+		app, err := commands.New(root, commands.Settings{Name: "acme"}, commands.Options{
+			Stdout: &out, Stderr: &errs, Terminal: &commands.Terminal{},
+			Send: func(_ context.Context, _ *cobra.Command, req commands.Request) (*commands.Response, error) {
+				var v vars
+				if err := json.Unmarshal(req.Variables, &v); err != nil {
+					return nil, err
+				}
+				all, at := []string{"1", "2", "3", "4", "5"}, 0
+				if v.Offset != nil {
+					at = min(*v.Offset, len(all))
+				}
+				return &commands.Response{Status: 200, Data: json.RawMessage(`{"nums":[` + strings.Join(all[at:min(at+3, len(all))], ",") + "]}")}, nil
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd := &cobra.Command{Use: "nums", Args: commands.Words(0)}
+		limit, all := commands.LimitFlag(cmd, app, ""), commands.AllFlag(cmd, app)
+		o := app.Output(cmd, commands.OutputSpec{Formats: []commands.Format{commands.JSON}})
+		app.Run(cmd, func(c *commands.Ctx, _ []string) error {
+			return commands.Pages(c, o, op, vars{}, commands.OffsetPages{LimitVar: "limit", OffsetVar: "offset", PageSize: 3, MaxItems: 100}, commands.PageRequest{Limit: limit, All: all})
+		})
+		if err := app.Add(cmd); err != nil {
+			t.Fatal(err)
+		}
+		if code := app.Execute(append(strings.Fields("nums --jq ."), strings.Fields(args)...)); code != 0 || out.String() != want+"\n" {
+			t.Errorf("nums %s: exit %d, printed %q, want %s: %s", args, code, out.String(), want, errs.String())
+		}
+	}
+}
+
+// A page size no page can have is refused on a single request too.
+func TestPageSizeOfOneRequest(t *testing.T) {
+	t.Parallel()
+	for _, line := range []string{"widget list --first 0", "widget list --first=-2 --dry-run", "report list --page-size 0"} {
+		s := &session{t: t}
+		if code := s.run(strings.Fields(line)...); code != 2 || len(s.sent()) > 0 {
+			t.Errorf("%s: exit %d, %d requests: %s", line, code, len(s.sent()), s.stderr.String())
+		}
+	}
 }

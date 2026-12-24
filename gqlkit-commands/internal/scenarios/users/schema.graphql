@@ -1,0 +1,66 @@
+# Blind test 1's app: users, teams and a daily report (rebuilt from the
+# round's report; synthetic names).
+scalar DateTime
+scalar Date
+
+enum Role { ADMIN MEMBER VIEWER }
+
+type Address { street: String! city: String! }
+type Phone { kind: String number: String! }
+
+type User {
+  id: ID!
+  name: String!
+  email: String!
+  role: Role!
+  "The user's API key (secret)."
+  apiKey: String
+  address: Address
+  phones: [Phone!]!
+  createdAt: DateTime!
+}
+
+type UserPage { items: [User!]! totalCount: Int! }
+type Team { slug: String! name: String! }
+
+input AddressInput { street: String! city: String! }
+input PhoneInput { kind: String number: String! }
+input CreateUserInput {
+  "The user's name."
+  name: String!
+  "Where mail goes."
+  email: String
+  "The first passphrase."
+  passphrase: String!
+  "The role."
+  role: Role
+  "The postal address."
+  address: AddressInput!
+  phones: [PhoneInput!]!
+}
+
+type Query {
+  "List users, a page at a time."
+  users("Most users per page." limit: Int = 20, "Skip this many users." offset: Int, "Only this role." role: Role, "Only users created after this time." createdAfter: DateTime): UserPage!
+  "One user."
+  user("The user's id." id: ID!): User
+  "How many users have a role."
+  userCount("Only this role." role: Role): Int!
+  "The report of one day."
+  dailyReport("The day." day: Date!): String!
+  "Every team."
+  teams: [Team!]!
+}
+
+type Mutation {
+  "Create a user."
+  createUser(input: CreateUserInput!): User!
+  "Delete a user."
+  deleteUser("The user's id." id: ID!): Boolean!
+  "Set a user's API key."
+  setApiKey("The user's id." id: ID!, "The new key." key: String!): User!
+  "Delete a team."
+  deleteTeam("The team's slug." slug: String!): Boolean!
+  "Invite a user until a time."
+  inviteUser("Where the invitation goes." email: String!, "When the invitation ends." expiresAt: DateTime!): Boolean!
+}

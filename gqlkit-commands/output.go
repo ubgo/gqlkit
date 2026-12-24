@@ -66,6 +66,11 @@ func (a *App) Output(cmd *cobra.Command, spec OutputSpec) *Output {
 		f.format.name = name
 		addOwn(cmd, &f.format, name, short, ownDocs[FlagOutput]+strings.Join(names, ", "))
 	}
+	for _, flag := range []string{f.output.name, f.format.name} {
+		if flag != "" {
+			_ = cmd.RegisterFlagCompletionFunc(flag, cobra.FixedCompletions(names, cobra.ShellCompDirectiveNoFileComp))
+		}
+	}
 	return o
 }
 
@@ -158,7 +163,7 @@ func (o *Output) format(a *App, f *runnerFlags) (Format, error) {
 	}
 	if by == "" {
 		name = o.spec.Default
-		if name == "" && a.terminal().Out {
+		if name == "" && a.terminal().Out && !f.jq.given { // what --jq gives has no columns to choose
 			name = o.spec.Terminal
 		}
 		if name == "" || f.reshapes() != "" && name != commandspec.FormatYAML && name != commandspec.FormatTable {

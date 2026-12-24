@@ -282,8 +282,8 @@ func (p *plan) aboutFlag(c *commandspec.Command, a *commandspec.Arg) aboutFlag {
 	if !a.Secret && !f.List && f.Kind == commandspec.ArgBool {
 		f.FalseForm = "--" + f.Flag + "=false"
 	}
-	if a.Default != nil {
-		if b, err := plainJSON(a.Default, ""); err == nil {
+	if v := switchDefault(a); v != nil {
+		if b, err := plainJSON(v, ""); err == nil {
 			raw := json.RawMessage(bytes.TrimSpace(b))
 			f.Default = &raw
 		}
@@ -297,6 +297,23 @@ func listForm(splits bool) string {
 		return "repeat the flag, or separate with commas"
 	}
 	return "repeat the flag"
+}
+
+// switchDefault is an argument's default as its flag gives it: what a switch
+// sends the opposite of is the opposite, and one of two words is on or off.
+func switchDefault(a *commandspec.Arg) any {
+	on, isBool := a.Default.(bool)
+	switch {
+	case a.Invert != nil && isBool:
+		return !on
+	case a.Bool != nil && a.Default == a.Bool.True:
+		return true
+	case a.Bool != nil && a.Default == a.Bool.False:
+		return false
+	case a.Bool != nil:
+		return nil
+	}
+	return a.Default
 }
 
 func (p *plan) aboutAdded(c *commandspec.Command, d *aboutCommand) {

@@ -1,0 +1,40 @@
+scalar JSON
+scalar DateTime
+
+enum Dir { ASC DESC }
+
+type Key { id: ID! }
+type User { id: ID! name: String key: Key! }
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+type Edge { node: User! }
+type EventConnection { edges: [Edge!]! pageInfo: PageInfo! }
+type OrderPage { items: [User!]! nextCursor: String }
+type CratePage { rows: [User!]! totalPages: Int! }
+type Info { count: Int }
+type Item { id: ID! name: String }
+type ItemPage { info: Info results: [Item!]! }
+type Medium { pageInfo: PageInfo! media: [Item!]! }
+type Widget { id: ID! s: String j: JSON n: Int }
+type Crate { id: ID! codes: [String!] }
+
+input EventFilter { after: DateTime before: DateTime }
+input UserFilter { limit: Int name: String }
+input PageInput { first: Int = 7 after: String dir: Dir = ASC archived: Boolean = true }
+
+type Query {
+  events(filter: EventFilter, first: Int, after: String): EventConnection!
+  notes(from: EventFilter, to: EventFilter, first: Int): EventConnection!
+  users(filter: UserFilter, limit: Int, offset: Int): [User!]!
+  orders(limit: Int, after: String): OrderPage!
+  crates(pageNo: Int, pageSize: Int): CratePage!
+  feed(page: PageInput = { first: 2, dir: DESC, archived: false }): EventConnection!
+  items(limit: Int): ItemPage!
+  media(limit: Int): Medium!
+  widgets: [Widget!]!
+  widget: Widget
+}
+
+type Mutation {
+  createWidget(name: String!): Widget
+  createCrate(name: String!): Crate
+}

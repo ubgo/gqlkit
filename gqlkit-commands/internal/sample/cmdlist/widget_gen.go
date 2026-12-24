@@ -38,7 +38,7 @@ func widgetCreateCommand(app *commands.App, code Code) *cobra.Command {
 	styleBorderFlag := commands.EnumFlag(cmd, "style-border", "one of RED|BLUE", ColorRed, ColorBlue)
 	signingKeyFlag := commands.SecretFlag(cmd, "signing-key", "The key the widget signs with.").NotAsked()
 	metadataFlag := commands.JSONFlag(cmd, "metadata", "Any JSON. JSON, @file or - for stdin")
-	partsFlag := commands.JSONListFlag(cmd, "parts", "a PartInput: JSON, @file or - for stdin (repeat it)")
+	partsFlag := commands.JSONListFlag(cmd, "parts", "a PartInput (must hold name): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{
@@ -116,7 +116,12 @@ func widgetDeleteCommand(app *commands.App, code Code) *cobra.Command {
 	forceFlag := commands.BoolFlag(cmd, "force", "(default false)")
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{
-		Formats: []commands.Format{commands.JSON, commands.YAML},
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {

@@ -1,0 +1,15 @@
+# Blind test 4's upgrade app, schema v1 (synthetic names).
+type Widget { id: ID! name: String! }
+input WidgetInput { name: String! }
+type Query {
+  "One widget."
+  widget("The widget's id." id: ID!): Widget
+  "Every widget."
+  widgets(limit: Int, offset: Int): [Widget!]!
+  "How many gadgets there are."
+  gadgetCount: Int!
+}
+type Mutation {
+  "Create a widget."
+  createWidget("The widget." input: WidgetInput!): Widget!
+}

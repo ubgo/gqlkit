@@ -15,7 +15,7 @@ type PagingSpec struct {
 	Items string
 	// Next is the next cursor (cursor; relay reads pageInfo).
 	Next string
-	// HasNext says whether another page follows (page, cursor).
+	// HasNext says whether another page follows (page).
 	HasNext string
 	// Total is the number of items (offset), TotalPages of pages (page).
 	Total, TotalPages string

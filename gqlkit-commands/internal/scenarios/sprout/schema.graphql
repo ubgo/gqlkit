@@ -1,0 +1,56 @@
+scalar DateTime
+scalar Date
+scalar Decimal
+scalar Long
+scalar JSON
+enum PlantStatus { SEEDLING GROWING READY SOLD }
+"A bed of plants."
+type Bed { id: ID! name: String! note: String }
+"A plant in the greenhouse."
+type Plant {
+  id: ID! name: String! status: PlantStatus! organic: Boolean! height: Float price: Decimal count: Long!
+  plantedAt: DateTime harvestOn: Date labels: [String!]! meta: JSON bed: Bed
+}
+type PlantPage { items: [Plant!]! next: String total: Int! }
+"A setting of a greenhouse; value is secret when secret is true."
+type Setting { key: String! value: String secret: Boolean! }
+type Device { id: ID! name: String! pairingCode: String! }
+type Reading { at: DateTime! celsius: Float! }
+type Query {
+  "List plants."
+  plants(status: PlantStatus, labels: [String!], limit: Int, after: String): PlantPage!
+  "List beds."
+  beds(limit: Int, offset: Int): [Bed!]!
+  "Get one plant."
+  plant(id: ID!): Plant
+  "List settings."
+  settings(house: ID!): [Setting!]!
+  "Export settings with their values."
+  exportSettings(house: ID!): [Setting!]!
+  "List devices."
+  devices: [Device!]!
+  "Read a device's temperatures."
+  readings(deviceId: ID!, since: DateTime, until: DateTime, on: Date, min: Float): [Reading!]!
+  "How many plants there are."
+  plantCount: Int!
+  "The names of every plant."
+  plantNames: [String!]!
+}
+input NewPlant {
+  name: String! status: PlantStatus = SEEDLING organic: Boolean height: Float price: Decimal count: Long
+  plantedAt: DateTime harvestOn: Date labels: [String!] meta: JSON bedId: ID
+}
+type Mutation {
+  "Add a plant."
+  createPlant(input: NewPlant!): Plant!
+  "Remove a plant."
+  deletePlant(id: ID!): Boolean!
+  "Move plants to a bed."
+  movePlants(ids: [ID!]!, bedId: ID!): Int!
+  "Pair a device."
+  pairDevice(name: String!, phrase: String!): Device!
+  "Set a setting."
+  setSetting(house: ID!, key: String!, value: String!): Setting!
+  "Empty a bed."
+  emptyBed(id: ID!, hard: Boolean = false): Int
+}

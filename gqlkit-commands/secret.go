@@ -14,8 +14,9 @@ import (
 // for a program or a file that needs it. Ctx.Show gives what may be printed.
 type Secret struct {
 	text string
-	// number says that the server knows it as a number or a switch, no text.
-	number bool
+	// raw says that the server knows it as other JSON than a text: a number, a
+	// switch, or an object of a JSON scalar. text is that JSON then.
+	raw bool
 	// open: the command is made to show it. public: the field beside it (When)
 	// says that it is no secret.
 	open, public bool
@@ -53,7 +54,7 @@ type sealed struct {
 	Public bool            `json:"$public"`
 }
 
-// UnmarshalJSON reads a text, a number or a switch.
+// UnmarshalJSON reads a text, or any other JSON as it is.
 func (s *Secret) UnmarshalJSON(b []byte) error {
 	var in sealed
 	if json.Unmarshal(b, &in) == nil && in.Value != nil {
@@ -67,12 +68,35 @@ func (s *Secret) UnmarshalJSON(b []byte) error {
 	case nil:
 		*s = Secret{}
 		return nil
-	case *output.Object, []any:
-		return fmt.Errorf("a secret is a text or a number")
+	case []any: // of a scalar that holds a list
+		list, open, public := unsealed(v)
+		raw, err := output.Marshal(list)
+		*s = Secret{text: string(raw), raw: true, open: open, public: public}
+		return err
+	case *output.Object:
+		*s = Secret{text: string(b), raw: true, open: in.Open, public: in.Public}
+		return nil
 	}
 	_, isText := v.(string)
-	*s = Secret{text: output.Text(v), number: !isText, open: in.Open, public: in.Public}
+	*s = Secret{text: output.Text(v), raw: !isText, open: in.Open, public: in.Public}
 	return nil
+}
+
+// unsealed is a list whose items seal has sealed, and what was said of them.
+func unsealed(v any) (plain any, open, public bool) {
+	switch t := v.(type) {
+	case []any:
+		out := make([]any, len(t))
+		for i, x := range t {
+			out[i], open, public = unsealed(x)
+		}
+		return out, open, public
+	case *output.Object:
+		if inner, ok := t.Values["$secret"]; ok {
+			return inner, t.Values["$open"] == true, t.Values["$public"] == true
+		}
+	}
+	return v, false, false
 }
 
 // Show is the text of a secret this command may print: the real one when its
@@ -95,8 +119,10 @@ func (c *Ctx) MarkSecret(text string) Secret {
 
 // sent is the value a request sends for a secret.
 func (s Secret) sent() any {
-	if s.number {
-		return json.Number(s.Reveal())
+	if s.raw {
+		if v, err := output.Decode([]byte(s.Reveal())); err == nil {
+			return output.Plain(v)
+		}
 	}
 	return s.Reveal()
 }

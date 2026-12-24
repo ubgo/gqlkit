@@ -2,6 +2,7 @@ package commandgen
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -166,9 +167,13 @@ func (p *plan) output(f *goFile, c *commandspec.Command, assign string) {
 	if len(rest) > 0 {
 		f.p("%s,", strings.Join(rest, ", "))
 	}
-	if len(c.NoFlags) > 0 {
+	without := slices.Clone(c.NoFlags)
+	if g.hasTable(c) && !g.hasHeaders(c) && !slices.Contains(without, commandspec.FlagNoHeaders) {
+		without = append(without, commandspec.FlagNoHeaders)
+	}
+	if len(without) > 0 {
 		var keys []string
-		for _, key := range c.NoFlags {
+		for _, key := range without {
 			keys = append(keys, flagConst(key))
 		}
 		f.p("Without: []string{%s},", strings.Join(keys, ", "))

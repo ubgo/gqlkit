@@ -89,8 +89,8 @@ type aboutFlag struct {
 	Choices    []string         `json:"choices,omitempty"`
 	ListForm   string           `json:"listForm,omitempty"`
 	File       bool             `json:"file,omitempty"`
-	Sends      *ordered[any]    `json:"sends,omitempty"`
 	FalseForm  string           `json:"falseForm,omitempty"`
+	Sends      *ordered[any]    `json:"sends,omitempty"`
 	Default    *json.RawMessage `json:"default,omitempty"`
 	Secret     bool             `json:"secret,omitempty"`
 	Doc        string           `json:"doc,omitempty"`
