@@ -78,7 +78,8 @@ func (g *generator) checkArg(c *commandspec.Command, a *commandspec.Arg) []error
 	ways := []setting{file, boolMap, invert}
 	errs := pairs(a, []setting{secret}, []setting{positional, def, file, boolMap, invert, choices})
 	errs = append(errs, pairs(a, ways, ways)...)
-	errs = append(errs, pairs(a, ways, []setting{positional, choices})...)
+	errs = append(errs, pairs(a, ways, []setting{choices})...)
+	errs = append(errs, pairs(a, []setting{boolMap, invert}, []setting{positional})...) // a file can be a word: import FILE
 	errs = append(errs, pairs(a, []setting{fill, set}, []setting{positional, def, secret})...)
 	errs = append(errs, pairs(a, []setting{fill}, []setting{set})...)
 	bad := func(format string, args ...any) {

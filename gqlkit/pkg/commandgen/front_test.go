@@ -346,3 +346,36 @@ func TestSchemaClashes(t *testing.T) {
 		t.Errorf("the summary does not say so:\n%s", notes)
 	}
 }
+
+// TestWhatAFlagIsSaidToDo: a command made to print its secrets still masks them
+// in a table, so it has --show-secrets where it has one, and an inverted
+// switch says its own default, not what it sends.
+func TestWhatAFlagIsSaidToDo(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "schema.graphql")
+	if err := os.WriteFile(path, []byte(frontSDL), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code := func(formats ...string) string {
+		cfg := scalars()
+		cfg.Schema, cfg.Package = []string{path}, "list"
+		res, err := Build(cfg, Filter(func(op *Operation) bool { return op.Name == "widgets" }), Hook(func(m *Model) error {
+			m.Secrets.Fields = []string{"Widget.token"}
+			c := m.Field("widgets")
+			c.Secrets, c.Output = commandspec.SecretsShow, &commandspec.CommandOutput{Formats: formats}
+			big := c.Arg("big")
+			big.Invert, big.Default, big.Flag = &commandspec.Invert{Flag: "small"}, true, "small"
+			return nil
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(res.Files["widget_gen.go"])
+	}
+	if text := code("json", "table"); !strings.Contains(text, "Select: true, Secrets: true") || !strings.Contains(text, "opposite of big (default false)") {
+		t.Errorf("with a table:\n%s", text)
+	}
+	if text := code("json"); strings.Contains(text, "Select: true, Secrets: true") {
+		t.Errorf("without a table:\n%s", text)
+	}
+}

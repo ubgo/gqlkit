@@ -31,12 +31,25 @@ func (g *generator) formatsOf(c *commandspec.Command) []string {
 	names := slices.Clone(o.Formats)
 	if len(names) == 0 {
 		names = append(sortedKeys(o.Define), commandspec.FormatJSON, commandspec.FormatYAML)
-		if c.Selection != "" || added(c) || len(o.Columns) > 0 {
+		if c.Selection != "" && !g.onlyNested(c) || added(c) || len(o.Columns) > 0 {
 			names = append(names, commandspec.FormatTable)
 		}
 	}
 	slices.Sort(names)
 	return slices.Compact(names)
+}
+
+// onlyNested is whether a row has nothing but objects and lists in it, so a
+// table could print none of it, which a change would find out after it ran.
+func (g *generator) onlyNested(c *commandspec.Command) bool {
+	root := g.rootOf(c)
+	if root == nil || c.Paging != nil || outputOf(c).From != "" {
+		return false
+	}
+	return !slices.ContainsFunc(root.SelectionSet, func(s ast.Selection) bool {
+		f, ok := s.(*ast.Field)
+		return !ok || f.Definition == nil || len(f.SelectionSet) == 0 && f.Definition.Type.Elem == nil
+	})
 }
 
 // printsBuiltin is whether a command has a format of its answer as it is,

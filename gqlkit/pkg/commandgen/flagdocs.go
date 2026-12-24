@@ -41,7 +41,11 @@ func (g *generator) flagDoc(c *commandspec.Command, a *commandspec.Arg) string {
 	if a.Fill != nil {
 		marks = append(marks, "from the app when left out")
 	} else if a.Default != nil {
-		marks = append(marks, "default "+docValue(a.Default))
+		def := a.Default
+		if on, isBool := def.(bool); isBool && a.Invert != nil {
+			def = !on // what the switch is, not what it sends
+		}
+		marks = append(marks, "default "+docValue(def))
 	}
 	doc := commandspec.LineText(a.Doc)
 	if doc != "" && takes != "" && !commandspec.EndsSentence(doc) {
