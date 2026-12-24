@@ -95,6 +95,9 @@ type call struct {
 	asked       *commandspec.Command
 	secretPaths []string
 	secretWhen  map[string]string
+	// lookup is what the request looks up (sendLookup), "" for one that is no
+	// lookup.
+	lookup specText
 	// sourced are the arguments a value or a lookup filled, and scope the
 	// values as the call was given them.
 	sourced map[*commandspec.Arg]bool
@@ -122,6 +125,9 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	}
 	mutation := c.kind == commandspec.KindMutation
 	inv.did.sent.Store(true)
+	if c.lookup == "" {
+		inv.did.asked.Store(true)
+	}
 	if mutation {
 		inv.did.open.Add(1)
 	}
@@ -288,13 +294,14 @@ func (inv *invocation) finish(c *call, resp *Response) (*answer, error) {
 	if failed {
 		refused = inv.mapError(resp, firstError(resp))
 	}
-	if c.kind == commandspec.KindMutation && err == nil {
-		inv.did.settle(c, n, resp, data, refused)
-	}
+	ran := c.kind == commandspec.KindMutation && err == nil && inv.did.settle(c, n, resp, data, refused)
 	ans := &answer{Response: resp, served: data, sent: c.vars}
 	if len(inv.hooksFor(inv.list.Hooks.After, c.command)) > 0 {
 		before := bytes.Clone(resp.Data) // a hook may write into Data itself
 		if err := inv.runAfterHooks(c, resp); err != nil {
+			if ran && refused == nil && errors.As(err, new(*verdict)) {
+				inv.did.disowned()
+			}
 			return nil, hookFailedToo(refused, err)
 		}
 		if !bytes.Equal(before, resp.Data) {
@@ -309,6 +316,8 @@ func (inv *invocation) finish(c *call, resp *Response) (*answer, error) {
 		return ans, nil
 	}
 	if len(resp.Errors) > 0 && ans.rootValue(c) {
+		failure := *refused
+		refused.unread = &failure
 		refused.Exit = commandspec.ExitPartial
 		if inv.serverCode(resp.Errors[0]) == "" {
 			refused.Code = commandspec.CodePartial

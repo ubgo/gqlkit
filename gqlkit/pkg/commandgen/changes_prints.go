@@ -85,7 +85,22 @@ func formatDiffs(was, now commandspec.Format) []string {
 	if was.Text != now.Text {
 		out = append(out, "its template is another")
 	}
+	if was.Kind == commandspec.FormatGo && now.Kind == was.Kind {
+		return append(out, readDiffs(was.Columns, now.Columns)...)
+	}
 	return append(out, columnDiffs(was.Columns, now.Columns, nil)...)
+}
+
+// readDiffs are the fields a renderer in Go reads now and did not name before:
+// an answer without one is refused. One it reads no more refuses less.
+func readDiffs(was, now []commandspec.Column) []string {
+	var out []string
+	for _, col := range now {
+		if !slices.ContainsFunc(was, func(c commandspec.Column) bool { return c.Path == col.Path }) {
+			out = append(out, "it refuses an answer without "+cellText(col))
+		}
+	}
+	return out
 }
 
 func quotedOrNone(s string) string {

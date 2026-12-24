@@ -167,7 +167,7 @@ Widgets in Relay pages.
 - `--name` string
 - `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN
 - `--tags` list of string, repeat the flag
-- `--filter-after` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w): Created after this time.
+- `--filter-after` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w: Created after this time.
 - `--filter-json` JSON, @file or -: The whole WidgetFilter; field flags override its fields
 
 Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.

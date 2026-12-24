@@ -78,7 +78,7 @@ func prefixJoin(n ast.Node, _ []ast.Node) bool {
 func TestFlagLogicHasOneSource(t *testing.T) {
 	const spec, gen, runner = "commandspec", "commandgen", "commands"
 	rules := []flagRule{
-		{"NoFlags read", selects("NoFlags"), []string{spec + ":MountFlags", spec + ":flagInScope", spec + ":checker.command"}},
+		{"NoFlags read", selects("NoFlags"), []string{spec + ":MountFlags", spec + ":Command.drops", spec + ":checker.command"}},
 		{"a flag's scope", refersTo("flagInScope"), []string{spec + ":MountFlags", spec + ":flagInScope"}},
 		{"a command's own flags", refersTo("ownFlags"), []string{spec + ":MountFlags", spec + ":ownFlags", spec + ":checker.commandFlags", spec + ":flagOwner"}},
 		{"the clash prefix joined to a name", prefixJoin, []string{spec + ":MountFlags"}},

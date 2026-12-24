@@ -242,18 +242,19 @@ func TestOddValuesNeverVanish(t *testing.T) {
 					args := append(slices.Clone(base), "-o", f)
 					r := runOdd(t, l, oddJSON(rows), partial, false, args...)
 					label := fmt.Sprintf("%s, partial %v: %q", name, partial, args)
-					told := partial && way != "raw" // a handler that prints Raw left the error behind
-					want, refused, noted := oddWant(f, rows, told)
+					// A handler that prints Raw prints a value of its own: every
+					// row of it counts, though the answer was not whole.
+					want, refused, noted := oddWant(f, rows, partial && way != "raw")
 					exit := 0
 					switch {
 					case refused != "":
 						exit = commandspec.ExitOutputFailed
-					case told:
-						exit = commandspec.ExitPartial
-					case f == "template" && slices.Contains(rows, nil):
+					case f == "template" && slices.Contains(rows, nil) && (!partial || way == "raw"):
 						exit = commandspec.ExitOutputFailed // it reads .key of null
+					case partial:
+						exit = commandspec.ExitPartial
 					}
-					if told && !strings.Contains(r.stderr, oddServerSays) {
+					if panicked := strings.Contains(r.stderr, "panicked"); partial && !panicked && !strings.Contains(r.stderr, oddServerSays) {
 						t.Errorf("%s: the server's error is not said: %q", label, r.stderr)
 					}
 					switch checked := strings.HasPrefix(f, "kv") || f == "lines"; {
@@ -263,7 +264,7 @@ func TestOddValuesNeverVanish(t *testing.T) {
 						t.Errorf("%s: a note about null: want %v: %q", label, noted, r.stderr)
 					case !checked && f != "gofmt" && r.code != exit:
 						t.Errorf("%s: exit %d %q %s, want exit %d", label, r.code, r.stdout, r.stderr, exit)
-					case told && f == "gofmt" && r.code != exit:
+					case partial && way != "raw" && f == "gofmt" && r.code != exit:
 						t.Errorf("%s: a renderer got a row the server could not give: exit %d %s", label, r.code, r.stderr)
 					case r.code == commandspec.ExitOutputFailed && r.stdout != "":
 						t.Errorf("%s: exit 12 after printing %q", label, r.stdout)

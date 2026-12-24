@@ -12,7 +12,8 @@ import (
 )
 
 // GraphQLError is one error of an answer. It decodes from the server's
-// JSON whole: what is not a field of its own is in Fields.
+// JSON whole: what is not a field of its own is in Fields. A number in
+// Extensions and Fields is a json.Number, with the digits it came with.
 type GraphQLError struct {
 	Message string `json:"message"`
 	// Path holds field names (string) and list indexes (a number).
@@ -40,8 +41,11 @@ func (e *GraphQLError) UnmarshalJSON(b []byte) error {
 		return err
 	}
 	var all map[string]any
-	if err := json.Unmarshal(b, &all); err != nil {
+	if err := decodeInto(b, &all); err != nil {
 		return err
+	}
+	if ext, ok := all["extensions"].(map[string]any); ok {
+		own.Extensions = ext // with the numbers' own digits
 	}
 	for _, k := range ownFields {
 		delete(all, k)
@@ -63,7 +67,7 @@ func (e GraphQLError) MarshalJSON() ([]byte, error) {
 	for _, k := range ownFields {
 		delete(all, k)
 	}
-	if err := json.Unmarshal(b, &all); err != nil {
+	if err := decodeInto(b, &all); err != nil {
 		return nil, err
 	}
 	return json.Marshal(all)
@@ -78,7 +82,7 @@ func (inv *invocation) serverCode(e GraphQLError) string {
 	}
 	var sent any
 	if b, err := json.Marshal(e); err == nil {
-		_ = json.Unmarshal(b, &sent)
+		_ = decodeInto(b, &sent)
 	}
 	if v, ok, _ := jqx.One(path, sent, nil); ok {
 		return textOf(v)

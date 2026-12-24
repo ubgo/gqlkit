@@ -224,6 +224,12 @@ func (r *runValues) addSecret(v string) {
 // shell) names a format of the list, not a person's data, so the list's
 // own text that names it stays whole. work may end it (unlessStopped).
 func (s *seen) known(text string, secretKeys, names map[string]bool, work *effort) known {
+	return s.judged(text, false, secretKeys, names, work)
+}
+
+// judged is known; quotes says that text may quote the answers, but for their
+// secrets (verdict).
+func (s *seen) judged(text string, quotes bool, secretKeys, names map[string]bool, work *effort) known {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	k := known{counts: map[string]int{}, elsewhere: map[string]bool{}}
@@ -256,7 +262,9 @@ func (s *seen) known(text string, secretKeys, names map[string]bool, work *effor
 	}
 	for _, a := range s.answers {
 		v := plainAnswer(a)
-		walkLeaves(v, func(x string) { r.add(r.rest, x) })
+		if !quotes {
+			walkLeaves(v, func(x string) { r.add(r.rest, x) })
+		}
 		secretLeaves(v, secretKeys, false, r.addSecret)
 	}
 	for _, set := range []map[string]bool{r.secret, r.parts, r.rest} {

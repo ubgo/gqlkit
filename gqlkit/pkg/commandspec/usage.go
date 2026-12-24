@@ -264,7 +264,7 @@ func TimeForms(l *List, kind string) string {
 		forms = "YYYY-MM-DD, or RFC 3339 (its day)"
 	}
 	if IsTrue(l.Flags.Time.Relative) {
-		forms += ", or an age: 7d ago, +7d ahead (units s, m, h, d, w)"
+		forms += ", or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w"
 	}
 	return forms
 }

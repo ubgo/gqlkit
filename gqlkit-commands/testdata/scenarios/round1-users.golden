@@ -192,7 +192,7 @@ stdout:
   |       --role string     Only this role. (one of ADMIN|MEMBER|VIEWER)
   |       --select string   GraphQL selection that replaces the default
   |       --show-secrets    print secret fields unmasked
-  |       --since string    Only users created after this time. (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))
+  |       --since string    Only users created after this time. (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)
 
 ## B10
 $ acme user list --jq '.items|length'
@@ -361,13 +361,13 @@ stdout:
   | Invite a user until a time.
   | 
   | - `--email` string, required: Where the invitation goes.
-  | - `--expires-at` time, required, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w): When the invitation ends.
+  | - `--expires-at` time, required, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w: When the invitation ends.
   | 
   | ### `acme report daily`
   | 
   | The report of one day.
   | 
-  | - `--day` date, required, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w): The day.
+  | - `--day` date, required, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w: The day.
   | 
   | ### `acme team delete SLUG`
   | 
@@ -418,7 +418,7 @@ stdout:
   | - `--limit` int, page size and stop: API argument limit, default 20: Most users per page.
   | - `--offset` int: Skip this many users.
   | - `--role` enum, one of ADMIN|MEMBER|VIEWER: Only this role.
-  | - `--since` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w): Only users created after this time.
+  | - `--since` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w: Only users created after this time.
   | 
   | Paged: --all follows every page, --limit N is the page size and gives the first N items.
   | 
@@ -491,7 +491,7 @@ stdout:
 $ acme describe --json user
 exit: 0
 stdout:
-  | {"app":"acme","version":"v1.0.0","command":{"name":"user","kind":"group","summary":"Read and change users","commands":["create","delete","get","list","set-key","stats"],"runs":"user list","flags":[{"flag":"limit","arg":"limit","type":"Int","kind":"int","default":20,"doc":"page size and stop: API argument limit, default 20: Most users per page."},{"flag":"offset","arg":"offset","type":"Int","kind":"int","doc":"Skip this many users."},{"flag":"role","arg":"role","type":"Role","kind":"enum","choices":["ADMIN","MEMBER","VIEWER"],"doc":"Only this role."},{"flag":"since","arg":"createdAfter","type":"DateTime","kind":"time","forms":"RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)","doc":"Only users created after this time."}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"all","flag":"all"},{"key":"limit","flag":"limit"},{"key":"dry-run","flag":"dry-run","short":"n"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"bare"}],"confirm":null,"output":{"formats":["apikeys","card","env","json","keys","table","yaml"],"columns":[{"title":"ID","path":".id"},{"title":"NAME","path":".name"},{"title":"EMAIL","path":".email"},{"title":"ROLE","path":".role"},{"title":"API KEY","path":".apiKey"},{"title":"CREATED","path":".createdAt"}],"secretPaths":[".items[].apiKey"],"secrets":"mask"},"paging":{"style":"offset","limit":"limit","offset":"offset","items":".items"},"returns":"UserPage!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+  | {"app":"acme","version":"v1.0.0","command":{"name":"user","kind":"group","summary":"Read and change users","commands":["create","delete","get","list","set-key","stats"],"runs":"user list","flags":[{"flag":"limit","arg":"limit","type":"Int","kind":"int","default":20,"doc":"page size and stop: API argument limit, default 20: Most users per page."},{"flag":"offset","arg":"offset","type":"Int","kind":"int","doc":"Skip this many users."},{"flag":"role","arg":"role","type":"Role","kind":"enum","choices":["ADMIN","MEMBER","VIEWER"],"doc":"Only this role."},{"flag":"since","arg":"createdAfter","type":"DateTime","kind":"time","forms":"RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w","doc":"Only users created after this time."}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"all","flag":"all"},{"key":"limit","flag":"limit"},{"key":"dry-run","flag":"dry-run","short":"n"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"bare"}],"confirm":null,"output":{"formats":["apikeys","card","env","json","keys","table","yaml"],"columns":[{"title":"ID","path":".id"},{"title":"NAME","path":".name"},{"title":"EMAIL","path":".email"},{"title":"ROLE","path":".role"},{"title":"API KEY","path":".apiKey"},{"title":"CREATED","path":".createdAt"}],"secretPaths":[".items[].apiKey"],"secrets":"mask"},"paging":{"style":"offset","limit":"limit","offset":"offset","items":".items"},"returns":"UserPage!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## B18: time forms
 $ acme user list --since 24h -n
@@ -539,19 +539,19 @@ stdout:
 $ acme user list --since 1y -n
 exit: 2
 stderr:
-  | {"code":"usage","message":"--since takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--since takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 
 ## B18
 $ acme user list --since 7D -n
 exit: 2
 stderr:
-  | {"code":"usage","message":"--since takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--since takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 
 ## B18
 $ acme user list --since ' 7d' -n
 exit: 2
 stderr:
-  | {"code":"usage","message":"--since takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--since takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 
 ## B18: a bare day is UTC midnight
 $ acme user list --since 2026-12-01 -n
@@ -1023,13 +1023,13 @@ stdout:
   | Invite a user until a time.
   | 
   | - `--email` string, required: Where the invitation goes.
-  | - `--expires-at` time, required, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w): When the invitation ends.
+  | - `--expires-at` time, required, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w: When the invitation ends.
   | 
   | ### `acme report daily`
   | 
   | The report of one day.
   | 
-  | - `--day` date, required, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w): The day.
+  | - `--day` date, required, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w: The day.
   | 
   | ### `acme team delete SLUG`
   | 
@@ -1080,7 +1080,7 @@ stdout:
   | - `--limit` int, page size and stop: API argument limit, default 20: Most users per page.
   | - `--offset` int: Skip this many users.
   | - `--role` enum, one of ADMIN|MEMBER|VIEWER: Only this role.
-  | - `--since` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w): Only users created after this time.
+  | - `--since` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w: Only users created after this time.
   | 
   | Paged: --all follows every page, --limit N is the page size and gives the first N items.
   | 
@@ -1379,7 +1379,7 @@ stdout:
 $ acme user list --since soon
 exit: 2
 stderr:
-  | {"code":"usage","message":"--since takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--since takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 
 ## ok: a bad enum lists the choices
 $ acme user list --role boss

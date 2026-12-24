@@ -1,0 +1,25 @@
+func newApp(getenv func(string) string, opts commands.Options) *commands.App {
+	root := &cobra.Command{Use: "widgets", Short: "Widgets of a workspace"}
+	host := strings.TrimRight(getenv(envHost), "/")
+	if host == "" {
+		host = defaultHost
+	}
+	opts.Send = commands.HTTPSender(host+"/query", nil)
+	opts.Value = appValue(getenv)
+	// The generator gets the same two settings (gen/main.go), so the
+	// generated llms.txt and describe --llms agree.
+	opts.Flags = names.Flags
+	opts.ClashPrefix = names.ClashPrefix
+	app := commands.MustMount(root, cmdlist.List(), opts)
+	app.Handle(names.CommandWhereami, whereami)
+	app.Handle(names.CommandShow, showWidget)
+	app.Handle(names.CommandExists, widgetExists)
+	app.Handle(names.CommandRotateKey, rotateKey)
+	app.Handle(names.CommandExec, execProgram)
+	app.Wrap(names.CommandDelete, deleteWidget)
+	app.Hook(names.HookAudit, audit(getenv, app))
+	app.Hook(names.HookCheckKey, checkKey, commands.NeedsSecrets)
+	app.Hook(names.HookSpelling, spelling)
+	app.Hook(names.HookRefused, refused)
+	return app
+}

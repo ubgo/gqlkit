@@ -23,12 +23,14 @@ type runFlags struct {
 	// the command's format flag): the output is for a program, so the run
 	// asks nothing (noInput).
 	jsonNamed atomic.Bool
-	// sent says a request was handed to the app's Send.
-	sent atomic.Bool
-	// open are the changes sent that may have run, changed says one ran
-	// and refused that one after it did not (changes.go).
+	// sent says a request was handed to the app's Send, asked that one was
+	// more than a lookup for a value or an argument.
+	sent  atomic.Bool
+	asked atomic.Bool
+	// open are the changes sent that may have run, changed those that ran,
+	// and refused says that one after them did not (changes.go).
 	open    atomic.Int32
-	changed atomic.Bool
+	changed atomic.Int32
 	refused atomic.Bool
 }
 

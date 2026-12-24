@@ -16,9 +16,9 @@ In [`examples/commands/custom`](../../examples/commands/custom), used here, each
 
 ## Before you start
 
-- You have a generator program and an app mounting its list, as in [Getting started](getting-started.md).
-- Values are declared in a generator hook (`gen/main.go`); [The runner in Go](runner.md) has the Go side.
-- To run it, in `examples/commands/custom`: `go run ./cmd/fakeapi` in one terminal (an API on `127.0.0.1:8099`), then `go build -o widgets .`. The outputs are tested: [`tryit/`](../../examples/commands/custom/tryit).
+- A generator program and an app mounting its list ([Getting started](getting-started.md)).
+- Values are declared in a generator hook (`gen/main.go`); the Go side: [The runner in Go](runner.md).
+- To run it, in `examples/commands/custom`: `go run ./cmd/fakeapi` in one terminal (an API on `127.0.0.1:8099`), then `go build -o widgets .`. Tested outputs: [`tryit/`](../../examples/commands/custom/tryit).
 
 ## Values
 
@@ -72,7 +72,7 @@ A custom command has the flags of the values its `Command.Values` names; `c.Valu
 The app answers with `Options.Value`, a `commands.ValueFunc`, asked after the flag and before the default; `ok` false passes on. `commands.Query(ctx, document, vars)` looks a value up through the runner: the app's `Send`, the hooks, the error mapping, and one request per document and variables per run, shared with the list's fallbacks:
 
 <!-- ds:block id=custom-appvalue-v4vahuf8 -->
-**appValue** · [`examples/commands/custom/main.go:75-94`](../../examples/commands/custom/main.go#L75-L94)
+**appValue** · [`examples/commands/custom/main.go:76-95`](../../examples/commands/custom/main.go#L76-L95)
 
 ```go
 func appValue(getenv func(string) string) commands.ValueFunc {
@@ -282,10 +282,10 @@ A plain `widget list` sends three requests ([test](../../examples/commands/custo
 - **An empty answer is "not set"; an empty flag is exit 2.** `Options.Value` returning `"", true, nil` (a variable set to nothing) passes to the next source. `--workspace ""` never does.
 - **Fallbacks may not need each other.** A circle of non-null variables (`$team: ID!`) fails generation and `Mount`; use `ID` where either value may be given.
 - **A nullable variable is looked up too** (`$org: ID`, or a value `Pick` reads), if anything gives it.
-- **What no person typed is the value itself.** `@path`, a path or `-` from `Options.Value`, a `Default`, a `Fallback` or a lookup is that text: no answer chooses a user's file or stdin. A `Default` that can only be a path fails generation. To send a file, return its text from `Options.Value`. A flag that names a file is the file's text for lookups and `c.Value` too; one that fills a `File` argument and another kind fails generation.
-- **A failing fallback fails the run,** for an optional argument too. Where a command must run without it (a sign-in), set the argument's `Source` to `nil` after `FillAll`: it has its own flag again (a note names it).
-- **A value that fills a secret has no flag.** Generation and `Mount` refuse one on a value that is a secret argument's `Source`, or that a lookup's document passes to a secret argument. The app's `Options.Value`, a default or a fallback gives it, `--<argument>-stdin` (which `Fill` leaves) for one run.
-- **`Fill` takes the argument's flag.** With no `Flag` on the value, only the app sets it.
+- **What no person typed is the value itself.** `@path`, a path or `-` from `Options.Value`, a `Default`, a `Fallback` or a lookup is plain text, never a file. A `Default` that can only be a path fails generation. To send a file, return its text from `Options.Value`. A flag that names a file is the file's text for lookups and `c.Value` too; filling a `File` argument and another kind fails generation.
+- **A failed lookup fails the run before its request,** for an optional argument or with data beside the error too: its exit, and `message` ends with `(the lookup of workspaceId failed; only lookups were sent)`. Where a command must run without it (a sign-in), set the argument's `Source` to `nil` after `FillAll`: it has its own flag again (a note names it).
+- **A value that fills a secret has no flag.** Generation and `Mount` refuse one on a value that is a secret argument's `Source`, or that a lookup's document passes to a secret argument. `Options.Value`, a default, a fallback or `--<argument>-stdin` gives it.
+- **`Fill` takes the argument's flag.** With none on the value, only the app sets it.
 - **Dry runs hand out stand-ins.** In a dry run `c.Value` and `c.RequireValue` return `$fallback:<value>` or `$lookup:<value>` for a value a real run looks up; never send or store them ([`exec -n`](runner.md#add-a-command)).
 - **`Pick` must give one value.** A fallback's list, object or `null` leaves the value unset. A list lookup exits 5 (with the `NotFound` message) when it finds nothing, `null` or several results; one list or object is the argument's value. What it finds is read as the argument's flag would be (`"42"` is 42 for an `Int`): exit 2 if it cannot be; a type that never fits fails generation.
 

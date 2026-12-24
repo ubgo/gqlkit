@@ -72,8 +72,19 @@ func TestPartialAnswerKeepsTheServersCode(t *testing.T) {
 					t.Errorf("%s: no error, exit %d", label, r.code)
 					continue
 				}
-				if line := r.errLine(t); r.code != commandspec.ExitPartial || line.Code != tc.want || line.Exit != r.code {
-					t.Errorf("%s: exit %d code %q, want %d %q", label, r.code, line.Code, commandspec.ExitPartial, tc.want)
+				exit, code := commandspec.ExitPartial, tc.want
+				if way.args[0] == "run" && way.args[1] == "query" {
+					// c.Query of a query hands no data over: the failure the
+					// code or the status means.
+					if exit = commandspec.ExitAPIError; status == 403 || tc.want == "FORBIDDEN" {
+						exit = commandspec.ExitForbidden
+					}
+					if code == commandspec.CodePartial {
+						code = commandspec.ExitNames[exit]
+					}
+				}
+				if line := r.errLine(t); r.code != exit || line.Code != code || line.Exit != r.code {
+					t.Errorf("%s: exit %d code %q, want %d %q", label, r.code, line.Code, exit, code)
 				}
 				if r.stdout == "" && way.args[0] != "run" {
 					t.Errorf("%s: the data is not printed", label)

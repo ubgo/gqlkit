@@ -85,6 +85,10 @@ type TableConfig struct {
 }
 
 // Format is one entry of List.Output.Formats: a named output format.
+//
+// Columns of a go format are the fields its renderer reads of each row, by
+// path (Columns("key", "secret")): an answer without one is refused, before
+// the request where the document says so, as for the other kinds.
 type Format struct {
 	Kind    string   `json:"kind"`
 	Columns []Column `json:"columns,omitempty"`
