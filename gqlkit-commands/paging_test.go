@@ -196,19 +196,20 @@ func TestPagesStop(t *testing.T) {
 		code, want string
 		exit       int
 	}{
-		"a loop":            {"event list --all", calls(events(`[{"id":"1"}]`, `"a"`), events(`[{"id":"2"}]`, `"b"`), events(`[{"id":"3"}]`, `"a"`)), "paging_loop", "1 2 3", 11},
-		"empty for ever":    {"event list --all", func(a asked) string { return strayCursor(a, events) }, "paging_cut", "", 11},
-		"no way on":         {"widget list --all", calls(data("widgets", `{"nodes":[{"id":"1"}],"pageInfo":{"hasNextPage":true,"endCursor":null}}`)), "paging_cut", "1", 11},
-		"a total too high":  {"job list --all", calls(data("jobs", `{"rows":[{"id":"1"}],"page":{"total":9}}`), data("jobs", `{"rows":[],"page":{"total":9}}`)), "paging_cut", "1", 11},
-		"an empty page":     {"event list --all", calls(events(`[]`, `"a"`), events(`[{"id":"1"}]`, `null`)), "", "1", 0},
-		"a null list":       {"event list --all", calls(events(`null`, `null`)), "", "", 0},
-		"a partial page":    {"event list --all", calls(events(`[{"id":"1"}]`, `"a"`), `{"data":{"events":{"items":[null],"next":"b"}},"errors":[{"message":"bad row","extensions":{"code":"ROW"}}]}`, events(`[{"id":"3"}]`, `null`)), "ROW", "1 null 3", 11},
-		"a failing page":    {"event list --all", calls(events(`[{"id":"1"}]`, `"a"`), `{"data":null,"errors":[{"message":"gone","extensions":{"code":"x.NOT_FOUND"}}]}`), "x.NOT_FOUND", "1", 5},
-		"items are no list": {"event list --all", calls(events(`{"id":"1"}`, `null`)), "api_error", "", 1},
-		"a cursor object":   {"event list --all", calls(events(`[]`, `{"a":1}`)), "api_error", "", 1},
-		"more than one run": {"job list --all", shop{10001, 500}.answer, "paging_capped", "10000 items", 11},
-		"just enough":       {"job list --all", shop{10000, 500}.answer, "", "10000 items", 0},
-		"cursors, capped":   {"event list --all", shop{10001, 500}.answer, "paging_capped", "10000 items", 11},
+		"a loop":               {"event list --all", calls(events(`[{"id":"1"}]`, `"a"`), events(`[{"id":"2"}]`, `"b"`), events(`[{"id":"3"}]`, `"a"`)), "paging_loop", "1 2 3", 11},
+		"empty for ever":       {"event list --all", func(a asked) string { return strayCursor(a, events) }, "paging_cut", "", 11},
+		"no way on":            {"widget list --all", calls(data("widgets", `{"nodes":[{"id":"1"}],"pageInfo":{"hasNextPage":true,"endCursor":null}}`)), "paging_cut", "1", 11},
+		"a total too high":     {"job list --all", calls(data("jobs", `{"rows":[{"id":"1"}],"page":{"total":9}}`), data("jobs", `{"rows":[],"page":{"total":9}}`)), "paging_cut", "1", 11},
+		"a total that shrinks": {"job list --all", calls(data("jobs", `{"rows":[{"id":"1"}],"page":{"total":3}}`), data("jobs", `{"rows":[{"id":"2"}],"page":{"total":2}}`)), "paging_cut", "1 2", 11},
+		"an empty page":        {"event list --all", calls(events(`[]`, `"a"`), events(`[{"id":"1"}]`, `null`)), "", "1", 0},
+		"a null list":          {"event list --all", calls(events(`null`, `null`)), "", "", 0},
+		"a partial page":       {"event list --all", calls(events(`[{"id":"1"}]`, `"a"`), `{"data":{"events":{"items":[null],"next":"b"}},"errors":[{"message":"bad row","extensions":{"code":"ROW"}}]}`, events(`[{"id":"3"}]`, `null`)), "ROW", "1 null 3", 11},
+		"a failing page":       {"event list --all", calls(events(`[{"id":"1"}]`, `"a"`), `{"data":null,"errors":[{"message":"gone","extensions":{"code":"x.NOT_FOUND"}}]}`), "x.NOT_FOUND", "1", 5},
+		"items are no list":    {"event list --all", calls(events(`{"id":"1"}`, `null`)), "api_error", "", 1},
+		"a cursor object":      {"event list --all", calls(events(`[]`, `{"a":1}`)), "api_error", "", 1},
+		"more than one run":    {"job list --all", shop{10001, 500}.answer, "paging_capped", "10000 items", 11},
+		"just enough":          {"job list --all", shop{10000, 500}.answer, "", "10000 items", 0},
+		"cursors, capped":      {"event list --all", shop{10001, 500}.answer, "paging_capped", "10000 items", 11},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
