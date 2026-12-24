@@ -79,7 +79,7 @@ func (g *generator) addArg(c *commandspec.Command, name, variable, field string,
 	if def != nil {
 		g.defaults[a] = plainValue(def) // in a.Default once the hooks have run
 	}
-	g.required[a] = a.Required
+	g.facts[a], g.commandOf[a] = readFacts(a, argFacts), c
 	c.Args = append(c.Args, a)
 	if in == nil || a.List || strings.Count(name, ".") >= g.inputLevels() {
 		return

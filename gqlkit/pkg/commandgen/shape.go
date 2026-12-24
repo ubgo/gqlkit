@@ -27,7 +27,7 @@ func (g *generator) ask(c *commandspec.Command) {
 	}
 	c.List = c.Paging != nil || op.Field.Type.Elem != nil
 	c.Document = g.document(op, whole)
-	g.written[c] = c.Document
+	g.keepFacts(c)
 }
 
 // around is a paged command's whole selection: the items, what the paging

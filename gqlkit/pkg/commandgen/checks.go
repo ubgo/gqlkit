@@ -70,9 +70,6 @@ func pairs(a *commandspec.Arg, one, two []setting) []error {
 }
 
 func (g *generator) checkArg(c *commandspec.Command, a *commandspec.Arg) []error {
-	if a.Required != g.required[a] {
-		return []error{fmt.Errorf("argument %s: Required is the schema's, %s; a hook cannot change it", a.Name, a.Type)}
-	}
 	secret := setting{"Secret", a.Secret}
 	file, boolMap, invert := setting{"File", a.File}, setting{"Bool", a.Bool != nil}, setting{"Invert", a.Invert != nil}
 	positional := setting{"Positional", a.Positional > 0}

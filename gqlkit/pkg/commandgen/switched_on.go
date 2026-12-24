@@ -37,7 +37,7 @@ func (g *generator) checkSwitchedOn(c *commandspec.Command) error {
 			}
 			tell(what, over[0].path, g.switchedOn(c, over[0]), ways)
 		}
-		if v := g.sentValue(a); v != nil && !g.required[a] {
+		if v := g.sentValue(a); v != nil && !a.Required {
 			g.leftOutOf(g.typeOf(c, a), v, a.Name, func(at string, fields []string) {
 				tell(what, at, fields, "name it in the value")
 			})
