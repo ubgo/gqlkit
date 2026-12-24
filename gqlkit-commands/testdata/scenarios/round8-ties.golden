@@ -409,6 +409,14 @@ stdin: "«pin»\n"
   | 1
   request 1 variables: {"pin":"«pin»","user":"x"}
 
+## J47: a lookup sees the workspace a handler gives
+$ ties sweep --project docs
+exit: 0
+request 1: query($workspace: ID!, $project: String!) { project(workspaceId: $workspace, slug: $project) { id } }
+  variables: {"project":"docs","workspace":"ws_2"}
+request 2: mutation($workspaceId: ID!, $projectId: ID!, $id: ID!) { drop(workspaceId: $workspaceId, projectId: $projectId, id: $id) }
+  variables: {"id":"i1","projectId":"ws_2-docs","workspaceId":"ws_2"}
+
 ## ok: the app answers before the API
 $ ties todos
 env: APP_workspace=ws_app

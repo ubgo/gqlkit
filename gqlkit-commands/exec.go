@@ -505,7 +505,7 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 		msg = "Run " + c.Name + "?"
 	}
 	vars = inv.shown(vars, cl.secretVars, nil)
-	all, values := map[string]any{}, inv.shown(inv.valueVars(), nil, nil)
+	all, values := map[string]any{}, inv.shown(inv.scopeOf(cl).valueVars(), nil, nil)
 	names, _ := commandspec.ConfirmNames(inv.list, c)
 	for name, a := range names {
 		v := values[name]

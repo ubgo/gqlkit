@@ -58,6 +58,7 @@ var specIdents = map[string][]string{
 	"admitObject":      {"name"},         // an input object type's name: a List.Inputs key
 	"filledValue":      {"key"},          // as resolve
 	"notSet":           {"name"},         // a List.Values key
+	"splitError":       {"name"},         // a named value's name: the list's Values key
 }
 
 // partBuilders are the calls whose format is a runner message's: the

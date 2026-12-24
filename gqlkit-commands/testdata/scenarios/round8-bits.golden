@@ -469,6 +469,13 @@ stdout:
   |   -o, --output string        output format: ids, json, table, yaml
   |       --places stringArray   (JSON: an object or a list of them, @file or -)
 
+## J46: stdin given twice to one list
+$ bits places --places - --places -
+stdin: "{\"zip\":\"1\"}"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--places reads stdin (-) more than once; give it one time","exit":2}
+
 ## J5: a choice in any case
 $ bits echo --mode
 + merge

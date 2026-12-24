@@ -88,6 +88,7 @@ func round8TiesFinds() []step {
 // round8TiesRuns are lines of "Checked and right".
 func round8TiesRuns() []step {
 	return []step{
+		ln("J47: a lookup sees the workspace a handler gives", "sweep --project docs").exits(0).sends(`{"project":"docs","workspace":"ws_2"}`, `{"id":"i1","projectId":"ws_2-docs","workspaceId":"ws_2"}`),
 		ln("ok: the app answers before the API", "todos").env("APP_workspace", "ws_app").exits(0).each(v("").sends(`{"workspaceId":"ws_app"}`), v("-w ws_9").sends(`{"workspaceId":"ws_9"}`)),
 		ln("ok: the app cannot answer", "todos").env("APP_workspace", "locked").each(v("").exits(1).sends().says("the store is locked"), v("-w ws_9").exits(0).sends(`{"workspaceId":"ws_9"}`)),
 		ln("ok: a value's flag given empty", "todos --workspace ''").exits(2).sends(),

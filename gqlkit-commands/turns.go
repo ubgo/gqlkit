@@ -16,7 +16,8 @@ import (
 type turn int
 
 const (
-	turnGiven  turn = iota // the command line, a file, stdin, a default
+	turnTyped  turn = iota // the command line, a file, stdin, a Ctx.Call variable
+	turnGiven              // a value at hand, a default
 	turnPrompt             // the person at the no-echo prompt
 	turnApp                // the app's Options.Value, which may send a lookup
 	turnLookup             // the API: a value's fallback, a list lookup
@@ -28,12 +29,14 @@ const (
 // checks, runs once what was given is checked; before the API is asked, so
 // are the values its lookups read.
 func (inv *invocation) gatherInTurns(g *gathered, c *commandspec.Command, args []*commandspec.Arg, secret map[string]bool, ready func() error) error {
+	var err error
+	if args, err = inv.gatherAll(g, c, args); err != nil {
+		return err
+	}
+	g.scope = g.scopeOf(inv, c)
 	for g.turn = turnGiven; ; g.turn++ {
-		g.later = nil
-		for _, a := range args {
-			if err := inv.gather(g, c, a); err != nil {
-				return err
-			}
+		if _, err := inv.gatherAll(g, c, args); err != nil {
+			return err
 		}
 		inv.seen.secretVars(g.vars, secret)
 		known := g.vars
@@ -41,7 +44,7 @@ func (inv *invocation) gatherInTurns(g *gathered, c *commandspec.Command, args [
 			known = withAwaited(g.vars, g.later)
 		}
 		if g.turn == turnGiven || len(g.later) < len(args) {
-			if err := inv.admitGathered(g, c, known); err != nil {
+			if err := g.scope.admitGathered(g, c, known); err != nil {
 				return err
 			}
 		}
@@ -49,7 +52,7 @@ func (inv *invocation) gatherInTurns(g *gathered, c *commandspec.Command, args [
 			if err := ready(); err != nil {
 				return err
 			}
-			if err := inv.refuseTwice(g, c, g.later); err != nil {
+			if err := g.scope.refuseTwice(g, c, g.later); err != nil {
 				return err
 			}
 		}
@@ -57,19 +60,31 @@ func (inv *invocation) gatherInTurns(g *gathered, c *commandspec.Command, args [
 			return nil
 		}
 		if g.turn == turnApp {
-			if err := inv.planLookups(g, c, args); err != nil {
+			if err := g.scope.planLookups(g, c, args); err != nil {
 				return err
 			}
 		}
 	}
 }
 
+// gatherAll gathers the arguments whose turn has come; the others are left
+// for a later one (g.later).
+func (inv *invocation) gatherAll(g *gathered, c *commandspec.Command, args []*commandspec.Arg) ([]*commandspec.Arg, error) {
+	g.later = nil
+	for _, a := range args {
+		if err := inv.gather(g, c, a); err != nil {
+			return nil, err
+		}
+	}
+	return g.later, nil
+}
+
 // turnOf is the turn argument a, which nobody gave, has to wait for; now is
 // the turn being taken: from turnApp on the app may be asked.
-func (inv *invocation) turnOf(a *commandspec.Arg, now turn) (turn, error) {
+func (sc *valueScope) turnOf(a *commandspec.Arg, now turn) (turn, error) {
 	switch {
 	case a.Source == nil:
-		if a.Secret && commandspec.AlwaysNeeded(inv.list, a) {
+		if a.Secret && commandspec.AlwaysNeeded(sc.list, a) {
 			return turnPrompt, nil
 		}
 		return turnGiven, nil
@@ -77,16 +92,16 @@ func (inv *invocation) turnOf(a *commandspec.Arg, now turn) (turn, error) {
 		return turnLookup, nil
 	}
 	name := a.Source.Value
-	v := inv.list.Values[name]
+	v := sc.list.Values[name]
 	switch {
-	case v == nil || inv.valueAtHand(name, v):
+	case v == nil || sc.valueAtHand(name, v):
 		return turnGiven, nil
-	case inv.app.opts.Value != nil && now < turnApp:
+	case sc.app.opts.Value != nil && now < turnApp:
 		return turnApp, nil
 	case v.Fallback == nil:
 		return turnGiven, nil // nothing to look up: set, or missing
 	}
-	rv, _, err := inv.findValue(name, false)
+	rv, _, err := sc.findValue(name, false)
 	if err != nil || rv.set {
 		return turnGiven, err
 	}
@@ -95,14 +110,14 @@ func (inv *invocation) turnOf(a *commandspec.Arg, now turn) (turn, error) {
 
 // valueAtHand reports whether a value is known without asking the app or
 // the API: found earlier in the run, or given with its flag.
-func (inv *invocation) valueAtHand(name string, v *commandspec.Value) bool {
-	if rv, ok := kept(inv.cache, inv.cache.values, name); ok && rv.set {
+func (sc *valueScope) valueAtHand(name string, v *commandspec.Value) bool {
+	if rv, ok := sc.known(name); ok && rv.set {
 		return true
 	}
 	if commandspec.OrDefault(v.Flag, "") == "" {
 		return false
 	}
-	rv, err := inv.valueOfFlag(v)
+	rv, err := sc.valueOfFlag(v)
 	return rv.set || err != nil
 }
 
@@ -125,42 +140,43 @@ func withAwaited(vars map[string]any, later []*commandspec.Arg) map[string]any {
 // lookupReady checks what looking up argument a needs, before the first
 // request: every value it reads is there or can be looked up in turn, and
 // fits the variable it fills.
-func (inv *invocation) lookupReady(a *commandspec.Arg) error {
+func (sc *valueScope) lookupReady(a *commandspec.Arg) error {
 	if a.Source.Value != "" {
-		return inv.valueReady(a.Source.Value, map[string]bool{})
+		return sc.forArg(a).valueReady(a.Source.Value, map[string]bool{})
 	}
-	b := inv.list.Arguments[a.Source.Resolve]
+	b := sc.list.Arguments[a.Source.Resolve]
 	if b == nil || b.Resolve == nil {
 		return nil
 	}
 	seen := map[string]bool{}
 	for _, u := range b.Resolve.Uses {
-		if err := inv.valueReady(u, seen); err != nil {
+		if err := sc.valueReady(u, seen); err != nil {
 			return err
 		}
 	}
-	return inv.documentReady(b.Resolve.Query, seen)
+	return sc.documentReady(b.Resolve.Query, seen)
 }
 
 // valueReady is lookupReady of one value that must be set.
-func (inv *invocation) valueReady(name string, seen map[string]bool) error {
+func (sc *valueScope) valueReady(name string, seen map[string]bool) error {
 	if seen[name] {
 		return nil // checked, or a circle its lookup reports
 	}
 	seen[name] = true
-	rv, _, err := inv.findValue(name, false)
+	rv, _, err := sc.findValue(name, false)
 	if err != nil || rv.set {
 		return err
 	}
-	if fb := inv.list.Values[name].Fallback; fb != nil {
-		return inv.documentReady(fb.Query, seen)
+	if _, null := sc.given[name]; !null && sc.list.Values[name].Fallback != nil {
+		fb := sc.list.Values[name].Fallback
+		return sc.documentReady(fb.Query, seen)
 	}
-	_, err = inv.value(name, true) // says that it is not set, and what gives it
+	_, err = sc.value(name, true) // says that it is not set, and what gives it
 	return err
 }
 
 // documentReady checks the values that fill a lookup document's variables.
-func (inv *invocation) documentReady(doc string, seen map[string]bool) error {
+func (sc *valueScope) documentReady(doc string, seen map[string]bool) error {
 	q, err := parser.ParseQuery(&ast.Source{Input: doc})
 	if err != nil {
 		return nil // docVars reports it
@@ -168,20 +184,20 @@ func (inv *invocation) documentReady(doc string, seen map[string]bool) error {
 	for _, op := range q.Operations {
 		for _, vd := range op.VariableDefinitions {
 			name := vd.Variable
-			if _, isValue := inv.list.Values[name]; !isValue {
+			if _, isValue := sc.list.Values[name]; !isValue {
 				continue
 			}
 			if needed(vd) {
-				if err := inv.valueReady(name, seen); err != nil {
+				if err := sc.valueReady(name, seen); err != nil {
 					return err
 				}
 			}
-			rv, _, err := inv.findValue(name, false)
+			rv, _, err := sc.findValue(name, false)
 			if err != nil {
 				return err
 			}
 			if rv.set {
-				if _, err := inv.admitLookupVar(vd, rv); err != nil {
+				if _, err := sc.admitLookupVar(vd, rv); err != nil {
 					return err
 				}
 			}

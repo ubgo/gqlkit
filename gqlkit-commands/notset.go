@@ -2,6 +2,7 @@ package commands
 
 import (
 	"errors"
+	"maps"
 	"slices"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -52,23 +53,22 @@ func (inv *invocation) notSet(name string, ways, instead []specText) *Error {
 
 // orItself is err with the ways of argument a's own added, when err says
 // that a value a's source reads is not set.
-func (inv *invocation) orItself(g *gathered, c *commandspec.Command, a *commandspec.Arg, err error) error {
+func (sc *valueScope) orItself(g *gathered, c *commandspec.Command, a *commandspec.Arg, err error) error {
 	var e *Error
 	if !errors.As(err, &e) || e.lacks == nil || a.Source == nil {
 		return err
 	}
 	name, ways := e.lacks.name, e.lacks.ways
-	own := inv.ownWays(g, c, a)
-	if a.Source.Value == name {
-		// The value is the argument: its ways and the value's are one list,
-		// the app's settings last.
-		at := len(ways)
-		if inv.app.opts.Value != nil {
-			at--
-		}
-		return inv.notSet(name, slices.Insert(slices.Clone(ways), at, own...), nil)
+	own := sc.ownWays(g, c, a)
+	settings := len(ways) // where the app's settings are, named last
+	if sc.app.opts.Value != nil {
+		settings--
 	}
-	return inv.notSet(name, ways, append(inv.valuesInstead(a, name), own...))
+	if a.Source.Value == name { // the value is the argument
+		return sc.notSet(name, slices.Insert(slices.Clone(ways), settings, own...), nil)
+	}
+	given := slices.Insert(slices.Clone(ways), settings, sc.waysOfFilled(g, c, name)...)
+	return sc.notSet(name, given, append(sc.valuesInstead(g, c, a, name), own...))
 }
 
 // ownWays are the ways the person has to give argument a itself on this
@@ -76,12 +76,12 @@ func (inv *invocation) orItself(g *gathered, c *commandspec.Command, a *commands
 // the object it is a field of. A flag the app hides is not named. There is
 // none under Ctx.Call, nor where a flag already typed would be left with
 // nothing to fill (refuseTwice).
-func (inv *invocation) ownWays(g *gathered, c *commandspec.Command, a *commandspec.Arg) []specText {
+func (sc *valueScope) ownWays(g *gathered, c *commandspec.Command, a *commandspec.Arg) []specText {
 	if g.fs.cc == nil {
 		return nil
 	}
 	others := slices.DeleteFunc(slices.Clone(c.Args), func(o *commandspec.Arg) bool { return o == a || g.flagged[o] || g.left[o] })
-	if c.Custom == nil && inv.typedUnread(a, inv.valuesRead(g, others)) != "" {
+	if c.Custom == nil && sc.typedUnread(a, sc.valuesRead(g, others)) != "" {
 		return nil
 	}
 	var ways []specText
@@ -113,40 +113,60 @@ func (inv *invocation) ownWays(g *gathered, c *commandspec.Command, a *commandsp
 	return ways
 }
 
-// valuesInstead are the flags of the values between argument a and the value
-// called name, which only their fallbacks read: with one of them given,
-// name is not needed.
-func (inv *invocation) valuesInstead(a *commandspec.Arg, name string) []specText {
-	var flags []specText
-	for between := range inv.needsWithout(a, "") {
-		v := inv.list.Values[between]
-		flag := commandspec.OrDefault(v.Flag, "")
-		if between == name || flag == "" || inv.flags.lookup(flag) == nil || inv.needsWithout(a, between)[name] {
-			continue
-		}
-		if rv, _, err := inv.findValue(between, false); err == nil && !rv.set {
-			flags = append(flags, "--"+specText(*v.Flag))
+// waysOfFilled are the ways to give the value called name by an argument it
+// fills, which the lookups of the call read then (valueScope): none where
+// another argument it fills would hold a different one (refuseSplit).
+func (sc *valueScope) waysOfFilled(g *gathered, c *commandspec.Command, name string) []specText {
+	var ways []specText
+	filled := filledBy(c, name)
+	for _, a := range filled {
+		if !slices.ContainsFunc(filled, func(o *commandspec.Arg) bool { return o != a && !g.left[o] }) {
+			ways = append(ways, sc.ownWays(g, c, a)...)
 		}
 	}
-	slices.Sort(flags)
-	return flags
+	return ways
+}
+
+// valuesInstead are the ways to give the values between argument a and the
+// value called name, which only their fallbacks read: with one of them
+// given, name is not needed.
+func (sc *valueScope) valuesInstead(g *gathered, c *commandspec.Command, a *commandspec.Arg, name string) []specText {
+	var ways []specText
+	for _, between := range slices.Sorted(maps.Keys(sc.needsWithout(a, ""))) {
+		if between == name || sc.needsWithout(a, between)[name] {
+			continue
+		}
+		if rv, _, err := sc.findValue(between, false); err != nil || rv.set {
+			continue
+		}
+		if flag := commandspec.OrDefault(sc.list.Values[between].Flag, ""); flag != "" && sc.flags.lookup(flag) != nil {
+			ways = append(ways, "--"+specText(*sc.list.Values[between].Flag))
+		}
+		if between != a.Source.Value {
+			ways = append(ways, sc.waysOfFilled(g, c, between)...)
+		}
+	}
+	return ways
 }
 
 // needsWithout are the values a's source needs, those their fallbacks need
 // included, as if the one called given were given.
-func (inv *invocation) needsWithout(a *commandspec.Arg, given string) map[string]bool {
+func (sc *valueScope) needsWithout(a *commandspec.Arg, given string) map[string]bool {
 	needs := map[string]bool{}
-	todo := inv.sourceValues(a)
+	todo := sc.sourceValues(a)
 	for len(todo) > 0 {
 		name := todo[0]
 		todo = todo[1:]
-		v := inv.list.Values[name]
+		v := sc.list.Values[name]
 		if v == nil || needs[name] || name == given {
+			continue
+		}
+		if rv := sc.given[name]; rv.set {
 			continue
 		}
 		needs[name] = true
 		if v.Fallback != nil {
-			todo = append(todo, inv.documentNeeds(v.Fallback.Query)...)
+			todo = append(todo, sc.documentNeeds(v.Fallback.Query)...)
 		}
 	}
 	return needs

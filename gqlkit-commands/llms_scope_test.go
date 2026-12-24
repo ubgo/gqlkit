@@ -304,11 +304,8 @@ func TestGeneratedLlmsEqualsDescribeLlms(t *testing.T) {
 			built, list := mountedBuild(t, tc.flags, tc.prefix)
 			a, page := mountedApp(t, list, tc.flags, tc.prefix, "describe", "--llms")
 			known := map[string]bool{"acme " + commandspec.BuiltinAPIGraphQL: true, "acme " + commandspec.BuiltinDescribe: true}
-			for _, c := range a.list.Commands {
-				known["acme "+c.Name] = true
-				if i := strings.LastIndex(c.Name, " "); i > 0 && c.Name[i+1:] == a.inv.listVerb() {
-					known["acme "+c.Name[:i]] = true
-				}
+			for _, p := range a.list.MountPoints() {
+				known["acme "+p.Path] = true
 			}
 			appOnly := regexp.MustCompile("^  - (?:not on )?`([^`]+)`")
 			page = dropLines(page, func(l string) bool {

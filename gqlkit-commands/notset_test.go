@@ -193,3 +193,49 @@ func TestAnErrorNamesWhatMakesAValueNeedless(t *testing.T) {
 		}
 	}
 }
+
+// An argument a value fills, given itself, is that value for the call's
+// lookups: a way to give it where a lookup lacks it, unless another argument
+// it fills may differ. Each way named is tried, and each not named refused;
+// next is what the run asks for once --other is given.
+func TestAnErrorNamesTheArgumentAValueFills(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ args, named, next string }{
+		{"pin: String!, other: String", "--team, the app's settings, --other, --pin", ""},
+		{"pin: String!, other: String!", "--team, the app's settings, --other", ""},
+		{"pin: String!, other: String, more: String", "--team, the app's settings, --pin", ""},
+		{"pin: String!, other: String!, more: String!", "--team, the app's settings, --other", "--more"},
+	} {
+		list := genListWith(t, `type Query { found(val: String!): String } type Mutation { do(`+tc.args+`): Int }`, commandgen.Config{}, hook(func(m *commandgen.Model) error {
+			m.App.Name = "acme"
+			m.Values = map[string]*commandspec.Value{"team": {}}
+			m.Arguments = map[string]*commandspec.ListBinding{"find": {Resolve: &commandspec.Resolve{Query: "query($team: String!) { found(val: $team) }", Pick: ".found"}}}
+			m.Field("do").Arg("pin").Source = &commandspec.ArgSource{Resolve: "find"}
+			for _, name := range []string{"other", "more"} {
+				if a := m.Field("do").Arg(name); a != nil {
+					a.Source = &commandspec.ArgSource{Value: "team"}
+				}
+			}
+			return nil
+		}))
+		run := func(args ...string) result {
+			e := newEnv(t, list)
+			e.fake.on("found", `"f"`)
+			e.fake.on("do", "1")
+			return e.run("", append([]string{"do"}, args...)...)
+		}
+		said := run().stderr
+		named := namedWays(said)
+		if got := slices.Sorted(maps.Keys(named)); !slices.Equal(got, slices.Sorted(strings.SplitSeq(tc.named, ", "))) {
+			t.Errorf("%s: names %v, want %s: %s", tc.args, got, tc.named, said)
+		}
+		for _, flag := range []string{"--team", "--other", "--more"} {
+			if !strings.Contains(tc.args+" team:", " "+flag[2:]+":") {
+				continue
+			}
+			if r := run(flag, "x"); named[flag] != (r.code == 0 || tc.next != "" && flag == "--other" && strings.Contains(r.stderr, tc.next)) {
+				t.Errorf("%s: %s x: exit %d %s; the error says %s", tc.args, flag, r.code, r.stderr, said)
+			}
+		}
+	}
+}

@@ -35,7 +35,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	}
 	// Two inputs that read stdin are refused before either reads it, so
 	// the error never depends on (or shows) what stdin holds.
-	if err := refuseTwoStdinReaders(fs, c, positional, args, preset); err != nil {
+	if err := inv.refuseTwoStdinReaders(fs, c, positional, args, preset); err != nil {
 		return nil, err
 	}
 
@@ -53,7 +53,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	if err := inv.gatherInTurns(g, c, ordered, secret, ready); err != nil {
 		return nil, err
 	}
-	return &call{command: c.Name, field: c.Field, kind: commandspec.CommandKind(c), vars: vars, secretVars: secret, sensitive: c.Sensitive, sized: g.sized}, nil
+	return &call{command: c.Name, field: c.Field, kind: commandspec.CommandKind(c), vars: vars, secretVars: secret, sensitive: c.Sensitive, sized: g.sized, sourced: g.sourced, scope: g.scope.ofQuestion(g)}, nil
 }
 
 // gathered is a call's variables as buildVars gathers them, with where
@@ -80,6 +80,8 @@ type gathered struct {
 	// later turn (gatherInTurns).
 	turn  turn
 	later []*commandspec.Arg
+	// scope is the call's values, once turnTyped found what it gives itself.
+	scope *valueScope
 }
 
 // gather puts argument a's value into the call's variables, from the first
@@ -100,12 +102,12 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 			g.sized = g.sized || a.Global != ""
 			return nil // the object's JSON gave it: no lookup, no prompt, no default
 		}
-		if t, err := inv.turnOf(a, g.turn); err != nil || t > g.turn {
+		if t, err := g.turnFor(a); err != nil || t > g.turn {
 			g.later = append(g.later, a)
 			return err
 		}
-		val, has, err = inv.filledValue(g, a)
-		err = inv.orItself(g, c, a, err)
+		val, has, err = g.scope.filledValue(g, a)
+		err = g.scope.orItself(g, c, a, err)
 		if has && a.Field == "" && a.Secret && a.Source == nil {
 			g.gave[a.Var] = true // typed at the prompt
 		}
@@ -147,12 +149,7 @@ func (inv *invocation) gatherCalled(g *gathered, c *commandspec.Command, a *comm
 		g.sized = g.sized || a.Global != ""
 		return true, nil
 	}
-	if x, ok := baseValue(g.base, g.preset, c, a); ok {
-		setVar(g.vars, a, x)
-		g.sized = g.sized || a.Global != "" && g.base.sized
-		return true, nil
-	}
-	return false, nil
+	return g.fromBase(inv, c, a), nil
 }
 
 // baseValue is a's value in base, unless preset gives a's variable (the
@@ -261,18 +258,18 @@ func (inv *invocation) givenValue(fs Flags, a *commandspec.Arg, positional []*co
 // filledValue is an argument the person did not give, from where the list
 // says it comes from: a named value, a lookup, the runner's --limit, or,
 // for a secret nothing fills, the prompt; false means nothing gave it.
-func (inv *invocation) filledValue(g *gathered, a *commandspec.Arg) (any, bool, error) {
+func (sc *valueScope) filledValue(g *gathered, a *commandspec.Arg) (any, bool, error) {
 	if g.left[a] {
 		return nil, false, nil
 	}
-	if empty, err := inv.lookedUpEmpty(g, a); empty || err != nil {
+	if empty, err := sc.lookedUpEmpty(g, a); empty || err != nil {
 		return nil, false, err
 	}
 	switch {
 	case a.Source != nil && a.Source.Value != "":
-		rv, ways, err := inv.findValue(a.Source.Value, true)
+		rv, ways, err := sc.forArg(a).findValue(a.Source.Value, true)
 		if err == nil && !rv.set && a.Required {
-			err = inv.lacksValue(a.Source.Value, ways)
+			err = sc.lacksValue(a.Source.Value, ways)
 		}
 		if err != nil || !rv.set {
 			return nil, false, err
@@ -290,22 +287,22 @@ func (inv *invocation) filledValue(g *gathered, a *commandspec.Arg) (any, bool, 
 		}
 		// A list's items follow the rules of its own flag; a list of JSON
 		// is given whole.
-		return inv.admitted(a, inValue{way: way, words: words, items: a.PlainList(), label: inv.labelOf(a)})
+		return sc.admitted(a, inValue{way: way, words: words, items: a.PlainList(), label: sc.labelOf(a)})
 	case a.Source != nil && a.Source.Resolve != "":
 		key := a.Source.Resolve
-		x, err := inv.resolve(key)
+		x, err := sc.resolve(key)
 		g.sourced[a] = err == nil
-		if err != nil || inv.isPending(x) {
+		if err != nil || sc.isPending(x) {
 			return x, err == nil, err
 		}
-		return inv.admitted(a, inValue{way: inPicked, data: x, label: specText(a.Name) + " (from the lookup " + specText(key) + ")"})
+		return sc.admitted(a, inValue{way: inPicked, data: x, label: specText(a.Name) + " (from the lookup " + specText(key) + ")"})
 	case a.Global == commandspec.FlagLimit:
-		if inv.g.limit == 0 {
+		if sc.g.limit == 0 {
 			return nil, false, nil
 		}
-		return inv.admitted(a, inValue{way: inData, data: inv.g.limit, label: specText(inv.flagName(commandspec.FlagLimit))})
-	case a.Secret && commandspec.AlwaysNeeded(inv.list, a):
-		return inv.askedSecret(a)
+		return sc.admitted(a, inValue{way: inData, data: sc.g.limit, label: specText(sc.flagName(commandspec.FlagLimit))})
+	case a.Secret && commandspec.AlwaysNeeded(sc.list, a):
+		return sc.askedSecret(a)
 	}
 	return nil, false, nil
 }
