@@ -78,8 +78,9 @@ type invocation struct {
 	// question is what a dry run says the run would ask ("": nothing).
 	question string
 
-	argv  []string // the command line, as given
-	flags Flags    // the running command's flags
+	argv  []string   // the command line, as given
+	doubt *flagDoubt // a flag of it that reads two ways
+	flags Flags      // the running command's flags
 	// onces are the runner's single-value flags, which refuse a second
 	// value in one run (takeOnce).
 	onces []*onceValue

@@ -13,7 +13,7 @@ import (
 )
 
 // stageEntries are the input stage's functions code outside it may call.
-var stageEntries = []string{"admit", "admitCall", "admitArgv", "refuseTwoStdinReaders", "admitCustom", "admitVars", "admitSelect", "admitSelectPaged", "admitSelectItems", "admitRaw", "admitReadSecret", "admitStart", "admitSwitchWords", "admitTypedDocument", "sameSwitch", "asServed", "labelOf", "admitLookupVar", "parentSent", "commandFirst", "admitValueFlags"}
+var stageEntries = []string{"admit", "admitCall", "admitArgv", "refuseTwoStdinReaders", "admitCustom", "admitVars", "admitSelect", "admitSelectPaged", "admitSelectItems", "admitRaw", "admitReadSecret", "admitStart", "admitSwitchWords", "admitTypedDocument", "sameSwitch", "asServed", "labelOf", "admitLookupVar", "parentSent", "commandFirst", "refuseBothWays", "explainWord", "admitValueFlags"}
 
 // stageReaders are receivers whose methods the stage's files declare for
 // everyone: the Flags readers a handler calls, and --limit's pflag.Value.
