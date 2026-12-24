@@ -72,6 +72,7 @@ func (p *player) run(sc *Scenario, i int, st Step, shape, work string) (Result, 
 	}()
 	select {
 	case code := <-done:
+		release(app)
 		return Result{Code: code, Stdout: out.String(), Stderr: errOut.String()}, p.srv.requests()
 	case <-time.After(longest):
 		p.t.Fatalf("%s %s did not finish: it blocks (a prompt with no input?)", sc.App, st.line)
