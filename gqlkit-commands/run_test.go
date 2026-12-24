@@ -39,19 +39,18 @@ func TestExitCodes(t *testing.T) {
 		"null":                 {body: data("widget", "null"), exit: 5, code: "not_found"},
 		"a proxy":              {body: "<html>", status: 502, exit: 8, code: "unavailable"},
 		"no sign-in":           {body: `{"message":"who?"}`, status: 401, exit: 3, code: "unauthenticated"},
-		"rate":                 {body: "", status: 429, exit: 0},
 		"an empty 200":         {body: "ok", exit: 1, code: "api_error"},
 		"data as a list":       {body: `{"data":[{"widget":null}]}`, exit: 1, code: "api_error"},
 		"a text for an object": {body: data("widget", `"w1"`), exit: 1, code: "api_error"},
+		"a hole":               {body: data("widget", `{"id":"w1","name":null,"createdAt":"x","tags":[]}`), exit: 1, code: "api_error"},
+		"a missing field":      {body: data("widget", `{"id":"w1","createdAt":"x","tags":[]}`), exit: 1, code: "api_error"},
+		"a number for a text":  {body: data("widget", `{"id":"w1","name":5,"createdAt":"x","tags":[]}`), exit: 1, code: "api_error"},
 		"another field":        {body: data("gadget", `{}`), exit: 1, code: "api_error"},
 		"partial":              {body: `{"data":{"widget":` + widgetJSON + `},"errors":[{"message":"no owner"}]}`, exit: 11, code: "partial"},
 		"partial, HTTP 500":    {body: `{"data":{"widget":` + widgetJSON + `},"errors":[{"message":"no owner"}]}`, status: 500, exit: 11, code: "partial"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			if c.exit == 0 {
-				return
-			}
 			s := &session{t: t, status: c.status, answer: func(asked) string { return c.body }}
 			code := s.run("widget", "get", "w1", "--workspace", "w")
 			if e := s.failure(); code != c.exit || e.Code != c.code {
@@ -67,10 +66,11 @@ func TestExitCodes(t *testing.T) {
 // A field nobody asked for is dropped, and the server's digits stay.
 func TestAnswerIsWhatWasAsked(t *testing.T) {
 	t.Parallel()
+	const page = `"page":{"total":1,"limit":1,"offset":0}}`
 	s := &session{t: t, answer: func(asked) string {
-		return data("jobs", `{"rows":[{"id":"1","progress":98765432109876543210.10,"apiToken":"x"}],"page":null}`)
+		return data("jobs", `{"rows":[{"id":"1","state":"NEW_ONE","progress":98765432109876543210.10,"apiToken":"x"}],`+page)
 	}}
-	if s.run("job", "list", "--workspace", "w"); s.stdout.String() != `{"rows":[{"id":"1","progress":98765432109876543210.10}],"page":null}`+"\n" {
+	if s.run("job", "list", "--workspace", "w"); s.stdout.String() != `{"rows":[{"id":"1","state":"NEW_ONE","progress":98765432109876543210.10}],`+page+"\n" {
 		t.Errorf("printed %s%s", s.stdout.String(), s.stderr.String())
 	}
 }
@@ -86,7 +86,7 @@ func TestFailuresAfterAChange(t *testing.T) {
 		"refused": {func() (*commands.Response, error) {
 			return &commands.Response{Errors: []commands.GraphQLError{{Message: "no"}}}, nil
 		}, ""},
-		"another shape": {func() (*commands.Response, error) {
+		"in part": {func() (*commands.Response, error) {
 			return &commands.Response{Data: []byte(`{"deleteWidget":true,"x":1}`), Errors: []commands.GraphQLError{{Message: "no"}}}, nil
 		}, "the change had run"},
 	} {
@@ -189,15 +189,56 @@ func TestHandlers(t *testing.T) {
 func TestWrapperSendsOnce(t *testing.T) {
 	t.Parallel()
 	s := &session{t: t, code: func(c *cmdlist.Code) {
-		c.Whoami = func(_ *commands.Ctx, next func() (*commands.Result, error)) (*commands.Result, error) {
-			if _, err := next(); err != nil {
-				return nil, err
+		c.Whoami = func(_ *commands.Ctx, _ cmdlist.WhoamiArgs, next func() error) error {
+			if err := next(); err != nil {
+				return err
 			}
 			return next()
 		}
 	}}
 	if code := s.run("whoami"); code != 1 || len(s.requests) != 1 || s.failure().Code != "internal" {
 		t.Errorf("exit %d, %d requests: %s", code, len(s.requests), s.stderr.String())
+	}
+}
+
+// A handler's own requests: a dry run prints what it knows and sends nothing,
+// and a partial answer is the result and its error.
+func TestDo(t *testing.T) {
+	t.Parallel()
+	handler := func(got *cmdlist.WidgetGetResult, failed *error) func(*cmdlist.Code) {
+		return func(code *cmdlist.Code) {
+			code.RunCommand = func(c *commands.Ctx, _ cmdlist.RunInput) error {
+				info, err := commands.Lookup(c, cmdlist.WorkspaceInfoOp, cmdlist.WorkspaceInfoVars{})
+				if err != nil {
+					return err
+				}
+				*got, *failed = commands.Do(c, cmdlist.WidgetGetOp, cmdlist.WidgetGetVars{WorkspaceID: info.Workspace.ID, ID: "w1"})
+				return *failed
+			}
+			code.StatusCommand = func(c *commands.Ctx, _ cmdlist.StatusInput) error {
+				return commands.ErrDryRun
+			}
+		}
+	}
+	var got cmdlist.WidgetGetResult
+	var failed error
+	s := &session{t: t, code: handler(&got, &failed)}
+	if code := s.run("run", "--", "x"); code != 0 || got.Owner.Name != "Bo" || *got.Color != cmdlist.ColorRed {
+		t.Errorf("exit %d %s: %+v", code, s.stderr.String(), got)
+	}
+	s = &session{t: t, code: handler(&got, &failed), answer: func(a asked) string {
+		if a.field() == "widget" {
+			return `{"data":{"widget":` + widgetJSON + `},"errors":[{"message":"no owner"}]}`
+		}
+		return ""
+	}}
+	got = cmdlist.WidgetGetResult{}
+	if code := s.run("run", "--", "x"); code != 11 || got.Name != "Gear" {
+		t.Errorf("a partial answer: exit %d %+v", code, got)
+	}
+	s = &session{t: t, code: handler(&got, &failed)}
+	if code := s.run("status"); code != 1 || s.failure().Code != "internal" {
+		t.Errorf("ErrDryRun without a dry run: exit %d %s", code, s.stderr.String())
 	}
 }
 

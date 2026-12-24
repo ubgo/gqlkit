@@ -114,15 +114,12 @@ type Flag[T any] struct {
 	// one reads one text, all what was typed for the flag.
 	one func(text string) (T, error)
 	all func(texts []string) (T, error)
-	// boxed is a value as a variable holds it: a list as []any.
-	boxed func(v T) any
 }
 
 func newFlag[T any](e *entry, one func(text string) (T, error)) *Flag[T] {
 	return &Flag[T]{
 		entry: e, one: one,
-		all:   func(texts []string) (T, error) { return one(texts[0]) },
-		boxed: func(v T) any { return v },
+		all: func(texts []string) (T, error) { return one(texts[0]) },
 	}
 }
 
@@ -173,13 +170,23 @@ func (f *Flag[T]) value(texts []string, label string) (v T, err error) {
 	return v, usage("%s %v", label, err)
 }
 
-// Into puts the value at path when the flag was typed.
-func (f *Flag[T]) Into(to Target, path string) error {
+// Optional is the flag's value for an optional argument: nil when it was not
+// typed.
+func (f *Flag[T]) Optional() (*T, error) {
+	v, given, err := f.Get()
+	if err != nil || !given {
+		return nil, err
+	}
+	return &v, nil
+}
+
+// Into puts the value at path of o when the flag was typed.
+func (f *Flag[T]) Into(o *Object, path string) error {
 	v, given, err := f.Get()
 	if err != nil || !given {
 		return err
 	}
-	return to.put(path, f.boxed(v), f.entry.label())
+	return o.put(path, v, f.entry.label())
 }
 
 // StringFlag is a text, sent as it is.
@@ -190,7 +197,7 @@ func StringFlag(cmd *cobra.Command, name, doc string) *Flag[string] {
 }
 
 // IDFlag is an ID: a text that is not blank.
-func IDFlag(cmd *cobra.Command, name, doc string) *Flag[string] {
+func IDFlag(cmd *cobra.Command, name, doc string) *Flag[ID] {
 	return newFlag(newEntry(cmd, name, doc, "string"), readID)
 }
 
@@ -222,13 +229,13 @@ func InvertFlag(cmd *cobra.Command, name, doc string) *Flag[bool] {
 	})
 }
 
-// SwitchFlag is a switch between two words: --name sends on, --name=false off.
-func SwitchFlag(cmd *cobra.Command, name, doc, on, off string) *Flag[string] {
-	return newFlag(newEntry(cmd, name, doc, "bool").asToggle(on, off), func(text string) (string, error) {
+// SwitchFlag is a switch between two values: --name sends on, --name=false off.
+func SwitchFlag[E ~string](cmd *cobra.Command, name, doc string, on, off E) *Flag[E] {
+	return newFlag(newEntry(cmd, name, doc, "bool").asToggle(string(on), string(off)), func(text string) (E, error) {
 		is, err := readBool(text)
 		switch {
 		case err != nil:
-			return readEnum(text, []string{on, off})
+			return readEnum(text, []E{on, off})
 		case is:
 			return on, nil
 		}
@@ -237,35 +244,38 @@ func SwitchFlag(cmd *cobra.Command, name, doc, on, off string) *Flag[string] {
 }
 
 // EnumFlag takes one of choices, in any case, and sends it as written there.
-func EnumFlag(cmd *cobra.Command, name, doc string, choices ...string) *Flag[string] {
+func EnumFlag[E ~string](cmd *cobra.Command, name, doc string, choices ...E) *Flag[E] {
+	e := newEntry(cmd, name, doc, "string")
 	if cmd != nil {
-		long, _, _ := strings.Cut(name, ",")
-		defer func() {
-			_ = cmd.RegisterFlagCompletionFunc(long, cobra.FixedCompletions(choices, cobra.ShellCompDirectiveNoFileComp))
-		}()
+		texts := make([]string, len(choices))
+		for i, c := range choices {
+			texts[i] = string(c)
+		}
+		_ = cmd.RegisterFlagCompletionFunc(e.name, cobra.FixedCompletions(texts, cobra.ShellCompDirectiveNoFileComp))
 	}
-	return newFlag(newEntry(cmd, name, doc, "string"), func(text string) (string, error) { return readEnum(text, choices) })
+	return newFlag(e, func(text string) (E, error) { return readEnum(text, choices) })
 }
 
 // TimeFlag is a point in time: RFC 3339, a day, or an age ("7d" is a week ago,
 // "+2h" in two hours).
-func TimeFlag(cmd *cobra.Command, name, doc string) *Flag[string] {
-	return timeFlag(cmd, name, doc, time.RFC3339)
+func TimeFlag(cmd *cobra.Command, name, doc string) *Flag[Time] {
+	return timeFlag[Time](cmd, name, doc, time.RFC3339)
 }
 
-// DateFlag is TimeFlag for a day, sent as YYYY-MM-DD.
-func DateFlag(cmd *cobra.Command, name, doc string) *Flag[string] {
-	return timeFlag(cmd, name, doc, time.DateOnly)
+// DateFlag is TimeFlag for a day.
+func DateFlag(cmd *cobra.Command, name, doc string) *Flag[Date] {
+	return timeFlag[Date](cmd, name, doc, time.DateOnly)
 }
 
-func timeFlag(cmd *cobra.Command, name, doc, layout string) *Flag[string] {
+func timeFlag[T ~string](cmd *cobra.Command, name, doc, layout string) *Flag[T] {
 	e := newEntry(cmd, name, doc, "time")
-	return newFlag(e, func(text string) (string, error) {
+	return newFlag(e, func(text string) (T, error) {
 		now := time.Now
 		if r := e.run(); r != nil {
 			now = r.app.opts.Now
 		}
-		return readTime(text, layout, now())
+		out, err := readTime(text, layout, now())
+		return T(out), err
 	})
 }
 
@@ -361,11 +371,5 @@ func listOf[T any](f *Flag[T], split func(text string) ([]string, error)) *Flag[
 			}
 		}
 		return out, nil
-	}, boxed: func(list []T) any {
-		out := make([]any, len(list))
-		for i, v := range list {
-			out[i] = v
-		}
-		return out
 	}}
 }

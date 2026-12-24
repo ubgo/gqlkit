@@ -21,7 +21,7 @@ func variableGroup(app *commands.App, code Code) *cobra.Command {
 }
 
 // VariableExportOp is the request of `acme variable export`.
-var VariableExportOp = &commands.Operation{
+var VariableExportOp = &commands.Operation[VariableExportVars, []VariableExportRow]{
 	Command: "variable export", Field: "variables", Kind: commands.KindQuery,
 	Document:  "query($projectId: ID!, $environmentId: ID) { variables(projectId: $projectId, environmentId: $environmentId) { key value secret } }",
 	Selection: "key value secret",
@@ -35,7 +35,6 @@ func variableExportCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "export", Short: "Variables of a project as key-value lines", Args: commands.Words(0)}
 	environmentFlag := commands.IDFlag(cmd, "environment,e", "(from the app when left out)")
 	out := app.Output(cmd, commands.OutputSpec{
-		Op: VariableExportOp,
 		Formats: []commands.Format{
 			commands.KeyValue("dotenv", commands.Dotenv, "key", "value"),
 			commands.KeyValue("json", commands.JSONObject, "key", "value"),
@@ -43,58 +42,44 @@ func variableExportCommand(app *commands.App, code Code) *cobra.Command {
 		},
 		Default: "dotenv", FormatFlag: "format,f",
 	})
+	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
-		vars := commands.Vars{}
-		if err := environmentFlag.Into(vars, "environmentId"); err != nil {
+		var vars VariableExportVars
+		var err error
+		if vars.EnvironmentID, err = environmentFlag.Optional(); err != nil {
 			return err
 		}
-		if err := commands.Fill(c, vars, "projectId", code.ProjectID); err != nil {
+		if vars.ProjectID, err = commands.Fill(c, "projectId", code.ProjectID); err != nil {
 			return err
 		}
-		if !vars.Has("environmentId") {
-			if err := commands.FillOptional(c, vars, "environmentId", code.EnvironmentID); err != nil {
+		if vars.EnvironmentID == nil {
+			if vars.EnvironmentID, err = commands.FillOptional(c, "environmentId", code.EnvironmentID); err != nil {
 				return err
 			}
 		}
 
-		res, err := c.Do(VariableExportOp, vars)
-		return out.Print(c, res, err)
+		return commands.Run(c, out, VariableExportOp, vars)
 	})
 	return cmd
 }
 
 // VariableImportOp is the request of `acme variable import`.
-var VariableImportOp = &commands.Operation{
+var VariableImportOp = &commands.Operation[VariableImportVars, []VariableImportRow]{
 	Command: "variable import", Field: "importVariables", Kind: commands.KindMutation,
 	Document:  "mutation($projectId: ID!, $items: [VariableInput!]!, $mode: ImportMode) { importVariables(projectId: $projectId, items: $items, mode: $mode) { key value secret } }",
 	Selection: "key value secret",
 	Secrets: []commands.SecretField{
 		{Path: "value", When: "secret"},
 	},
-	SecretVars: []string{"items.value"},
-}
-
-// VariableImportArgs is what `acme variable import` sends, with the schema's
-// defaults of what is left out. Secrets are not in it.
-type VariableImportArgs struct {
-	ProjectID string               `json:"projectId"`
-	Items     []VariableInputValue `json:"items"`
-	// Mode is MERGE by default.
-	Mode *string `json:"mode"`
-}
-
-func variableImportDefaults(vars map[string]any) {
-	commands.EachObject(vars["items"], defaultVariableInput)
-	commands.Default(vars, "mode", "MERGE")
 }
 
 func variableImportCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "import", Short: "Set many variables", Args: commands.Words(0)}
 	itemsFlag := commands.JSONListFlag(cmd, "items", "(required) a VariableInput: @file or - for stdin, it holds a secret (repeat it)").Secrets("value")
-	modeFlag := commands.EnumFlag(cmd, "mode", "one of MERGE|REPLACE (default MERGE)", "MERGE", "REPLACE")
+	modeFlag := commands.EnumFlag(cmd, "mode", "one of MERGE|REPLACE (default MERGE)", ImportModeMerge, ImportModeReplace)
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{
-		Op: VariableImportOp, Select: true, Secrets: true,
+		Select: true, Secrets: true,
 		Formats: []commands.Format{
 			commands.JSON,
 			commands.Table(
@@ -106,41 +91,42 @@ func variableImportCommand(app *commands.App, code Code) *cobra.Command {
 		},
 		Terminal: "table",
 	})
+	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
-		vars := commands.Vars{}
+		var vars VariableImportVars
 		if !itemsFlag.Given() {
 			return commands.Missing("--items")
 		}
-		if err := itemsFlag.Into(vars, "items"); err != nil {
-			return err
-		}
-		if err := vars.Check("items", commands.Required(commands.CheckList(commands.NotNull(commands.CheckObject(checkVariableInput))))); err != nil {
-			return err
-		}
-		if err := modeFlag.Into(vars, "mode"); err != nil {
-			return err
-		}
-		if err := commands.Fill(c, vars, "projectId", code.ProjectID); err != nil {
-			return err
-		}
-
-		ask, err := commands.When(c, vars, variableImportDefaults, code.ReplacesAll)
+		itemsObject, err := itemsFlag.List("items")
 		if err != nil {
 			return err
 		}
-		if ask {
+		if err := itemsObject.CheckList(commands.NotNull(commands.CheckObject(checkVariableInput))); err != nil {
+			return err
+		}
+		if vars.Items, err = commands.Decode[[]VariableInput](itemsObject); err != nil {
+			return err
+		}
+		if vars.Mode, err = modeFlag.Optional(); err != nil {
+			return err
+		}
+		if vars.ProjectID, err = commands.Fill(c, "projectId", code.ProjectID); err != nil {
+			return err
+		}
+
+		args := VariableImportArgs{Items: vars.Items, Mode: vars.Mode}
+		if commands.When(c, args.withDefaults(), code.ReplacesAll) {
 			if err := c.Confirm("Replace every variable?"); err != nil {
 				return err
 			}
 		}
-		res, err := c.Do(VariableImportOp, vars)
-		return out.Print(c, res, err)
+		return commands.Run(c, out, VariableImportOp, vars)
 	})
 	return cmd
 }
 
 // VariableListOp is the request of `acme variable list`.
-var VariableListOp = &commands.Operation{
+var VariableListOp = &commands.Operation[VariableListVars, []VariableListRow]{
 	Command: "variable list", Field: "variables", Kind: commands.KindQuery,
 	Document:  "query($projectId: ID!, $environmentId: ID) { variables(projectId: $projectId, environmentId: $environmentId) { key value secret } }",
 	Selection: "key value secret",
@@ -153,7 +139,7 @@ func variableListCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "Variables of a project", Args: commands.Words(0)}
 	environmentFlag := commands.IDFlag(cmd, "environment,e", "(from the app when left out)")
 	out := app.Output(cmd, commands.OutputSpec{
-		Op: VariableListOp, Select: true, Secrets: true,
+		Select: true, Secrets: true,
 		Formats: []commands.Format{
 			commands.JSON,
 			commands.Table(
@@ -165,35 +151,35 @@ func variableListCommand(app *commands.App, code Code) *cobra.Command {
 		},
 		Terminal: "table",
 	})
+	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
-		vars := commands.Vars{}
-		if err := environmentFlag.Into(vars, "environmentId"); err != nil {
+		var vars VariableListVars
+		var err error
+		if vars.EnvironmentID, err = environmentFlag.Optional(); err != nil {
 			return err
 		}
-		if err := commands.Fill(c, vars, "projectId", code.ProjectID); err != nil {
+		if vars.ProjectID, err = commands.Fill(c, "projectId", code.ProjectID); err != nil {
 			return err
 		}
-		if !vars.Has("environmentId") {
-			if err := commands.FillOptional(c, vars, "environmentId", code.EnvironmentID); err != nil {
+		if vars.EnvironmentID == nil {
+			if vars.EnvironmentID, err = commands.FillOptional(c, "environmentId", code.EnvironmentID); err != nil {
 				return err
 			}
 		}
 
-		res, err := c.Do(VariableListOp, vars)
-		return out.Print(c, res, err)
+		return commands.Run(c, out, VariableListOp, vars)
 	})
 	return cmd
 }
 
 // VariableSetOp is the request of `acme variable set`.
-var VariableSetOp = &commands.Operation{
+var VariableSetOp = &commands.Operation[VariableSetVars, VariableSetResult]{
 	Command: "variable set", Field: "setVariable", Kind: commands.KindMutation,
 	Document:  "mutation($projectId: ID!, $key: String!, $value: String!) { setVariable(projectId: $projectId, key: $key, value: $value) { key value secret } }",
 	Selection: "key value secret",
 	Secrets: []commands.SecretField{
 		{Path: "value", When: "secret"},
 	},
-	SecretVars: []string{"value"},
 }
 
 func variableSetCommand(app *commands.App, code Code) *cobra.Command {
@@ -201,7 +187,7 @@ func variableSetCommand(app *commands.App, code Code) *cobra.Command {
 	keyFlag := commands.StringFlag(cmd, "key", "(required: the word KEY or this flag)")
 	valueFlag := commands.SecretFlag(cmd, "value", "(required)")
 	out := app.Output(cmd, commands.OutputSpec{
-		Op: VariableSetOp, Select: true, Secrets: true,
+		Select: true, Secrets: true,
 		Formats: []commands.Format{
 			commands.JSON,
 			commands.Table(
@@ -212,8 +198,9 @@ func variableSetCommand(app *commands.App, code Code) *cobra.Command {
 			commands.YAML,
 		},
 	})
+	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {
-		vars := commands.Vars{}
+		var vars VariableSetVars
 		keyValue, given, err := keyFlag.Word(words, 0)
 		if err != nil {
 			return err
@@ -221,7 +208,7 @@ func variableSetCommand(app *commands.App, code Code) *cobra.Command {
 		if !given {
 			return commands.Missing("KEY (or --key)")
 		}
-		vars["key"] = keyValue
+		vars.Key = keyValue
 		valueValue, given, err := valueFlag.Read(c)
 		if err != nil {
 			return err
@@ -229,13 +216,12 @@ func variableSetCommand(app *commands.App, code Code) *cobra.Command {
 		if !given {
 			return valueFlag.Missing()
 		}
-		vars["value"] = valueValue
-		if err := commands.Fill(c, vars, "projectId", code.ProjectID); err != nil {
+		vars.Value = valueValue
+		if vars.ProjectID, err = commands.Fill(c, "projectId", code.ProjectID); err != nil {
 			return err
 		}
 
-		res, err := c.Do(VariableSetOp, vars)
-		return out.Print(c, res, err)
+		return commands.Run(c, out, VariableSetOp, vars)
 	})
 	return cmd
 }

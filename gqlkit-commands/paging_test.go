@@ -105,7 +105,7 @@ func TestPagesGiveEveryItem(t *testing.T) {
 					to = min(to, from+limit)
 				}
 				s := &session{t: t, answer: server.answer}
-				code := s.run(append(strings.Fields(p.name), flags...)...)
+				code := s.run(append(append(strings.Fields(p.name), "--select=id"), flags...)...)
 				if want := ids(from, to); code != 0 || s.stdout.String() != want {
 					t.Errorf("%s %s of %+v: exit %d %s\ngot  %q\nwant %q", p.name, line, server, code, s.stderr.String(), s.stdout.String(), want)
 				}
@@ -125,7 +125,7 @@ func TestOnePageIsAsSent(t *testing.T) {
 	t.Parallel()
 	for _, p := range pagedCommands {
 		s := &session{t: t, answer: shop{23, 50}.answer}
-		if code := s.run(strings.Fields(p.name)...); code != 0 || !strings.HasPrefix(s.stdout.String(), "{") || len(s.sent()) != 1 {
+		if code := s.run(append(strings.Fields(p.name), "--select=id")...); code != 0 || !strings.HasPrefix(s.stdout.String(), "{") || len(s.sent()) != 1 {
 			t.Errorf("%s: exit %d, %d requests: %s", p.name, code, len(s.sent()), s.stdout.String())
 		}
 	}
@@ -138,13 +138,13 @@ func TestPagesInFormats(t *testing.T) {
 		"--all -o yaml":       "- id: \"0\"\n- id: \"1\"\n- id: \"2\"\n",
 		"--all --jq length":   "3\n",
 		"--all --jq .[1].id":  "\"1\"\n",
-		"--limit 2 -o table":  "ID  STATE  PROGRESS\n0\n1\n",
+		"--limit 2 -o table":  "ID\n0\n1\n",
 		"--jq .page.total":    "3\n",
-		"--all --select id":   ids(0, 3),
+		"--all --json":        ids(0, 3),
 		"--limit 1 --dry-run": "",
 	} {
 		s := &session{t: t, answer: server.answer}
-		code := s.run(append([]string{"job", "list"}, strings.Fields(flags)...)...)
+		code := s.run(append([]string{"job", "list", "--select=id"}, strings.Fields(flags)...)...)
 		if strings.Contains(flags, "dry-run") {
 			if !strings.Contains(s.stdout.String(), `"variables":{"limit":1,"offset":0,"workspaceId":"$lookup:workspaceId"}`) || len(s.requests) > 0 {
 				t.Errorf("the dry run says %s", s.stdout.String())
@@ -156,7 +156,7 @@ func TestPagesInFormats(t *testing.T) {
 		}
 	}
 	s := &session{t: t, answer: server.answer, out: true}
-	if s.run("job", "list", "--all", "--json"); s.stdout.String() != `[{"id":"0"},{"id":"1"},{"id":"2"}]`+"\n" {
+	if s.run("job", "list", "--all", "--json", "--select", "id"); s.stdout.String() != `[{"id":"0"},{"id":"1"},{"id":"2"}]`+"\n" {
 		t.Errorf("on a terminal --json prints %q", s.stdout.String())
 	}
 }
@@ -199,7 +199,7 @@ func TestPagesStop(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			s := &session{t: t, answer: c.answer}
-			code := s.run(strings.Fields(c.args)...)
+			code := s.run(append(strings.Fields(c.args), "--select=id")...)
 			got := strings.NewReplacer(`{"id":"`, "", `"}`, "", "\n", " ").Replace(strings.TrimSpace(s.stdout.String()))
 			if strings.HasSuffix(c.want, "items") {
 				got = fmt.Sprint(strings.Count(s.stdout.String(), "\n"), " items")
@@ -211,6 +211,24 @@ func TestPagesStop(t *testing.T) {
 				t.Errorf("code %q, want %q", s.failure().Code, c.code)
 			}
 		})
+	}
+}
+
+// Rows are checked against the generated type page by page, and a Go column
+// gets each as that type.
+func TestPagesAreTyped(t *testing.T) {
+	t.Parallel()
+	page := func(rows, next string) string { return data("events", `{"items":[`+rows+`],"next":`+next+`}`) }
+	const good = `{"id":"1","kind":"CREATED","at":"2026-01-10T11:00:00Z"}`
+	s := &session{t: t, answer: func(a asked) string {
+		if strings.Contains(jsonText(a.Variables), `"after":"c"`) {
+			return page(`{"id":"2","kind":null,"at":"x"}`, "null")
+		}
+		return page(good, `"c"`)
+	}}
+	code := s.run("event", "list", "--all", "--workspace", "w")
+	if code != 1 || s.stdout.String() != good+"\n" || !strings.Contains(s.failure().Message, "data.items[0].kind is null") {
+		t.Errorf("exit %d, printed %q, %s", code, s.stdout.String(), s.stderr.String())
 	}
 }
 

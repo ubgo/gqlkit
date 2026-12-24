@@ -45,7 +45,7 @@ func TestRedirects(t *testing.T) {
 		code := s.app(server.URL).Execute([]string{"widget", "delete", "draft-1", "--workspace", "w"})
 		server.Close()
 		if c.says == "" {
-			if code != 0 || len(got) != 2 || strings.Replace(got[1], "/moved", "/", 1) != got[0] || !strings.HasPrefix(got[0], "POST / Bearer "+token) {
+			if code != 0 || len(got) != 2 || strings.Replace(got[1], "/moved", "/", 1) != got[0] || !strings.HasPrefix(got[0], "POST / Bearer "+credential) {
 				t.Errorf("%s: exit %d %q %s", name, code, got, s.stderr.String())
 			}
 			continue
@@ -71,7 +71,7 @@ func TestTransportErrors(t *testing.T) {
 		if code != 8 || strings.Contains(text, "change") {
 			t.Errorf("%s: exit %d %s", endpoint, code, text)
 		}
-		for _, secret := range []string{"example-login", "key-in-path", "query-key-1", token} {
+		for _, secret := range []string{"example-login", "key-in-path", "query-key-1", credential} {
 			if strings.Contains(text, secret) {
 				t.Errorf("%s: the error shows %s: %s", endpoint, secret, text)
 			}

@@ -5,6 +5,7 @@ package cmdlist
 
 import (
 	_ "embed"
+	"io"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -14,13 +15,13 @@ import (
 // Code is the app's own Go that the commands call. Mount refuses a nil one.
 type Code struct {
 	// EnvironmentID gives environmentId: 2 commands.
-	EnvironmentID func(*commands.Ctx) (string, error)
+	EnvironmentID func(*commands.Ctx) (commands.ID, error)
 	// InitCommand runs `acme init`.
 	InitCommand func(*commands.Ctx, InitInput) error
 	// IsLive says when `acme widget delete` asks.
 	IsLive func(WidgetDeleteArgs) bool
 	// ProjectID gives projectId: 4 commands.
-	ProjectID func(*commands.Ctx) (string, error)
+	ProjectID func(*commands.Ctx) (commands.ID, error)
 	// ReplacesAll says when `acme variable import` asks.
 	ReplacesAll func(VariableImportArgs) bool
 	// RunCommand runs `acme run`.
@@ -28,11 +29,15 @@ type Code struct {
 	// StatusCommand runs `acme status`.
 	StatusCommand func(*commands.Ctx, StatusInput) error
 	// TeamID gives filter.teamId: 1 command.
-	TeamID func(*commands.Ctx) (string, error)
+	TeamID func(*commands.Ctx) (commands.ID, error)
 	// Whoami runs around `acme whoami`.
-	Whoami func(*commands.Ctx, func() (*commands.Result, error)) (*commands.Result, error)
-	// WorkspaceID gives workspaceId, filter.workspaceId, input.workspaceId: 6 commands.
-	WorkspaceID func(*commands.Ctx) (string, error)
+	Whoami func(c *commands.Ctx, args WhoamiArgs, next func() error) error
+	// WidgetMarkdown writes the format markdown of `acme widget list`.
+	WidgetMarkdown func(io.Writer, []WidgetListRow) error
+	// WidgetTags is the column TAGS of `acme widget list`.
+	WidgetTags func(WidgetListRow) string
+	// WorkspaceID gives workspaceId, filter.workspaceId, input.workspaceId: 7 commands.
+	WorkspaceID func(*commands.Ctx) (commands.ID, error)
 	// WorkspaceName gives {workspace} in the question of `acme widget delete`.
 	WorkspaceName func(*commands.Ctx) (string, error)
 }
@@ -73,6 +78,7 @@ func Mount(root *cobra.Command, code Code, opts commands.Options) (*commands.App
 		return nil, err
 	}
 	if err := app.Add(
+		accountGroup(app, code),
 		eventGroup(app, code),
 		initCommand(app, code),
 		jobGroup(app, code),

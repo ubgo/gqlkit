@@ -49,8 +49,8 @@ type Request struct {
 	// Kind is KindQuery or KindMutation. Never repeat a mutation.
 	Kind     string
 	Document string
-	// Variables hold real values, secrets too.
-	Variables map[string]any
+	// Variables is a JSON object with real values, secrets too.
+	Variables json.RawMessage
 	// Sensitive says that the answer holds secrets on purpose: never log it.
 	Sensitive bool
 }
@@ -60,7 +60,7 @@ type Response struct {
 	// Data is the answer's "data", as the server sent it.
 	Data       json.RawMessage
 	Errors     []GraphQLError
-	Extensions map[string]any
+	Extensions json.RawMessage
 	// Status is the HTTP status, 0 when there is none.
 	Status int
 	// RequestID is shown in error lines.

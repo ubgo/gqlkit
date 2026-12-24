@@ -2,7 +2,6 @@ package commands
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"io"
 	"strings"
@@ -15,17 +14,14 @@ import (
 
 // OutputSpec is how one command prints.
 type OutputSpec struct {
-	// Op is the operation whose answer is printed; nil for a command written
-	// in Go.
-	Op *Operation
 	// Select adds --select.
 	Select bool
 	// Secrets adds --show-secrets.
 	Secrets bool
 	// Formats are the formats -o takes, in the order help names them.
 	Formats []Format
-	// Rows is jq that leads from the answer to the items a table, a template
-	// or a key-value format prints: ".rows". "" is the answer itself.
+	// Rows is jq over the answer that gives what every format but JSON and YAML
+	// prints: ".rows". "" is the answer itself.
 	Rows string
 	// Default is the format without -o. "" is JSON, and on a terminal Terminal.
 	Default string
@@ -45,7 +41,7 @@ type Output struct {
 }
 
 // Output gives cmd its output flags: --output, --json, --jq, and --select,
-// --show-secrets, --no-headers and --dry-run where they do something.
+// --show-secrets and --no-headers where they do something.
 func (a *App) Output(cmd *cobra.Command, spec OutputSpec) *Output {
 	o := &Output{app: a, spec: spec}
 	f := a.flagsOf(cmd)
@@ -66,56 +62,11 @@ func (a *App) Output(cmd *cobra.Command, spec OutputSpec) *Output {
 	add(spec.Select, &f.sel, FlagSelect, "")
 	add(spec.Secrets, &f.showSecrets, FlagShowSecrets, "")
 	add(table, &f.noHeaders, FlagNoHeaders, "")
-	add(spec.Op != nil, &f.dryRun, FlagDryRun, "")
 	if name, short, _ := strings.Cut(spec.FormatFlag, ","); name != "" {
 		f.format.name = name
 		addOwn(cmd, &f.format, name, short, ownDocs[FlagOutput]+strings.Join(names, ", "))
 	}
 	return o
-}
-
-// Print ends a command with what Ctx.Do gave: it writes res in the chosen
-// format, when there is one, and returns err. A partial answer is both.
-func (o *Output) Print(c *Ctx, res *Result, err error) error {
-	if res == nil {
-		return err
-	}
-	return errors.Join(c.Print(res), err)
-}
-
-// Print writes v in the chosen format, after --jq. A *Result is masked as its
-// operation says; any other value is printed as it is, so the handler masks.
-func (c *Ctx) Print(v any) error {
-	if err := c.ready(); err != nil {
-		return err
-	}
-	res, isResult := v.(*Result)
-	if !isResult {
-		raw, err := output.Marshal(v)
-		if err != nil {
-			return internal("the value to print is no JSON: %v", err)
-		}
-		return c.printJSON(raw, nil, false)
-	}
-	if res == nil {
-		return nil
-	}
-	return c.printJSON(res.raw, res.secrets, res.op != nil && res.op.ShowSecrets)
-}
-
-func (c *Ctx) printJSON(raw json.RawMessage, fields []SecretField, show bool) error {
-	v, err := output.Decode(raw)
-	if err != nil {
-		return internal("the value to print is no JSON: %v", err)
-	}
-	f, err := c.flags.out.format(c.app, c.flags)
-	if err != nil {
-		return err
-	}
-	if c.masks(show, f) {
-		v = maskIn(v, fields, c.app.set.Mask)
-	}
-	return c.show(v, f)
 }
 
 // masks is whether the secret fields of an answer are masked in a format. show
@@ -131,14 +82,17 @@ func (c *Ctx) masks(show bool, f Format) bool {
 	return !show || f.f.Kind == commandspec.FormatTable
 }
 
-// show writes a masked value: --jq, then the format.
-func (c *Ctx) show(v any, f Format) error {
+// show writes a masked value: --jq, then the format. rows is jq to its rows;
+// what --jq gives are rows.
+func (c *Ctx) show(v any, f Format, rows string) error {
 	r := c.run
 	r.printing.Lock()
 	defer r.printing.Unlock()
 	o := c.writeOptions()
+	o.Rows = rows
 	values := []any{v}
 	if c.flags.jq.given {
+		o.Rows = ""
 		var err error
 		if values, err = jqx.Run(r.ctx, c.flags.jq.text, output.Plain(v)); err != nil {
 			return c.printError(err)
@@ -168,9 +122,6 @@ func (c *Ctx) writeOptions() output.Options {
 	o := output.Options{
 		Context: c.run.ctx, Pretty: tty && !c.flags.json.on(), NoHeaders: c.flags.noHeaders.on(), Terminal: tty,
 		PlainColumns: c.flags.reshapes() != "", Mask: c.app.set.Mask, Now: c.Now(), Note: c.run.note,
-	}
-	if c.flags.out != nil {
-		o.Rows = c.flags.out.spec.Rows
 	}
 	return o
 }
@@ -267,11 +218,15 @@ type Column struct{ c output.Column }
 // Col is a column that shows what the jq path finds in a row: ".user.name".
 func Col(title, path string) Column { return Column{output.Column{Title: title, Path: path}} }
 
-// ColFunc is a column whose text a function of the app makes from the row. A
-// number in the row is a float64, or an int or *big.Int where that would round
-// it.
-func ColFunc(title string, cell func(row map[string]any) string) Column {
-	return Column{output.Column{Title: title, Cell: cell}}
+// ColFunc is a column whose text a function of the app makes from the row.
+func ColFunc[Row any](title string, cell func(row Row) string) Column {
+	return Column{output.Column{Title: title, Cell: func(v any) (string, error) {
+		row, err := rowAs[Row](v)
+		if err != nil {
+			return "", err
+		}
+		return cell(row), nil
+	}}}
 }
 
 // Table is the format "table". Under --select and --jq the plain fields of the
@@ -296,10 +251,16 @@ func KeyValue(name, style, key, value string) Format {
 	return Format{output.Format{Name: name, Kind: commandspec.FormatKeyValue, Style: style, Key: key, Value: value}}
 }
 
-// Renderer writes an answer in a format of the app's own.
-type Renderer func(w io.Writer, data any) error
-
-// GoFormat prints the answer with a function of the app.
-func GoFormat(name string, render Renderer) Format {
-	return Format{output.Format{Name: name, Kind: commandspec.FormatGo, Render: render}}
+// GoFormat prints the rows of the answer with a function of the app.
+func GoFormat[Row any](name string, write func(w io.Writer, rows []Row) error) Format {
+	return Format{output.Format{Name: name, Kind: commandspec.FormatGo, Render: func(w io.Writer, values []any) error {
+		rows := make([]Row, len(values))
+		for i, v := range values {
+			var err error
+			if rows[i], err = rowAs[Row](v); err != nil {
+				return err
+			}
+		}
+		return write(w, rows)
+	}}}
 }

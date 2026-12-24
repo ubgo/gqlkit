@@ -8,32 +8,6 @@ import (
 	"github.com/vektah/gqlparser/v2/parser"
 )
 
-// What a request and its answer must be, by the document alone.
-
-// fitsDocument refuses variables the document does not have, and one it needs
-// and lacks. The server would say so too, but a generator's mistake would then
-// read like the person's.
-func fitsDocument(req Request) error {
-	doc, err := parser.ParseQuery(&ast.Source{Input: req.Document})
-	if err != nil || len(doc.Operations) != 1 {
-		return internal("the document of %s cannot be read as one operation", req.Command)
-	}
-	declared := doc.Operations[0].VariableDefinitions
-	for name := range req.Variables {
-		if declared.ForName(name) == nil {
-			return internal("the document has no variable $%s, and the command sends one", name)
-		}
-	}
-	for _, v := range declared {
-		if req.Variables[v.Variable] == nil && v.Type.NonNull {
-			if _, null := req.Variables[v.Variable]; null || v.DefaultValue == nil {
-				return internal("the document needs the variable $%s, and the command sends none", v.Variable)
-			}
-		}
-	}
-	return nil
-}
-
 // asAsked checks the data of an answer against the fields that were asked for,
 // and drops what was not: a secret among such fields would be on no list. The
 // data is written back into resp.
@@ -42,7 +16,11 @@ func asAsked(document string, resp *Response) error {
 		return nil
 	}
 	wrong := func(why string) error {
-		return &Error{Code: CodeAPIError, Message: "the answer is not what was asked for: " + why, Exit: ExitAPIError, RequestID: resp.RequestID}
+		e := wrongAnswer(why)
+		if e, ok := e.(*Error); ok { //nolint:errorlint // made right here
+			e.RequestID = resp.RequestID
+		}
+		return e
 	}
 	v, err := output.Decode(resp.Data)
 	if err != nil {

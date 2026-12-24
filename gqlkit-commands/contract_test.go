@@ -31,17 +31,24 @@ func one(t *testing.T, args string, wire func(app *commands.App, cmd *cobra.Comm
 	return code, errs.String(), sent
 }
 
-var opA = &commands.Operation{Command: "do", Field: "a", Kind: commands.KindMutation, Document: "mutation($x: Int, $y: Int!) { a(x: $x, y: $y) }"}
+type varsA struct {
+	X *int `json:"x,omitzero"`
+	Y int  `json:"y"`
+}
+
+var opA = &commands.Operation[varsA, int]{Command: "do", Field: "a", Kind: commands.KindMutation, Document: "mutation($x: Int, $y: Int!) { a(x: $x, y: $y) }"}
 
 // A flag the generated code forgot is a loud refusal, and nothing is sent.
 func TestUnreadFlagIsRefused(t *testing.T) {
 	t.Parallel()
+	none := func(*commands.Ctx, int) error { return nil }
 	for name, end := range map[string]func(c *commands.Ctx) error{
-		"Do":    func(c *commands.Ctx) error { _, err := c.Do(opA, map[string]any{"y": 1}); return err },
-		"Query": func(c *commands.Ctx) error { return c.Query("{ a }", nil, nil) },
-		"Print": func(c *commands.Ctx) error { return c.Print(1) },
-		"Handle": func(c *commands.Ctx) error {
-			return commands.Handle(c, func(*commands.Ctx, int) error { return nil }, 1)
+		"Do":     func(c *commands.Ctx) error { _, err := commands.Do(c, opA, varsA{}); return err },
+		"Run":    func(c *commands.Ctx) error { return commands.Run(c, nil, opA, varsA{}) },
+		"Print":  func(c *commands.Ctx) error { return commands.Print(c, 1) },
+		"Handle": func(c *commands.Ctx) error { return commands.Handle(c, none, 1) },
+		"Wrap": func(c *commands.Ctx) error {
+			return commands.Wrap(c, 1, func(*commands.Ctx, int, func() error) error { return nil }, nil)
 		},
 	} {
 		code, stderr, sent := one(t, "--x 1", func(app *commands.App, cmd *cobra.Command) {
@@ -54,33 +61,20 @@ func TestUnreadFlagIsRefused(t *testing.T) {
 	}
 }
 
-// Variables the document lacks, and one it needs, are refused.
-func TestVariablesFitTheDocument(t *testing.T) {
+// A field that has a flag and is filled when nobody gives it, and a path the
+// generator misspells.
+func TestObjectOfAFill(t *testing.T) {
 	t.Parallel()
-	for want, vars := range map[string]map[string]any{
-		"no variable $z":         {"y": 1, "z": 1},
-		"needs the variable $y":  {"x": 1},
-		"needs the variable  $y": {"y": nil},
-	} {
-		code, stderr, sent := one(t, "", func(app *commands.App, cmd *cobra.Command) {
-			app.Run(cmd, func(c *commands.Ctx, _ []string) error { _, err := c.Do(opA, vars); return err })
-		})
-		if code != 1 || sent > 0 || !strings.Contains(stderr, strings.ReplaceAll(want, "  ", " ")) {
-			t.Errorf("exit %d, sent %d: %s; want %q", code, sent, stderr, want)
-		}
+	type input struct {
+		S commands.ID `json:"s"`
 	}
-}
-
-// A field that has a flag and is filled when nobody gives it.
-func TestMayLack(t *testing.T) {
-	t.Parallel()
-	check := func(o map[string]any, at string) error {
-		return commands.CheckFields(o, at, commands.Fields{"s": commands.Required(commands.CheckID)})
+	check := func(o *commands.Object) error {
+		return commands.CheckFields(o, commands.Fields{"s": commands.Required(commands.CheckID)})
 	}
-	for args, want := range map[string]string{"": "team", "--s=x": "x", `--in={"s":"y"}`: "y"} {
-		var got any
+	for args, want := range map[string]commands.ID{"": "team", "--s=x": "x", `--in={"s":"y"}`: "y", "--wrong=1": ""} {
+		var got input
 		code, stderr, _ := one(t, args, func(app *commands.App, cmd *cobra.Command) {
-			in, s := commands.JSONFlag(cmd, "in", ""), commands.StringFlag(cmd, "s", "")
+			in, s, wrong := commands.JSONFlag(cmd, "in", ""), commands.IDFlag(cmd, "s", ""), commands.IDFlag(cmd, "wrong", "")
 			app.Run(cmd, func(c *commands.Ctx, _ []string) error {
 				o, err := in.Object("in")
 				if err != nil {
@@ -93,16 +87,25 @@ func TestMayLack(t *testing.T) {
 				if err := o.Check(check); err != nil {
 					return err
 				}
-				if !o.Has("s") {
-					if err := commands.Fill(c, o, "s", func(*commands.Ctx) (string, error) { return "team", nil }); err != nil {
-						return err
-					}
+				if err := wrong.Into(o, "nosuch"); err != nil {
+					return err
 				}
-				got = o.Map()["s"]
-				return nil
+				if got, err = commands.Decode[input](o); err != nil {
+					return err
+				}
+				if !o.Has("s") {
+					got.S, err = commands.Fill(c, "in.s", func(*commands.Ctx) (commands.ID, error) { return "team", nil })
+				}
+				return err
 			})
 		})
-		if code != 0 || got != want {
+		if want == "" {
+			if code != 1 || !strings.Contains(stderr, "unknown field") {
+				t.Errorf("a misspelt path: exit %d %s", code, stderr)
+			}
+			continue
+		}
+		if code != 0 || got.S != want {
 			t.Errorf("%q: exit %d %s, s is %v", args, code, stderr, got)
 		}
 	}

@@ -26,8 +26,8 @@ import (
 // it is written otherwise.
 const sentinel = `s3cr3t<&"é/+ Zz9`
 
-// token is the app's credential.
-const token = "tok-credential-77"
+// credential is the app's credential.
+const credential = "tok-credential-77"
 
 // asked is one request the fake server got.
 type asked struct {
@@ -74,6 +74,7 @@ var answers = map[string]string{
 	"deleteWidget":    `true`,
 	"widgets":         `{"nodes":[` + widgetJSON + `],"pageInfo":{"hasNextPage":false,"endCursor":null}}`,
 	"jobs":            `{"rows":[{"id":"j1","state":"DONE","progress":1.50}],"page":{"total":1,"limit":50,"offset":0}}`,
+	"accountSources":  `[{"source":{"id":"s1","name":"S"},"accounts":[{"id":"a1","name":"One","createdAt":"2026-01-08T12:00:00Z"},{"id":"a2","name":"Two","createdAt":"2026-01-08T12:00:00Z"}]},{"source":{"id":"s2","name":"T"},"accounts":[]}]`,
 	"events":          `{"items":[{"id":"e1","kind":"CREATED","at":"2026-01-10T11:00:00Z"}],"next":null}`,
 	"reports":         `{"rows":[{"id":"r1","name":"One"}],"totalPages":1}`,
 	"renderReport":    `"id,name"`,
@@ -116,35 +117,34 @@ const workspaceQuery = "query { workspace { id name } }"
 
 // appCode is the sample app's Go.
 func appCode() cmdlist.Code {
-	workspace := func(c *commands.Ctx) (id, name string, err error) {
+	workspace := func(c *commands.Ctx) (id commands.ID, name string, err error) {
 		if flag := c.RootFlag("workspace"); flag != "" {
-			return flag, flag, nil
+			return commands.ID(flag), flag, nil
 		}
-		var a struct{ Workspace struct{ ID, Name string } }
-		err = c.Lookup(workspaceQuery, nil, &a)
-		return a.Workspace.ID, a.Workspace.Name, err
+		info, err := commands.Lookup(c, cmdlist.WorkspaceInfoOp, cmdlist.WorkspaceInfoVars{})
+		return info.Workspace.ID, info.Workspace.Name, err
 	}
 	return cmdlist.Code{
-		EnvironmentID: func(*commands.Ctx) (string, error) { return "", commands.ErrNotSet },
-		ProjectID: func(c *commands.Ctx) (string, error) {
+		EnvironmentID: func(*commands.Ctx) (commands.ID, error) { return "", commands.ErrNotSet },
+		ProjectID: func(c *commands.Ctx) (commands.ID, error) {
 			if p := c.RootFlag("project"); p != "none" {
-				return "p-" + p, nil
+				return commands.ID("p-" + p), nil
 			}
 			return "", fmt.Errorf("pass --project: %w", commands.ErrNotSet)
 		},
-		TeamID:        func(*commands.Ctx) (string, error) { return "team1", nil },
-		WorkspaceID:   func(c *commands.Ctx) (string, error) { id, _, err := workspace(c); return id, err },
+		TeamID:        func(*commands.Ctx) (commands.ID, error) { return "team1", nil },
+		WorkspaceID:   func(c *commands.Ctx) (commands.ID, error) { id, _, err := workspace(c); return id, err },
 		WorkspaceName: func(c *commands.Ctx) (string, error) { _, name, err := workspace(c); return name, err },
 		IsLive: func(a cmdlist.WidgetDeleteArgs) bool {
-			return *a.Force || !strings.HasPrefix(a.ID, "draft-")
+			return *a.Force || !strings.HasPrefix(string(a.ID), "draft-")
 		},
 		ReplacesAll: func(a cmdlist.VariableImportArgs) bool {
 			for _, i := range a.Items {
-				if i.Secret == nil {
+				if _, ok := i.Secret.Get(); !ok {
 					panic("a default is missing in a list item")
 				}
 			}
-			return *a.Mode == "REPLACE"
+			return *a.Mode == cmdlist.ImportModeReplace
 		},
 		InitCommand: func(c *commands.Ctx, in cmdlist.InitInput) error {
 			if err := c.Confirm("Set up " + in.Name + "?"); err != nil {
@@ -158,10 +158,24 @@ func appCode() cmdlist.Code {
 			return err
 		},
 		StatusCommand: func(c *commands.Ctx, _ cmdlist.StatusInput) error {
-			return c.Print(map[string]any{"project": c.RootFlag("project"), "workspace": "ws1"})
+			return commands.Print(c, status{Project: c.RootFlag("project"), Workspace: "ws1"})
 		},
-		Whoami: func(_ *commands.Ctx, next func() (*commands.Result, error)) (*commands.Result, error) { return next() },
+		Whoami:     func(_ *commands.Ctx, _ cmdlist.WhoamiArgs, next func() error) error { return next() },
+		WidgetTags: func(row cmdlist.WidgetListRow) string { return strings.Join(row.Tags, ",") },
+		WidgetMarkdown: func(w io.Writer, rows []cmdlist.WidgetListRow) error {
+			for _, r := range rows {
+				if _, err := fmt.Fprintf(w, "- %s (`%s`)\n", r.Name, r.ID); err != nil {
+					return err
+				}
+			}
+			return nil
+		},
 	}
+}
+
+type status struct {
+	Project   string `json:"project"`
+	Workspace string `json:"workspace"`
 }
 
 // run runs one command line and gives its exit code.
@@ -185,7 +199,7 @@ func (s *session) app(url string) *commands.App {
 	send := s.send
 	if send == nil {
 		send = commands.HTTPSender(url, func(r *http.Request) error {
-			r.Header.Set("Authorization", "Bearer "+token)
+			r.Header.Set("Authorization", "Bearer "+credential)
 			r.Header.Set("X-Case", os.Getenv("ACME_TEST_CASE"))
 			return nil
 		})

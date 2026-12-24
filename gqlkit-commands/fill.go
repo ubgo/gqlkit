@@ -2,18 +2,14 @@ package commands
 
 import (
 	"errors"
+	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
 )
-
-// Target takes the values of a request by path ("name" is a variable, or a
-// field of the object): Vars or an Object.
-type Target interface {
-	Has(path string) bool
-	// put puts v at path. from is the flag that gave it, "" for the app.
-	put(path string, v any, from string) error
-}
 
 // ErrNotSet is what a Code function returns when it has no value. An optional
 // argument is then not sent; a required one is exit 2 with the error's text,
@@ -21,38 +17,54 @@ type Target interface {
 // text without an error means the same.
 var ErrNotSet = errors.New("not set")
 
-// placeholder stands on a dry run for a value that a lookup would find.
-type placeholder string
+// lookupMark starts the text that stands on a dry run for a value a lookup
+// would find.
+const lookupMark = "$lookup:"
 
-func (p placeholder) String() string { return string(p) }
-
-// Fill puts the app's value for a required argument at path. On a dry run a
-// value that needs a lookup is the text "$lookup:<name>".
-func Fill[T any](c *Ctx, to Target, path string, f func(*Ctx) (T, error)) error {
-	return fill(c, to, path, f, true)
-}
-
-// FillOptional is Fill for an argument that may be left out.
-func FillOptional[T any](c *Ctx, to Target, path string, f func(*Ctx) (T, error)) error {
-	return fill(c, to, path, f, false)
-}
-
-func fill[T any](c *Ctx, to Target, path string, f func(*Ctx) (T, error), required bool) error {
-	if o, ok := to.(*Object); ok { // before the function, which may send a lookup
-		if err := o.free(path); err != nil {
-			return err
+// Fill is the app's value for a required argument, which stands at path in the
+// request. On a dry run a value that needs a lookup is the zero value, and the
+// request printed has "$lookup:<path>" there.
+func Fill[T any](c *Ctx, path string, f func(*Ctx) (T, error)) (T, error) {
+	v, err := FillOptional(c, path, func(c *Ctx) (T, error) {
+		v, err := f(c)
+		if err == nil && isBlank(v) {
+			err = ErrNotSet
 		}
+		if errors.Is(err, ErrNotSet) {
+			return v, notSet(path, err)
+		}
+		return v, err
+	})
+	if v == nil {
+		return *new(T), err
 	}
-	v, err := valueOf(c, path, f)
+	return *v, err
+}
+
+// FillOptional is Fill for an argument that may be left out: nil when the app
+// has no value.
+func FillOptional[T any](c *Ctx, path string, f func(*Ctx) (T, error)) (*T, error) {
+	v, err := f(c)
 	switch {
-	case err == nil:
-		return to.put(path, v, "")
-	case !errors.Is(err, ErrNotSet):
-		return err
-	case !required:
-		return nil
+	case errors.Is(err, ErrDryRun):
+		if !c.DryRun() {
+			return nil, internal("%s: the app says it is a dry run, and it is not", path)
+		}
+		c.run.planning.Lock()
+		defer c.run.planning.Unlock()
+		c.run.awaited = append(c.run.awaited, path)
+		return nil, nil
+	case errors.Is(err, ErrNotSet), err == nil && isBlank(v):
+		return nil, nil
+	case err != nil:
+		return nil, err
 	}
-	return notSet(path, err)
+	return &v, nil
+}
+
+func isBlank[T any](v T) bool {
+	r := reflect.ValueOf(v)
+	return r.Kind() == reflect.String && strings.TrimSpace(r.String()) == ""
 }
 
 func notSet(name string, err error) error {
@@ -62,108 +74,65 @@ func notSet(name string, err error) error {
 	return usage("%v", err)
 }
 
-// valueOf is what a function of the app gives; ErrNotSet for an empty text.
-func valueOf[T any](c *Ctx, name string, f func(*Ctx) (T, error)) (any, error) {
-	v, err := f(c)
-	if errors.Is(err, ErrDryRun) {
-		if c.DryRun() {
-			return placeholder("$lookup:" + name), nil
-		}
-		return nil, internal("%s: the app says it is a dry run, and it is not", name)
-	}
-	if err != nil {
-		return nil, err
-	}
-	if s, ok := any(v).(string); ok && strings.TrimSpace(s) == "" {
-		return nil, ErrNotSet
-	}
-	return v, nil
-}
-
-// Value is what Fill would put, for a word of a question and for a handler.
-func Value[T any](c *Ctx, name string, f func(*Ctx) (T, error)) (string, error) {
-	v, err := valueOf(c, name, f)
-	if errors.Is(err, ErrNotSet) {
-		return "", notSet(name, err)
-	}
+// FillWord is what a function of the app gives for a word of a question.
+func FillWord[T any](c *Ctx, name string, f func(*Ctx) (T, error)) (string, error) {
+	path := "the question's " + name // no path of a variable has a space
+	v, err := Fill(c, path, f)
 	if err != nil {
 		return "", err
 	}
-	return Text(v), nil
+	return strings.Replace(Word(c, path, v), path, name, 1), nil
 }
 
-// waits is whether a value is awaited from a lookup in what a request sends.
-func waits(v any) bool {
-	switch t := v.(type) {
-	case placeholder:
-		return true
-	case Vars:
-		return waits(map[string]any(t))
-	case map[string]any:
-		for _, x := range t {
-			if waits(x) {
-				return true
-			}
-		}
-	case []any:
-		for _, x := range t {
-			if waits(x) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-// When asks the app whether a command needs its question. The function gets
-// what the server will act on: a copy of vars in which defaults filled in what
-// was left out, read into its struct. On a dry run whose variables wait for a
-// lookup nobody can say: the answer is yes, and the request printed says
+// When is whether the app wants its question asked. args hold the schema's
+// defaults of what was left out. On a dry run whose request waits for a lookup
+// the app is not asked: the answer is yes, and the request printed says
 // "confirmUnsure".
-func When[A any](c *Ctx, vars Vars, defaults func(vars map[string]any), when func(A) bool) (bool, error) {
-	if c.DryRun() && waits(vars) {
+func When[A any](c *Ctx, args A, asks func(A) bool) bool {
+	if c.DryRun() {
 		c.run.planning.Lock()
 		defer c.run.planning.Unlock()
-		c.run.unsure = true
-		return true, nil
-	}
-	var args A
-	raw, err := output.Marshal(vars)
-	if err == nil {
-		var v any
-		if v, err = output.Decode(raw); err == nil {
-			sent, _ := output.Plain(v).(map[string]any)
-			defaults(sent)
-			raw, err = output.Marshal(sent)
+		if len(c.run.awaited) > 0 {
+			c.run.unsure = true
+			return true
 		}
 	}
-	if err != nil {
-		return false, internal("the variables are no JSON: %v", err)
-	}
-	if err := decodeInto(raw, &args); err != nil {
-		return false, err
-	}
-	return when(args), nil
+	return asks(args)
 }
 
-// Default sets o[name] when it is missing. An explicit null stays.
-func Default(o map[string]any, name string, value any) {
-	if _, has := o[name]; !has {
-		o[name] = value
+// showAwaited puts "$lookup:<path>" in the variables of a dry run for what a
+// lookup would give, where the document has that variable.
+func (r *run) showAwaited(document string, vars map[string]any) map[string]any {
+	doc, err := parser.ParseQuery(&ast.Source{Input: document})
+	if err != nil || len(doc.Operations) == 0 {
+		return vars
 	}
+	r.planning.Lock()
+	defer r.planning.Unlock()
+	for _, path := range slices.Compact(slices.Sorted(slices.Values(r.awaited))) {
+		name, _, _ := strings.Cut(path, ".")
+		if doc.Operations[0].VariableDefinitions.ForName(name) != nil {
+			vars = withAt(vars, path, lookupMark+path)
+		}
+	}
+	return vars
 }
 
-// EachObject calls defaults for v, an object, or for every object of the list
-// v, at any depth.
-func EachObject(v any, defaults func(o map[string]any)) {
-	switch t := v.(type) {
-	case map[string]any:
-		if t != nil {
-			defaults(t)
+// varsOf are the variables of a request as decoded JSON: with real values to be
+// sent, or for a dry run as encoding/json writes them, which hides a Secret.
+func varsOf[V any](c *Ctx, document string, vars V) (map[string]any, error) {
+	if !c.DryRun() {
+		o, err := body(vars)
+		if err != nil {
+			return nil, err
 		}
-	case []any:
-		for _, x := range t {
-			EachObject(x, defaults)
-		}
+		plain, _ := output.Plain(o).(map[string]any)
+		return plain, nil
 	}
+	v, err := plainOf(vars)
+	plain, ok := v.(map[string]any)
+	if err != nil || !ok {
+		return nil, internal("the variables are no JSON object")
+	}
+	return c.run.showAwaited(document, plain), nil
 }

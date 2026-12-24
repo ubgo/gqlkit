@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os/exec"
@@ -19,9 +20,9 @@ type Error struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
 	Exit    int    `json:"exit"`
-	// Path is the GraphQL error's path: names and list indexes.
-	Path      []any  `json:"path,omitempty"`
-	RequestID string `json:"requestId,omitempty"`
+	// Path is the GraphQL error's path, a list of names and list indexes.
+	Path      json.RawMessage `json:"path,omitempty"`
+	RequestID string          `json:"requestId,omitempty"`
 }
 
 func (e *Error) Error() string { return e.Message }
@@ -93,11 +94,8 @@ func (r *run) finish(err error) int {
 	line.Message = r.secrets.hide(cmpText(e.Message, "an error without a message")) + r.changeNote()
 	line.RequestID = r.secrets.hide(e.RequestID)
 	line.Path = nil
-	for _, step := range e.Path {
-		if name, ok := step.(string); ok {
-			step = r.secrets.hide(name)
-		}
-		line.Path = append(line.Path, step)
+	if path, err := output.Decode(e.Path); err == nil && path != nil {
+		line.Path, _ = output.Marshal(r.secrets.hideIn(path))
 	}
 	if _, known := codes[e.Code]; !known {
 		line.Code = r.secrets.hide(cmpText(e.Code, CodeAPIError))
@@ -108,9 +106,8 @@ func (r *run) finish(err error) int {
 
 func (r *run) writeLine(line Error) {
 	b, err := output.Marshal(line)
-	if err != nil { // a path of a sender's own that is no JSON
-		line.Path = nil
-		b, _ = output.Marshal(line)
+	if err != nil {
+		b = []byte(`{"code":"internal","message":"the error cannot be written","exit":1}`)
 	}
 	text := output.EscapeControls(string(b)) + "\n"
 	if r.app.terminal().Err {
@@ -209,8 +206,41 @@ var badValue = regexp.MustCompile(`(?s)^invalid argument .* for "([^"]*)" flag: 
 
 // GraphQLError is one error of an answer.
 type GraphQLError struct {
-	Message string `json:"message"`
-	// Path holds field names (string) and list indexes (a number).
-	Path       []any          `json:"path,omitempty"`
-	Extensions map[string]any `json:"extensions,omitempty"`
+	Message string
+	// Code is the server's code of the error, extensions.code.
+	Code string
+	// Path is a list of field names and list indexes.
+	Path json.RawMessage
+	// Extensions is the whole object the server sent.
+	Extensions json.RawMessage
+}
+
+// UnmarshalJSON reads the error as a server sends it.
+func (e *GraphQLError) UnmarshalJSON(b []byte) error {
+	var sent struct {
+		Message    string          `json:"message"`
+		Path       json.RawMessage `json:"path"`
+		Extensions json.RawMessage `json:"extensions"`
+	}
+	if err := json.Unmarshal(b, &sent); err != nil {
+		return err
+	}
+	var extensions struct {
+		Code codeText `json:"code"`
+	}
+	_ = json.Unmarshal(sent.Extensions, &extensions) // no object: no code
+	*e = GraphQLError{Message: sent.Message, Code: string(extensions.Code), Path: sent.Path, Extensions: sent.Extensions}
+	return nil
+}
+
+// codeText is a code that may be a text or a number; anything else is none.
+type codeText string
+
+// UnmarshalJSON reads it.
+func (t *codeText) UnmarshalJSON(b []byte) error {
+	switch v, _ := output.Decode(b); v.(type) {
+	case string, json.Number:
+		*t = codeText(output.Text(v))
+	}
+	return nil
 }

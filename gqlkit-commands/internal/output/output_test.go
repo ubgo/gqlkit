@@ -49,7 +49,7 @@ func TestFormats(t *testing.T) {
 		"table, digits and times":     {table(Column{Title: "N", Path: ".n"}, Column{Title: "AT", Path: ".at"}), `{"n":1234567890123456789.50,"at":"2026-01-08T12:00:00Z"}`, "N                       AT\n1234567890123456789.50  2d ago\n", Options{}},
 		"table without headers":       {table(id), `[{"id":"1"}]`, "1\n", Options{NoHeaders: true}},
 		"key-value of an owner":       {Format{Kind: commandspec.FormatKeyValue, Style: commandspec.KVPlain, Key: "o.k", Value: "o.v"}, `[{"o":{"k":"A","v":"1"}}]`, "A=1\n", Options{}},
-		"table, --select":             {table(id), `[{"id":"1","createdAt":"x","o":{}}]`, "ID  CREATED AT\n1   x\n", Options{PlainColumns: true}},
+		"table, --select":             {table(id), `[{"id":"1","createdAt":"x","o":{}}]`, "ID  CREATED\n1   x\n", Options{PlainColumns: true}},
 		"table of texts":              {table(id), `["a","b"]`, "a\nb\n", Options{}},
 		"table of one number":         {table(id), `1.50`, "1.50\n", Options{}},
 		"table keeps one line":        {table(id), `[{"id":"a\nb\u001b[2J\u202e"}]`, "ID\na b[2J\n", Options{}},
@@ -107,20 +107,17 @@ func TestFormatsRefuse(t *testing.T) {
 	}
 }
 
-func TestGoFormatAndColumns(t *testing.T) {
+func TestGoFormat(t *testing.T) {
 	t.Parallel()
-	f := Format{Name: "ids", Kind: commandspec.FormatGo, Render: func(w io.Writer, v any) error {
-		b, err := Marshal(v)
+	f := Format{Name: "ids", Kind: commandspec.FormatGo, Render: func(w io.Writer, rows []any) error {
+		b, err := Marshal(rows)
 		_, _ = w.Write(b)
 		return err
 	}}
-	got, err := write(t, f, `{"rows":[{"b":1,"a":2}]}`, Options{Rows: ".rows"})
-	if err != nil || got != `[{"b":1,"a":2}]` {
-		t.Errorf("got %q, %v", got, err)
-	}
-	owner := Column{Title: "O", Cell: func(row map[string]any) string { return row["o"].(map[string]any)["n"].(string) }}
-	if got, err = write(t, table(owner), `[{"o":"***"}]`, Options{Mask: "***"}); err != nil || got != "O\n***\n" {
-		t.Errorf("a masked object in a Go column: %q, %v", got, err)
+	for answer, want := range map[string]string{`{"rows":[{"b":1,"a":2}]}`: `[{"b":1,"a":2}]`, `null`: `null`} {
+		if got, err := write(t, f, answer, Options{Rows: ".rows"}); err != nil || got != want {
+			t.Errorf("%s: got %q, %v", answer, got, err)
+		}
 	}
 }
 

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
+	"reflect"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -211,7 +212,7 @@ func wrongPage(path, kind string) error {
 //
 // What vars hold at the size and position arguments is the page size and
 // where the run starts.
-func (o *Output) Pages(c *Ctx, op *Operation, vars map[string]any, p Pager, req PageRequest) error {
+func Pages[V, R any](c *Ctx, _ *Output, op *Operation[V, R], vars V, p Pager, req PageRequest) error {
 	limit, limited, err := req.Limit.Get()
 	if err != nil {
 		return err
@@ -220,11 +221,15 @@ func (o *Output) Pages(c *Ctx, op *Operation, vars map[string]any, p Pager, req 
 	if err != nil {
 		return err
 	}
-	if !limited && !all {
-		res, err := c.Do(op, vars)
-		return o.Print(c, res, err)
+	o := operation(*op)
+	sent, err := varsOf(c, o.Document, vars)
+	if err != nil {
+		return err
 	}
-	w := &walk{c: c, op: op, pages: p.pager(), vars: vars, limited: limited, seen: map[string]bool{}}
+	if !limited && !all {
+		return c.runOnce(&o, sent, reflect.TypeFor[R]())
+	}
+	w := &walk{c: c, op: &o, answer: reflect.TypeFor[R](), pages: p.pager(), vars: sent, limited: limited, seen: map[string]bool{}}
 	w.most = w.maxItems
 	if limited {
 		w.most = limit
@@ -238,9 +243,10 @@ func (o *Output) Pages(c *Ctx, op *Operation, vars map[string]any, p Pager, req 
 // walk is one run through the pages.
 type walk struct {
 	pages
-	c    *Ctx
-	op   *Operation
-	vars map[string]any
+	c      *Ctx
+	op     *operation
+	answer reflect.Type
+	vars   map[string]any
 
 	format Format
 	// stream prints each page's items as they come.
@@ -307,7 +313,7 @@ func (w *walk) begin() error {
 func (w *walk) run() error {
 	for {
 		page, err := w.next()
-		if err != nil || page == nil {
+		if err != nil {
 			return err // items printed stay, collected ones do not print
 		}
 		done, err := w.take(page)
@@ -322,15 +328,15 @@ func (w *walk) run() error {
 		if w.kept == nil {
 			w.kept = []any{}
 		}
-		if err := w.c.show(w.kept, w.format); err != nil {
+		if err := w.c.show(w.kept, w.format, ""); err != nil {
 			return err
 		}
 	}
 	return w.partial
 }
 
-// next asks for the next page; nil on a dry run.
-func (w *walk) next() (*Result, error) {
+// next asks for the next page.
+func (w *walk) next() (*answer, error) {
 	vars := w.vars
 	if w.size > 0 {
 		size := w.size
@@ -343,14 +349,14 @@ func (w *walk) next() (*Result, error) {
 	if w.position != nil {
 		vars = withAt(vars, w.positionVar, w.position)
 	}
-	res, err := w.c.Do(w.op, vars)
-	if res == nil {
+	a, err := w.c.ask(w.op, vars, true)
+	if err != nil {
 		return nil, err
 	}
-	if err != nil && w.partial == nil {
-		w.partial = err
+	if a.partial != nil && w.partial == nil {
+		w.partial = a.partial
 	}
-	return res, nil
+	return a, w.c.fits(a, w.answer)
 }
 
 // withAt is vars with v at a path; what is on the way is copied.
@@ -369,14 +375,10 @@ func withAt(vars map[string]any, path string, v any) map[string]any {
 }
 
 // take prints or keeps a page's items, and finds where the next page starts.
-func (w *walk) take(res *Result) (done bool, err error) {
-	page, err := output.Decode(res.raw)
-	if err != nil {
-		return true, internal("the page is no JSON: %v", err)
-	}
-	shown := page
+func (w *walk) take(a *answer) (done bool, err error) {
+	page, shown := a.v, a.v
 	if w.c.masks(w.op.ShowSecrets, w.format) {
-		shown = maskIn(page, res.secrets, w.c.app.set.Mask)
+		shown = maskIn(page, a.secrets, w.c.Mask())
 	}
 	items, ok := output.ListAt(shown, w.items)
 	if !ok {

@@ -3,9 +3,12 @@ package commands_test
 import (
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"html"
+	"log/slog"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -30,7 +33,7 @@ func sentinelText(s string) string {
 
 func noSecret(t *testing.T, what, text string) {
 	t.Helper()
-	for _, secret := range []string{sentinel, token} {
+	for _, secret := range []string{sentinel, credential} {
 		for i, f := range forms(secret) {
 			if strings.Contains(strings.ToLower(text), strings.ToLower(f)) {
 				t.Errorf("%s shows the secret (form %d): %s", what, i, text)
@@ -55,7 +58,7 @@ var waysIn = map[string]struct {
 		args: []string{"api", "graphql", "--file", "-"}, stdin: "mutation { setVariable(value: " + strconv.Quote(sentinel) + ") { key value } }",
 	},
 	"MarkSecret": {args: []string{"whoami"}, code: func(c *cmdlist.Code) {
-		c.Whoami = func(c *commands.Ctx, next func() (*commands.Result, error)) (*commands.Result, error) {
+		c.Whoami = func(c *commands.Ctx, _ cmdlist.WhoamiArgs, next func() error) error {
 			c.MarkSecret(sentinel)
 			return next()
 		}
@@ -70,12 +73,12 @@ func TestNoWayOutShowsASecret(t *testing.T) {
 		for _, f := range forms(sentinel) {
 			for out, answer := range map[string]func(a asked) string{
 				"a server's error": func(a asked) string {
-					return `{"data":null,"errors":[{"message":` + quoted("bad "+f+" and "+token) + `,"path":[` + quoted(f) + `],"extensions":{"code":` + quoted(f) + `}}]}`
+					return `{"data":null,"errors":[{"message":` + quoted("bad "+f+" and "+credential) + `,"path":[` + quoted(f) + `],"extensions":{"code":` + quoted(f) + `}}]}`
 				},
 				"a partial answer": func(a asked) string {
 					return `{"data":{"` + a.field() + `":` + answers[a.field()] + `},"errors":[{"message":` + quoted("bad "+f) + `}]}`
 				},
-				"a plain error": func(asked) string { return `{"error":{"message":` + quoted(token+f) + `}}` },
+				"a plain error": func(asked) string { return `{"error":{"message":` + quoted(credential+f) + `}}` },
 			} {
 				if in == "an answer" && out != "a partial answer" {
 					continue // it is not known before it came
@@ -155,42 +158,77 @@ func TestAnswersAreMasked(t *testing.T) {
 	}
 }
 
-// What a handler decodes is what it may show, under any name it prints it.
-func TestDecodeShowsWhatPrintWould(t *testing.T) {
+// A secret in Go prints as itself nowhere but through Reveal, and Show gives
+// what the command may print.
+func TestSecretInGo(t *testing.T) {
 	t.Parallel()
-	for _, show := range []bool{false, true} {
-		var decoded, real, queried, looked struct{ Viewer, APIToken any }
-		s := &session{t: t}
+	type holder struct {
+		S    commands.Secret               `json:"s"`
+		P    *commands.Secret              `json:"p"`
+		Many []commands.Secret             `json:"many"`
+		Opt  commands.Opt[commands.Secret] `json:"opt,omitzero"`
+	}
+	for _, c := range []struct {
+		args  []string
+		mask  bool
+		shown []string // of the variables URL (no secret) and DB
+	}{
+		{args: []string{"run", "--", "x"}, shown: []string{"https://example.com", "••••••"}},
+		{args: []string{"run", "--", "x"}, mask: true, shown: []string{"••••••", "••••••"}},
+	} {
+		var shown []string
+		s := &session{t: t, mask: c.mask}
 		s.code = func(code *cmdlist.Code) {
-			code.Whoami = func(c *commands.Ctx, next func() (*commands.Result, error)) (*commands.Result, error) {
-				res, err := next()
+			code.RunCommand = func(c *commands.Ctx, _ cmdlist.RunInput) error {
+				rows, err := commands.Do(c, cmdlist.VariableListOp, cmdlist.VariableListVars{ProjectID: "p"})
 				if err != nil {
-					return nil, err
+					return err
 				}
-				if err := res.Decode(&decoded); err != nil {
-					return nil, err
+				for _, r := range rows {
+					shown = append(shown, c.Show(r.Value))
 				}
-				if err := res.DecodeSecrets(&real); err != nil {
-					return nil, err
+				v := rows[1].Value
+				if v.Reveal() != sentinel {
+					t.Errorf("Reveal gives %q", v.Reveal())
 				}
-				if err := c.Query("{ viewer { apiToken } }", nil, &queried); err != nil {
-					return nil, err
+				h := holder{S: v, P: &v, Many: []commands.Secret{v}, Opt: commands.Some(v)}
+				b, err := json.Marshal(h)
+				if err != nil {
+					return err
 				}
-				return res, c.Lookup("{ viewer { t: apiToken } }", nil, &looked)
+				var log strings.Builder
+				slog.New(slog.NewTextHandler(&log, nil)).Info("x", "s", v, "h", h)
+				noSecret(t, "a printed secret", fmt.Sprintf("%v %+v %#v %s %q %x %d", h, h, h, v, v, v, v)+fmt.Sprint(v, &v)+string(b)+log.String())
+				return commands.Print(c, h)
 			}
 		}
-		args := []string{"whoami"}
-		if show {
-			args = append(args, "--show-secrets")
-		}
-		if code := s.run(args...); code != 0 {
+		if code := s.run(c.args...); code != 0 {
 			t.Fatal(s.stderr.String())
 		}
-		if real.APIToken != sentinel || (decoded.APIToken == sentinel) != show {
-			t.Errorf("show %t: Decode %v, DecodeSecrets %v", show, decoded.APIToken, real.APIToken)
+		if !slices.Equal(shown, c.shown) {
+			t.Errorf("mask mode %t: Show gives %q", c.mask, shown)
 		}
-		if got := fmt.Sprint(queried.Viewer); strings.Contains(got, "s3cr3t") != show {
-			t.Errorf("show %t: Query gives %v", show, got)
+		if want := `{"s":"••••••","p":"••••••","many":["••••••"],"opt":"••••••"}` + "\n"; s.stdout.String() != want {
+			t.Errorf("Print writes %s", s.stdout.String())
 		}
+	}
+}
+
+// The export shows its secrets on purpose, so its Go code may too.
+func TestShowFollowsTheOperation(t *testing.T) {
+	t.Parallel()
+	s := &session{t: t}
+	s.code = func(code *cmdlist.Code) {
+		code.RunCommand = func(c *commands.Ctx, _ cmdlist.RunInput) error {
+			rows, err := commands.Do(c, cmdlist.VariableExportOp, cmdlist.VariableExportVars{ProjectID: "p"})
+			if err != nil {
+				return err
+			}
+			_, err = fmt.Fprint(c.Stdout, c.Show(rows[1].Value))
+			return err
+		}
+	}
+	if code := s.run("run", "--", "x"); code != 0 || s.stdout.String() != sentinel {
+		t.Errorf("exit %d %q", code, s.stdout.String())
 	}
 }

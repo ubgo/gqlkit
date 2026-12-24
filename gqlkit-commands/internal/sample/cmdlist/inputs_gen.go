@@ -7,8 +7,8 @@ import (
 )
 
 // checkCreateWidgetInput checks a CreateWidgetInput.
-func checkCreateWidgetInput(o map[string]any, at string) error {
-	return commands.CheckFields(o, at, commands.Fields{
+func checkCreateWidgetInput(o *commands.Object) error {
+	return commands.CheckFields(o, commands.Fields{
 		"workspaceId": commands.Required(commands.CheckID),
 		"name":        commands.Required(commands.CheckString),
 		"color":       commands.CheckEnum("RED", "BLUE"),
@@ -21,60 +21,49 @@ func checkCreateWidgetInput(o map[string]any, at string) error {
 }
 
 // checkEventFilter checks an EventFilter.
-func checkEventFilter(o map[string]any, at string) error {
-	return commands.CheckFields(o, at, commands.Fields{
+func checkEventFilter(o *commands.Object) error {
+	return commands.CheckFields(o, commands.Fields{
 		"workspaceId": commands.CheckID,
 		"kinds":       commands.CheckList(commands.NotNull(commands.CheckEnum("CREATED", "SHARED", "DELETED"))),
 	})
 }
 
 // checkPageInput checks a PageInput.
-func checkPageInput(o map[string]any, at string) error {
-	return commands.CheckFields(o, at, commands.Fields{
+func checkPageInput(o *commands.Object) error {
+	return commands.CheckFields(o, commands.Fields{
 		"limit": commands.CheckInt,
 		"after": commands.CheckString,
 	})
 }
 
 // checkPartInput checks a PartInput.
-func checkPartInput(o map[string]any, at string) error {
-	return commands.CheckFields(o, at, commands.Fields{
+func checkPartInput(o *commands.Object) error {
+	return commands.CheckFields(o, commands.Fields{
 		"name":  commands.Required(commands.CheckString),
 		"parts": commands.CheckList(commands.NotNull(commands.CheckObject(checkPartInput))),
 	})
 }
 
 // checkStyleInput checks a StyleInput.
-func checkStyleInput(o map[string]any, at string) error {
-	return commands.CheckFields(o, at, commands.Fields{
+func checkStyleInput(o *commands.Object) error {
+	return commands.CheckFields(o, commands.Fields{
 		"width":  commands.Required(commands.CheckInt),
 		"border": commands.CheckEnum("RED", "BLUE"),
 	})
 }
 
 // checkVariableInput checks a VariableInput.
-func checkVariableInput(o map[string]any, at string) error {
-	return commands.CheckFields(o, at, commands.Fields{
+func checkVariableInput(o *commands.Object) error {
+	return commands.CheckFields(o, commands.Fields{
 		"key":    commands.Required(commands.CheckString),
 		"value":  commands.Required(commands.CheckString),
 		"secret": commands.CheckBool,
 	})
 }
 
-// VariableInputValue is a VariableInput in a condition. Secrets are not in it.
-type VariableInputValue struct {
-	Key string `json:"key"`
-	// Secret is false by default.
-	Secret *bool `json:"secret"`
-}
-
-func defaultVariableInput(o map[string]any) {
-	commands.Default(o, "secret", false)
-}
-
 // checkWidgetFilter checks a WidgetFilter.
-func checkWidgetFilter(o map[string]any, at string) error {
-	return commands.CheckFields(o, at, commands.Fields{
+func checkWidgetFilter(o *commands.Object) error {
+	return commands.CheckFields(o, commands.Fields{
 		"teamId":       commands.CheckID,
 		"color":        commands.CheckEnum("RED", "BLUE"),
 		"tags":         commands.CheckList(commands.NotNull(commands.CheckString)),

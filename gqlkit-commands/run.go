@@ -15,6 +15,7 @@ type run struct {
 	app     *App
 	ctx     context.Context
 	args    []string
+	dry     bool // --dry-run
 	out     *stdout
 	secrets secretSet
 	// change is what became of the run's last mutation (changeNone, ...).
@@ -35,6 +36,10 @@ type run struct {
 	question string
 	// unsure: the app could not say whether the question is asked.
 	unsure bool
+	// awaited are the paths of values a lookup would give.
+	awaited []string
+	// planShown: the plan was printed with a request.
+	planShown bool
 	// rootRead are the root flags the app's Go has read.
 	rootRead map[string]bool
 
@@ -50,7 +55,9 @@ func newRun(ctx context.Context, a *App, args []string) *run {
 }
 
 func (r *run) newCtx(cmd *cobra.Command) *Ctx {
-	return &Ctx{Context: r.ctx, Cmd: cmd, Stdin: r.in, Stdout: r.out, Stderr: r.app.opts.Stderr, app: r.app, run: r, flags: r.app.flagsOf(cmd)}
+	f := r.app.flagsOf(cmd)
+	r.dry = f.dryRun.on()
+	return &Ctx{Context: r.ctx, Cmd: cmd, Stdin: r.in, Stdout: r.out, Stderr: r.app.opts.Stderr, app: r.app, run: r, flags: f}
 }
 
 // note tells the person something that is no failure.

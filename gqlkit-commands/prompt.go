@@ -50,7 +50,7 @@ func (c *Ctx) Confirm(question string) error {
 	}
 	c.run.asking.Lock()
 	defer c.run.asking.Unlock()
-	c.ask(question + " [y/N] ")
+	c.pose(question + " [y/N] ")
 	answer, err := c.awaitLine()
 	if err != nil {
 		return err
@@ -62,9 +62,9 @@ func (c *Ctx) Confirm(question string) error {
 	return refuse("The answer was no.")
 }
 
-// ask writes a question, with the run's secrets hidden and nothing in it that
+// pose writes a question, with the run's secrets hidden and nothing in it that
 // would act on the terminal.
-func (c *Ctx) ask(question string) {
+func (c *Ctx) pose(question string) {
 	_, _ = fmt.Fprint(c.Stderr, output.Visible(c.run.secrets.hide(question)))
 }
 
@@ -111,28 +111,28 @@ func (r *run) await(read func() (string, error)) (string, error) {
 
 // ReadSecret reads a secret from stdin when fromStdin is true (the value of a
 // flag like --key-stdin), else from a prompt that shows nothing typed.
-func (c *Ctx) ReadSecret(prompt string, fromStdin bool) (string, error) {
+func (c *Ctx) ReadSecret(prompt string, fromStdin bool) (Secret, error) {
 	if fromStdin {
 		return c.run.stdinSecret("the secret")
 	}
 	if !c.prompts() {
-		return "", usage("there is no terminal to ask for a secret: %s", strings.TrimRight(prompt, ": "))
+		return Secret{}, usage("there is no terminal to ask for a secret: %s", strings.TrimRight(prompt, ": "))
 	}
 	return c.promptSecret(prompt)
 }
 
 // stdinSecret is all of stdin but one last line break. by is what reads it.
-func (r *run) stdinSecret(by string) (string, error) {
+func (r *run) stdinSecret(by string) (Secret, error) {
 	text, err := r.readStdin(by, maxAnswer)
 	if err != nil {
-		return "", r.inputError(by, err)
+		return Secret{}, r.inputError(by, err)
 	}
 	text = strings.TrimSuffix(strings.TrimSuffix(text, "\n"), "\r")
 	r.secrets.add(text)
 	if strings.TrimSpace(text) == "" {
-		return "", usage("%s: stdin is empty", by)
+		return Secret{}, usage("%s: stdin is empty", by)
 	}
-	return text, nil
+	return Secret{text: text}, nil
 }
 
 // readStdin is all of stdin, for one reader: two would each get a part.
@@ -186,22 +186,22 @@ func readText(from io.Reader, limit int64) (string, error) {
 }
 
 // promptSecret asks for a secret, which must not be blank.
-func (c *Ctx) promptSecret(prompt string) (string, error) {
+func (c *Ctx) promptSecret(prompt string) (Secret, error) {
 	c.run.asking.Lock()
 	defer c.run.asking.Unlock()
-	c.ask(strings.TrimRight(prompt, " ") + " ")
+	c.pose(strings.TrimRight(prompt, " ") + " ")
 	text, err := c.awaitHidden()
 	if err != nil {
-		return "", err
+		return Secret{}, err
 	}
 	c.run.secrets.add(text)
 	switch {
 	case strings.TrimSpace(text) == "":
-		return "", usage("nothing was typed for: %s", strings.TrimRight(prompt, ": "))
+		return Secret{}, usage("nothing was typed for: %s", strings.TrimRight(prompt, ": "))
 	case !utf8.ValidString(text):
-		return "", usage("what was typed is not UTF-8 text")
+		return Secret{}, usage("what was typed is not UTF-8 text")
 	}
-	return text, nil
+	return Secret{text: text}, nil
 }
 
 // awaitHidden reads a line with nothing shown.

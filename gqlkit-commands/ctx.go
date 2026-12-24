@@ -24,9 +24,6 @@ type Ctx struct {
 	flags *runnerFlags
 }
 
-// MarkSecret hides s in everything this run prints but answers.
-func (c *Ctx) MarkSecret(s string) { c.run.secrets.add(s) }
-
 // DryRun is whether --dry-run was given.
 func (c *Ctx) DryRun() bool { return c.flags.dryRun.on() }
 
@@ -59,17 +56,17 @@ func Handle[In any](c *Ctx, f func(*Ctx, In) error, in In) error {
 	return f(c, in)
 }
 
-// Wrap runs the app's Go around a generated command, once every flag typed
-// was read. next sends the request; a second call is an error, so a change is
-// never sent twice.
-func Wrap(c *Ctx, f func(*Ctx, func() (*Result, error)) (*Result, error), next func() (*Result, error)) (*Result, error) {
+// Wrap runs the app's Go around a generated command, once every flag typed was
+// read. next sends the request and prints the answer; a second call is an
+// error, so a change is never sent twice.
+func Wrap[A any](c *Ctx, args A, f func(c *Ctx, args A, next func() error) error, next func() error) error {
 	if err := c.allRead(); err != nil {
-		return nil, err
+		return err
 	}
 	var sent atomic.Bool
-	return f(c, func() (*Result, error) {
+	return f(c, args, func() error {
 		if sent.Swap(true) {
-			return nil, internal("the wrapper of %s calls next a second time, which would send the request again", c.app.nameOf(c.Cmd))
+			return internal("the wrapper of %s calls next a second time, which would send the request again", c.app.nameOf(c.Cmd))
 		}
 		return next()
 	})

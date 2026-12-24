@@ -31,44 +31,54 @@ func SecretFlag(cmd *cobra.Command, name, doc string) *SecretInput {
 func (f *SecretInput) Given() bool { return f.entry.typed && f.entry.stdin(f.entry.texts[0]) }
 
 // Read is the secret from stdin, or typed at a prompt when the flag was not
-// given. given is false when there was neither. The value is a secret of the
-// run from then on. An optional secret is read only when Given.
-func (f *SecretInput) Read(c *Ctx) (v string, given bool, err error) {
+// given. given is false when there was neither. An optional secret is read only
+// when Given.
+func (f *SecretInput) Read(c *Ctx) (s Secret, given bool, err error) {
 	f.entry.read = true
 	if f.entry.typed {
 		if _, err := readBool(f.entry.texts[0]); err != nil {
-			return "", false, usage("%s takes no value: the secret is read from stdin", f.entry.label())
+			return s, false, usage("%s takes no value: the secret is read from stdin", f.entry.label())
 		}
 	}
 	switch {
 	case f.Given():
-		v, err = c.run.stdinSecret(f.entry.label())
+		s, err = c.run.stdinSecret(f.entry.label())
 	case c.prompts():
-		v, err = c.promptSecret(f.name + ":")
+		s, err = c.promptSecret(f.name + ":")
 	default:
-		return "", false, nil
+		return s, false, nil
 	}
-	return v, err == nil, err
+	return s, err == nil, err
 }
 
-// Into reads the secret and puts it at path. Where path has a value already it
-// asks for none, and is exit 2 when the flag was typed too.
-func (f *SecretInput) Into(c *Ctx, to Target, path string) error {
+// Optional is Read for an optional argument: nil unless the flag was typed.
+func (f *SecretInput) Optional(c *Ctx) (*Secret, error) {
 	f.entry.read = true
-	if to.Has(path) {
+	if !f.Given() {
+		return nil, nil
+	}
+	s, _, err := f.Read(c)
+	return &s, err
+}
+
+// Into reads a required secret and puts it at path of o. Where the JSON gave it
+// nobody is asked, and it is exit 2 when the flag was typed too.
+func (f *SecretInput) Into(c *Ctx, o *Object, path string) error {
+	f.entry.read = true
+	if o.Has(path) {
 		if f.Given() {
-			return usage("%s and the JSON both give %s; keep one", f.entry.label(), path)
+			return usage("%s and %s both give %s.%s; keep one", o.giver(path), f.entry.label(), o.name, path)
 		}
 		return nil
 	}
-	v, given, err := f.Read(c)
+	s, given, err := f.Read(c)
 	switch {
 	case err != nil:
 		return err
 	case !given:
 		return f.Missing()
 	}
-	return to.put(path, v, f.entry.label())
+	return o.put(path, s.sent(), f.entry.label())
 }
 
 // Missing is the error for a secret nobody gave.

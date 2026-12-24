@@ -71,11 +71,10 @@ func (e *notSent) Unwrap() error { return e.error }
 
 // httpRequest is the request; sent tells later whether a server got its headers.
 func httpRequest(ctx context.Context, url string, req Request) (r *http.Request, sent *bool, err error) {
-	vars := req.Variables
-	if vars == nil {
-		vars = map[string]any{}
-	}
-	body, err := output.Marshal(map[string]any{"query": req.Document, "variables": vars})
+	body, err := output.Marshal(struct {
+		Query     string          `json:"query"`
+		Variables json.RawMessage `json:"variables,omitempty"`
+	}{req.Document, req.Variables})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -107,7 +106,7 @@ func readAnswer(res *http.Response, body []byte) (*Response, error) {
 	var answer struct {
 		Data       json.RawMessage `json:"data"`
 		Errors     []GraphQLError  `json:"errors"`
-		Extensions map[string]any  `json:"extensions"`
+		Extensions json.RawMessage `json:"extensions"`
 	}
 	if json.Unmarshal(body, &answer) == nil && (len(answer.Errors) > 0 || len(answer.Data) > 0 && string(answer.Data) != "null") {
 		out.Data, out.Errors, out.Extensions = answer.Data, answer.Errors, answer.Extensions
@@ -127,8 +126,8 @@ func readAnswer(res *http.Response, body []byte) (*Response, error) {
 // GraphQL, or nil.
 func plainError(body []byte) *GraphQLError {
 	type said struct {
-		Code    any    `json:"code"`
-		Message string `json:"message"`
+		Code    codeText `json:"code"`
+		Message string   `json:"message"`
 	}
 	var b struct {
 		said
@@ -142,14 +141,10 @@ func plainError(body []byte) *GraphQLError {
 		_ = json.Unmarshal(b.Error, &inner)
 		b.said = inner
 	}
-	if b.Message == "" && b.Code == nil {
+	if b.Message == "" && b.Code == "" {
 		return nil
 	}
-	e := &GraphQLError{Message: b.Message}
-	if b.Code != nil {
-		e.Extensions = map[string]any{"code": output.Text(b.Code)}
-	}
-	return e
+	return &GraphQLError{Message: b.Message, Code: string(b.Code)}
 }
 
 // transportError is why a request got no answer, with the host alone: the URL

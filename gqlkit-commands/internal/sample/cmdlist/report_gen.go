@@ -7,9 +7,10 @@ import (
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
 
-// reportGroup is `acme report`.
+// reportGroup is `acme report`, which runs `acme report list`.
 func reportGroup(app *commands.App, code Code) *cobra.Command {
-	group := app.Group("report", "Reports")
+	group := reportListCommand(app, code)
+	group.Use, group.Short = "report", "Reports"
 	group.AddCommand(
 		reportListCommand(app, code),
 		reportRenderCommand(app, code),
@@ -18,7 +19,7 @@ func reportGroup(app *commands.App, code Code) *cobra.Command {
 }
 
 // ReportListOp is the request of `acme report list`.
-var ReportListOp = &commands.Operation{
+var ReportListOp = &commands.Operation[ReportListVars, ReportListResult]{
 	Command: "report list", Field: "reports", Kind: commands.KindQuery,
 	Document:  "query($pageNo: Int, $pageSize: Int) { reports(pageNo: $pageNo, pageSize: $pageSize) { rows { id name } totalPages } }",
 	Selection: "id name", SelectAt: "rows",
@@ -31,7 +32,7 @@ func reportListCommand(app *commands.App, _ Code) *cobra.Command {
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
 	allFlag := commands.AllFlag(cmd, app)
 	out := app.Output(cmd, commands.OutputSpec{
-		Op: ReportListOp, Select: true,
+		Select: true,
 		Formats: []commands.Format{
 			commands.JSON,
 			commands.Table(
@@ -42,16 +43,18 @@ func reportListCommand(app *commands.App, _ Code) *cobra.Command {
 		},
 		Rows: ".rows", Terminal: "table",
 	})
+	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
-		vars := commands.Vars{}
-		if err := pageNoFlag.Into(vars, "pageNo"); err != nil {
+		var vars ReportListVars
+		var err error
+		if vars.PageNo, err = pageNoFlag.Optional(); err != nil {
 			return err
 		}
-		if err := pageSizeFlag.Into(vars, "pageSize"); err != nil {
+		if vars.PageSize, err = pageSizeFlag.Optional(); err != nil {
 			return err
 		}
 
-		return out.Pages(c, ReportListOp, vars, commands.NumberPages{
+		return commands.Pages(c, out, ReportListOp, vars, commands.NumberPages{
 			PageVar: "pageNo", LimitVar: "pageSize", TotalPages: "totalPages", Items: "rows",
 			Start: 1, PageSize: 100, MaxItems: 10000,
 		}, commands.PageRequest{Limit: limitFlag, All: allFlag})
@@ -60,7 +63,7 @@ func reportListCommand(app *commands.App, _ Code) *cobra.Command {
 }
 
 // ReportRenderOp is the request of `acme report render`.
-var ReportRenderOp = &commands.Operation{
+var ReportRenderOp = &commands.Operation[ReportRenderVars, string]{
 	Command: "report render", Field: "renderReport", Kind: commands.KindQuery,
 	Document: "query($id: ID!, $output: String!) { renderReport(id: $id, output: $output) }",
 }
@@ -71,11 +74,11 @@ func reportRenderCommand(app *commands.App, _ Code) *cobra.Command {
 	outputFlag := commands.StringFlag(cmd, "output", "(required)")
 	app.Rename(cmd, commands.FlagOutput, "cli-output,o") // --output is the API's argument
 	out := app.Output(cmd, commands.OutputSpec{
-		Op:      ReportRenderOp,
 		Formats: []commands.Format{commands.JSON, commands.YAML},
 	})
+	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {
-		vars := commands.Vars{}
+		var vars ReportRenderVars
 		idValue, given, err := idFlag.Word(words, 0)
 		if err != nil {
 			return err
@@ -83,16 +86,15 @@ func reportRenderCommand(app *commands.App, _ Code) *cobra.Command {
 		if !given {
 			return commands.Missing("ID (or --id)")
 		}
-		vars["id"] = idValue
+		vars.ID = idValue
 		if !outputFlag.Given() {
 			return commands.Missing("--output")
 		}
-		if err := outputFlag.Into(vars, "output"); err != nil {
+		if vars.Output, _, err = outputFlag.Get(); err != nil {
 			return err
 		}
 
-		res, err := c.Do(ReportRenderOp, vars)
-		return out.Print(c, res, err)
+		return commands.Run(c, out, ReportRenderOp, vars)
 	})
 	return cmd
 }

@@ -20,11 +20,11 @@ var (
 	errEmptyItem = errors.New("has an empty item")
 )
 
-func readID(text string) (string, error) {
+func readID(text string) (ID, error) {
 	if strings.TrimSpace(text) == "" {
 		return "", errors.New("is empty, and an id is not")
 	}
-	return text, nil
+	return ID(text), nil
 }
 
 func readInt(text string) (int, error) {
@@ -77,23 +77,24 @@ func readBool(text string) (bool, error) {
 
 // readEnum is the choice a text names: the one written so, else the only one
 // that differs in case alone.
-func readEnum(text string, choices []string) (string, error) {
-	var close []string
+func readEnum[E ~string](text string, choices []E) (E, error) {
+	var near, all []string
 	for _, c := range choices {
-		if c == text {
+		if string(c) == text {
 			return c, nil
 		}
-		if strings.EqualFold(c, text) {
-			close = append(close, c)
+		if strings.EqualFold(string(c), text) {
+			near = append(near, string(c))
 		}
+		all = append(all, string(c))
 	}
-	switch len(close) {
+	switch len(near) {
 	case 1:
-		return close[0], nil
+		return E(near[0]), nil
 	case 0:
-		return "", fmt.Errorf("is not one of %s", strings.Join(choices, "|"))
+		return "", fmt.Errorf("is not one of %s", strings.Join(all, "|"))
 	}
-	return "", fmt.Errorf("fits %s; write the one you mean in its own case", strings.Join(close, " and "))
+	return "", fmt.Errorf("fits %s; write the one you mean in its own case", strings.Join(near, " and "))
 }
 
 // fullTime is an RFC 3339 time. time.Parse takes more ("9:00" for an hour, a

@@ -12,8 +12,6 @@ import (
 	"maps"
 	"slices"
 	"strings"
-
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 )
 
 // Object is a JSON object that keeps the order of its keys.
@@ -132,9 +130,6 @@ func decode(dec *json.Decoder, once bool) (any, error) {
 // Plain is v with plain maps, as jq takes it. Numbers keep their digits.
 func Plain(v any) any { return plain(v, func(n json.Number) any { return n }) }
 
-// ForGo is Plain with the numbers Go code expects (jqx.Number).
-func ForGo(v any) any { return plain(v, jqx.Number) }
-
 func plain(v any, number func(json.Number) any) any {
 	switch t := v.(type) {
 	case *Object:
@@ -205,4 +200,29 @@ func ListAt(v any, path string) (items []any, ok bool) {
 		return nil, false
 	}
 	return ListAt(obj.Values[name], rest)
+}
+
+// Sorted is o with its keys in order.
+func Sorted(o *Object) *Object { slices.Sort(o.Keys); return o }
+
+// Ordered is a value with plain maps, as jq gives it, as Objects.
+func Ordered(v any) any {
+	switch t := v.(type) {
+	case []any:
+		out := make([]any, len(t))
+		for i, x := range t {
+			out[i] = Ordered(x)
+		}
+		return out
+	case map[string]any:
+		o, _ := asObject(t)
+		return Ordered(o)
+	case *Object:
+		out := &Object{}
+		for _, k := range t.Keys {
+			out.Set(k, Ordered(t.Values[k]))
+		}
+		return out
+	}
+	return v
 }

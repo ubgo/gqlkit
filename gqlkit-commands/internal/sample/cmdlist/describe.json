@@ -58,16 +58,24 @@
   ],
   "groups": [
     {
+      "name": "account",
+      "summary": "Accounts",
+      "runs": "account list"
+    },
+    {
       "name": "event",
-      "summary": "What happened"
+      "summary": "What happened",
+      "runs": "event list"
     },
     {
       "name": "job",
-      "summary": "Background jobs"
+      "summary": "Background jobs",
+      "runs": "job list"
     },
     {
       "name": "report",
-      "summary": "Reports"
+      "summary": "Reports",
+      "runs": "report list"
     },
     {
       "name": "variable",
@@ -80,10 +88,45 @@
     },
     {
       "name": "widget",
-      "summary": "Widgets"
+      "summary": "Widgets",
+      "runs": "widget list"
     }
   ],
   "commands": [
+    {
+      "name": "account list",
+      "kind": "query",
+      "operation": "accountSources",
+      "summary": "Accounts of every source",
+      "flags": [],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "SOURCE ID",
+          "ID",
+          "NAME",
+          "CREATED"
+        ]
+      },
+      "returns": "[AccountSource!]!"
+    },
     {
       "name": "event list",
       "kind": "query",
@@ -726,7 +769,7 @@
           "ID",
           "NAME",
           "COLOR",
-          "CREATED AT"
+          "CREATED"
         ]
       },
       "returns": "Widget!"
@@ -835,7 +878,7 @@
           "ID",
           "NAME",
           "COLOR",
-          "CREATED AT"
+          "CREATED"
         ]
       },
       "returns": "Widget"
@@ -1034,7 +1077,7 @@
           "ID",
           "NAME",
           "COLOR",
-          "CREATED AT"
+          "CREATED"
         ]
       },
       "returns": "Widget!"

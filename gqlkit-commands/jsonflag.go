@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"encoding/json"
 	"errors"
 	"strings"
 
@@ -13,7 +14,6 @@ import (
 type JSONInput struct {
 	entry   *entry
 	secrets []string
-	notNull bool
 }
 
 // JSONFlag is a flag for one JSON value.
@@ -36,42 +36,56 @@ func JSONListFlag(cmd *cobra.Command, name, doc string) *JSONInput {
 // values are secrets of the run.
 func (f *JSONInput) Secrets(paths ...string) *JSONInput { f.secrets = paths; return f }
 
-// NotNull refuses the JSON null.
-func (f *JSONInput) NotNull() *JSONInput { f.notNull = true; return f }
-
 // Given is whether the person typed the flag. It does not read it.
 func (f *JSONInput) Given() bool { return f.entry.typed }
 
-// Object reads the flag as a whole input object, empty when it was not typed
-// and null when that was given. path is the object's in the request.
+// Object reads the flag as a whole input object, empty when it was not typed.
+// path is the object's in the request.
 func (f *JSONInput) Object(path string) (*Object, error) {
 	o := NewObject(path)
 	v, given, err := f.value()
 	if err != nil || !given {
 		return o, err
 	}
-	o.given, o.by = true, f.entry.label()
-	switch t := v.(type) {
-	case nil:
-		if f.notNull {
-			return nil, usage("%s is null, and %s must be an object", o.by, path)
-		}
-		o.fields = nil
-	case map[string]any:
-		o.fields = t
-	default:
-		return nil, usage("%s must be a JSON object", o.by)
+	fields, ok := v.(map[string]any)
+	if !ok {
+		return nil, usage("%s must be a JSON object", f.entry.label())
 	}
+	o.fields, o.given, o.by = fields, true, f.entry.label()
 	return o, nil
 }
 
-// Into puts the JSON at path when the flag was typed.
-func (f *JSONInput) Into(to Target, path string) error {
+// List reads a flag of JSONListFlag as the whole list.
+func (f *JSONInput) List(path string) (*Object, error) {
+	v, given, err := f.value()
+	if err != nil {
+		return nil, err
+	}
+	list, _ := v.([]any)
+	return &Object{name: path, list: list, given: given, by: f.entry.label()}, nil
+}
+
+// Raw is the JSON as it is, for an argument of a scalar nobody gave a kind;
+// nil when the flag was not typed.
+func (f *JSONInput) Raw() (json.RawMessage, error) {
+	v, given, err := f.value()
+	if err != nil || !given {
+		return nil, err
+	}
+	raw, err := output.Marshal(v)
+	if err != nil {
+		return nil, internal("%s: %v", f.entry.label(), err)
+	}
+	return raw, nil
+}
+
+// Into puts the JSON at path of o when the flag was typed.
+func (f *JSONInput) Into(o *Object, path string) error {
 	v, given, err := f.value()
 	if err != nil || !given {
 		return err
 	}
-	return to.put(path, v, f.entry.label())
+	return o.put(path, v, f.entry.label())
 }
 
 // value is the JSON typed; of a list flag all of its items.
@@ -177,8 +191,6 @@ func textsAt(v any, path string) (texts []string) {
 			texts = append(texts, textsAt(x, path)...)
 		}
 		return texts
-	case Vars:
-		return textsAt(map[string]any(t), path)
 	case map[string]any:
 		if path != "" {
 			name, rest, _ := strings.Cut(path, ".")

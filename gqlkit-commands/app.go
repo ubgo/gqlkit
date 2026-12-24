@@ -51,7 +51,7 @@ func New(root *cobra.Command, set Settings, opts Options) (*App, error) {
 }
 
 // CheckCode refuses a generated Code struct with a nil function, naming it.
-func CheckCode(code any) error {
+func CheckCode[C any](code C) error {
 	v := reflect.ValueOf(code)
 	var missing []string
 	for i := range v.NumField() {
@@ -151,7 +151,7 @@ func (a *App) Execute(args []string) int {
 	a.root.SetOut(a.run.out)
 	a.root.SetErr(a.opts.Stderr)
 	a.everywhere()
-	return a.run.finish(a.execute())
+	return a.run.finish(a.run.endDryRun(a.execute()))
 }
 
 func (a *App) execute() (err error) {

@@ -38,23 +38,23 @@ func (c Check) value(v any, at string) (any, error) {
 type Fields map[string]Check
 
 // CheckFields checks o: every field is known, of its type, and there when it
-// is required. at is where o stands, "input", for the messages.
-func CheckFields(o map[string]any, at string, fields Fields) error {
+// is required. A message says where o stands: "input.style".
+func CheckFields(o *Object, fields Fields) error {
 	names := slices.Sorted(maps.Keys(fields))
-	for _, name := range slices.Sorted(maps.Keys(o)) {
+	for _, name := range slices.Sorted(maps.Keys(o.fields)) {
 		c, known := fields[name]
 		if !known {
-			return usage("%s has no field %s; it has %s", at, name, strings.Join(names, ", "))
+			return usage("%s has no field %s; it has %s", o.name, name, strings.Join(names, ", "))
 		}
-		v, err := c.value(o[name], at+"."+name)
+		v, err := c.value(o.fields[name], o.name+"."+name)
 		if err != nil {
 			return err
 		}
-		o[name] = v
+		o.fields[name] = v
 	}
 	for _, name := range names {
-		if _, has := o[name]; !has && fields[name].required {
-			return usage("%s.%s is missing", at, name)
+		if _, has := o.fields[name]; !has && fields[name].required {
+			return usage("%s.%s is missing", o.name, name)
 		}
 	}
 	return nil
@@ -126,12 +126,13 @@ func CheckEnum(values ...string) Check {
 	}}
 }
 
-// CheckList takes a list whose items pass item, or one item alone.
+// CheckList takes a list whose items pass item, or one item alone, which is a
+// list of one.
 func CheckList(item Check) Check {
 	return Check{check: func(v any, at string) (any, error) {
 		list, ok := v.([]any)
 		if !ok {
-			return item.value(v, at)
+			list = []any{v}
 		}
 		for i, x := range list {
 			x, err := item.value(x, fmt.Sprintf("%s[%d]", at, i))
@@ -145,13 +146,13 @@ func CheckList(item Check) Check {
 }
 
 // CheckObject takes an object that passes check, a generated function.
-func CheckObject(check func(o map[string]any, at string) error) Check {
+func CheckObject(check func(o *Object) error) Check {
 	return Check{check: func(v any, at string) (any, error) {
-		o, ok := v.(map[string]any)
+		fields, ok := v.(map[string]any)
 		if !ok {
 			return nil, usage("%s must be an object", at)
 		}
-		return o, check(o, at)
+		return v, check(&Object{name: at, fields: fields})
 	}}
 }
 

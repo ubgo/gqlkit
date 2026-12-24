@@ -7,9 +7,10 @@ import (
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
 
-// jobGroup is `acme job`.
+// jobGroup is `acme job`, which runs `acme job list`.
 func jobGroup(app *commands.App, code Code) *cobra.Command {
-	group := app.Group("job", "Background jobs")
+	group := jobListCommand(app, code)
+	group.Use, group.Short = "job", "Background jobs"
 	group.AddCommand(
 		jobListCommand(app, code),
 	)
@@ -17,7 +18,7 @@ func jobGroup(app *commands.App, code Code) *cobra.Command {
 }
 
 // JobListOp is the request of `acme job list`.
-var JobListOp = &commands.Operation{
+var JobListOp = &commands.Operation[JobListVars, JobListResult]{
 	Command: "job list", Field: "jobs", Kind: commands.KindQuery,
 	Document:  "query($workspaceId: ID!, $state: JobState, $limit: Int, $offset: Int) { jobs(workspaceId: $workspaceId, state: $state, limit: $limit, offset: $offset) { rows { id state progress } page { total limit offset } } }",
 	Selection: "id state progress", SelectAt: "rows",
@@ -25,12 +26,12 @@ var JobListOp = &commands.Operation{
 
 func jobListCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "Jobs of a workspace", Args: commands.Words(0)}
-	stateFlag := commands.EnumFlag(cmd, "state", "one of RUNNING|DONE|FAILED", "RUNNING", "DONE", "FAILED")
+	stateFlag := commands.EnumFlag(cmd, "state", "one of RUNNING|DONE|FAILED", JobStateRunning, JobStateDone, JobStateFailed)
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
 	allFlag := commands.AllFlag(cmd, app)
 	offsetFlag := commands.IntFlag(cmd, "offset", "start here")
 	out := app.Output(cmd, commands.OutputSpec{
-		Op: JobListOp, Select: true,
+		Select: true,
 		Formats: []commands.Format{
 			commands.JSON,
 			commands.Table(
@@ -42,19 +43,21 @@ func jobListCommand(app *commands.App, code Code) *cobra.Command {
 		},
 		Rows: ".rows", Terminal: "table",
 	})
+	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
-		vars := commands.Vars{}
-		if err := stateFlag.Into(vars, "state"); err != nil {
+		var vars JobListVars
+		var err error
+		if vars.State, err = stateFlag.Optional(); err != nil {
 			return err
 		}
-		if err := offsetFlag.Into(vars, "offset"); err != nil {
+		if vars.Offset, err = offsetFlag.Optional(); err != nil {
 			return err
 		}
-		if err := commands.Fill(c, vars, "workspaceId", code.WorkspaceID); err != nil {
+		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
 
-		return out.Pages(c, JobListOp, vars, commands.OffsetPages{
+		return commands.Pages(c, out, JobListOp, vars, commands.OffsetPages{
 			LimitVar: "limit", OffsetVar: "offset", Items: "rows", Total: "page.total",
 			PageSize: 100, Max: 200, MaxItems: 10000,
 		}, commands.PageRequest{Limit: limitFlag, All: allFlag})
