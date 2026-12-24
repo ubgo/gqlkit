@@ -307,6 +307,51 @@ func HasFieldFlags(c *Command, whole *Arg) bool {
 	})
 }
 
+// FieldFlagLevels is how deep the fields of a whole-object argument have
+// flags of their own: 1 for its own fields, 2 for those of an object in it,
+// 0 for none.
+func FieldFlagLevels(c *Command, whole *Arg) int {
+	deepest := 0
+	for _, f := range c.Args {
+		if f.Var == whole.Var && f.Field != "" && (f.Flag != "" || f.Positional > 0) {
+			deepest = max(deepest, strings.Count(f.Field, ".")+1)
+		}
+	}
+	return deepest
+}
+
+// DeepField is a field of an input object that a walk over nested ones
+// found: its path, the type and field it is, and whether a type on the way
+// holds itself and was entered again.
+type DeepField struct {
+	Path, Field string
+	Again       bool
+}
+
+// NearestFields are the paths of the fields found, at most limit. A field
+// inside a type entered again is the one above it once more: it counts only
+// where that one was not found (it has a flag of its own), at its nearest.
+func NearestFields(found []DeepField, limit int) []string {
+	depth := func(f DeepField) int { return strings.Count(f.Path, ".") }
+	nearest := map[string]int{}
+	for _, f := range found {
+		at := depth(f)
+		if !f.Again {
+			at = -1
+		}
+		if n, ok := nearest[f.Field]; !ok || at < n {
+			nearest[f.Field] = at
+		}
+	}
+	var out []string
+	for _, f := range found {
+		if len(out) < limit && (!f.Again || nearest[f.Field] == depth(f)) {
+			out = append(out, f.Path)
+		}
+	}
+	return out
+}
+
 // ConfirmInCode is what stands for a condition that is a Go function
 // (Confirm.If), whose text no page can show.
 const ConfirmInCode = "a condition in the app's code"
