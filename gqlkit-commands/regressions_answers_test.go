@@ -16,10 +16,13 @@ import (
 // Findings of the blind test of the rewrite, M4 to M11 and the L ones, each
 // through whole command lines.
 
-// M4: a page that lacks a field the paging reads is an error under --select as
-// without it; it was the last page, and a cut list ended with exit 0.
+// M4: a page that lacks a field the paging reads is said under --select as
+// without it, once its items are printed; it was the last page, and a cut list
+// ended with exit 0.
 func TestRegressionPageWithoutItsEndMark(t *testing.T) {
 	t.Parallel()
+	// The rows of the later page are others: the same ones would be the page again.
+	other := strings.NewReplacer(`"id":"1"`, `"id":"2"`, `"id":"w1"`, `"id":"w2"`)
 	const event, job = `{"id":"1","kind":"CREATED","at":"2026-01-10T11:00:00Z"}`, `{"id":"1","state":"DONE","progress":1}`
 	const report = `{"id":"1","name":"One"}`
 	for _, c := range []struct{ command, first, later, says string }{
@@ -42,11 +45,14 @@ func TestRegressionPageWithoutItsEndMark(t *testing.T) {
 				if pages++; pages == 1 {
 					return data(a.field(), c.first)
 				}
-				return data(a.field(), c.later)
+				return data(a.field(), other.Replace(c.later))
 			}}
 			code := s.run(strings.Fields(c.command + " " + flags)...)
-			if code != 1 || !strings.Contains(s.failure().Message, c.says) {
-				t.Errorf("%s %s: exit %d, want 1 and %q: %s", c.command, flags, code, c.says, s.stderr.String())
+			if items := strings.HasSuffix(c.says, "items"); (s.failure().Code == commands.CodePagingCut) == items || strings.Contains(s.stdout.String(), `2"`) == items {
+				t.Errorf("%s %s: printed %q: %s", c.command, flags, s.stdout.String(), s.stderr.String())
+			}
+			if code != 11 || !strings.Contains(s.failure().Message, c.says) {
+				t.Errorf("%s %s: exit %d, want 11 and %q: %s", c.command, flags, code, c.says, s.stderr.String())
 			}
 		}
 	}
@@ -132,7 +138,7 @@ func TestRegressionRootFlagTwice(t *testing.T) {
 		"--workspace=x widget --workspace y get w1":                 2,
 		"--workspace x widget get w1":                               0,
 		"widget get --workspace w1 -- --workspace":                  0,
-		"widget create --workspace x --name --workspace":            0,
+		"widget create --workspace x --name=--workspace":            0,
 		"widget get w1 --workspace x --retries 1 --retries 2":       0,
 		"run --project a -- tool --project b --project c":           0,
 		"api graphql --query {viewer{id}} --project a --project=b":  2,
