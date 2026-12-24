@@ -3,10 +3,13 @@ package commands
 import (
 	"bytes"
 	"context"
+	"errors"
 	"maps"
 	"runtime"
 	"slices"
 	"sync"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // What one goroutine of a handler does while the others wait for it: a
@@ -57,6 +60,8 @@ type keyedLock struct {
 type heldLock struct {
 	by   string
 	done chan struct{} // closed when it is given back
+	// failed is the error those that waited share, set before done closes.
+	failed *error
 }
 
 func newKeyedLock(interrupted func() error) *keyedLock {
@@ -90,6 +95,17 @@ func (k *keyedLock) leave(other string) {
 // goroutine. The error is a circle's (waitsForItself), or interrupted when
 // ctx ends first.
 func (k *keyedLock) lock(ctx context.Context, key waitKey) (unlock func(), err error) {
+	done, err := k.share(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	return func() { done(nil) }, nil
+}
+
+// share is lock for work whose failure is that of all who waited for it: a
+// lookup that failed is not sent again by each of them in turn. Who asks
+// later does it anew. An internal error is the holder's own (a circle).
+func (k *keyedLock) share(ctx context.Context, key waitKey) (done func(error), err error) {
 	me := goroutineID()
 	k.mu.Lock()
 	if by, ok := k.stands[me]; ok {
@@ -100,10 +116,10 @@ func (k *keyedLock) lock(ctx context.Context, key waitKey) (unlock func(), err e
 		k.mu.Lock()
 		h, taken := k.held[key]
 		if !taken {
-			k.held[key] = heldLock{by: me, done: make(chan struct{})}
+			k.held[key] = heldLock{by: me, done: make(chan struct{}), failed: new(error)}
 			k.holds[me] = append(k.holds[me], key)
 			k.mu.Unlock()
-			return func() { k.unlock(me, key) }, nil
+			return func(err error) { k.unlock(me, key, err) }, nil
 		}
 		if circle := k.circle(me, key); circle != nil {
 			k.mu.Unlock()
@@ -113,6 +129,7 @@ func (k *keyedLock) lock(ctx context.Context, key waitKey) (unlock func(), err e
 		k.mu.Unlock()
 		select {
 		case <-h.done:
+			err = *h.failed
 		case <-ctx.Done():
 			err = k.interrupted()
 		}
@@ -125,9 +142,13 @@ func (k *keyedLock) lock(ctx context.Context, key waitKey) (unlock func(), err e
 	}
 }
 
-func (k *keyedLock) unlock(me string, key waitKey) {
+func (k *keyedLock) unlock(me string, key waitKey, err error) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
+	var e *Error
+	if err != nil && (!errors.As(err, &e) || e.Code != commandspec.CodeInternal) {
+		*k.held[key].failed = err
+	}
 	close(k.held[key].done)
 	delete(k.held, key)
 	k.holds[me] = slices.DeleteFunc(k.holds[me], func(h waitKey) bool { return h == key })

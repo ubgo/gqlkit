@@ -105,11 +105,11 @@ func (sc *valueScope) findValue(name string, withFallback bool) (rv resolvedValu
 		return resolvedValue{}, nil, internal(`the list has no value "%s"`, codeName(name))
 	}
 	if withFallback {
-		unlock, err := sc.busy.lock(sc.ctx, waitKey{waitValue, name, sc.with(name)})
-		if err != nil {
-			return resolvedValue{}, nil, err
+		done, waitErr := sc.busy.share(sc.ctx, waitKey{waitValue, name, sc.with(name)})
+		if waitErr != nil {
+			return resolvedValue{}, nil, waitErr
 		}
-		defer unlock()
+		defer func() { done(err) }()
 		if rv, ok := sc.known(name); ok && rv.set {
 			return rv, nil, nil // another goroutine found it meanwhile
 		}
@@ -177,17 +177,17 @@ func (sc *valueScope) fallbackValue(name string, f *commandspec.Fallback) (resol
 // appValue asks the app's Options.Value for a value; set is false when it
 // has none. Its ErrDryRun says the app looks it up with Query: listed, not
 // sent.
-func (sc *valueScope) appValue(name string) (resolvedValue, error) {
-	unlock, err := sc.busy.lock(sc.ctx, waitKey{kind: waitApp, name: name})
+func (sc *valueScope) appValue(name string) (rv resolvedValue, err error) {
+	done, err := sc.busy.share(sc.ctx, waitKey{kind: waitApp, name: name})
 	if err != nil {
 		return resolvedValue{}, err
 	}
-	defer unlock()
+	defer func() { done(err) }()
 	if rv, ok := kept(sc.cache, sc.cache.values, name); ok && rv.set && rv.source != ValueFromFallback {
 		return rv, nil
 	}
 	s, ok, err := sc.app.opts.Value(context.WithValue(sc.ctx, queryKey{}, &queryScope{sc: sc, value: name}), sc.cmd, name)
-	rv := resolvedValue{v: s, source: ValueFromApp, set: true}
+	rv = resolvedValue{v: s, source: ValueFromApp, set: true}
 	switch {
 	case errors.Is(err, ErrDryRun) && !sc.g.dryRun:
 		return resolvedValue{}, internal("Options.Value returned ErrDryRun for the value %s outside a dry run; only commands.Query returns it, under --dry-run", codeName(name))
@@ -277,16 +277,16 @@ func (sc *valueScope) runFallback(fb *commandspec.Fallback, vars, picks map[stri
 // lookup sends a value's lookup query once per run for each document and
 // variables: values whose fallbacks share a query (the key's workspace,
 // project and environment from one currentAccessKey) cost one request.
-func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
+func (inv *invocation) lookup(doc string, vars map[string]any) (found any, err error) {
 	key, err := lookupKey(doc, vars)
 	if err != nil {
 		return nil, err
 	}
-	unlock, err := inv.busy.lock(inv.ctx, waitKey{kind: waitDocument, name: key})
+	done, err := inv.busy.share(inv.ctx, waitKey{kind: waitDocument, name: key})
 	if err != nil {
 		return nil, err
 	}
-	defer unlock()
+	defer func() { done(err) }()
 	if data, ok := kept(inv.cache, inv.cache.answers, key); ok {
 		return data, nil
 	}

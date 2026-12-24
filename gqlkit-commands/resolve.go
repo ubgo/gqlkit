@@ -13,7 +13,7 @@ import (
 // resolve runs a resolver (cached per run unless cache is "none") and
 // returns the argument's value. In a dry run it records the lookup and
 // returns a placeholder.
-func (sc *valueScope) resolve(key string) (any, error) {
+func (sc *valueScope) resolve(key string) (found any, err error) {
 	b := sc.list.Arguments[key]
 	if b == nil || b.Resolve == nil {
 		return nil, internal(`the list has no resolver "%s"`, specText(key))
@@ -24,11 +24,11 @@ func (sc *valueScope) resolve(key string) (any, error) {
 	}
 	with := sc.withRead(sc.list.SourceReads(&commandspec.Arg{Source: &commandspec.ArgSource{Resolve: key}}))
 	if r.Cache != commandspec.CacheNone || sc.g.dryRun {
-		unlock, err := sc.busy.lock(sc.ctx, waitKey{waitResolver, key, with})
-		if err != nil {
-			return nil, err
+		done, waitErr := sc.busy.share(sc.ctx, waitKey{waitResolver, key, with})
+		if waitErr != nil {
+			return nil, waitErr
 		}
-		defer unlock()
+		defer func() { done(err) }()
 	}
 	if x, ok := kept(sc.cache, sc.cache.resolved, key+with); ok && r.Cache != commandspec.CacheNone {
 		return x, nil

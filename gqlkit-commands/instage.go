@@ -86,7 +86,7 @@ const (
 	// (goValue).
 	inData
 	// inPicked is the data a list lookup found for the argument: as inData,
-	// and a number for a String is its text (pickedText).
+	// and text is read as the flag's is (pickedValue).
 	inPicked
 )
 
@@ -118,7 +118,9 @@ func (inv *invocation) admit(a *commandspec.Arg, in inValue) (any, error) {
 			return nil, err
 		}
 		if in.way == inPicked {
-			v = pickedText(a, v)
+			if v, err = inv.pickedValue(a, v, label); err != nil {
+				return nil, err
+			}
 		}
 		return inv.admitData(a, v, label)
 	case inStdin, inPrompt:
