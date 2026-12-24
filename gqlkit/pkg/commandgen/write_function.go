@@ -196,6 +196,9 @@ func (w *fn) flag(a *commandspec.Arg) string {
 		if secrets := g.secretsIn(w.c, a); len(secrets) > 0 {
 			flag += ".Secrets(" + quotedList(secrets) + ")"
 		}
+		if t.Elem == nil && t.NonNull && a.Kind == commandspec.ArgJSON {
+			flag += ".NotNull()"
+		}
 		return flag
 	}
 	flag := "commands." + plainFlag(a, t.Name()) + at

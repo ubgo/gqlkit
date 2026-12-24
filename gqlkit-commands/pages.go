@@ -339,6 +339,9 @@ func (w *walk) run() error {
 		if err != nil {
 			return err // items printed stay, collected ones do not print
 		}
+		if page == nil {
+			break
+		}
 		done, err := w.take(page)
 		if err != nil {
 			return err // items printed stay, collected ones do not print
@@ -373,9 +376,15 @@ func (w *walk) next() (*answer, error) {
 		vars = withAt(vars, w.positionVar, w.position)
 	}
 	a, err := w.c.ask(w.op, vars, true)
+	var e *Error
+	if errors.As(err, &e) && e.Code == CodeNotFound && len(w.seen) > 0 && w.op.Nullable {
+		w.cut(CodePagingCut, "the server said that more items follow and gave no page there; stopped after %d", w.count)
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}
+	w.seen[output.Text(w.position)] = true
 	if a.partial != nil && w.partial == nil {
 		w.partial = a.partial
 	}
@@ -488,7 +497,6 @@ func (w *walk) follow(next any, more moreState, rows int, over bool) (done bool)
 		return true
 	}
 	if w.start == nil {
-		w.seen[output.Text(w.position)] = true
 		if key := output.Text(next); w.seen[key] {
 			w.cut(CodePagingLoop, "the server gave a next cursor it had already given; stopped after %d items instead of reading the same pages again", w.count)
 			return true

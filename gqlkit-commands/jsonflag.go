@@ -14,6 +14,7 @@ import (
 type JSONInput struct {
 	entry   *entry
 	secrets []string
+	notNull bool
 }
 
 // JSONFlag is a flag for one JSON value.
@@ -35,6 +36,9 @@ func JSONListFlag(cmd *cobra.Command, name, doc string) *JSONInput {
 // through lists). The JSON is then taken from a file or stdin only, and their
 // values are secrets of the run.
 func (f *JSONInput) Secrets(paths ...string) *JSONInput { f.secrets = paths; return f }
+
+// NotNull says that Raw refuses null: the API does.
+func (f *JSONInput) NotNull() *JSONInput { f.notNull = true; return f }
 
 // Given is whether the person typed the flag. It does not read it.
 func (f *JSONInput) Given() bool { return f.entry.typed }
@@ -75,6 +79,9 @@ func (f *JSONInput) Raw() (json.RawMessage, error) {
 	v, given, err := f.value()
 	if err != nil || !given {
 		return nil, err
+	}
+	if v == nil && f.notNull {
+		return nil, usage("%s is null, and must not be", f.entry.label())
 	}
 	raw, err := output.Marshal(v)
 	if err != nil {

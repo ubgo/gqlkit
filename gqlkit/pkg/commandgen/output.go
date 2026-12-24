@@ -63,6 +63,16 @@ func (g *generator) hasTable(c *commandspec.Command) bool {
 	return slices.Contains(g.formatsOf(c), commandspec.FormatTable) && outputOf(c).Define[commandspec.FormatTable] == nil
 }
 
+// tableOnTerminal is whether a list prints as a table where nobody names a
+// format. One whose rows are lists reads better as indented JSON.
+func (g *generator) tableOnTerminal(c *commandspec.Command) bool {
+	if outputOf(c).Default != "" || !c.List || !g.hasTable(c) {
+		return false
+	}
+	op := g.ops[c]
+	return op == nil || op.Field.Type.Elem == nil || op.Field.Type.Elem.Elem == nil || outputOf(c).From != ""
+}
+
 // hasHeaders is whether the table has a header row to leave out: a plain value
 // has none.
 func (g *generator) hasHeaders(c *commandspec.Command) bool {
