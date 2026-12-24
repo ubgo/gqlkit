@@ -1,0 +1,2063 @@
+{
+  "app": "pager",
+  "summary": "One list, every way to page it",
+  "flags": [
+    {
+      "flag": "-o, --output",
+      "doc": "output format"
+    },
+    {
+      "flag": "--json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "flag": "--jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "flag": "--select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "flag": "--all",
+      "doc": "follow every page"
+    },
+    {
+      "flag": "--limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "flag": "--dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "flag": "--no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [],
+  "commands": [
+    {
+      "name": "conn",
+      "kind": "query",
+      "operation": "conn",
+      "summary": "List conn results",
+      "flags": [
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "yaml"
+        ]
+      },
+      "returns": "Conn!"
+    },
+    {
+      "name": "cur-in",
+      "kind": "query",
+      "operation": "curIn",
+      "summary": "List cur in results",
+      "flags": [
+        {
+          "flag": "page-json",
+          "arg": "page",
+          "type": "CurIn",
+          "kind": "object",
+          "doc": "the whole CurIn: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "limit",
+          "arg": "page.limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "after",
+          "arg": "page.after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "paging": {
+        "style": "cursor",
+        "limit": "page.limit",
+        "cursor": "page.after",
+        "next": ".next",
+        "items": ".rows",
+        "pageSize": 2,
+        "maxItems": 12
+      },
+      "returns": "Page"
+    },
+    {
+      "name": "cur-size",
+      "kind": "query",
+      "operation": "curSize",
+      "summary": "List cur size results",
+      "flags": [
+        {
+          "flag": "pg-json",
+          "arg": "pg",
+          "type": "CurSize",
+          "kind": "object",
+          "doc": "the whole CurSize: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "limit",
+          "arg": "pg.limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "after",
+          "arg": "pg.after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "paging": {
+        "style": "cursor",
+        "limit": "pg.limit",
+        "cursor": "pg.after",
+        "next": ".next",
+        "items": ".rows",
+        "pageSize": 2,
+        "maxItems": 12
+      },
+      "returns": "Page"
+    },
+    {
+      "name": "edge",
+      "kind": "query",
+      "operation": "edge",
+      "summary": "List edge results",
+      "flags": [
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "paging": {
+        "style": "relay",
+        "limit": "first",
+        "cursor": "after",
+        "items": ".edges[].node",
+        "pageSize": 2,
+        "maxItems": 12
+      },
+      "returns": "EdgeConn"
+    },
+    {
+      "name": "edge-conn",
+      "kind": "query",
+      "operation": "edgeConn",
+      "summary": "List edge conn results",
+      "flags": [
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "yaml"
+        ]
+      },
+      "returns": "EdgeConn!"
+    },
+    {
+      "name": "edge-off",
+      "kind": "query",
+      "operation": "edgeOff",
+      "summary": "List edge off results",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          }
+        ]
+      },
+      "returns": "EdgeConn!"
+    },
+    {
+      "name": "live",
+      "kind": "query",
+      "operation": "live",
+      "summary": "List live results",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start here"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "ids",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "limit": "limit",
+        "offset": "offset",
+        "items": ".rows",
+        "pageSize": 2,
+        "maxItems": 12
+      },
+      "returns": "Page!"
+    },
+    {
+      "name": "live-cur",
+      "kind": "query",
+      "operation": "liveCur",
+      "summary": "List live cur results",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "paging": {
+        "style": "cursor",
+        "limit": "limit",
+        "cursor": "after",
+        "next": ".next",
+        "items": ".rows",
+        "pageSize": 2,
+        "maxItems": 12
+      },
+      "returns": "Page"
+    },
+    {
+      "name": "live-num",
+      "kind": "query",
+      "operation": "liveNum",
+      "summary": "List live num results",
+      "flags": [
+        {
+          "flag": "page",
+          "arg": "page",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start at this page"
+        },
+        {
+          "flag": "size",
+          "arg": "size",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "paging": {
+        "style": "page",
+        "limit": "size",
+        "page": "page",
+        "items": ".rows",
+        "pageSize": 2,
+        "maxItems": 12
+      },
+      "returns": "Page!"
+    },
+    {
+      "name": "num-size",
+      "kind": "query",
+      "operation": "numSize",
+      "summary": "List num size results",
+      "flags": [
+        {
+          "flag": "pg-json",
+          "arg": "pg",
+          "type": "NumSize",
+          "kind": "object",
+          "doc": "the whole NumSize: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "page",
+          "arg": "pg.page",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start at this page"
+        },
+        {
+          "flag": "size",
+          "arg": "pg.size",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size (required with another field of pg)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "paging": {
+        "style": "page",
+        "limit": "pg.size",
+        "page": "pg.page",
+        "totalPages": ".pages",
+        "items": ".rows",
+        "pageSize": 2,
+        "maxItems": 12
+      },
+      "returns": "Page"
+    },
+    {
+      "name": "off-in",
+      "kind": "query",
+      "operation": "offIn",
+      "summary": "List off in results",
+      "flags": [
+        {
+          "flag": "page-json",
+          "arg": "page",
+          "type": "OffIn",
+          "kind": "object",
+          "doc": "the whole OffIn: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "limit",
+          "arg": "page.limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "offset",
+          "arg": "page.offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start here"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "limit": "page.limit",
+        "offset": "page.offset",
+        "items": ".",
+        "pageSize": 2,
+        "maxItems": 12
+      },
+      "returns": "[Row]"
+    },
+    {
+      "name": "off-req",
+      "kind": "query",
+      "operation": "offReq",
+      "summary": "List off req results",
+      "flags": [
+        {
+          "flag": "page-json",
+          "arg": "page",
+          "type": "OffReq",
+          "kind": "object",
+          "doc": "the whole OffReq: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "limit",
+          "arg": "page.limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "offset",
+          "arg": "page.offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start here"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "limit": "page.limit",
+        "offset": "page.offset",
+        "items": ".",
+        "pageSize": 2,
+        "maxItems": 12
+      },
+      "returns": "[Row]"
+    },
+    {
+      "name": "off-size",
+      "kind": "query",
+      "operation": "offSize",
+      "summary": "List off size results",
+      "flags": [
+        {
+          "flag": "pg-json",
+          "arg": "pg",
+          "type": "OffSize",
+          "kind": "object",
+          "doc": "the whole OffSize: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "limit",
+          "arg": "pg.limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "offset",
+          "arg": "pg.offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start here"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "limit": "pg.limit",
+        "offset": "pg.offset",
+        "items": ".rows",
+        "pageSize": 2,
+        "maxItems": 12
+      },
+      "returns": "Page"
+    },
+    {
+      "name": "orders",
+      "kind": "query",
+      "operation": "orders",
+      "summary": "Get orders",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start here"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "ids",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "limit": "limit",
+        "offset": "offset",
+        "items": ".orders",
+        "pageSize": 2,
+        "maxItems": 12
+      },
+      "returns": "Orders!"
+    },
+    {
+      "name": "orders-cur",
+      "kind": "query",
+      "operation": "ordersCur",
+      "summary": "Get an orders cur",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "NEXT CURSOR",
+            "path": ".nextCursor"
+          }
+        ]
+      },
+      "returns": "OrdersCur!"
+    },
+    {
+      "name": "picked",
+      "kind": "query",
+      "operation": "picked",
+      "summary": "List picked results",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "returns": "[Row!]!"
+    },
+    {
+      "name": "posts",
+      "kind": "query",
+      "operation": "posts",
+      "summary": "List posts",
+      "flags": [
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "start-after",
+          "arg": "startAfter",
+          "type": "ID",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "returns": "[Row!]!"
+    },
+    {
+      "name": "relay",
+      "kind": "query",
+      "operation": "relay",
+      "summary": "List relay results",
+      "flags": [
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "paging": {
+        "style": "relay",
+        "limit": "first",
+        "cursor": "after",
+        "items": ".nodes",
+        "pageSize": 2,
+        "maxItems": 12
+      },
+      "returns": "Conn!"
+    },
+    {
+      "name": "start",
+      "kind": "query",
+      "operation": "start",
+      "summary": "List start results",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "default": 4,
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "default": 3,
+          "doc": "start here (default 3)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "limit": "limit",
+        "offset": "offset",
+        "items": ".",
+        "pageSize": 2,
+        "maxItems": 12
+      },
+      "returns": "[Row!]!"
+    },
+    {
+      "name": "start-cur",
+      "kind": "query",
+      "operation": "startCur",
+      "summary": "Start a cur",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "default": "2",
+          "doc": "start after this cursor (default 2)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "paging": {
+        "style": "cursor",
+        "limit": "limit",
+        "cursor": "after",
+        "next": ".next",
+        "items": ".rows",
+        "pageSize": 2,
+        "maxItems": 12
+      },
+      "returns": "Page!"
+    },
+    {
+      "name": "start-num",
+      "kind": "query",
+      "operation": "startNum",
+      "summary": "Start a num",
+      "flags": [
+        {
+          "flag": "no",
+          "arg": "no",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start at this page"
+        },
+        {
+          "flag": "size",
+          "arg": "size",
+          "type": "Int",
+          "kind": "int",
+          "default": 1,
+          "doc": "the page size (default 1)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "paging": {
+        "style": "page",
+        "limit": "size",
+        "page": "no",
+        "totalPages": ".pages",
+        "items": ".rows",
+        "pageSize": 2,
+        "maxItems": 12
+      },
+      "returns": "Page!"
+    },
+    {
+      "name": "valued",
+      "kind": "query",
+      "operation": "valued",
+      "summary": "List valued results",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "returns": "[Row!]!"
+    },
+    {
+      "name": "zero",
+      "kind": "query",
+      "operation": "zero",
+      "summary": "List zero results",
+      "flags": [
+        {
+          "flag": "no",
+          "arg": "no",
+          "type": "Int",
+          "kind": "int",
+          "default": 0,
+          "doc": "start at this page (default 0)"
+        },
+        {
+          "flag": "size",
+          "arg": "size",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "LIVE",
+            "path": ".live"
+          },
+          {
+            "title": "PARENT",
+            "path": ".parent"
+          }
+        ]
+      },
+      "paging": {
+        "style": "page",
+        "limit": "size",
+        "page": "no",
+        "hasNext": ".more",
+        "start": 0,
+        "items": ".rows",
+        "pageSize": 2,
+        "maxItems": 12
+      },
+      "returns": "Page!"
+    }
+  ],
+  "inputs": {
+    "CurIn": {
+      "limit": "Int",
+      "after": "String"
+    },
+    "CurSize": {
+      "limit": "Int!",
+      "after": "String"
+    },
+    "NumSize": {
+      "page": "Int",
+      "size": "Int!"
+    },
+    "OffIn": {
+      "limit": "Int",
+      "offset": "Int"
+    },
+    "OffReq": {
+      "limit": "Int!",
+      "offset": "Int!"
+    },
+    "OffSize": {
+      "limit": "Int!",
+      "offset": "Int"
+    }
+  },
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
+}

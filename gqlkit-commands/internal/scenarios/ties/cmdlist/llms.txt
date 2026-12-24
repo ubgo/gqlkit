@@ -1,0 +1,326 @@
+# ties
+
+> What fills an argument
+
+Sign-in, the server address and the app's own flags are described by `ties --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations
+- `--dry-run`: print the request and send nothing
+- `--no-headers`: tables without a header row
+
+## Commands
+
+### `ties count`
+
+Count to a number the app knows.
+
+- `--count` int, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `ties current-key`
+
+Show the current key
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `ties drop`
+
+Run the drop mutation
+
+- `--id` string, required: (required)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `ties facts`
+
+Show the facts
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `ties project`
+
+Get a project
+
+- `--slug` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `ties purge-tasks`
+
+Purge tasks
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `ties purge-todos`
+
+Purge todos
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `ties say`
+
+Run the say mutation
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `ties seal`
+
+Run the seal mutation
+
+- `--note` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `ties set-mode`
+
+Set a mode
+
+- `--m` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `ties set-num`
+
+Set a num
+
+- `--n` int, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `ties set-size`
+
+Set a size
+
+- `--s` enum, required: (required) one of BIG|SMALL
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `ties set-slot`
+
+Set a slot
+
+- `--slot-json` object: the whole Slot: JSON, @file or - for stdin
+- `--n` int, required: (required)
+- `--note` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `ties set-text`
+
+Set a text
+
+- `--t` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `ties set-yes`
+
+Set a yes
+
+- `--y` bool, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `ties sign-in`
+
+Sign an in
+
+- `-u, --user` string, required: (required)
+- `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `ties sign-in-b`
+
+Sign an in b
+
+- `-u, --user` string, required: (required)
+- `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `ties store`
+
+Run the store mutation
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `ties tasks`
+
+Tasks of a project.
+
+- `--offset` int: start here
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `ties tasks-req`
+
+List tasks req
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `ties team-tasks`
+
+List team tasks
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `ties todos`
+
+Todos of a workspace, or of all.
+
+- `--done` bool
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `ties todos-by`
+
+List todos by
+
+- `--filter-json` object: the whole FilterReq: JSON, @file or - for stdin
+- `--done` bool
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `ties todos-for`
+
+List todos for
+
+- `--filter-json` object: the whole FilterReq: JSON, @file or - for stdin
+- `--done` bool
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `ties todos-in`
+
+List todos in
+
+- `--filter-json` object: the whole Filter: JSON, @file or - for stdin
+- `--done` bool
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `ties todos-req`
+
+List todos req
+
+- `--done` bool
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `ties upload`
+
+Run the upload mutation
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `ties who`
+
+Say which workspace
+
+### `ties api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 130: interrupted

@@ -802,32 +802,32 @@ env: AGENT=1
 $ orchard setting list --select
 + 'key value'
   exit 0
-  | [{"key":"••••••","value":"••••••"},{"key":"••••••","value":"••••••"},{"key":"••••••","value":"••••••"}]
+  | [{"key":"API_URL","value":"••••••"},{"key":"DOOR","value":"••••••"},{"key":"LOG_LEVEL","value":"••••••"}]
   request 1 variables: null
   request 2 variables: {"orchardId":"o_main"}
 + 'key value secret'
   exit 0
-  | [{"key":"••••••","value":"https://api.example.com","secret":false},{"key":"••••••","value":"••••••","secret":true},{"key":"••••••","value":"info","secret":false}]
+  | [{"key":"API_URL","value":"https://api.example.com","secret":false},{"key":"DOOR","value":"••••••","secret":true},{"key":"LOG_LEVEL","value":"info","secret":false}]
   request 1 variables: null
   request 2 variables: {"orchardId":"o_main"}
 + 'key value secret: key'
   exit 0
-  | [{"key":"••••••","value":"••••••","secret":"••••••"},{"key":"••••••","value":"••••••","secret":"••••••"},{"key":"••••••","value":"••••••","secret":"••••••"}]
+  | [{"key":"API_URL","value":"••••••","secret":"API_URL"},{"key":"DOOR","value":"••••••","secret":"DOOR"},{"key":"LOG_LEVEL","value":"••••••","secret":"LOG_LEVEL"}]
   request 1 variables: null
   request 2 variables: {"orchardId":"o_main"}
 + 'key value secret: __typename'
   exit 0
-  | [{"key":"••••••","value":"••••••","secret":"Setting"},{"key":"••••••","value":"••••••","secret":"Setting"},{"key":"••••••","value":"••••••","secret":"Setting"}]
+  | [{"key":"API_URL","value":"••••••","secret":"Setting"},{"key":"DOOR","value":"••••••","secret":"Setting"},{"key":"LOG_LEVEL","value":"••••••","secret":"Setting"}]
   request 1 variables: null
   request 2 variables: {"orchardId":"o_main"}
 + 'key secret: value value: secret'
   exit 0
-  | [{"key":"••••••","secret":"••••••","value":false},{"key":"••••••","secret":"••••••","value":true},{"key":"••••••","secret":"••••••","value":false}]
+  | [{"key":"API_URL","secret":"••••••","value":false},{"key":"DOOR","secret":"••••••","value":true},{"key":"LOG_LEVEL","secret":"••••••","value":false}]
   request 1 variables: null
   request 2 variables: {"orchardId":"o_main"}
 + 'key v: value s: secret'
   exit 0
-  | [{"key":"••••••","v":"••••••","s":false},{"key":"••••••","v":"••••••","s":true},{"key":"••••••","v":"••••••","s":false}]
+  | [{"key":"API_URL","v":"••••••","s":false},{"key":"DOOR","v":"••••••","s":true},{"key":"LOG_LEVEL","v":"••••••","s":false}]
   request 1 variables: null
   request 2 variables: {"orchardId":"o_main"}
 
@@ -835,7 +835,7 @@ $ orchard setting list --select
 $ orchard api graphql --query '{ settings(orchardId: "o") { key v: value secret } }'
 exit: 0
 stdout:
-  | {"settings":[{"key":"••••••","v":"https://api.example.com","secret":false},{"key":"••••••","v":"••••••","secret":true},{"key":"••••••","v":"info","secret":false}]}
+  | {"settings":[{"key":"API_URL","v":"https://api.example.com","secret":false},{"key":"DOOR","v":"••••••","secret":true},{"key":"LOG_LEVEL","v":"info","secret":false}]}
 request 1: { settings(orchardId: "o") { key v: value secret } }
   variables: null
 

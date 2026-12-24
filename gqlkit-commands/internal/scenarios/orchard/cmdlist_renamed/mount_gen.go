@@ -34,6 +34,10 @@ var settings = commands.Settings{
 	Secrets: map[string]string{
 		"token": "",
 	},
+	Public: []string{"VaultKey.token"},
+	Leads: map[string]map[string]string{
+		"query": {"vaultKey": "VaultKey", "vaultKeys": "VaultKey"},
+	},
 	RawAPI:   true,
 	Describe: describe,
 	Llms:     llms,

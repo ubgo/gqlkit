@@ -56,6 +56,8 @@ var settings = commands.Settings{
 		"token":         "",
 		"value":         "secret",
 	},
+	Public:       []string{"Note.value"},
+	Leads:        map[string]map[string]string{},
 	SecretInputs: []string{"deployKey", "phrase", "pin", "privateKey", "value"},
 	RawAPI:       true,
 	Describe:     describe,

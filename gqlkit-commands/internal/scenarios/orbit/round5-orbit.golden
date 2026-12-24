@@ -967,7 +967,7 @@ request 1: query($x:Boolean!){ project(slug:"a"){ ...A @include(if:$x) } } fragm
 $ orbit api graphql --query '{ search(text:"x"){ ... on Note { v: value } ... on SshKey { p: privateKey } } }'
 exit: 0
 stdout:
-  | {"search":[{},{"p":"••••••"},{"v":"••••••"}]}
+  | {"search":[{},{"p":"••••••"},{"v":"plain note"}]}
 request 1: { search(text:"x"){ ... on Note { v: value } ... on SshKey { p: privateKey } } }
   variables: null
 

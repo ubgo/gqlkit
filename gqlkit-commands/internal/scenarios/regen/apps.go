@@ -14,11 +14,14 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/obs"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/orbit"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/orchard"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/pager"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/probe"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/relay"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/repro"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/sprout"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/start"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/ties"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/trap"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/two"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/upgrade"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/users"
@@ -47,5 +50,8 @@ func apps() map[string][]harness.List {
 		"repro":    repro.Lists(),
 		"bits":     bits.Lists(),
 		"obs":      obs.Lists(),
+		"pager":    pager.Lists(),
+		"ties":     ties.Lists(),
+		"trap":     trap.Lists(),
 	}
 }

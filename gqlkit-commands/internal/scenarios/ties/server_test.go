@@ -25,6 +25,8 @@ func Resolve() func(c *harness.Call) any {
 			return nil
 		case c.Field == "project":
 			return harness.Obj{"id": fake.Str(c.Args, "workspaceId") + "-" + fake.Str(c.Args, "slug")}
+		case c.Field == "tasks" && fake.Int(c.Args, "offset", 0) > 0:
+			return []any{}
 		case c.Field == "count":
 			return c.Args["n"]
 		}

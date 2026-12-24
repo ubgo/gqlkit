@@ -1,0 +1,1528 @@
+{
+  "app": "ties",
+  "summary": "What fills an argument",
+  "flags": [
+    {
+      "flag": "-o, --output",
+      "doc": "output format"
+    },
+    {
+      "flag": "--json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "flag": "--jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "flag": "--select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "flag": "--all",
+      "doc": "follow every page"
+    },
+    {
+      "flag": "--limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "flag": "--dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "flag": "--no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [],
+  "commands": [
+    {
+      "name": "count",
+      "kind": "query",
+      "operation": "count",
+      "summary": "Count to a number the app knows.",
+      "flags": [
+        {
+          "flag": "count",
+          "arg": "n",
+          "type": "Int",
+          "kind": "int",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "current-key",
+      "kind": "query",
+      "operation": "currentKey",
+      "summary": "Show the current key",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "WORKSPACE ID",
+            "path": ".workspaceId"
+          }
+        ]
+      },
+      "returns": "Key"
+    },
+    {
+      "name": "drop",
+      "kind": "mutation",
+      "operation": "drop",
+      "summary": "Run the drop mutation",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "filled": [
+        "workspaceId",
+        "projectId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": {
+        "message": "Drop {id}?",
+        "asks": "sometimes",
+        "if": "IsLast"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "facts",
+      "kind": "query",
+      "operation": "facts",
+      "summary": "Show the facts",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "TEXT",
+            "path": ".text"
+          },
+          {
+            "title": "CODE",
+            "path": ".code"
+          },
+          {
+            "title": "NUM",
+            "path": ".num"
+          },
+          {
+            "title": "FRAC",
+            "path": ".frac"
+          },
+          {
+            "title": "YES",
+            "path": ".yes"
+          },
+          {
+            "title": "WORD",
+            "path": ".word"
+          },
+          {
+            "title": "PATH",
+            "path": ".path"
+          }
+        ]
+      },
+      "returns": "Facts"
+    },
+    {
+      "name": "project",
+      "kind": "query",
+      "operation": "project",
+      "summary": "Get a project",
+      "flags": [
+        {
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "Row"
+    },
+    {
+      "name": "purge-tasks",
+      "kind": "mutation",
+      "operation": "purgeTasks",
+      "summary": "Purge tasks",
+      "flags": [],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "purge-todos",
+      "kind": "mutation",
+      "operation": "purgeTodos",
+      "summary": "Purge todos",
+      "flags": [],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "say",
+      "kind": "mutation",
+      "operation": "say",
+      "summary": "Run the say mutation",
+      "flags": [],
+      "filled": [
+        "text"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "seal",
+      "kind": "mutation",
+      "operation": "seal",
+      "summary": "Run the seal mutation",
+      "flags": [
+        {
+          "flag": "note",
+          "arg": "note",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "filled": [
+        "word"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "set-mode",
+      "kind": "mutation",
+      "operation": "setMode",
+      "summary": "Set a mode",
+      "flags": [
+        {
+          "flag": "m",
+          "arg": "m",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "set-num",
+      "kind": "mutation",
+      "operation": "setNum",
+      "summary": "Set a num",
+      "flags": [
+        {
+          "flag": "n",
+          "arg": "n",
+          "type": "Int",
+          "kind": "int",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "set-size",
+      "kind": "mutation",
+      "operation": "setSize",
+      "summary": "Set a size",
+      "flags": [
+        {
+          "flag": "s",
+          "arg": "s",
+          "type": "Size",
+          "kind": "enum",
+          "required": true,
+          "choices": [
+            "BIG",
+            "SMALL"
+          ],
+          "doc": "(required) one of BIG|SMALL"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "set-slot",
+      "kind": "mutation",
+      "operation": "setSlot",
+      "summary": "Set a slot",
+      "flags": [
+        {
+          "flag": "slot-json",
+          "arg": "slot",
+          "type": "Slot",
+          "kind": "object",
+          "doc": "the whole Slot: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "n",
+          "arg": "slot.n",
+          "type": "Int",
+          "kind": "int",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "note",
+          "arg": "slot.note",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "set-text",
+      "kind": "mutation",
+      "operation": "setText",
+      "summary": "Set a text",
+      "flags": [
+        {
+          "flag": "t",
+          "arg": "t",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "set-yes",
+      "kind": "mutation",
+      "operation": "setYes",
+      "summary": "Set a yes",
+      "flags": [
+        {
+          "flag": "y",
+          "arg": "y",
+          "type": "Boolean",
+          "kind": "bool",
+          "required": true,
+          "falseForm": "--y=false",
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "sign-in",
+      "kind": "mutation",
+      "operation": "signIn",
+      "summary": "Sign an in",
+      "flags": [
+        {
+          "flag": "user",
+          "short": "u",
+          "arg": "user",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "pin-stdin",
+          "arg": "pin",
+          "type": "String",
+          "kind": "bool",
+          "valueKind": "string",
+          "requiredWithoutTerminal": true,
+          "secret": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "sign-in-b",
+      "kind": "mutation",
+      "operation": "signInB",
+      "summary": "Sign an in b",
+      "flags": [
+        {
+          "flag": "user",
+          "short": "u",
+          "arg": "user",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "pin-stdin",
+          "arg": "pin",
+          "type": "String",
+          "kind": "bool",
+          "valueKind": "string",
+          "requiredWithoutTerminal": true,
+          "secret": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "store",
+      "kind": "mutation",
+      "operation": "store",
+      "summary": "Run the store mutation",
+      "flags": [],
+      "filled": [
+        "blob"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "tasks",
+      "kind": "query",
+      "operation": "tasks",
+      "summary": "Tasks of a project.",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start here"
+        }
+      ],
+      "filled": [
+        "workspaceId",
+        "projectId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "limit": "limit",
+        "offset": "offset",
+        "items": ".",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "[Row!]!"
+    },
+    {
+      "name": "tasks-req",
+      "kind": "query",
+      "operation": "tasksReq",
+      "summary": "List tasks req",
+      "flags": [],
+      "filled": [
+        "workspaceId",
+        "projectId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "[Row!]!"
+    },
+    {
+      "name": "team-tasks",
+      "kind": "query",
+      "operation": "teamTasks",
+      "summary": "List team tasks",
+      "flags": [],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "[Row!]!"
+    },
+    {
+      "name": "todos",
+      "kind": "query",
+      "operation": "todos",
+      "summary": "Todos of a workspace, or of all.",
+      "flags": [
+        {
+          "flag": "done",
+          "arg": "done",
+          "type": "Boolean",
+          "kind": "bool",
+          "falseForm": "--done=false"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "[Row!]!"
+    },
+    {
+      "name": "todos-by",
+      "kind": "query",
+      "operation": "todosBy",
+      "summary": "List todos by",
+      "flags": [
+        {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "FilterReq",
+          "kind": "object",
+          "doc": "the whole FilterReq: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "done",
+          "arg": "filter.done",
+          "type": "Boolean",
+          "kind": "bool",
+          "falseForm": "--done=false"
+        }
+      ],
+      "filled": [
+        "filter.workspaceId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "[Row!]!"
+    },
+    {
+      "name": "todos-for",
+      "kind": "query",
+      "operation": "todosFor",
+      "summary": "List todos for",
+      "flags": [
+        {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "FilterReq",
+          "kind": "object",
+          "doc": "the whole FilterReq: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "done",
+          "arg": "filter.done",
+          "type": "Boolean",
+          "kind": "bool",
+          "falseForm": "--done=false"
+        }
+      ],
+      "filled": [
+        "filter.workspaceId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "[Row!]!"
+    },
+    {
+      "name": "todos-in",
+      "kind": "query",
+      "operation": "todosIn",
+      "summary": "List todos in",
+      "flags": [
+        {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "Filter",
+          "kind": "object",
+          "doc": "the whole Filter: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "done",
+          "arg": "filter.done",
+          "type": "Boolean",
+          "kind": "bool",
+          "falseForm": "--done=false"
+        }
+      ],
+      "filled": [
+        "filter.workspaceId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "[Row!]!"
+    },
+    {
+      "name": "todos-req",
+      "kind": "query",
+      "operation": "todosReq",
+      "summary": "List todos req",
+      "flags": [
+        {
+          "flag": "done",
+          "arg": "done",
+          "type": "Boolean",
+          "kind": "bool",
+          "falseForm": "--done=false"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "[Row!]!"
+    },
+    {
+      "name": "upload",
+      "kind": "mutation",
+      "operation": "upload",
+      "summary": "Run the upload mutation",
+      "flags": [],
+      "filled": [
+        "body"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "who",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Say which workspace",
+      "flags": [],
+      "runnerFlags": [],
+      "confirm": null
+    }
+  ],
+  "inputs": {
+    "Filter": {
+      "workspaceId": "ID",
+      "done": "Boolean"
+    },
+    "FilterReq": {
+      "workspaceId": "ID!",
+      "done": "Boolean"
+    },
+    "Slot": {
+      "n": "Int!",
+      "note": "String"
+    }
+  },
+  "enums": {
+    "Size": [
+      "BIG",
+      "SMALL"
+    ]
+  },
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
+}

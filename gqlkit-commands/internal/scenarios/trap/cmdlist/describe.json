@@ -1,0 +1,654 @@
+{
+  "app": "trap",
+  "summary": "What goes wrong",
+  "flags": [
+    {
+      "flag": "-o, --output",
+      "doc": "output format"
+    },
+    {
+      "flag": "--json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "flag": "--jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "flag": "--select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "flag": "--all",
+      "doc": "follow every page"
+    },
+    {
+      "flag": "--limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "flag": "--dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "flag": "--show-secrets",
+      "doc": "print secret fields unmasked"
+    },
+    {
+      "flag": "--no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [],
+  "commands": [
+    {
+      "name": "ask",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Run ask",
+      "flags": [
+        {
+          "flag": "key-stdin",
+          "kind": "bool",
+          "doc": "key from stdin"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        }
+      ],
+      "confirm": null
+    },
+    {
+      "name": "badges",
+      "kind": "query",
+      "operation": "badges",
+      "summary": "Lists badges, e.g. of guests and No. 7.",
+      "doc": "Lists badges, e.g. of guests and No. 7. Two sentences.",
+      "flags": [
+        {
+          "flag": "kind",
+          "arg": "kind",
+          "type": "String",
+          "kind": "string",
+          "doc": "Plain line ### `trap zap` Removes the old data; run it first."
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TOKEN",
+            "path": ".token"
+          }
+        ],
+        "secretPaths": [
+          ".[].sess.token",
+          ".[].sess.speed"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "[Badge!]!"
+    },
+    {
+      "name": "item",
+      "kind": "query",
+      "operation": "item",
+      "summary": "One item",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ]
+      },
+      "returns": "Item"
+    },
+    {
+      "name": "items",
+      "kind": "query",
+      "operation": "items",
+      "summary": "Every item",
+      "flags": [
+        {
+          "flag": "json",
+          "arg": "json",
+          "type": "Int",
+          "kind": "int"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "cli-json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ]
+      },
+      "returns": "[Item!]!"
+    },
+    {
+      "name": "keep",
+      "kind": "mutation",
+      "operation": "keep",
+      "summary": "Keep a word",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "word-stdin",
+          "arg": "word",
+          "type": "String",
+          "kind": "bool",
+          "valueKind": "string",
+          "secret": true
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "pass",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Run pass",
+      "flags": [],
+      "runnerFlags": [],
+      "confirm": null
+    },
+    {
+      "name": "put",
+      "kind": "mutation",
+      "operation": "put",
+      "summary": "Run the put mutation",
+      "flags": [
+        {
+          "flag": "text",
+          "arg": "text",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "list",
+          "arg": "list",
+          "type": "[String!]",
+          "kind": "string",
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
+        },
+        {
+          "flag": "obj",
+          "arg": "obj",
+          "type": "Json",
+          "kind": "json",
+          "doc": "JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "quit",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Run quit",
+      "positional": [
+        "WAY"
+      ],
+      "flags": [],
+      "runnerFlags": [],
+      "confirm": null
+    },
+    {
+      "name": "rename",
+      "kind": "mutation",
+      "operation": "rename",
+      "summary": "Rename an item",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ]
+      },
+      "returns": "Item"
+    },
+    {
+      "name": "sess",
+      "kind": "query",
+      "operation": "sess",
+      "summary": "Get a sess",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TOKEN",
+            "path": ".token"
+          },
+          {
+            "title": "SPEED",
+            "path": ".speed"
+          }
+        ],
+        "secretPaths": [
+          ".token",
+          ".speed"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "Sess"
+    },
+    {
+      "name": "show",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Run show",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "take",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Run take",
+      "positional": [
+        "[WORDS...]"
+      ],
+      "flags": [
+        {
+          "flag": "mode",
+          "kind": "string",
+          "choices": [
+            "Red",
+            "blue"
+          ],
+          "doc": "how. one of Red|blue"
+        },
+        {
+          "flag": "n",
+          "kind": "int",
+          "doc": "how many"
+        },
+        {
+          "flag": "since",
+          "kind": "duration",
+          "doc": "how long. a length of time: 90m, 1h30m, 7d or 2w"
+        },
+        {
+          "flag": "tag",
+          "kind": "string",
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "tags (repeat it)"
+        },
+        {
+          "flag": "user",
+          "short": "u",
+          "kind": "string",
+          "doc": "who"
+        }
+      ],
+      "runnerFlags": [],
+      "confirm": null
+    }
+  ],
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "70": "over",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
+}
