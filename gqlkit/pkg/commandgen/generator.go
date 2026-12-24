@@ -30,9 +30,8 @@ type generator struct {
 	// flags holds the flag name the generator gave each argument; one a
 	// hook changed (or an argument a hook added) is never renamed.
 	flags map[*commandspec.Arg]string
-	// filled are the flags m.Fill took away: a secret gets its own back, for
-	// --<flag>-stdin.
-	filled map[*commandspec.Arg]string
+	// filled are the arguments m.Fill and m.FillAll filled.
+	filled map[*commandspec.Arg]fill
 	// ops is the operation of each generated command; shapes its answer's
 	// shape, for Model.Page and Model.Select.
 	ops     map[*commandspec.Command]*Operation
@@ -68,7 +67,7 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		generated: map[*commandspec.Command]string{}, ops: map[*commandspec.Command]*Operation{},
 		shapes: map[*commandspec.Command]shape{}, selects: map[*commandspec.Command]string{}, scalarsSeen: map[string]bool{},
 		columns:  map[*commandspec.Command][]commandspec.Column{},
-		defaults: map[*commandspec.Arg]any{}, flags: map[*commandspec.Arg]string{}, filled: map[*commandspec.Arg]string{},
+		defaults: map[*commandspec.Arg]any{}, flags: map[*commandspec.Arg]string{}, filled: map[*commandspec.Arg]fill{},
 		verbless: map[*commandspec.Command]bool{}, docs: map[string]*ast.QueryDocument{},
 	}
 }
@@ -115,11 +114,15 @@ func (g *generator) finish() error {
 		if c.Name = strings.Join(strings.Fields(c.Name), " "); c.Name == "" {
 			return fmt.Errorf("a command of %s has no name", describeCmd(c))
 		}
-		g.secretsByStdin(c)
+		if err := g.settleArgs(c); err != nil {
+			return err
+		}
 		g.takeValues(c)
 		slices.Sort(c.Values)
 		c.Values = slices.Compact(c.Values)
-		g.pagedArgs(c)
+		if err := g.pagedArgs(c); err != nil {
+			return err
+		}
 		lastListTakesTheRest(c)
 		g.secretObjects(c)
 		dropSentNeeds(c)
@@ -166,17 +169,6 @@ func (g *generator) finish() error {
 	return nil
 }
 
-// secretsByStdin gives a secret argument that m.Fill filled its flag back:
-// it is mounted as --<flag>-stdin alone, the one way a person has to give a
-// secret the app answers. Here, since Secret may be set after Fill.
-func (g *generator) secretsByStdin(c *commandspec.Command) {
-	for _, a := range c.Args {
-		if flag := g.filled[a]; a.Secret && a.Source != nil && a.Flag == "" {
-			a.Flag = flag
-		}
-	}
-}
-
 // flagFromMapping makes the flag of an argument with an Invert or a Bool
 // mapping the one the mapping names: m.Arg("done").Invert =
 // &commandspec.Invert{Flag: "open"} gives the flag --open, which sends
@@ -186,11 +178,8 @@ func flagFromMapping(a *commandspec.Arg) {
 	if a.Source != nil {
 		return
 	}
-	switch {
-	case a.Invert != nil && a.Invert.Flag != "":
-		a.Flag = a.Invert.Flag
-	case a.Bool != nil && a.Bool.Flag != "":
-		a.Flag = a.Bool.Flag
+	if name, _ := mappingFlag(a); name != "" {
+		a.Flag = name
 	}
 }
 

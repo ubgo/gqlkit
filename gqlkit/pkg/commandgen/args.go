@@ -460,8 +460,9 @@ func (g *generator) hookFlags(cmd *commandspec.Command) (map[string]bool, error)
 	for _, a := range cmd.Args {
 		if a.Flag != "" && a.HiddenFlag && a.Source != nil && ofValue[a.Flag] {
 			// The value a lookup starts from has the name: the flag that
-			// would override the lookup's answer is dropped.
-			a.Flag, a.Short, a.HiddenFlag = "", "", false
+			// would override the lookup's answer is dropped. A short form a
+			// hook gave it stays, and is refused with no flag.
+			a.Flag, a.HiddenFlag = "", false
 		}
 	}
 	hooked := map[string]bool{}
@@ -518,10 +519,10 @@ func (g *generator) clashPrefix() string {
 // flag, page size and stop (unless the app turns the runner's --limit off,
 // or the command drops it with NoFlags). A required one starts at the first page when
 // it is not given, as --all does, so nobody has to type --page 1.
-func (g *generator) pagedArgs(cmd *commandspec.Command) {
+func (g *generator) pagedArgs(cmd *commandspec.Command) error {
 	p := cmd.Paging
 	if p == nil {
-		return
+		return nil
 	}
 	size := g.list.Paging.PageSize
 	if p.Max > 0 {
@@ -542,12 +543,16 @@ func (g *generator) pagedArgs(cmd *commandspec.Command) {
 	}
 	for _, a := range cmd.Args {
 		if limitOn && a.Name == p.Limit && a.Flag == commandspec.FlagLimit && a.Kind == commandspec.ArgInt && !a.List && a.Source == nil && a.Positional == 0 {
-			a.Flag, a.Short, a.Global = "", "", commandspec.FlagLimit
+			if err := limitTaken(cmd, a); err != nil {
+				return err
+			}
+			a.Flag, a.Global = "", commandspec.FlagLimit
 		}
 		if start, ok := first[a.Name]; ok && a.Needed() && a.Kind == commandspec.ArgInt {
 			a.Default, a.SendDefault = start, true
 		}
 	}
+	return nil
 }
 
 // customScalar records an argument type that is a custom scalar with no

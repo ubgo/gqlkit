@@ -186,7 +186,16 @@ func argOrObject(c *commandspec.Command, name string) *commandspec.Arg {
 // runner asks for the named value (the app's Options.Value, then the
 // value's default and fallback in List.Values). The value is added to
 // List.Values (with no flag of its own) when it is not there.
+//
+// A flag a hook chose (Arg.Flag) stays, before Fill or after: a person's way
+// to give the value for one run. A short form with no flag, or a position
+// (m.Positional), is refused.
 func (m *Model) Fill(c *commandspec.Command, arg, value string) error {
+	return m.fill(c, arg, value, byFill)
+}
+
+// fill is Fill, called by the helper by.
+func (m *Model) fill(c *commandspec.Command, arg, value, by string) error {
 	if c == nil {
 		return errNoCommand("Fill")
 	}
@@ -194,11 +203,9 @@ func (m *Model) Fill(c *commandspec.Command, arg, value string) error {
 	if a == nil {
 		return fmt.Errorf("Fill %s: %s", c.Name, c.NoArg(arg))
 	}
-	a.Source = &commandspec.ArgSource{Value: value}
-	if a.Flag != "" {
-		m.g.filled[a] = a.Flag
+	if err := m.g.fillArg(c, a, value, by); err != nil {
+		return err
 	}
-	a.Flag, a.Short, a.Positional, a.Variadic, a.HiddenFlag = "", "", 0, false, false
 	c.Values = append(c.Values, value)
 	if m.Values == nil {
 		m.Values = map[string]*commandspec.Value{}
@@ -211,7 +218,8 @@ func (m *Model) Fill(c *commandspec.Command, arg, value string) error {
 
 // FillAll is Fill on every command that has the argument (a workspace id
 // that every operation takes, say). An argument no command has (renamed in
-// the schema) is an error that names the ones there are.
+// the schema) is an error that names the ones there are. A command to be
+// filled otherwise gets its Fill after it.
 func (m *Model) FillAll(arg, value string) error {
 	names, found := map[string]bool{}, false
 	for _, c := range m.Commands {
@@ -220,7 +228,7 @@ func (m *Model) FillAll(arg, value string) error {
 		}
 		if argOrObject(c, arg) != nil {
 			found = true
-			if err := m.Fill(c, arg, value); err != nil {
+			if err := m.fill(c, arg, value, byFillAll); err != nil {
 				return err
 			}
 		}
@@ -235,7 +243,8 @@ func (m *Model) FillAll(arg, value string) error {
 // a second way in (`run-job abc` or `run-job --id abc`, not both); set
 // Arg.Flag to "" to take it away. A list that comes last takes every word
 // left; "..." after its name says so, and fails for anything else. A list
-// before another argument takes one word, one item.
+// before another argument takes one word, one item. An argument m.Fill fills
+// takes no word; for one a hook gave a Source, the word is given instead.
 func (m *Model) Positional(c *commandspec.Command, names ...string) error {
 	if c == nil {
 		return errNoCommand("Positional")
@@ -244,11 +253,8 @@ func (m *Model) Positional(c *commandspec.Command, names ...string) error {
 		variadic := strings.HasSuffix(p, "...")
 		name := strings.TrimSuffix(p, "...")
 		a := argOrObject(c, name)
-		switch {
-		case a == nil:
+		if a == nil {
 			return fmt.Errorf("Positional %s: %s", c.Name, c.NoArg(name))
-		case a.Source != nil:
-			return fmt.Errorf("Positional %s: argument %s is filled by the %s (%s), so it takes no flag or word", c.Name, name, sourceText(a.Source), sourceHelper(a.Source))
 		}
 		if variadic && (i != len(names)-1 || !a.List) {
 			return fmt.Errorf("Positional %s: %q... must be a list and the last positional", c.Name, name)
@@ -279,14 +285,6 @@ func sourceText(s *commandspec.ArgSource) string {
 		return "value " + s.Value
 	}
 	return "resolver " + s.Resolve
-}
-
-// sourceHelper is the setting that filled an argument.
-func sourceHelper(s *commandspec.ArgSource) string {
-	if s.Value != "" {
-		return "Fill"
-	}
-	return "List.Arguments"
 }
 
 // errNoCommand is a helper called with the nil m.Field or m.Command gives
