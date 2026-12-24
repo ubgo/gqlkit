@@ -12,9 +12,9 @@ import (
 func tiesProbes() []h.Probe {
 	return []h.Probe{
 		hooks.Probe("J14, J63: a secret that is filled", "Secret", func(m *commandgen.Model) error { return m.Fill(m.Field("signIn"), "pin", "Pin") }),
-		hooks.Probe("J27: a path as the default of a file argument", "body", func(m *commandgen.Model) error {
+		hooks.Alone("J27: a path as the default of a file argument", "body", func(m *commandgen.Model) error {
 			body := m.Field("upload").Arg("body")
-			body.Fill, body.File, body.Default = nil, true, "./notes.txt"
+			body.File, body.Default = true, "./notes.txt"
 			return nil
 		}),
 		hooks.Probe("J31, J62: one function for a Boolean and a number", "Fact", func(m *commandgen.Model) error {

@@ -23,7 +23,7 @@ type Users { rows: [User!]! total: Int @deprecated }`
 		t.Fatal(err)
 	}
 	notes := strings.Join(m.g.makeSummary().Notes, "\n")
-	for _, want := range []string{"command me: the answer leaves out contact.fax and email, which the API marks as deprecated", "command users: the answer leaves out rows.contact.fax, rows.email and total,"} {
+	for _, want := range []string{"User.email is deprecated, so the answer leaves it out (m.Select can name it): me, users", "Contact.fax is deprecated, so the answer leaves it out (m.Select can name it): me, users", "Users.total is deprecated"} {
 		if !strings.Contains(notes, want) {
 			t.Errorf("nothing says %q in\n%s", want, notes)
 		}
@@ -50,10 +50,10 @@ type PageInfo { hasNextPage: Boolean! endCursor: String }`
 	var notes []string
 	for _, n := range m.g.makeSummary().Notes {
 		if strings.Contains(n, "deprecated") {
-			notes = append(notes, strings.TrimSuffix(n, ", which the API marks as deprecated; m.Select asks for them"))
+			notes = append(notes, strings.Replace(n, " is deprecated, so the answer leaves it out (m.Select can name it)", "", 1))
 		}
 	}
-	want := []string{"command hits: the answer leaves out nick", "command list: the answer leaves out edges.node.a.b.old", "command one: the answer leaves out a.b.old"}
+	want := []string{"B.old: list, one", "Person.nick: hits"}
 	if !slices.Equal(notes, want) {
 		t.Errorf("got %q", notes)
 	}

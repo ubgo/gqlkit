@@ -34,6 +34,7 @@
   |   vessel move (moveVessel)
   |   vessel update (updateVessel)
   | notes:
+  |   Vessel.oldName is deprecated, so the answer leaves it out (m.Select can name it): assign-captain, berth get, berth list, harbor-by-slug get, price-cap list, scrap-vessels, search list, vessel create, vessel get, vessel list, vessel move, vessel update, voyage get, voyage list
   |   command clash get: --user-id is argument userId, so argument userID is --arg-user-id
   |   command clash get: --user-id is argument userId, so argument user_id is --arg-user-id-2
   |   command describe-query: query describe would be "describe get", which is taken; rename it in a hook to choose

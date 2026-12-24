@@ -68,6 +68,9 @@ func (g *generator) makeSummary() Summary {
 			s.Notes = append(s.Notes, "command "+n.c.Name+": "+n.text)
 		}
 	}
+	for _, field := range sortedKeys(g.leftOut) {
+		s.Notes = append(s.Notes, fmt.Sprintf("%s is deprecated, so the answer leaves it out (m.Select can name it): %s", field, strings.Join(g.leftOut[field], ", ")))
+	}
 	if sub := g.schema.Subscription; sub != nil {
 		for _, f := range sub.Fields {
 			s.Notes = append(s.Notes, fmt.Sprintf("subscription %s: left out (subscriptions are not commands)", f.Name))

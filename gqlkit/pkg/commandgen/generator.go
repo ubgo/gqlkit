@@ -56,6 +56,9 @@ type generator struct {
 	// settled is the plan of the package, once everything is checked.
 	settled *plan
 	notes   []note
+	// leftOut are the commands whose answer lacks a deprecated field, by the
+	// field, "User.email".
+	leftOut map[string][]string
 }
 
 // note is a line of the summary about a command, whose name may still change.
@@ -71,8 +74,8 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		selects: map[*commandspec.Command]string{}, written: map[*commandspec.Command]string{},
 		flags: map[*commandspec.Arg]string{}, defaults: map[*commandspec.Arg]any{}, chosen: map[*commandspec.Arg]bool{}, fixed: map[*commandspec.Arg]bool{}, spread: map[*commandspec.Arg]bool{}, there: map[*commandspec.Arg]bool{}, required: map[*commandspec.Arg]bool{}, sent: map[*commandspec.Arg]any{},
 		pageStart: map[*commandspec.Arg]any{}, copied: map[any]settings{}, names: map[*commandspec.Command]string{},
-		choseFlag: map[*commandspec.Arg]bool{},
-		renamed:   map[*commandspec.Command]map[string]string{},
+		leftOut: map[string][]string{}, choseFlag: map[*commandspec.Arg]bool{},
+		renamed: map[*commandspec.Command]map[string]string{},
 	}
 }
 
