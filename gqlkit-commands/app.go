@@ -7,6 +7,7 @@ import (
 	"os"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -201,6 +202,9 @@ func (a *App) execute() (err error) {
 	found, _, missed := a.root.Find(a.run.args)
 	if at, _, err := a.root.Find(blank); missed == nil && (err != nil || at != found) {
 		return unknownCommand(at, "")
+	}
+	if i := slices.Index(a.run.args, "--"); missed == nil && !found.Runnable() && i >= 0 && i+1 < len(a.run.args) {
+		return unknownCommand(found, a.run.args[i+1]) // cobra prints the help
 	}
 	a.root.SetArgs(a.shortsGivenEmpty(a.run.args))
 	cmd, err := a.root.ExecuteContextC(a.run.ctx)

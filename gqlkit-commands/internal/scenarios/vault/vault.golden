@@ -722,6 +722,21 @@ $ vault
   stderr:
   | {"code":"usage","message":"unknown command for vault var; run `vault var --help` to list them","exit":2}
 
+## P32: nor is a word after --
+$ vault 
++ -- ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command for vault; run `vault --help` to list them","exit":2}
++ -- var
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command \"var\" for vault; run `vault --help` to list them","exit":2}
++ var -- list
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command \"list\" for vault var; run `vault var --help` to list them","exit":2}
+
 ## P11: unless it is written with =
 $ vault var get -p web
 + --key=--dry-run

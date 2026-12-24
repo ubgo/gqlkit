@@ -126,6 +126,7 @@ func scopes() []h.Step {
 			h.V("-p --jq . var list")),
 		h.Ln("P32: an empty word is no command", "").Exits(2).Prints("").Sends().Says("unknown command for vault").Each(
 			h.V("''"), h.V("'' ''"), h.V("'' var list -p web"), h.V("'' var"), h.V("-p web ''"), h.V("help ''"), h.V("var ''"), h.V("var '' list -p web")),
+		h.Ln("P32: nor is a word after --", "").Exits(2).Prints("").Sends().Says("unknown command").Each(h.V("-- ''"), h.V("-- var"), h.V("var -- list")),
 		h.Ln("P11: unless it is written with =", "var get -p web").Exits(5).Each(h.V("--key=--dry-run").Sends(web, `"key":"--dry-run"`), h.V("-- --dry-run").Sends(web, `"key":"--dry-run"`)),
 		statuses(),
 		h.Ln("not allowed", "var list -p web").Mode("denied").Exits(1).Says("not yours", `"code":"FORBIDDEN"`),
