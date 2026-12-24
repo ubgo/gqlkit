@@ -105,14 +105,15 @@ func (c *Ctx) lookup(op *operation, vars map[string]any) (*answer, error) {
 	}
 	c.run.looking.Lock()
 	defer c.run.looking.Unlock()
-	resp, known := c.run.lookups[key]
+	got, known := c.run.lookups[key]
 	if !known {
-		if resp, err = c.send(Request{Command: "lookup", Operation: op.Field, Kind: op.Kind, Document: op.Document, Variables: raw}); err != nil {
-			return nil, err
-		}
-		c.run.lookups[key] = resp
+		got.resp, got.err = c.send(Request{Command: "lookup", Operation: op.Field, Kind: op.Kind, Document: op.Document, Variables: raw})
+		c.run.lookups[key] = got
 	}
-	return c.answerOf(op, resp, op.Secrets)
+	if got.err != nil {
+		return nil, got.err
+	}
+	return c.answerOf(op, got.resp, op.Secrets)
 }
 
 // below are the paths that lead through a root field, from its value.

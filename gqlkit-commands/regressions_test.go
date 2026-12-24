@@ -6,6 +6,7 @@ import (
 	"io"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -176,9 +177,26 @@ func TestRegressionCursorsName(t *testing.T) {
 // K31: calls that wait for one lookup share its failure.
 func TestRegressionFailedLookupIsShared(t *testing.T) {
 	t.Parallel()
-	s := &session{t: t, answer: func(asked) string {
+	for name, send := range map[string]commands.Sender{
+		"an error of the API": func(contextOf, cobraCommand, commands.Request) (*commands.Response, error) {
+			return &commands.Response{Errors: []commands.GraphQLError{{Message: "busy"}}}, nil
+		},
+		"no answer": func(contextOf, cobraCommand, commands.Request) (*commands.Response, error) {
+			return nil, errors.New("reset")
+		},
+	} {
+		failedLookups(t, name, send)
+	}
+}
+
+// failedLookups runs 20 calls of one lookup at a time and counts the requests.
+func failedLookups(t *testing.T, name string, send commands.Sender) {
+	t.Helper()
+	var requests atomic.Int32
+	s := &session{t: t, send: func(ctx contextOf, cmd cobraCommand, req commands.Request) (*commands.Response, error) {
+		requests.Add(1)
 		time.Sleep(50 * time.Millisecond) // the others now wait
-		return `{"errors":[{"message":"busy"}]}`
+		return send(ctx, cmd, req)
 	}, code: func(code *cmdlist.Code) {
 		code.RunCommand = func(c *commands.Ctx, _ cmdlist.RunInput) error {
 			errs := make([]error, 20)
@@ -195,8 +213,8 @@ func TestRegressionFailedLookupIsShared(t *testing.T) {
 			return errs[0]
 		}
 	}}
-	if code := s.run("run", "--", "x"); code != 1 || len(s.requests) != 1 {
-		t.Errorf("exit %d, %d requests: %s", code, len(s.requests), s.stderr.String())
+	if code := s.run("run", "--", "x"); code == 0 || requests.Load() != 1 {
+		t.Errorf("%s: exit %d, %d requests: %s", name, code, requests.Load(), s.stderr.String())
 	}
 }
 

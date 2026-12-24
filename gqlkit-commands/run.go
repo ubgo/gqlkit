@@ -30,7 +30,7 @@ type run struct {
 
 	// looking keeps one lookup at a time, so two that ask the same send one.
 	looking sync.Mutex
-	lookups map[string]*Response
+	lookups map[string]looked
 
 	// plan is what a dry run has to say beside the request.
 	planning sync.Mutex
@@ -49,8 +49,14 @@ type run struct {
 	printed  bool
 }
 
+// looked is what became of a lookup: an answer, or why none came.
+type looked struct {
+	resp *Response
+	err  error
+}
+
 func newRun(ctx context.Context, a *App, args []string) *run {
-	r := &run{app: a, args: args, lookups: map[string]*Response{}, rootRead: map[string]bool{}, in: bufio.NewReader(a.opts.Stdin)}
+	r := &run{app: a, args: args, lookups: map[string]looked{}, rootRead: map[string]bool{}, in: bufio.NewReader(a.opts.Stdin)}
 	r.ctx = context.WithValue(ctx, runKey{}, r)
 	r.out = &stdout{ctx: r.ctx, w: a.opts.Stdout}
 	return r
