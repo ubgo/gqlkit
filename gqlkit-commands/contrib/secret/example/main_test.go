@@ -8,9 +8,9 @@ import (
 
 func TestSecret(t *testing.T) {
 	s := fake.New(t, map[string]func(map[string]any) string{
-		"setVariable":    fake.Data(`{"setVariable":true}`),
-		"changePin": fake.Data(`{"changePin":true}`),
-		"variables":      fake.Data(`{"variables":[{"key":"A","value":"hush","history":[{"value":"older","at":"1"},{"value":null,"at":"2"}]}]}`),
+		"setVariable": fake.Data(`{"setVariable":true}`),
+		"changePin":   fake.Data(`{"changePin":true}`),
+		"variables":   fake.Data(`{"variables":[{"key":"A","value":"hush","history":[{"value":"older","at":"1"},{"value":null,"at":"2"}]}]}`),
 	})
 	last := func() map[string]any { return s.Requests[len(s.Requests)-1].Variables }
 
