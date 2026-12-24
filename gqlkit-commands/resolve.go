@@ -19,7 +19,7 @@ func (inv *invocation) resolve(key string) (any, error) {
 		return nil, internal(`the list has no resolver "%s"`, specText(key))
 	}
 	r := b.Resolve
-	if err := lookupReads("the lookup", key, r.Query); err != nil {
+	if err := checkLookupDocument("the lookup", key, r.Query); err != nil {
 		return nil, err
 	}
 	if r.Cache != commandspec.CacheNone || inv.g.dryRun {
@@ -70,10 +70,13 @@ func (inv *invocation) resolve(key string) (any, error) {
 	return res[0], nil
 }
 
-// lookupReads refuses a lookup's document that does more than read, before
-// anything is sent. The generator refuses one in a list; Go code may have
-// written this one.
-func lookupReads(what specText, name, doc string) error {
+// checkLookupDocument refuses a lookup's document that is not one operation,
+// or does more than read, before anything is sent. The generator refuses one
+// in a list; Go code may have written this one.
+func checkLookupDocument(what specText, name, doc string) error {
+	if commandspec.OperationsFault(doc) != "" {
+		return usage("the document of %s %s cannot be sent: %s", what, codeName(name), documentText(commandspec.OperationsFault(doc)))
+	}
 	if commandspec.LookupFault(doc) != "" {
 		return internal("the document of %s %s cannot be sent: %s", what, codeName(name), specText(commandspec.LookupFault(doc)))
 	}

@@ -142,7 +142,7 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 	}
 	if v.Fallback != nil && withFallback {
 		tried = append(tried, "a lookup")
-		if err := lookupReads("the Fallback of the value", name, v.Fallback.Query); err != nil {
+		if err := checkLookupDocument("the Fallback of the value", name, v.Fallback.Query); err != nil {
 			return resolvedValue{}, tried, err
 		}
 		if inv.g.dryRun {
@@ -325,7 +325,7 @@ func Query(ctx context.Context, document string, vars map[string]any) (json.RawM
 	if q == nil {
 		return nil, internal("Query needs the context the runner gives Options.Value")
 	}
-	if err := lookupReads("commands.Query for the value", q.value, document); err != nil {
+	if err := checkLookupDocument("commands.Query for the value", q.value, document); err != nil {
 		return nil, err
 	}
 	if q.inv.g.dryRun {

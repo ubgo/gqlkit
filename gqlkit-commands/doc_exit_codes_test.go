@@ -255,6 +255,9 @@ func docExits() []docExit {
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(func(e *env) { e.flags = map[string]FlagName{commandspec.FlagJQ: {Off: true}} }, "order", "get", "o1", "--jq", "."), claims: []docClaim{
 			{"agents.md", "any other is refused with "},
 		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "api", "graphql", "--query", "query A { a } query B { b }"), claims: []docClaim{
+			{"agents.md", "two operations are "},
+		}},
 		{exit: commandspec.ExitUsage, run: shopRun(nil, "describe", "--llms", "--json"), claims: []docClaim{
 			{"agents.md", "with COMMAND or `--json`: "},
 		}},

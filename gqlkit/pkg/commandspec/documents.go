@@ -1,6 +1,7 @@
 package commandspec
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"slices"
@@ -169,51 +170,88 @@ func DocumentKind(doc string) string {
 // list lookup's Query, commands.Query), "" when it can. A lookup runs before
 // the confirmation, in a command that may only read, so it must be one query.
 func LookupFault(doc string) string {
-	kinds := operationKinds(doc)
-	for _, k := range kinds {
+	for _, k := range operationKinds(doc) {
 		if k != string(ast.Query) {
 			return "it holds a " + k + ", and a lookup only reads (it is sent before the command asks for its confirmation): make it a query"
 		}
 	}
-	if len(kinds) > 1 {
-		return fmt.Sprintf("it holds %d operations, and a request names none: keep one", len(kinds))
-	}
-	return ""
+	return OperationsFault(doc)
 }
+
+// OperationsFault is why a document cannot be sent for how many operations
+// it holds, "" when it can: a request names no operation (there is no
+// operationName), so a server that follows the spec refuses one with two.
+// Fragments beside the one operation are fine, and a document nobody can
+// read is the server's to refuse.
+func OperationsFault(doc string) string {
+	ops, whole := operations(doc)
+	if len(ops) < 2 || !whole {
+		return ""
+	}
+	var names []string
+	for _, op := range ops {
+		names = append(names, cmp.Or(op.name, "one with no name"))
+	}
+	if more := len(names) - maxNamed; more > 0 {
+		names = append(names[:maxNamed], fmt.Sprintf("%d more", more))
+	}
+	return fmt.Sprintf("it holds %d operations (%s), and a request names none: keep one", len(ops), strings.Join(names, ", "))
+}
+
+// maxNamed is how many of a document's operations a message names.
+const maxNamed = 5
+
+// operation is one operation of a document: its kind and its name, if any.
+type operation struct{ kind, name string }
 
 // operationKinds are the kinds of a document's operations, in order.
 func operationKinds(doc string) []string {
 	var out []string
+	ops, _ := operations(doc)
+	for _, op := range ops {
+		out = append(out, op.kind)
+	}
+	return out
+}
+
+// operations are a document's operations, in order. One the parser does not
+// read is read word by word; whole is false when that failed too.
+func operations(doc string) (out []operation, whole bool) {
 	if q, err := parser.ParseQuery(&ast.Source{Input: doc}); err == nil {
 		for _, op := range q.Operations {
-			out = append(out, string(op.Operation))
+			out = append(out, operation{string(op.Operation), op.Name})
 		}
-		return out
+		return out, true
 	}
 	lx := lexer.New(&ast.Source{Input: doc})
 	depth, before := 0, lexer.Token{Kind: lexer.BraceR}
 	for {
 		tok, err := lx.ReadToken()
 		if err != nil && mutationWord.MatchString(doc) {
-			return append(out, string(ast.Mutation))
+			return append(out, operation{kind: string(ast.Mutation)}), false
 		}
 		if err != nil || tok.Kind == lexer.EOF {
-			return out
+			return out, err == nil
 		}
 		switch tok.Kind {
 		case lexer.Comment, lexer.String, lexer.BlockString:
 			continue // a description starts no operation and ends none
 		case lexer.BraceL, lexer.ParenL, lexer.BracketL:
 			if depth == 0 && tok.Kind == lexer.BraceL && before.Kind == lexer.BraceR {
-				out = append(out, string(ast.Query)) // the shorthand
+				out = append(out, operation{kind: string(ast.Query)}) // the shorthand
 			}
 			depth++
 		case lexer.BraceR, lexer.ParenR, lexer.BracketR:
 			depth = max(depth-1, 0)
 		case lexer.Name:
-			named := before.Kind == lexer.At || before.Kind == lexer.Name && slices.Contains([]string{"query", "mutation", "subscription", "fragment", "on"}, before.Value)
-			if depth == 0 && !named && slices.Contains([]string{"query", "mutation", "subscription"}, tok.Value) {
-				out = append(out, tok.Value)
+			after := before.Kind == lexer.Name
+			opens := slices.Contains([]string{"query", "mutation", "subscription"}, before.Value)
+			named := before.Kind == lexer.At || after && (opens || before.Value == "fragment" || before.Value == "on")
+			switch {
+			case depth == 0 && !named && slices.Contains([]string{"query", "mutation", "subscription"}, tok.Value):
+				out = append(out, operation{kind: tok.Value})
+			case depth == 0 && after && opens && len(out) > 0:
+				out[len(out)-1].name = tok.Value
 			}
 		}
 		before = tok

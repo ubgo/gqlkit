@@ -150,9 +150,10 @@ func TestEveryWayInSaysItsKind(t *testing.T) {
 					if tc.edit == nil {
 						continue
 					}
+					var said struct{ Command struct{ Kind string } }
 					r = e.run("", "describe", "item", "get", "--json")
-					if err := json.Unmarshal([]byte(r.stdout), &dry); err != nil || dry.Kind != op.kind {
-						t.Errorf("%s: describe says %q, want %s: %s%s", at, dry.Kind, op.kind, r.stdout, r.stderr)
+					if err := json.Unmarshal([]byte(r.stdout), &said); err != nil || said.Command.Kind != op.kind {
+						t.Errorf("%s: describe says %q, want %s: %s%s", at, said.Command.Kind, op.kind, r.stdout, r.stderr)
 					}
 				}
 			}
@@ -161,14 +162,12 @@ func TestEveryWayInSaysItsKind(t *testing.T) {
 }
 
 // TestALookupNeverChanges: a lookup is sent before the confirmation and by
-// commands that only read. One that Go code made a change, a subscription or
-// two operations (the generator refuses a list's own) ends the run with
-// nothing sent, in a dry run too.
+// commands that only read. One that Go code made a change or a subscription
+// (the generator refuses a list's own) ends the run with nothing sent, in a
+// dry run too. Two operations: one_operation_test.go.
 func TestALookupNeverChanges(t *testing.T) {
 	t.Parallel()
-	docs := map[string]string{
-		"two queries": "query A { item { id } } query B { item { id } }", "a change second": "query A { item { id } } mutation B { mk { id } }",
-	}
+	docs := map[string]string{}
 	for name, around := range kindDocs {
 		for _, op := range []string{"mutation { mk { id } }", "subscription { tick { id } }"} {
 			docs[name+", "+op] = strings.Replace(around, "OP", op, 1)

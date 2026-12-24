@@ -71,7 +71,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 
 | Type | Fields |
 |---|---|
-| `commands.Request` | `Command` (the command's name; `"lookup"` for a fallback or a `Query` lookup, `"resolve <key>"` for a list lookup, `"api graphql"` for a raw document), `Operation` (the root field, `""` for a raw document), `Kind` (`mutation` when any operation is one, else `query`), `Document`, `Variables` (real values, secrets too), `Sensitive` (its answer holds secrets: never log it). |
+| `commands.Request` | `Command` (the command's name; `"lookup"` for a fallback or a `Query` lookup, `"resolve <key>"` for a list lookup, `"api graphql"` for a raw document), `Operation` (the root field, `""` for a raw document), `Kind` (`mutation` or `query`, read from the document), `Document`, `Variables` (real values, secrets too), `Sensitive` (its answer holds secrets: never log it). |
 | `commands.Response` | `Data` (raw JSON), `Errors` (`[]commands.GraphQLError`; `Fields`: what stood beside `message`, `path`, `extensions`), `Extensions`, `Status` (HTTP, for `List.Errors.HTTP`), `RequestID` (for error lines). |
 
 A GraphQL error belongs in `Response.Errors`, where the list's `Errors` mapping applies. An error returned from `Send` that is a `*commands.Error` keeps its exit and code (`commands.Exit(3, "unauthenticated", "run widgets login first")`); any other error is exit 8 (`unavailable`), or 130 after Ctrl-C.

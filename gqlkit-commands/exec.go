@@ -297,7 +297,7 @@ func (cl *call) asks(c *commandspec.Command, doc string) *call {
 // does not parse is refused here: nothing is sent.
 func (inv *invocation) document(c *commandspec.Command) (string, error) {
 	if inv.g.selectSet == "" && !inv.flagGiven(commandspec.FlagSelect) {
-		return c.Document, nil
+		return c.Document, ownOperation(c)
 	}
 	if c.SelectPlaceholder == "" {
 		return "", usage("%s returns a scalar; %s does not apply", specText(c.Name), specText(inv.flagName(commandspec.FlagSelect)))
@@ -315,7 +315,7 @@ func (inv *invocation) document(c *commandspec.Command) (string, error) {
 	}
 	doc := strings.Replace(c.Document, c.SelectionText(), "{ "+inv.g.selectSet+" }", 1)
 	inv.written.add(doc)
-	return doc, nil
+	return doc, ownOperation(c)
 }
 
 // flagGiven reports whether a translation flag was given on the running
