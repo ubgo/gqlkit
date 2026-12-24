@@ -139,11 +139,11 @@ Every command below prints JSON when piped; every error, the app's own commands'
 The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 ```
 
-Full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` matches the binary and its `Mount` options. A description with Markdown of its own (a heading, a fence) is quoted, so each `### ` line is a command.
+Full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` matches the binary and its `Mount` options. A description with Markdown (headings, fences) is quoted, so each `### ` line is a command.
 
 ### Which llms.txt to publish
 
-Publish `cmdlist/llms.txt` with the binary; it equals `describe --llms` when `gen/main.go` gets the flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its commands and mask mode.
+Publish `cmdlist/llms.txt` with the binary: it is `describe --llms` when `gen/main.go` gets the flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its commands and mask mode.
 
 ### Ship it as an agent skill
 
@@ -192,11 +192,11 @@ $ acme api graphql --query 'query($id: ID!) { todo(id: $id) { id text } }' --var
 
 `--var NAME=VALUE` repeats (each name once; text for `String`, `ID` and scalars of kind `string`, else JSON if it parses; known types as flags are); a secret argument's takes `--var-stdin NAME`, never `--query`. `--file` takes a file or `-`. A mutation runs unconfirmed.
 
-An app can turn off `describe` and `api graphql` (`List.Agents.Describe`, `List.Agents.RawAPI`); then unknown commands, exit 2 ([the hook and its output](example-walkthrough.md#for-agents)).
+An app can turn off `describe` and `api graphql` (`List.Agents.Describe`, `List.Agents.RawAPI`); both are then unknown commands, exit 2 ([the hook and its output](example-walkthrough.md#for-agents)).
 
 ## Try it
 
-Something missing (exit 5):
+Ask for something missing (exit 5):
 
 ```console
 $ acme user get 7

@@ -127,6 +127,9 @@ func (inv *invocation) describeArg(c *commandspec.Command, a *commandspec.Arg, m
 	if k := a.FlagKind(); k == commandspec.ArgTime || k == commandspec.ArgDate {
 		f.Set("forms", commandspec.TimeForms(inv.list, a.Kind))
 	}
+	if form := commandspec.JSONForm(inv.list, a); form != "" && !a.Secret {
+		f.Set("forms", "JSON: "+form)
+	}
 	if a.HiddenFlag {
 		f.Set("hidden", true)
 	}
