@@ -162,12 +162,12 @@ git push origin gqlkit-sdl/v0.1.0
 
 ### gqlkit-commands (Go module)
 
-`gqlkit-commands` is a Go library with no binary, so it has only the Go module tag `gqlkit-commands/vX.Y.Z`: no `@` tag, no workflow, no GitHub Release assets. Its `go.mod` requires the `gqlkit` module (for `commandspec`) and keeps a `replace` to `../gqlkit` so the repo tests both together; outside users ignore the replace and get the required `gqlkit` version.
+`gqlkit-commands` is a Go library with no binary, so it has only the Go module tag `gqlkit-commands/vX.Y.Z`: no `@` tag, no workflow, no GitHub Release assets. The generator, `cligen`, is in the `gqlkit` module. Its `go.mod` keeps a `replace` to `../gqlkit` for work inside this repository; users ignore it.
 
-1. If the release needs a newer `gqlkit` (a change in `pkg/commandspec` or `pkg/commandgen`), release `gqlkit` first, from the same commit or an earlier one, and set the `require github.com/ubgo/gqlkit/gqlkit` line in `gqlkit-commands/go.mod` to that version before tagging. The require may name the `gqlkit` version that is tagged in the same step: the replace keeps the in-repo build working until the tag exists.
-2. Edit `gqlkit-commands/CHANGELOG.md` — add the new version section.
-3. Run the long checks on GitHub Actions, not on a shared machine: the manual `commands-long` workflow runs the combination matrix and each fuzz target as parallel jobs (`gh workflow run commands-long.yml --ref <branch> -f rows=40000 -f fuzztime=10m`). Locally, `task commands:matrix` and `task commands:fuzz` run one worker at a time.
-4. Tag and push the module tag, then check the module resolves through the proxy:
+1. If the release needs a newer `gqlkit` (a change in `pkg/cligen` or `pkg/graphqlclient`), release `gqlkit` first, and set the `require github.com/ubgo/gqlkit/gqlkit` line in `gqlkit-commands/go.mod` to that version.
+2. Edit `gqlkit-commands/CHANGELOG.md`: add the new version section.
+3. Run `task commands:test`.
+4. Commit, then tag and push:
 
 ```bash
 git tag gqlkit-commands/v0.1.0

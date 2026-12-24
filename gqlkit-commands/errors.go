@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/spf13/cobra"
 )
@@ -72,6 +73,10 @@ func (a *App) Run(root *cobra.Command, args []string) int {
 		e = &Error{Code: CodeError, Message: err.Error()}
 		if !started {
 			e.Code = CodeUsage
+			// cobra repeats the word, which may be a secret pasted by mistake.
+			if strings.HasPrefix(e.Message, "unknown command ") {
+				e.Message = "no such command, or a word too many; see --help"
+			}
 		}
 	}
 	shown := *e

@@ -69,6 +69,9 @@ type Arg struct {
 	Enum []string
 	// Flag is the flag's name ("project-id", "input-json"); Help its text.
 	Flag, Help string
+	// Default is what the server takes when the flag is left out, as GraphQL
+	// text; the help shows it.
+	Default string
 	// Required: the command refuses to run without the flag.
 	Required    bool
 	Annotations Annotations
@@ -177,15 +180,20 @@ func (a *Arg) Zero() string {
 	return "0"
 }
 
-// FlagHelp is Help with what the flag takes: an enum's values, or JSON.
+// FlagHelp is Help with what the flag takes: an enum's values, or JSON; and
+// what the server takes without it.
 func (a *Arg) FlagHelp() string {
-	switch {
-	case a.IsJSON():
-		return strings.TrimSpace(a.Help + " (JSON, or @file)")
-	case len(a.Enum) > 0:
-		return strings.TrimSpace(a.Help + " (" + strings.Join(a.Enum, "|") + ")")
+	help := a.Help
+	if a.IsJSON() {
+		help += " (JSON, or @file)"
 	}
-	return a.Help
+	if len(a.Enum) > 0 {
+		help += " (" + strings.Join(a.Enum, "|") + ")"
+	}
+	if a.Default != "" {
+		help += " (left out: " + a.Default + ")"
+	}
+	return strings.TrimSpace(help)
 }
 
 // build writes the GraphQL text with gqlkit's own query builder, the one
@@ -241,7 +249,7 @@ func newArg(op *Operation, a *ast.ArgumentDefinition, types typegql.TypeMap) *Ar
 		// pflag reads a word in backquotes as the name of the value.
 		Help: strings.ReplaceAll(strings.Join(strings.Fields(a.Description), " "), "`", "'"), Required: a.Type.NonNull && a.DefaultValue == nil}
 	if a.DefaultValue != nil {
-		arg.Help = strings.TrimSpace(arg.Help + " (left out: " + a.DefaultValue.String() + ")")
+		arg.Default = a.DefaultValue.String()
 	}
 	def, elem := op.graph.Schema.Types[a.Type.Name()], a.Type
 	if elem.Elem != nil {

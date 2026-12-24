@@ -54,7 +54,7 @@ func (g *Graph) readQueries(files []string) error {
 
 // parse reads the operation's Query and checks it against the schema.
 func (o *Operation) parse() (*gql.OperationDefinition, error) {
-	doc, errs := gqlparser.LoadQuery(o.graph.Schema, o.Query)
+	doc, errs := gqlparser.LoadQueryWithRules(o.graph.Schema, o.Query, nil)
 	if len(errs) > 0 {
 		return nil, fmt.Errorf("the query of %s: %w\n%s", o.Name, errs, o.Query)
 	}

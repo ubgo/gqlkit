@@ -1,83 +1,131 @@
-# Command lines from a GraphQL schema
+# Command lines from a schema
 
-gqlkit turns a GraphQL API into a scriptable command line with no hand-written code per command. A small Go program of yours (`gen/main.go`) calls the generator library, `commandgen.Generate`, which reads the schema and writes Go code that builds a command list; the `gqlkit-commands` module mounts that list under your app's own root command. The generated part only translates: command-line input into a GraphQL request, and the answer into JSON, tables, YAML or other formats, with paging, documented exit codes and a machine-readable description for AI agents.
-
-![acme todo list as a table, a custom command as YAML, and --jq](screenshots/table-output.png)
-
-![acme --help: generated commands next to the app's own commands, describe and api](screenshots/help.png)
-
-![What an agent sees: exit 10 without --yes, a dry run, a mapped error with exit 5, and a get that finds nothing (exit 5)](screenshots/agent-errors-and-dry-run.png)
-
-The screenshots show `acme`, the [example app](example-walkthrough.md) built against this repo's mock API.
-
-## Why
-
-A GraphQL API usually gets its command line late and by hand: a command per operation, flags per argument, token handling, output formats, paging, error messages. Every schema change means more of that code, and every command line handles tokens, errors and exit codes a little differently, so scripts and AI agents have to guess.
-
-With the generator the schema is the source: every operation you include becomes a command with a flag per argument, and a schema change is one regenerate away. The generated commands of every app behave the same: a secret argument never travels in argv, output is JSON in a pipe, an error is one JSON line on stderr, exit codes are fixed, nothing prompts without a terminal, and `describe --json` lists every command.
-
-## What the app owns
-
-The runner does not sign in, keep tokens, pick a server or retry. Those differ between apps (an env var, a keychain, a cloud credential helper, a company login), so the app does them in its own Go code:
-
-- Flags such as `--host` or `--profile`: on the app's root command; `Send` gets the running `*cobra.Command` and reads them.
-- Sign-in, a saved token, `version`, other commands: plain cobra commands on the root.
-- Sending: the app's `Send` function gets each `commands.Request` and returns a `*commands.Response`; `commands.HTTPSender` is a small default (one POST). Retries, timeouts, logging and other transports are a `Send` of your own.
-- Shared values a command needs (a workspace id): `Options.Value` fills them from the app's settings.
-
-A name or flag of the list that clashes with the app's own fails at `Mount`, naming both.
-
-## How it fits
+`cligen` generates a command line from a GraphQL schema: one [cobra](https://github.com/spf13/cobra) command per query and mutation, one flag per argument. It works the way [ent](https://entgo.io) generates a client. The schema becomes a **Graph** (plain data), **hooks** change the Graph, and **templates** render Go files that your program compiles.
 
 ```
-schema/*.graphql ─┐
-                  ├─ go run ./gen ─► cmdlist/commands_gen.go  (generated Go, committed)
-gen/main.go ──────┘   (commandgen)  └► cmdlist/llms.txt        (committed, published)
-
-main.go:  your cobra root (flags, sign-in, version)
-          + commands.Mount(root, cmdlist.List(), Options{Send: ...})
-          + custom commands + hooks                       ─► your binary
+SDL ──> Graph ──hooks──> Graph ──templates──> Go files, one per command
 ```
 
-1. **gen/main.go** calls `commandgen.Generate(commandgen.Config{...}, options...)`. `Filter` picks the operations (`FilterArgs` and `FilterFields` the arguments and fields), `Hook` changes the command model in Go, and `Templates` overrides blocks of the generated code. With no options it works and assumes nothing: no command is paged, confirmed or secret until a hook says so. `Generate` returns a summary of what is paged, with hints for what a hook could switch on.
-2. **`go run ./gen`** writes `commands_gen.go` (a `List()` function that builds every command with every default filled in) and `llms.txt` (a page for AI agents). Both are committed, so a schema change shows as a reviewable diff.
-3. **Mount.** The app calls `commands.Mount(root, cmdlist.List(), commands.Options{Send: send})` and `app.Run(os.Args[1:])`, which returns the exit code. Commands written in Go, hooks and Go output formats sit next to the generated ones.
+The library has no settings for what a command does. To change something you change the Graph, define a template block of the same name, or add an extension. The result is Go code you can open and read.
 
-The schema is read at generation time: the binary does not introspect the server, and `--help`, `describe` and `--dry-run` work offline.
+- [Get started](#get-started)
+- [What you get](#what-you-get)
+- [Customise](customise.md): hooks, templates, your own queries, your own extension
+- [Extensions](contrib.md): confirm, secret, table, fill, paging
+- [Runtime](runtime.md): output, errors, exit codes, and commands written by hand
 
-## What a generated command line has
-
-- A command per operation (`setVariable` is `set-variable`; with `GroupVerb` naming, `todos` is `todo list` and `createTodo` is `todo create`), with a summary, a flag per argument and input objects flattened into field flags (`--text`, `--user-id`).
-- Shared values the app fills in Go, or from a flag, a default or a lookup query.
-- Output as JSON, YAML, tables, key-value lines, plain lines, Go templates or Go renderers; `--jq` and `--select` built in; secret fields masked.
-- `--all` and `--limit` on the commands a hook pages, streamed as NDJSON; see [Paging](paging.md).
-- One JSON error line on stderr and fixed exit codes, mapped from GraphQL error codes and HTTP statuses.
-- Confirmations (`--yes`, exit 10 without a terminal) and `--dry-run`, which prints the request and sends nothing.
-- Translation flags only where they fit, which the app can rename or turn off; an API argument with the same name keeps it.
-- No broken command line from any schema (huge enums, recursive inputs, unions, colliding names, arguments named `help` or `limit`): a corpus and a fuzz test check every command's help and dry run.
-- `describe --json`, `describe --llms` and `api graphql` for agents and for calls the list does not cover.
-
-## Guides
-
-| Page | Covers |
+| Piece | Where |
 |---|---|
-| [Getting started](getting-started.md) | From zero to a working CLI against the mock API ([`examples/commands/start/`](../../examples/commands/start/README.md)). |
-| [Shape the generated commands](hooks.md) | Flag names, filters, aliases, positional arguments, confirmations, hidden commands, templates ([`examples/commands/shaping/`](../../examples/commands/shaping/README.md)). |
-| [Generator reference](generator.md) | `Config`, filters, hooks, every field a hook can change, templates, translation flags, precedence. |
-| [Output and secrets](output.md) | Formats, tables, key-value lines, templates, a Go renderer, secret fields, mask mode ([`examples/commands/output/`](../../examples/commands/output/README.md)). |
-| [Values and lookups](values.md) | Values from a flag, a default, a fallback query or `Options.Value`; lookups from a slug to an id; precedence. |
-| [Paging](paging.md) | Every style, own names, safety stops ([`examples/commands/paging/`](../../examples/commands/paging/README.md)). |
-| [Agents and scripts](agents.md) | No prompts, stable JSON, the error line, exit codes, `describe`, `--dry-run`, `llms.txt`, secrets. |
-| [The runner in Go](runner.md) | `Mount`, `Send`, commands added, replaced and wrapped in Go, hooks, `Ctx`, tests ([`examples/commands/custom/`](../../examples/commands/custom/README.md)). |
-| [Example walkthrough](example-walkthrough.md) | The `acme` app in [`examples/commands/acme/`](../../examples/commands/acme/README.md), with real output. |
-| [Which extension point?](../choosing/commands-extension-point.md) | Add, replace, wrap, hook, `Options.Value` or a Go format: which when. |
-| Choosing: [sending](../choosing/commands-sender.md), [paging](../choosing/commands-paging-style.md), [values](../choosing/commands-values.md), [output](../choosing/commands-output.md), [secrets](../choosing/commands-secrets.md) | Which option fits which situation. |
+| The generator | `github.com/ubgo/gqlkit/gqlkit/pkg/cligen` |
+| What generated commands run on | `github.com/ubgo/gqlkit/gqlkit-commands` (package `commands`) |
+| The extensions | `github.com/ubgo/gqlkit/gqlkit-commands/contrib/...` |
 
-## Install
+## Get started
 
-```sh
-go get github.com/ubgo/gqlkit/gqlkit            # the generator (commandgen), used by gen/main.go
-go get github.com/ubgo/gqlkit/gqlkit-commands   # the runner your app imports
+You need Go 1.25 or newer, a Go module, and the schema as SDL files ([`gqlkit-sdl`](../cli-reference.md#gqlkit-sdl) fetches it from a server).
+
+**1. Get the packages.** Do not run `go mod tidy` before step 3: nothing imports cobra yet, and tidy would take it out again.
+
+```bash
+go get github.com/ubgo/gqlkit/gqlkit/pkg/cligen github.com/ubgo/gqlkit/gqlkit-commands github.com/spf13/cobra
 ```
 
-The first releases are `github.com/ubgo/gqlkit/gqlkit` v0.14.2 (the first with `commandgen` and `commandspec`) and `github.com/ubgo/gqlkit/gqlkit-commands` v0.1.0. The runner depends on `github.com/spf13/cobra` and on the `gqlkit` module for the shared list types (`commandspec`), never the other way round. There is no `gqlkit` subcommand for command lines: the generator is the library.
+**2. Write the generator program**, `gen/main.go`:
+
+```go
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/cligen"
+)
+
+func main() {
+	err := cligen.Generate(cligen.Config{
+		Schema: []string{"schema/*.graphql"},
+		Output: "cmdlist",
+	})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+```
+
+**3. Run it** from the module's folder: `go run ./gen`. It writes the package `cmdlist`: a file per command, and `root_gen.go` with `AddTo`. The generated Go is type-checked first; when it does not compile, or anything else is wrong, nothing is written.
+
+**4. Write your program**, `main.go`. The client and the root command are yours:
+
+```go
+package main
+
+import (
+	"os"
+
+	"example.com/acme/cmdlist"
+	"github.com/spf13/cobra"
+	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/graphqlclient"
+)
+
+func main() {
+	app := &commands.App{Client: func(cmd *cobra.Command) (*graphqlclient.Client, error) {
+		return graphqlclient.NewClient(os.Getenv("ACME_URL"), graphqlclient.WithAuthToken(os.Getenv("ACME_TOKEN"))), nil
+	}}
+	root := &cobra.Command{Use: "acme", Short: "The Acme command line"}
+	cmdlist.AddTo(root, app)
+	os.Exit(app.Run(root, os.Args[1:]))
+}
+```
+
+Run `go mod tidy` now, commit `cmdlist`, and run `go run ./gen` again when the schema changes. This is the whole of [`gqlkit-commands/example`](../../gqlkit-commands/example).
+
+A test that fails when the generated code is out of date:
+
+```go
+stale, err := cligen.Stale(config, options...) // the names of the files that would change
+```
+
+## What you get
+
+For this schema:
+
+```graphql
+type Query {
+  "The projects of the workspace, by name."
+  projects(kind: Kind, ids: [ID!], limit: Int = 20): [Project!]!
+}
+
+type Mutation {
+  "Create a project."
+  createProject(input: ProjectInput!): Project!
+}
+```
+
+```console
+$ acme projects list --kind app --ids p1,p2
+[{"id":"p1","name":"Shop","kind":"APP"},{"id":"p2","name":"Blog","kind":"APP"}]
+$ acme projects create --input-json '{"name":"Docs"}'
+{"id":"p3","name":"Docs","kind":"APP"}
+$ acme projects create --input-json @project.json --dry-run
+{"document":"mutation CreateProject($input: ProjectInput!) {\n  createProject(input: $input) {\n    id name kind\n  }\n}","variables":{"input":{"name":"Docs"}}}
+```
+
+**Names.** A mutation starts with its verb: `deleteProject` is `projects delete`. A query for a list is `projects list`; one for an object is `projects get`. A field of one word without arguments that answers no list keeps its name: `ping`. A hook sets any other name. Two commands with one name are an error.
+
+**Flags.** The argument's name in kebab case. A flag you do not give is not sent.
+
+| GraphQL type | Flag |
+|---|---|
+| `String`, `ID`, `Time`, any scalar gqlkit does not know | text |
+| `Int`, `Float` | number |
+| `Boolean` | `--archived`, or `--archived=false` (with the `=`) |
+| an enum | one of its values, upper or lower case |
+| a list of these | `--ids a,b` or `--ids a --ids b`; a value with a comma in it goes in double quotes: `--ids '"a,b",c'` |
+| an input object, a list of them, a list of lists, the scalar `JSON` | `--<name>-json`: JSON text, or `@file` (`@/dev/stdin` reads a pipe) |
+
+An argument that is `!` and has no default is required.
+
+**Fields.** A command asks for the plain fields (scalars and enums) of the type it answers. A type that has none is asked for the plain fields of its objects. A union is asked for `__typename`. A field that needs an argument is left out. [Select or a query of your own](customise.md#change-the-graphql) asks for anything else.

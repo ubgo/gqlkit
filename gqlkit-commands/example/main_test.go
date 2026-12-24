@@ -39,8 +39,9 @@ func TestCore(t *testing.T) {
 		{"projects list --limit many", 2, "", `"code":"usage"`, "-"},
 		{"projects list more", 2, "", `"code":"usage"`, "-"},
 		{"projects list --other", 2, "", `"code":"usage"`, "-"},
-		{"projects other", 2, "", `"code":"usage"`, "-"},
-		{"other", 2, "", `"code":"usage"`, "-"},
+		{"projects secret", 2, "", `"code":"usage"`, "-"},
+		{"secret", 2, "", `"code":"usage"`, "-"},
+		{"projects list secret", 2, "", `"code":"usage"`, "-"},
 		{"projects get", 2, "", `required flag`, "-"},
 		{"projects get --id 1", 0, "null\n", "", "map[id:1]"},
 		{"projects create --input-json @" + file + " --dry-up=false", 0, `{"id":"1"}` + "\n", "", "map[dryUp:false input:map[name:from a file]]"},
@@ -65,7 +66,7 @@ func TestCore(t *testing.T) {
 			t.Errorf("%s: exit %d, sent %s\nstdout %q\nstderr %q", c.args, r.Code, sent, r.Out, r.Err)
 		}
 		if strings.Contains(r.Err, "secret") {
-			t.Errorf("%s: the error repeats the JSON: %s", c.args, r.Err)
+			t.Errorf("%s: the error repeats what was typed: %s", c.args, r.Err)
 		}
 	}
 }

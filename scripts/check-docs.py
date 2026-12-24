@@ -17,8 +17,6 @@ Checks:
              page outright
   wrap     — no hard-wrapped prose; paragraphs must be one physical line so
              the renderer controls wrapping
-  one-home — the exit-code table is in exactly one page of docs/commands;
-             it was in two and they drifted apart
 
 Exit code is 1 if any check fails, so it can gate CI.
 """
@@ -112,18 +110,6 @@ def heading_slugs(lines: list[str]) -> set[str]:
     return {github_slug(m.group(2)) for m in map(HEADING_RE.match, lines) if m}
 
 
-def check_one_home() -> list[str]:
-    pages = [
-        p.relative_to(REPO)
-        for p in sorted((REPO / "docs" / "commands").glob("*.md"))
-        if re.search(r"^\| 10 \|", p.read_text(encoding="utf-8"), re.M)
-    ]
-    if len(pages) == 1:
-        return []
-    names = ", ".join(map(str, pages)) or "no page"
-    return [f"docs/commands: the exit-code table must be in one page, found in: {names}"]
-
-
 def check_file(path: Path) -> list[str]:
     rel = path.relative_to(REPO)
     raw = path.read_text(encoding="utf-8").splitlines()
@@ -172,7 +158,7 @@ def check_file(path: Path) -> list[str]:
 
 def main() -> int:
     files = markdown_files()
-    problems = check_one_home()
+    problems: list[str] = []
     for path in files:
         problems.extend(check_file(path))
 

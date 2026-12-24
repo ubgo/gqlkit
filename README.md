@@ -52,7 +52,7 @@ Then follow [Getting started — Go](./docs/getting-started-go.md) or [Getting s
 - [Documentation](./docs/README.md): [learning path](./docs/README.md#learning-path), [choosing guides](./docs/README.md#choosing-guides), [feature reference](./docs/reference/features.md)
 - [Quick Start — Go](#quick-start--go)
 - [Quick Start — TypeScript](#quick-start--typescript)
-- [Command lines from a schema](#command-lines-from-a-schema): [commands learning path](./docs/README.md#commands-learning-path)
+- [Command lines from a schema](#command-lines-from-a-schema)
 - [Why GQLKit?](#why-gqlkit)
 - [CLI reference](./docs/cli-reference.md)
 - [Recipes](./docs/recipes.md)
@@ -153,24 +153,18 @@ Full guide: [docs/getting-started-typescript.md](./docs/getting-started-typescri
 
 ## Command lines from a schema
 
-gqlkit turns any GraphQL API into a scriptable, agent-friendly command line with no hand-written command code. A small `gen/main.go` calls the generator library (`commandgen.Generate` with filters, hooks and templates) and writes Go code that builds a command list; the `github.com/ubgo/gqlkit/gqlkit-commands` Go module mounts it under your app's own cobra root command: a command per operation, JSON/YAML/table output with `--jq`, `--all` paging on the commands a hook pages (nothing is assumed from names), one JSON error line with fixed exit codes, `--dry-run`, and `describe --json` plus a generated `llms.txt` for AI agents. It only translates between the command line and GraphQL; the app keeps its own flags, sign-in and token, and sends each request through its own `Send` (`commands.HTTPSender` is a small default).
+`cligen` generates a command line for any GraphQL API: one cobra command per query and mutation, one flag per argument, JSON out, errors as one JSON line with an exit code. It works as [ent](https://entgo.io) does: the schema becomes plain data, your hooks change it, and templates that you can override by name render Go files that your program compiles.
 
-```
-$ acme todo list
-ID  TEXT                    DONE   PRIORITY  USER
-1   Try the ping query      false            Alice
-2   Create your first todo  false            Bob
-$ acme todo delete 1 < /dev/null
-{"code":"confirmation_required","message":"todo delete changes data; pass --yes to run it without a terminal.","exit":10}
+```console
+$ acme projects list --kind app
+[{"id":"p1","name":"Shop","kind":"APP"}]
+$ acme projects delete --id p1 < /dev/null
+{"code":"confirmation_required","message":"acme projects delete asks before it runs, and there is no terminal to ask on: pass -y","exit":2}
 ```
 
-![How a command line is built: gen/main.go and commandgen write the command list at build time; the app mounts it with gqlkit-commands and sends each request through its own Send](docs/assets/commands-architecture.svg)
+The server's address and the sign-in stay your code. Asking before a command runs, secrets, tables, filled arguments and `--all` paging are extensions, each a package of its own.
 
-Start with [the overview](./docs/commands/README.md) and [getting started](./docs/commands/getting-started.md); the worked example is [`examples/commands/acme/`](./examples/commands/acme/README.md). Then:
-
-- [Commands learning path](./docs/README.md#commands-learning-path): twelve steps from a first generated command to a production command line, each with a guide and a runnable example module.
-- Choosing guides: [Send or HTTPSender](./docs/choosing/commands-sender.md), [which paging style](./docs/choosing/commands-paging-style.md), [flags, values or lookups](./docs/choosing/commands-values.md), [output format and masking](./docs/choosing/commands-output.md), [secrets](./docs/choosing/commands-secrets.md), [which extension point](./docs/choosing/commands-extension-point.md).
-- [Feature reference: command lines](./docs/reference/features.md#command-lines-commandgen-gqlkit-commands): every feature with its guide and example.
+Start with [the overview and first steps](./docs/commands/README.md), then [customise](./docs/commands/customise.md), [extensions](./docs/commands/contrib.md) and [runtime](./docs/commands/runtime.md). The smallest program is [`gqlkit-commands/example`](./gqlkit-commands/example).
 
 ## Why GQLKit?
 
@@ -289,7 +283,7 @@ Deep dive: [docs/ai-friendly.md](./docs/ai-friendly.md)
 - **Go + TypeScript** — generate SDKs for both languages from the same schema
 - **Single-request batching (Go + TypeScript)** — merge multiple query or mutation builders into one aliased GraphQL operation via `batch.RunQueries` / `batch.RunMutations` (Go) or `batch()` (TS) — one HTTP round trip for N operations, partial-success aware
 - **Schema introspection** — fetch schemas from any GraphQL endpoint with `gqlkit-sdl`
-- **Command lines from a schema** — the `commandgen` library and the `gqlkit-commands` module build a full CLI for any GraphQL API, made for scripts and AI agents ([docs](./docs/commands/README.md))
+- **Command lines from a schema** — `cligen` generates one Go command per operation, shaped by hooks and templates ([docs](./docs/commands/README.md))
 - **Custom scalar mappings** — configure how GraphQL scalars map to language types via `config.jsonc`
 - **Zero runtime overhead** — generated code with minimal dependencies; the Go SDK imports only the standard library plus any package a scalar binding names (such as `github.com/google/uuid`)
 
@@ -302,7 +296,7 @@ Each artifact is versioned and released independently, so each keeps its own cha
 - `gqlkit` — [CHANGELOG](./gqlkit/CHANGELOG.md)
 - `gqlkit-sdl` — [CHANGELOG](./gqlkit-sdl/CHANGELOG.md)
 - [`gqlkit-ts`](https://www.npmjs.com/package/gqlkit-ts) — [CHANGELOG](./gqlkit-ts/CHANGELOG.md)
-- `gqlkit-commands` (Go module, the command-line runner) — [CHANGELOG](./gqlkit-commands/CHANGELOG.md)
+- `gqlkit-commands` (Go module, what generated command lines run on) — [CHANGELOG](./gqlkit-commands/CHANGELOG.md)
 
 The [GitHub release pages](https://github.com/ubgo/gqlkit/releases) mirror the same entries. See [what ships here](#install) for what each one is.
 
