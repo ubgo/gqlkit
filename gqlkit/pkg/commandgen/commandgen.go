@@ -28,6 +28,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -148,19 +149,31 @@ type options struct {
 	hooks       []func(*Model) error
 	templates   []string
 	requireHelp bool
+	// missing names the options that were given nil for a function.
+	missing []string
+}
+
+// addFunc adds what an option was given to the ones before it. A nil
+// function is a fault of the program that calls Generate, which names it
+// where a call to it would panic.
+func addFunc[F any](o *options, option string, to *[]F, f F) {
+	if reflect.ValueOf(f).IsNil() {
+		o.missing = append(o.missing, fmt.Sprintf("%s %d is given nil, not a function", option, len(*to)+1))
+	}
+	*to = append(*to, f)
 }
 
 // Filter keeps the operations f returns true for; the others get no
 // command. Several filters must all keep an operation.
 func Filter(f func(op *Operation) bool) Option {
-	return func(o *options) { o.filters = append(o.filters, f) }
+	return func(o *options) { addFunc(o, "Filter", &o.filters, f) }
 }
 
 // FilterArgs keeps the arguments f returns true for; a dropped argument is
 // neither a flag nor sent (the server's default applies). A required
 // argument with no default cannot be dropped: Generate fails, naming it.
 func FilterArgs(f func(op *Operation, arg *ast.ArgumentDefinition) bool) Option {
-	return func(o *options) { o.argFilters = append(o.argFilters, f) }
+	return func(o *options) { addFunc(o, "FilterArgs", &o.argFilters, f) }
 }
 
 // FilterFields keeps the fields f returns true for in generated selections
@@ -169,7 +182,7 @@ func FilterArgs(f func(op *Operation, arg *ast.ArgumentDefinition) bool) Option 
 // one that its paging reads (a next cursor) is asked for all the same, with
 // a note in the summary.
 func FilterFields(f func(typ *ast.Definition, field *ast.FieldDefinition) bool) Option {
-	return func(o *options) { o.fieldFilter = append(o.fieldFilter, f) }
+	return func(o *options) { addFunc(o, "FilterFields", &o.fieldFilter, f) }
 }
 
 // Hook changes the command model before the code is written: rename,
@@ -177,7 +190,7 @@ func FilterFields(f func(typ *ast.Definition, field *ast.FieldDefinition) bool) 
 // a command, confirm one, set its output, add or remove commands, and
 // every list-wide setting. Hooks run in order.
 func Hook(f func(m *Model) error) Option {
-	return func(o *options) { o.hooks = append(o.hooks, f) }
+	return func(o *options) { addFunc(o, "Hook", &o.hooks, f) }
 }
 
 // Templates adds template text, parsed after the built-in templates. A
@@ -254,8 +267,15 @@ func Build(cfg Config, opts ...Option) (*Result, error) {
 // build is Build; Build puts the package's name before its errors.
 func build(cfg Config, opts []Option) (*Result, error) {
 	var o options
-	for _, opt := range opts {
+	for i, opt := range opts {
+		if opt == nil {
+			o.missing = append(o.missing, fmt.Sprintf("option %d is nil", i+1))
+			continue
+		}
 		opt(&o)
+	}
+	if len(o.missing) > 0 {
+		return nil, errors.New(strings.Join(o.missing, "\n"))
 	}
 	if len(cfg.Schema) == 0 {
 		return nil, errors.New("Config.Schema names no schema file")
