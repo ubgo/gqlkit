@@ -1,4 +1,4 @@
-# Manual only: the long matrix of gqlkit-commands (every triple of settings,
+# Manual only: the long matrix of gqlkit-commands (every triple of settings, every allowed four,
 # more seeds of the paging servers) is too heavy for a shared machine, so
 # before a release it runs here, each test in its own job, in parallel.
 # There is no push or pull_request trigger on purpose.
