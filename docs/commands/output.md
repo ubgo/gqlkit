@@ -26,6 +26,7 @@ What a command prints, for whom, and what it must not print. The program on this
 | In a pipe | JSON on one line |
 | On a terminal, a list | A table |
 | On a terminal, anything else | Indented JSON |
+| Where the hook's `Formats` leave `json` out, and it sets no `Default` | The table of a list, else the first of them |
 
 `-o json`, `-o yaml` and `-o table` choose one; `--json` is `-o json` on one line. An answer that is a text prints as a JSON string, so a script always reads JSON.
 

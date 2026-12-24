@@ -40,6 +40,19 @@ func (g *generator) formatsOf(c *commandspec.Command) []string {
 	return slices.Compact(names)
 }
 
+// defaultFormat is the format without -o, "" for JSON: the hook's, else one of
+// Formats where those leave JSON out.
+func (g *generator) defaultFormat(c *commandspec.Command) string {
+	o := outputOf(c)
+	switch {
+	case o.Default != "" || len(o.Formats) == 0 || slices.Contains(o.Formats, commandspec.FormatJSON):
+		return o.Default
+	case g.tableOnTerminal(c):
+		return commandspec.FormatTable
+	}
+	return o.Formats[0]
+}
+
 // onlyNested is whether a row has nothing but objects and lists in it, so a
 // table could print none of it, which a change would find out after it ran.
 func (g *generator) onlyNested(c *commandspec.Command) bool {

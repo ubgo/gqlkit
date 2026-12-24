@@ -214,6 +214,7 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Blind test of the rewrite, M9: a change answered with `{"data":{"deleteItem":null}}`, or without its field, failed with no word that it may have run. The runner took an answer without data in it for a refusal, and only one with errors is. | `TestRegressionBrokenAnswerOfAChange` |
 | Blind test of the rewrite, M10: HTTP 401 and 500 with whole data were exit 0 without a word: the status was looked at only beside an error. | `TestRegressionDataWithAFailingStatus` |
 | Blind test of the rewrite, M11: a flag of the root named in `RootFlags` and typed twice (`-w x list -w y`, an alias that holds the first) kept the last value without a word. The check for a repeated flag knew the flags of commands alone. | `TestRegressionRootFlagTwice`, `TestRegressionRootSwitchAndListTwice` |
+| Blind test of the rewrite, L4: with `Formats: {"table"}` a command still printed JSON in a pipe, which its own `-o` refuses. JSON was the format nobody names, listed or not. | `commandgen` `TestDefaultFormatWithoutJSON` |
 
 ## Bugs replayed by a scenario app
 

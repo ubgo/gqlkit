@@ -122,7 +122,7 @@ func (p *plan) aboutCommand(c *commandspec.Command) aboutCommand {
 		}
 	}
 	if !added(c) || c.Output != nil {
-		d.Output = &aboutOutput{Formats: g.formatsOf(c), Default: o.Default, FormatFlag: o.FormatFlag, FormatShort: o.FormatShort}
+		d.Output = &aboutOutput{Formats: g.formatsOf(c), Default: g.defaultFormat(c), FormatFlag: o.FormatFlag, FormatShort: o.FormatShort}
 		if g.hasTable(c) {
 			if g.tableOnTerminal(c) {
 				d.Output.Terminal = commandspec.FormatTable

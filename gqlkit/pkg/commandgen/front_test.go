@@ -412,3 +412,35 @@ func TestWhatAFlagIsSaidToDo(t *testing.T) {
 		t.Errorf("without a table:\n%s", text)
 	}
 }
+
+// L4: a command whose Formats leave JSON out prints one of them by itself: it
+// printed JSON in a pipe, which its -o refuses.
+func TestDefaultFormatWithoutJSON(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		formats   []string
+		has, says string
+	}{
+		{[]string{"table"}, `Default: "table"`, `"default": "table"`},
+		{[]string{"yaml", "table"}, `Default: "table"`, `"default": "table"`},
+		{[]string{"yaml"}, `Default: "yaml"`, `"default": "yaml"`},
+		{[]string{"table", "json"}, `Terminal: "table"`, `"terminal": "table"`},
+	} {
+		res, err := buildFront(t, nil, func(m *Model) error {
+			m.Field("names").Output = &commandspec.CommandOutput{Formats: c.formats}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		code := ""
+		for name, text := range res.Files {
+			if strings.HasSuffix(name, ".go") {
+				code += string(text)
+			}
+		}
+		if !strings.Contains(code, c.has) || !strings.Contains(string(res.Files["describe.json"]), c.says) {
+			t.Errorf("%v: %s or %s is not written", c.formats, c.has, c.says)
+		}
+	}
+}

@@ -162,8 +162,8 @@ func (p *plan) output(f *goFile, c *commandspec.Command, assign string) {
 		}
 	}
 	add("Rows", rowsPath(c, g.itemsPath(c)))
-	add("Default", o.Default)
-	if g.tableOnTerminal(c) {
+	add("Default", g.defaultFormat(c))
+	if g.tableOnTerminal(c) && g.defaultFormat(c) == "" {
 		add("Terminal", commandspec.FormatTable)
 	}
 	add("FormatFlag", withShort(o.FormatFlag, o.FormatShort))

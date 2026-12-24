@@ -38,6 +38,7 @@ Why: an author of hooks finds a mistake when the code is generated, not when som
 - `GroupVerb` makes a plural the singular people use: `movies` is `movie` and no longer `movy`.
 - `Choices` on an enum whose values differ in case alone: a value that is left out is refused, where it was sent as the choice it looks like.
 - A field of an input type that one command marks secret (`Arg.Secret`, `SecretFields`) is secret in every command and at every depth: its own flag is read from stdin, and JSON around it is refused in the command line. It was the marked command and path alone.
+- A command whose `Formats` leave out `json` prints one of them where nobody names a format: the table of a list, else the first. It printed JSON in a pipe.
 
 ## [0.14.4] — 2026-12-23
 
