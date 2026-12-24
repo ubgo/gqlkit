@@ -1,0 +1,103 @@
+package matrix
+
+import (
+	"fmt"
+	"strings"
+)
+
+// kind is one type of the argument under test. Its values are JSON text, so
+// that the model needs no type of the library.
+type kind struct {
+	name, typ string
+	// fixed is what Set and Default hold, filled what the app's function
+	// gives, typed what a person's word means and inJSON what they write in the
+	// JSON of the object.
+	fixed, filled, typed, inJSON string
+	// word is what a person types; "" is a switch.
+	word string
+	// schema is the schema's own default, "" for none.
+	schema string
+	// choices are what Choices allows; nil where the type takes none.
+	choices []string
+	// emptyWord says that an empty text is a value.
+	emptyWord bool
+}
+
+func (k kind) required() bool { return strings.HasSuffix(k.typ, "!") }
+
+func (k kind) is(typ string) bool {
+	base, _, _ := strings.Cut(k.typ, " ")
+	return strings.TrimSuffix(base, "!") == typ
+}
+
+var texts, levels = []string{"sv", "tv"}, []string{"PUBLIC", "PRIVATE"}
+
+var kinds = []kind{
+	{name: "s", typ: "String", fixed: `"sv"`, filled: `"FILL"`, typed: `"tv"`, inJSON: `"tv"`, word: "tv", choices: texts, emptyWord: true},
+	{name: "sr", typ: "String!", fixed: `"sv"`, filled: `"FILL"`, typed: `"tv"`, inJSON: `"tv"`, word: "tv", choices: texts, emptyWord: true},
+	{name: "sd", typ: `String = "sdl"`, fixed: `"sv"`, filled: `"FILL"`, typed: `"tv"`, inJSON: `"tv"`, word: "tv", schema: `"sdl"`, choices: texts, emptyWord: true},
+	{name: "i", typ: "Int", fixed: `5`, filled: `42`, typed: `7`, inJSON: `7`, word: "7"},
+	{name: "ir", typ: "Int!", fixed: `5`, filled: `42`, typed: `7`, inJSON: `7`, word: "7"},
+	{name: "f", typ: "Float", fixed: `1.5`, filled: `4.25`, typed: `2.50`, inJSON: `2.50`, word: "2.50"},
+	{name: "e", typ: "Level", fixed: `"PUBLIC"`, filled: `"TEAM"`, typed: `"PRIVATE"`, inJSON: `"PRIVATE"`, word: "private", choices: levels},
+	{name: "er", typ: "Level!", fixed: `"PUBLIC"`, filled: `"TEAM"`, typed: `"PRIVATE"`, inJSON: `"PRIVATE"`, word: "private", choices: levels},
+	{name: "ed", typ: "Level = TEAM", fixed: `"PUBLIC"`, filled: `"PUBLIC"`, typed: `"PRIVATE"`, inJSON: `"PRIVATE"`, word: "private", schema: `"TEAM"`, choices: levels},
+	{name: "b", typ: "Boolean", fixed: `true`, filled: `true`, typed: `true`, inJSON: `false`},
+	{name: "br", typ: "Boolean!", fixed: `true`, filled: `true`, typed: `true`, inJSON: `false`},
+	{name: "bd", typ: "Boolean = true", fixed: `false`, filled: `false`, typed: `true`, inJSON: `false`, schema: `true`},
+	{name: "l", typ: "[String!]", fixed: `["sv"]`, filled: `["FILL"]`, typed: `["tv"]`, inJSON: `["tv"]`, word: "tv", choices: texts, emptyWord: true},
+	{name: "lr", typ: "[String!]!", fixed: `["sv"]`, filled: `["FILL"]`, typed: `["tv"]`, inJSON: `["tv"]`, word: "tv", choices: texts, emptyWord: true},
+	{name: "le", typ: "[Level!]", fixed: `["PUBLIC"]`, filled: `["TEAM"]`, typed: `["PRIVATE"]`, inJSON: `["PRIVATE"]`, word: "private", choices: levels},
+	{name: "t", typ: "DateTime", fixed: `"2026-01-01T00:00:00Z"`, filled: `"2020-01-01T00:00:00Z"`, typed: `"2026-02-02T00:00:00Z"`, inJSON: `"2026-02-02T00:00:00Z"`, word: "2026-02-02"},
+	{name: "j", typ: "JSON", fixed: `{"a":1}`, filled: `"FILL"`, typed: `{"b":2}`, inJSON: `{"b":2}`, word: `{"b":2}`},
+	{name: "o", typ: "Opaque", fixed: `"sv"`, filled: `"FILL"`, typed: `"tv"`, inJSON: `"tv"`, word: "tv"},
+	{name: "id", typ: "ID!", fixed: `"sv"`, filled: `"FILL"`, typed: `"tv"`, inJSON: `"tv"`, word: "tv"},
+	{name: "p", typ: "[Part!]", fixed: `[{"code":"HIDDEN","name":"sv"}]`, filled: `[{"name":"FILL"}]`, typed: `[{"name":"tv"}]`, inJSON: `[{"name":"tv"}]`, word: `{"name":"tv"}`},
+}
+
+// place is where the argument stands.
+type place struct {
+	name string
+	// path is the argument's, outer the type of the object x.
+	path string
+}
+
+var places = []place{{"top", "v"}, {"in", "x.v"}, {"inr", "x.v"}, {"deep", "x.d.v"}, {"deepr", "x.d.v"}}
+
+func (p place) deep() bool     { return strings.HasPrefix(p.name, "deep") }
+func (p place) object() bool   { return p.name != "top" }
+func (p place) required() bool { return p.name == "inr" || p.name == "deepr" }
+
+const scalars = `
+scalar DateTime
+scalar JSON
+scalar Opaque
+enum Level { PUBLIC PRIVATE TEAM }
+input Part { code: String name: String! }
+type Query { q: Int }
+`
+
+// near is a field beside the argument with a default of the schema: a
+// question shows it exactly when the object is sent.
+const near = "n: Int = 3"
+
+func field(k kind, p place) string { return p.name + "_" + k.name }
+
+// sdl is the schema of some kinds at some places; mark takes the type Part.
+func sdl(ks []kind, ps []place) string {
+	var ops, in strings.Builder
+	for _, k := range ks {
+		for _, p := range ps {
+			switch bang := map[bool]string{true: "!"}[p.required()]; {
+			case !p.object():
+				fmt.Fprintf(&ops, "%s(v: %s, k: String): Boolean!\n", field(k, p), k.typ)
+			case p.deep():
+				fmt.Fprintf(&ops, "%s(x: Deep_%s%s, k: String): Boolean!\n", field(k, p), k.name, bang)
+			default:
+				fmt.Fprintf(&ops, "%s(x: In_%s%s, k: String): Boolean!\n", field(k, p), k.name, bang)
+			}
+		}
+		fmt.Fprintf(&in, "input In_%s { v: %s, %s }\ninput Deep_%s { d: In_%s, m: Int }\n", k.name, k.typ, near, k.name, k.name)
+	}
+	return scalars + "type Mutation {\n" + ops.String() + "mark(p: [Part!]): Boolean!\n}\n" + in.String()
+}
