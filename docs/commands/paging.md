@@ -128,8 +128,8 @@ func pageNumbers(m *commandgen.Model) error {
 
 | Part | Styles | What it names |
 |---|---|---|
-| `Limit` | all | The page size argument. |
-| `Cursor`, `Offset`, `Page` | their own; relay takes `Cursor` | The position argument. |
+| `Limit` | all | The page size argument; relay's `first`. |
+| `Cursor`, `Offset`, `Page` | their own | The position argument; relay's `after`. |
 | `Items` | all | The items in the answer. |
 | `Next` | cursor | The next cursor. |
 | `Total` | offset | The number of all items. |

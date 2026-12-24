@@ -38,6 +38,7 @@ Why: the command generator wrote a list that the runner read again on every run,
 - A name a hook gives a command wins against a default one whatever stands first in the schema, also where it is the name the field has by itself. `m.Rename("deleteTodo", "todo delete")` was lost when `deleteTodos` stood above it, and the question went with the other command.
 - `Generate` also refuses a command's name that would call another field than in the last `describe.json`, while its own is still there, and a new enum value that is an old one in another case: `--level high` sent `HIGH` and would send `high`.
 - `Choices` beside a fill with a flag are checked against the schema's default too: it holds where the fill answers `ErrNotSet`.
+- `m.Page` checks the names of a page's parts against each other and against the style: relay with `last` and `before` is refused (it reads `hasNextPage`, so `--all` gave the last page for the whole list, exit 0), and so are a cursor of the other direction in the style cursor, a page number as `Offset`, a number of pages as `Total` and the like. `Next` is no Boolean.
 
 [Move from v0.1.2 of gqlkit-commands](../docs/commands/upgrading.md) has every step, before and after.
 

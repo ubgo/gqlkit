@@ -269,6 +269,7 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Second blind round, P25: `m.Rename` to the name a field has by default was not told apart from that default, so a field above it in the schema got the name, and with it what people type. Without a hook the order in the schema decided the same. | `gqlkit/pkg/commandgen` `TestAPinnedNameWins`, `TestACommandKeepsItsField` |
 | Second blind round, P8: a new enum value `high` beside `HIGH` took the word `high`, which had sent `HIGH`. | `gqlkit/pkg/commandgen` `TestAnEnumWordKeepsItsMeaning` |
 | `Choices` beside a fill with a flag passed though the schema's default was none of them, and a fill without a value left that default. | `gqlkit/pkg/commandgen` `TestChoicesAndTheSchemasDefault` |
+| Second blind round, P31: `m.Page` with the style relay took `last` and `before` and read `hasNextPage`: `--all` gave the last page for the whole list, exit 0. | `gqlkit/pkg/commandgen` `TestThePartsOfAPageGoTogether`, over the parts of every style |
 
 ## Bugs replayed by a scenario app
 
