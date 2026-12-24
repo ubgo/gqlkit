@@ -1,4 +1,4 @@
-# docsync refs format=2 extract=6 repo=gqlkit commit=b8cb1be scanned_at=2026-12-24T06:37:03Z
+# docsync refs format=2 extract=6 repo=gqlkit commit=230f6e9 scanned_at=2026-12-24T06:43:00Z
 id	repo	doc	line	verb	carrier	acked_hash	seen_hash	sentence_hash	env	args
 acme-sender-6t4qkz2p	gqlkit	docs/choosing/commands-sender.md	26	block	block		95e6b39f7b5946af94fad9cbc13c8040ecf4bced3cf888a355cf3ff332d43a96			id=acme-sender-6t4qkz2p
 behaviour-smk5f986	gqlkit	docs/commands/example-walkthrough.md	68	block	block		fddb117257d39f0a9fa7142bd024d44a6499faa2b3aaf94c3ad194844daed8a8			id=behaviour-smk5f986
