@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -51,12 +52,21 @@ func encode(v reflect.Value, as func(Secret) any) (any, error) {
 		return list, nil
 	case reflect.Map:
 		o := &output.Object{Values: map[string]any{}}
-		for _, k := range v.MapKeys() {
+		keys := v.MapKeys()
+		slices.SortFunc(keys, func(a, b reflect.Value) int { return strings.Compare(keyText(a), keyText(b)) })
+		for _, k := range keys {
 			x, err := encode(v.MapIndex(k), as)
 			if err != nil {
 				return nil, err
 			}
-			o.Set(fmt.Sprint(k.Interface()), x)
+			name := keyText(k)
+			if s, ok := k.Interface().(Secret); ok {
+				name = fmt.Sprint(as(s))
+				for n, plain := 2, name; o.Values[name] != nil; n++ {
+					name = fmt.Sprintf("%s:%d", plain, n) // two secrets look alike, and each has its value
+				}
+			}
+			o.Set(name, x)
 		}
 		return output.Sorted(o), nil
 	case reflect.Struct:
@@ -67,6 +77,14 @@ func encode(v reflect.Value, as func(Secret) any) (any, error) {
 		return o, encodeFields(o, v, as)
 	}
 	return nil, fmt.Errorf("a %s cannot hold a secret", t)
+}
+
+// keyText is a map's key, and of a secret its text: only to order them.
+func keyText(k reflect.Value) string {
+	if s, ok := k.Interface().(Secret); ok {
+		return s.text
+	}
+	return fmt.Sprint(k.Interface())
 }
 
 // optional is an Opt of any type.
@@ -169,7 +187,9 @@ func holdsSecretType(t reflect.Type, seen map[reflect.Type]bool) bool {
 	}
 	seen[t] = true
 	switch t.Kind() {
-	case reflect.Pointer, reflect.Slice, reflect.Array, reflect.Map:
+	case reflect.Map:
+		return holdsSecretType(t.Key(), seen) || holdsSecretType(t.Elem(), seen)
+	case reflect.Pointer, reflect.Slice, reflect.Array:
 		return holdsSecretType(t.Elem(), seen)
 	case reflect.Struct:
 		for i := range t.NumField() {

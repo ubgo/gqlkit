@@ -216,6 +216,19 @@ func TestSecretInGo(t *testing.T) {
 	}
 }
 
+// Two secrets as the keys of a map look alike, and neither value is lost.
+func TestSecretKeys(t *testing.T) {
+	t.Parallel()
+	s := &session{t: t, code: func(code *cmdlist.Code) {
+		code.RunCommand = func(c *commands.Ctx, _ cmdlist.RunInput) error {
+			return commands.Print(c, map[commands.Secret]int{c.MarkSecret(sentinel): 1, c.MarkSecret(sentinel + "2"): 2, c.MarkSecret(sentinel + "3"): 3})
+		}
+	}}
+	if code := s.run("run", "--", "x"); code != 0 || s.stdout.String() != `{"••••••":1,"••••••:2":2,"••••••:3":3}`+"\n" {
+		t.Errorf("exit %d, printed %s: %s", code, s.stdout.String(), s.stderr.String())
+	}
+}
+
 // The export shows its secrets on purpose, so its Go code may too.
 func TestShowFollowsTheOperation(t *testing.T) {
 	t.Parallel()
