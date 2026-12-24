@@ -25,11 +25,11 @@ func tens(n int) []string {
 }
 
 // nullTotal is a numbered list whose server does not say how much there is: it
-// is read until a page is empty, and nothing says that this was the end (P13).
+// is read until a page is empty, which is its end.
 func nullTotal(note, field, total string) h.Step {
 	page := func(rows string) string { return h.Data(field, `{"rows":`+rows+`,`+total+`}`) }
 	line := map[string]string{"num": "num --all", "numMore": "num-more --all"}[field]
-	return h.Ln(note, line).Answer(page(h.RowsJSON(1, 10)), page(h.RowsJSON(11, 1)), page("[]")).Exits(11).Says("paging_cut").Shows(`"id":"11"`)
+	return h.Ln(note, line).Answer(page(h.RowsJSON(1, 10)), page(h.RowsJSON(11, 1)), page("[]")).Exits(0).Shows(`"id":"11"`)
 }
 
 func probeFindings() []h.Step {

@@ -104,8 +104,6 @@ func (p OffsetPages) pager() pages {
 				return nil, ended, err
 			case total != nil && next < *total:
 				return next, follows, nil
-			case rows == 0 && total == nil && p.Total != "":
-				return nil, unmarked, nil
 			case rows == 0, total != nil && next == *total:
 				return nil, ended, nil
 			}
@@ -164,8 +162,6 @@ func (p NumberPages) pager() pages {
 			switch {
 			case more != nil && *more, total != nil && next < p.Start+*total:
 				return next, follows, nil
-			case rows == 0 && more == nil && total == nil && p.HasNext+p.TotalPages != "":
-				return nil, unmarked, nil
 			case more != nil, rows == 0, total != nil && next == p.Start+*total:
 				return nil, ended, nil
 			}
@@ -301,7 +297,7 @@ type walk struct {
 	// idle are the pages in a row that gave no item.
 	idle int
 	seen map[string]bool
-	// said is the largest total a page gave, shrunk that a later one gave less.
+	// said is the largest total a page gave, shrunk that a later one gave less or none.
 	said   int
 	shrunk bool
 	// last are the items of the page before.
@@ -530,6 +526,7 @@ func (w *walk) compareTotal(page any) error {
 	}
 	total, err := wholeAt(page, w.total)
 	if err != nil || total == nil {
+		w.shrunk = w.shrunk || w.said > 0
 		return err
 	}
 	w.shrunk = w.shrunk || *total < w.said
@@ -570,7 +567,7 @@ func (w *walk) follow(next any, more moreState, rows int, over bool) (done bool)
 	}
 	switch {
 	case more == ended && w.shrunk:
-		w.cut(CodePagingCut, "the server's total became smaller while its pages were read, so items may be missing; stopped after %d", w.count)
+		w.cut(CodePagingCut, "the server's total became smaller or null while its pages were read, so items may be missing; stopped after %d", w.count)
 		return true
 	case more == ended:
 		return true

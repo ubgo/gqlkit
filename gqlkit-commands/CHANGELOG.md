@@ -35,7 +35,7 @@ Why: the runner read a command list at run time and settled there what its setti
 - `describe --json` has another shape: `describe --json COMMAND` gives a list of one under `commands` and not `command`, `exitCodes` is a list of `{exit, name, codes}`, the runner's flags are `runnerFlags`, words are objects, and `values`, `custom` and a flag's `except` are gone. [Every key](../docs/commands/upgrading.md#what-people-and-scripts-notice).
 
 - A later page of a list that fails is exit 11 with its own code and reason, not that failure's exit code, and every format prints what came.
-- A page equal to the one before is exit 11, `paging_loop`, unless two of its rows are equal. An end mark (`hasNextPage`, `HasNext`, `TotalPages`, `Total`, the object of a cursor) that is null or missing is exit 11, `paging_cut`; it was the end of the list, exit 0.
+- A page equal to the one before is exit 11, `paging_loop`, unless two of its rows are equal. A null `hasNextPage` or object of a cursor, a total that becomes null, and an end mark that is missing are exit 11, `paging_cut`; it was the end of the list, exit 0.
 - A flag typed where a flag wants its value (`--name --dry-run`) is exit 2, for the root flags of the hook too. `--name=--dry-run` means it.
 - A null in a template prints as empty text, with a note on stderr, and no longer as `<no value>`.
 

@@ -208,7 +208,7 @@ a20  login by alice #20
 |---|---|
 | `paging_capped` | The run reached `MaxItems` and more follow. `--limit N` raises the stop. |
 | `paging_loop` | The server gave a cursor again, or a page equal to the one before, which is not printed. |
-| `paging_cut` | More follows and there is no way to it, a total shrinks, or the end mark is missing or null (a null `Next` is an end). |
+| `paging_cut` | More follows and there is no way to it, a total shrinks or becomes null, or `hasNextPage` or a cursor's object is null (a null `Next` is an end). |
 
 A later page that fails, or has an error beside its data, is exit 11 too, with the server's code and reason; what came is printed in every format. A first page that fails has [an exit code of its own](agents.md#exit-codes).
 

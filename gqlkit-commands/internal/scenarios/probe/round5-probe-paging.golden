@@ -740,7 +740,7 @@ stdout:
   | {"id":"19","name":"n19"}
   | {"id":"20","name":"n20"}
 stderr:
-  | {"code":"paging_cut","message":"the server's total became smaller while its pages were read, so items may be missing; stopped after 20","exit":11}
+  | {"code":"paging_cut","message":"the server's total became smaller or null while its pages were read, so items may be missing; stopped after 20","exit":11}
 request 1: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
   variables: {"page":1,"perPage":10}
 request 2: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }

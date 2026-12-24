@@ -171,7 +171,7 @@ func TestRegressionANullEndMark(t *testing.T) {
 		},
 		"number": {
 			commands.NumberPages{LimitVar: limit, PageVar: "at", Items: "rows", HasNext: "info.more", PageSize: 2, MaxItems: 100}, `"info":{"more":true,"next":null,"total":null}`,
-			[]string{`"info":{"more":null,"next":null,"total":null}`, `"info":null`, `"info":{"next":null,"total":null}`, ""}, []string{`"info":{"more":false,"next":null,"total":null}`},
+			[]string{`"info":{"next":null,"total":null}`, ""}, []string{`"info":{"more":false,"next":null,"total":null}`, `"info":{"more":null,"next":null,"total":null}`, `"info":null`}, // the empty page says it
 		},
 		"number of a count": {
 			commands.NumberPages{LimitVar: limit, PageVar: "at", Items: "rows", TotalPages: "info.total", PageSize: 2, MaxItems: 100}, `"info":{"more":null,"next":null,"total":2}`,

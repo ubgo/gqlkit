@@ -616,7 +616,7 @@ Most of these bugs were in a text, in help or in the look of the output. The fil
 | Second blind test of the rewrite, P7: a wrapper that called `next` again after a failure got an error about the second call. | `TestRegressionNextAfterAFailure` |
 | Second blind test of the rewrite, P10: an age on a day was counted in UTC. | `TestRegressionTheDayOfTheClock` (New York, Berlin, a day of 23 and of 25 hours) |
 | Second blind test of the rewrite, P11: `--name $NAME --dry-run` with `NAME` unset named a thing `--dry-run` and ran for real. | `TestRegressionAFlagAsAValue`; `vault` steps P11 |
-| Second blind test of the rewrite, P13: a null `pageInfo`, `hasNextPage`, total or parent of a cursor ended a list with exit 0. | `TestRegressionANullEndMark` (every style); `probe` steps F60 |
+| Second blind test of the rewrite, P13: a null `pageInfo`, `hasNextPage` or parent of a cursor, and a total that became null, ended a list with exit 0. | `TestRegressionANullEndMark` (every style); `probe` steps F60 |
 | Second blind test of the rewrite, P14: a lookup that failed with a status and data had exit 1. | `TestRegressionTheStatusOfALookup`; `vault` steps P14 |
 | Second blind test of the rewrite, P16: a null in a template printed `<no value>`. | `internal/output` `TestRegressionNullInATemplate` |
 
