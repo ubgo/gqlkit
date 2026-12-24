@@ -102,7 +102,7 @@ func (x *codeUses) ofCommand(c *commandspec.Command) {
 		}
 	}
 	if wrapped(c) {
-		if f := x.add(c, codeName(c), roleWrap, "func(c *commands.Ctx, a "+x.p.args[c]+", next func() error) error", "Custom.Code"); f != nil {
+		if f := x.add(c, codeName(c), roleWrap, "func(c *commands.Ctx, args "+x.p.args[c]+", next func() error) error", "Custom.Code"); f != nil {
 			f.lines = append(f.lines, typed)
 		}
 	}
@@ -159,7 +159,7 @@ func (f *codeField) doc() string {
 	case roleWrap:
 		return "runs around " + joinAnd(f.lines) + "."
 	case roleCell:
-		return "makes " + joinAnd(f.lines) + "."
+		return "is " + joinAnd(f.lines) + "."
 	case rolePrint:
 		return "writes " + joinAnd(f.lines) + "."
 	}
@@ -195,7 +195,34 @@ func joinAnd(items []string) string {
 func (p *plan) fillType(c *commandspec.Command, a *commandspec.Arg) string {
 	t := *p.g.typeOf(c, a)
 	t.NonNull = true
-	return wrap(&t, p.baseType(t.Name(), false), inRequest)
+	if a.Field == "" && p.textScalar(&t) {
+		return wrap(p.flagType(&t), "string", inRequest)
+	}
+	if a.Field == "" {
+		t = *p.flagType(&t)
+	}
+	return wrap(&t, p.baseType(t.Name(), p.secretField(c, a)), inRequest)
+}
+
+// secretField is whether an argument is a field of an input type that a
+// command marks secret: the type is one for all of them.
+func (p *plan) secretField(c *commandspec.Command, a *commandspec.Arg) bool {
+	over := p.g.objectsOver(c, a)
+	return len(over) > 0 && p.secret[over[len(over)-1].def.Name+"."+a.Field[strings.LastIndex(a.Field, ".")+1:]]
+}
+
+// checkSecretFields refuses a value written into the code for a field that is
+// a secret in another command.
+func (p *plan) checkSecretFields() error {
+	var errs []error
+	for _, c := range p.g.list.Commands {
+		for _, a := range c.Args {
+			if by := p.g.givenBy(a); a.Fill == nil && by != "" && p.secretField(c, a) {
+				errs = append(errs, fmt.Errorf("command %s: argument %s: %s writes it into the code, and another command marks this field Secret; use m.Fill", c.Name, a.Name, by))
+			}
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // codeUse is one function an output setting names.

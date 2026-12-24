@@ -55,13 +55,17 @@ func (f *JSONInput) Object(path string) (*Object, error) {
 	return o, nil
 }
 
-// List reads a flag of JSONListFlag as the whole list.
+// List reads the flag as a whole list: the items of a JSONListFlag, or the JSON
+// list of a JSONFlag.
 func (f *JSONInput) List(path string) (*Object, error) {
 	v, given, err := f.value()
 	if err != nil {
 		return nil, err
 	}
-	list, _ := v.([]any)
+	list, ok := v.([]any)
+	if given && !ok {
+		return nil, usage("%s must be a JSON list", f.entry.label())
+	}
 	return &Object{name: path, list: list, given: given, by: f.entry.label()}, nil
 }
 

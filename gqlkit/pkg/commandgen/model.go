@@ -267,6 +267,9 @@ func (m *Model) Set(c *commandspec.Command, arg string, value any) error {
 // Arg.Flag to "" to take it away. A list that comes last takes every word
 // left; "..." after its name says so, and fails for anything else.
 func (m *Model) Positional(c *commandspec.Command, names ...string) error {
+	if c != nil && len(c.PositionalArgs()) > 0 {
+		return fmt.Errorf("Positional %s: argument %s is a word already; name every word in one call", c.Name, c.PositionalArgs()[0].Name)
+	}
 	for i, p := range names {
 		name, variadic := strings.CutSuffix(p, "...")
 		a, err := argOf("Positional", c, name)

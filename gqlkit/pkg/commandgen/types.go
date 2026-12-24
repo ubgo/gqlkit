@@ -17,11 +17,22 @@ import (
 type goType struct {
 	name, doc string
 	fields    []goField
+	// args says that it goes to the app's Go and never into JSON; defaults
+	// that it needs withDefaults.
+	args, defaults bool
 }
 
+// goField is one field. Of a variable, an argument or a field of an input it
+// has the schema's type and default.
 type goField struct {
 	name, goType, json, doc string
 	omit                    bool // left out of the JSON when it is not set
+	typ                     *ast.Type
+	def                     *ast.Value
+	secret                  bool
+	// text says that it is a text whatever the schema's scalar is: nobody gave
+	// the scalar a kind, and a flag takes it as text.
+	text bool
 }
 
 // enumType is an enum of types_gen.go, with the constant of each value.
@@ -157,7 +168,8 @@ func (p *plan) planTypes() error {
 		}
 	}
 	p.typeNames = map[string]string{}
-	p.vars, p.results, p.rows = map[*commandspec.Command]string{}, map[*commandspec.Command]string{}, map[*commandspec.Command]string{}
+	p.vars, p.argTypes, p.inputTypes = map[*commandspec.Command]*goType{}, map[*commandspec.Command]*goType{}, map[string]*goType{}
+	p.results, p.rows = map[*commandspec.Command]string{}, map[*commandspec.Command]string{}
 	enums := p.usedEnums()
 	for _, d := range enums {
 		p.typeNames[d.Name] = n.name(exported(d.Name), "Enum", "the enum "+d.Name)
@@ -248,21 +260,18 @@ func (p *plan) enumType(n *typeNamer, d *ast.Definition) *enumType {
 
 func (p *plan) inputStruct(d *ast.Definition) *goType {
 	name := p.typeNames[d.Name]
-	out := &goType{name: name, doc: fmt.Sprintf("%s is the input type %s.", name, d.Name)}
+	out := &goType{name: name, doc: fmt.Sprintf("%s is the input %s.", name, d.Name), defaults: p.conditions[d.Name] && p.hasDefault[d.Name]}
 	names := nameSet{"withDefaults": true}
 	for _, f := range d.Fields {
-		t, omit := p.fieldType(f.Type, f.DefaultValue, p.secret[d.Name+"."+f.Name], inInput)
-		out.fields = append(out.fields, goField{names.pick(goName(f.Name), ""), t, f.Name, defaultDoc(f.DefaultValue), omit})
+		secret := p.secret[d.Name+"."+f.Name]
+		t, omit := p.fieldType(f.Type, f.DefaultValue, secret, inInput)
+		out.fields = append(out.fields, goField{
+			name: names.pick(goName(f.Name), ""), goType: t, json: f.Name, doc: f.Description, omit: omit,
+			typ: f.Type, def: f.DefaultValue, secret: secret,
+		})
 	}
+	p.inputTypes[d.Name] = out
 	return out
-}
-
-// defaultDoc says what the server takes for a field left out.
-func defaultDoc(v *ast.Value) string {
-	if v == nil {
-		return ""
-	}
-	return "default " + commandspec.LineText(v.String())
 }
 
 // commandTypes shapes the types of one command.
@@ -272,29 +281,57 @@ func (p *plan) commandTypes(n *typeNamer, c *commandspec.Command) {
 	typed := "`" + p.typed(c) + "`"
 	vars := &goType{name: n.name(base+"Vars", "Command", what)}
 	vars.doc = vars.name + " are the variables of " + typed + "."
-	args := &goType{}
-	names := nameSet{}
+	args := &goType{args: true}
+	names := nameSet{"withDefaults": true}
 	for _, a := range op.Field.Arguments {
 		if g.argDropped(op, a) {
 			continue
 		}
 		x := c.Arg(a.Name)
-		t, omit := p.fieldType(a.Type, a.DefaultValue, x != nil && x.Secret, inRequest)
-		f := goField{names.pick(goName(a.Name), ""), t, a.Name, defaultDoc(a.DefaultValue), omit}
+		f := goField{name: names.pick(goName(a.Name), ""), json: a.Name, typ: p.flagType(a.Type), def: a.DefaultValue, secret: x != nil && x.Secret}
+		f.goType, f.omit = p.fieldType(f.typ, f.def, f.secret, inRequest)
+		if f.text = p.textScalar(f.typ); f.text && !f.secret {
+			f.goType = strings.ReplaceAll(wrap(f.typ, "string", inRequest), "**", "*")
+			if f.omit {
+				f.goType = optional(strings.TrimPrefix(f.goType, "*"))
+			}
+		}
 		vars.fields = append(vars.fields, f)
 		if given, _ := argOf("", c, a.Name); given != nil && !given.Filled() {
+			if f.def != nil {
+				f.doc = f.name + " is " + commandspec.LineText(f.def.String()) + " by default."
+			}
 			args.fields = append(args.fields, f)
 		}
 	}
-	p.vars[c] = vars.name
+	p.vars[c] = vars
 	p.types = append(p.types, vars)
 	if name := p.args[c]; name != "" {
 		args.name = n.name(name, "Command", what)
-		p.args[c] = args.name
-		args.doc = fmt.Sprintf("%s is what %s is given, with the schema's defaults for what is left out.", args.name, typed)
+		p.args[c], p.argTypes[c] = args.name, args
+		args.doc = fmt.Sprintf("%s is what %s is given.", args.name, typed)
+		args.defaults = c.Confirm != nil && c.Confirm.If != ""
 		p.types = append(p.types, args)
 	}
 	p.answerTypes(n, c, base, what)
+}
+
+// textScalar is whether a variable is of a scalar nobody gave a kind, given by
+// a flag as text and not as JSON.
+func (p *plan) textScalar(t *ast.Type) bool {
+	return p.g.anyScalar(t.Name()) && (t.Elem == nil || t.Elem.Elem == nil)
+}
+
+// flagType is the type of an argument as its flag gives it: a list flag has no
+// way to say null for an item.
+func (p *plan) flagType(t *ast.Type) *ast.Type {
+	if t.Elem == nil || t.Elem.Elem != nil || p.g.inputType(t.Name()) != nil || p.g.kindOf(t.Name()) == commandspec.ArgJSON {
+		return t
+	}
+	item, list := *t.Elem, *t
+	item.NonNull = true
+	list.Elem = &item
+	return &list
 }
 
 // typesFile writes types_gen.go.
@@ -311,27 +348,41 @@ func (p *plan) typesFile() *goFile {
 		}
 	}
 	for _, t := range p.types {
-		f.p("%s", comment(t.doc))
-		if len(t.fields) == 0 {
-			f.p("type %s struct{}\n", t.name)
-			continue
-		}
+		p.writeType(f, t)
+	}
+	return f
+}
+
+func (p *plan) writeType(f *goFile, t *goType) {
+	f.p("%s", comment(t.doc))
+	if len(t.fields) == 0 {
+		f.p("type %s struct{}\n", t.name)
+	} else {
 		f.p("type %s struct {", t.name)
 		for _, x := range t.fields {
+			if strings.TrimSpace(x.doc) != "" {
+				f.p("%s", comment(x.doc))
+			}
 			tag := x.json
 			if x.omit {
 				tag += ",omitzero"
 			}
-			doc := ""
-			if x.doc != "" {
-				doc = " // " + x.doc
+			if tag = fmt.Sprintf(" `json:%q`", tag); t.args {
+				tag = ""
 			}
-			if strings.Contains(x.goType, "json.") {
-				f.std["encoding/json"] = true
-			}
-			f.p("%s %s `json:%q`%s", x.name, x.goType, tag, doc)
+			f.use(x.goType)
+			f.p("%s %s%s", x.name, x.goType, tag)
 		}
 		f.p("}\n")
 	}
-	return f
+	if t.defaults {
+		p.writeDefaults(f, t)
+	}
+}
+
+// use notes the package a Go type is of.
+func (f *goFile) use(goType string) {
+	if strings.Contains(goType, "json.") {
+		f.std["encoding/json"] = true
+	}
 }

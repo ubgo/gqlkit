@@ -1,0 +1,161 @@
+package commandgen
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+// runSDL has what the library's sample does not: fields of nested and optional
+// objects a hook sets, words for them, scalars without a kind, lists of lists.
+const runSDL = `
+scalar Money
+scalar JSON
+scalar Day
+enum Level { LOW HIGH }
+type Query {
+  pages(page: Int!, size: Int!, q: String): Page!
+  boxes(box: Box, level: Level = LOW): [Item!]!
+}
+type Mutation {
+  make(input: Make!, level: Level = LOW): Boolean!
+  move(at: [[Int!]!]!, price: Money, prices: [Money!], extra: JSON, tags: [String!], on: Day, n: Int! = 4): Boolean!
+  drop(input: Drop!): Boolean!
+}
+type Page { rows: [Item!]! more: Boolean! }
+type Item { id: ID! }
+input Make { title: String! box: Box! note: String style: Style count: Int! }
+input Drop { reason: String note: String }
+input Box { team: ID size: Int! = 1 }
+input Style { tone: String border: Level = HIGH depth: Int }
+`
+
+func runHook(m *Model) error {
+	m.App.Name = "acme"
+	makes, move, boxes, drop := m.Field("make"), m.Field("move"), m.Field("boxes"), m.Field("drop")
+	if err := steps(
+		m.Page(m.Field("pages"), commandspec.PagingSpec{Style: commandspec.PagingPage, Page: "page", Limit: "size", HasNext: "more", Items: "rows"}),
+		m.Positional(makes, "input.title"),
+		m.Fill(makes, "input.box.team", "Team"),
+		m.Fill(makes, "input.count", "Count"),
+		m.Set(makes, "input.style.tone", "calm"),
+		m.FillWhenGiven(boxes, "box.team", "Team"),
+	); err != nil {
+		return err
+	}
+	makes.Arg("input.count").Flag = "count"
+	makes.Arg("input.style.depth").Default = 2
+	makes.Confirm = &commandspec.Confirm{Message: "Make {title} at {level}, {input.style.border}, {input.note}?", If: "Asks"}
+	move.Arg("n").Default = 9
+	move.Arg("tags").Default = []string{"a", "b"}
+	move.Arg("extra").Default = map[string]any{"k": 1}
+	drop.Arg("input.note").Flag = ""
+	return nil
+}
+
+const runMain = `package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"example.com/fixtures/list"
+	"github.com/spf13/cobra"
+	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+)
+
+func main() {
+	root := &cobra.Command{Use: "acme", SilenceUsage: true}
+	app := list.MustMount(root, list.Code{
+		Team:  func(*commands.Ctx) (commands.ID, error) { return "t1", nil },
+		Count: func(*commands.Ctx) (int, error) { return 7, nil },
+		Asks: func(a list.MakeArgs) bool {
+			style, _ := a.Input.Style.Get()
+			border, _ := style.Border.Get()
+			fmt.Fprintf(os.Stderr, "asked %s %s %s\n", a.Input.Title, *a.Level, border)
+			return a.Input.Title == "ask"
+		},
+	}, commands.Options{Send: func(_ context.Context, _ *cobra.Command, r commands.Request) (*commands.Response, error) {
+		fmt.Printf("%s\n", r.Variables)
+		return &commands.Response{Data: []byte(map[string]string{"pages": ` + "`" + `{"pages":{"rows":[],"more":false}}` + "`" + `, "boxes": ` + "`" + `{"boxes":[]}` + "`" + `}[r.Command])}, nil
+	}})
+	commands.End(app.Execute(os.Args[1:]))
+}
+`
+
+// TestGeneratedRuns builds a generated program and looks at what it sends.
+func TestGeneratedRuns(t *testing.T) {
+	t.Parallel()
+	schema := filepath.Join(t.TempDir(), "schema.graphql")
+	dir := module(t)
+	if err := cmpErrs(os.WriteFile(schema, []byte(runSDL), 0o600), os.WriteFile(filepath.Join(dir, "main.go"), []byte(runMain), 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	res, err := Build(Config{
+		Schema: []string{schema}, Package: "list", InputObjects: InputObjects{Flatten: commandspec.Ptr(2)},
+		Scalars: map[string]string{"JSON": commandspec.ArgJSON, "Day": commandspec.ArgDate},
+	}, Hook(runHook))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fault := range walk(res) {
+		t.Error(fault)
+	}
+	if err := res.write(filepath.Join(dir, "list")); err != nil {
+		t.Fatal(err)
+	}
+	goIn(t, dir, "build", "-o", "acme", ".")
+	for _, tc := range []struct{ name, args, sent, says string }{
+		{"required paging starts at the first page", "pages", `{"page":1,"size":100}`, ""},
+		{"a page of the person's", "pages --page 3 --size 5 --q x", `{"page":3,"size":5,"q":"x"}`, ""},
+		{"the word, the fills, Set and Default", "make a", `{"input":{"title":"a","box":{"team":"t1"},"style":{"tone":"calm","depth":2},"count":7}}`, "asked a LOW HIGH"},
+		{"the flag beside a fill", "make --title a --count 0 --box-size 4", `{"input":{"title":"a","box":{"team":"t1","size":4},"style":{"tone":"calm","depth":2},"count":0}}`, ""},
+		{"JSON beside a fill, null kept", `make --input-json {"title":"j","count":1,"note":null,"style":{"depth":5}}`, `{"input":{"title":"j","box":{"team":"t1"},"note":null,"style":{"tone":"calm","depth":5},"count":1}}`, ""},
+		{"JSON for what a hook sets", `make a --input-json {"style":{"tone":"loud"}}`, "", "input.style.tone"},
+		{"JSON for what a hook fills", `make a --box-json {"team":"t2"}`, "", "input.box.team"},
+		{"null for an object a hook sets a field of", `make a --input-json {"style":null}`, "", "input.style"},
+		{"the word and the JSON", `make a --input-json {"title":"b"}`, "", "both give input.title"},
+		{"no title", "make", "", "TITLE (or --title, or title in --input-json)"},
+		{"the question shows defaults", "make ask", "", "Make ask at LOW, HIGH, (none)?"},
+		{"the question shows what is given", "make ask --level high --note hi --style-border low --yes", `{"input":{"title":"ask","box":{"team":"t1"},"note":"hi","style":{"tone":"calm","border":"LOW","depth":2},"count":7},"level":"HIGH"}`, "asked ask HIGH LOW"},
+		{"defaults of a hook", "move --at [[1,2],[3]]", `{"at":[[1,2],[3]],"extra":{"k":1},"tags":["a","b"],"n":9}`, ""},
+		{"values over the defaults", "move --at [] --price 5 --prices 1 --prices x --extra null --tags c --on 2026-01-31 --n 0", `{"at":[],"price":"5","prices":["1","x"],"extra":null,"tags":["c"],"on":"2026-01-31","n":0}`, ""},
+		{"a list that is none", "move --at 5", "", "--at must be a JSON list"},
+		{"an item of the wrong kind", `move --at [["a"]]`, "", "at[0][0]"},
+		{"an optional object left out", "boxes", `{}`, ""},
+		{"a fill with its object", "boxes --size 2", `{"box":{"team":"t1","size":2}}`, ""},
+		{"an empty required object", "drop", "", "--input-json (or a flag of its fields)"},
+		{"a field without a flag", `drop --input-json {"note":"n"}`, `{"input":{"note":"n"}}`, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			var out, errs strings.Builder
+			cmd := exec.CommandContext(t.Context(), filepath.Join(dir, "acme"), strings.Fields(tc.args)...)
+			cmd.Stdout, cmd.Stderr = &out, &errs
+			failed := cmd.Run() != nil
+			sent, _, _ := strings.Cut(out.String(), "\n")
+			if !sameJSON(sent, tc.sent) {
+				t.Errorf("sent %s, want %s\n%s", sent, tc.sent, errs.String())
+			}
+			if !strings.Contains(errs.String(), tc.says) {
+				t.Errorf("says %s, want %s", errs.String(), tc.says)
+			}
+			if tc.sent == "" && !failed {
+				t.Error("exit 0")
+			}
+		})
+	}
+}
+
+// sameJSON compares two JSON texts, or two empty ones.
+func sameJSON(a, b string) bool {
+	x, errA := decodeJSON([]byte(a))
+	y, errB := decodeJSON([]byte(b))
+	return a == b || errA == nil && errB == nil && reflect.DeepEqual(x, y)
+}

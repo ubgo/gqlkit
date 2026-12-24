@@ -26,6 +26,11 @@ func (g *generator) checkArgs(c *commandspec.Command) []error {
 			errs = append(errs, g.readSettings(c, a)...)
 		}
 	}
+	for i, a := range c.PositionalArgs() {
+		if a.Positional != i+1 {
+			errs = append(errs, fmt.Errorf("argument %s: Positional is %d, and the words before it are %d; use m.Positional, which counts them", a.Name, a.Positional, i))
+		}
+	}
 	errs = append(errs, g.checkLeftOut(c)...)
 	if len(errs) > 0 {
 		return errs
@@ -107,7 +112,7 @@ func unfit(a *commandspec.Arg, choices bool) string {
 	switch {
 	case a.Secret && !text:
 		return fmt.Sprintf("Secret is for one text, and it is %s; for a secret inside JSON name its field in SecretFields", kindText(a))
-	case a.File && !text:
+	case a.File && (!text || commandspec.NamedType(a.Type) == "ID"):
 		return fmt.Sprintf("File sends a file's text, and it is %s", kindText(a))
 	case a.Bool != nil && (a.List || a.Kind != commandspec.ArgEnum && a.Kind != commandspec.ArgString):
 		return fmt.Sprintf("Bool makes a switch of two texts or enum values, and it is %s", kindText(a))
@@ -200,6 +205,20 @@ func (g *generator) checkLeftOut(c *commandspec.Command) []error {
 		}
 	}
 	return errs
+}
+
+// noteUnsent notes each variable of the request that nothing gives a value: a
+// hook took its flag, and the server's default holds.
+func (g *generator) noteUnsent(c *commandspec.Command) {
+	op := g.ops[c]
+	for _, v := range op.Field.Arguments {
+		if g.argDropped(op, v) || slices.ContainsFunc(c.Args, func(a *commandspec.Arg) bool {
+			return a.Var == v.Name && (has(a) || g.givenBy(a) != "" || g.pagedBy(c, a) != "")
+		}) {
+			continue
+		}
+		g.note(c, "argument %s is never sent: it has no flag and nothing fills it", v.Name)
+	}
 }
 
 // checkObjects checks each input object against what its fields are given.

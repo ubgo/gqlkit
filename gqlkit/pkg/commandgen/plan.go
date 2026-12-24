@@ -32,8 +32,12 @@ type plan struct {
 	types     []*goType
 	typeNames map[string]string
 	enumTypes []*enumType
-	// vars, results and rows are the type names of each generated command.
-	vars, results, rows map[*commandspec.Command]string
+	// vars and argTypes are the variables and the arguments of each command,
+	// results and rows the names of its answer's types; inputTypes are the
+	// input types by their name in the schema.
+	vars, argTypes map[*commandspec.Command]*goType
+	results, rows  map[*commandspec.Command]string
+	inputTypes     map[string]*goType
 	// code are the functions the app gives.
 	code []*codeField
 }

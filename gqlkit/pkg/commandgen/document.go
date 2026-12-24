@@ -42,13 +42,13 @@ func (g *generator) addDocument(name, text string) error {
 func (p *plan) documentTypes(n *typeNamer, d *document) {
 	what := "the document " + d.name
 	vars := &goType{name: n.name(d.name+"Vars", "Document", what)}
-	vars.doc = fmt.Sprintf("%s are the variables of %s.", vars.name, d.name)
+	vars.doc = fmt.Sprintf("%s are the variables of %sOp.", vars.name, d.name)
 	names := nameSet{}
 	for _, v := range d.op.VariableDefinitions {
 		t, omit := p.fieldType(v.Type, v.DefaultValue, false, inRequest)
-		vars.fields = append(vars.fields, goField{names.pick(goName(v.Variable), ""), t, v.Variable, defaultDoc(v.DefaultValue), omit})
+		vars.fields = append(vars.fields, goField{name: names.pick(goName(v.Variable), ""), goType: t, json: v.Variable, omit: omit})
 	}
 	p.types = append(p.types, vars)
-	a := &answer{plan: p, n: n, base: d.name, what: what, typed: d.name}
+	a := &answer{plan: p, n: n, base: d.name, what: what, typed: d.name + "Op", ofRow: map[*goType]bool{}}
 	d.vars, d.result = vars.name, a.shape(nil, d.op.SelectionSet, d.name+"Result", "", false)
 }

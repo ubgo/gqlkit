@@ -14,11 +14,18 @@ import (
 func (p *plan) answerTypes(n *typeNamer, c *commandspec.Command, base, what string) {
 	root := p.g.rootOf(c)
 	rows, typed := p.g.rowsField(c)
-	a := &answer{plan: p, n: n, base: base, what: what, typed: "`" + p.typed(c) + "`", rows: rows, hasRows: typed, list: c.List}
+	a := &answer{plan: p, n: n, base: base, what: what, ofRow: map[*goType]bool{}, typed: "`" + p.typed(c) + "`", rows: rows, hasRows: typed, list: c.List}
 	_, secret := p.g.secretBy(root.ObjectDefinition, root.Name)
 	t := root.Definition.Type
+	at := len(p.types)
 	p.results[c] = wrap(t, a.shape(t, root.SelectionSet, base+"Result", "", secret), inAnswer)
 	p.rows[c] = a.row
+	if p.nullable(c) {
+		// A null that means "no such thing" is an error, never an answer.
+		p.results[c] = strings.TrimPrefix(p.results[c], "*")
+	}
+	// The rows and what is in them stand last.
+	slices.SortStableFunc(p.types[at:], func(x, y *goType) int { return boolInt(a.ofRow[x]) - boolInt(a.ofRow[y]) })
 }
 
 // rowsField is the path of the field that holds a command's rows, "" for the
@@ -42,6 +49,8 @@ type answer struct {
 	rows              string // the path of the rows
 	hasRows, list     bool
 	row               string // the type of a row, once it is shaped
+	ofRow             map[*goType]bool
+	within            string // the type whose field is being shaped
 }
 
 // shape is the Go type of one value: a struct of its own for an object, with
@@ -51,19 +60,21 @@ func (a *answer) shape(t *ast.Type, set ast.SelectionSet, name, path string, sec
 		return a.baseType(t.Name(), secret)
 	}
 	isRow := a.hasRows && path == a.rows
-	if isRow && (a.list || path != "") {
+	// The items of a list are its rows, also where jq makes others of them.
+	item := isRow && (a.list || path != "") || path == "" && t != nil && t.Elem != nil
+	if item {
 		name = a.base + "Row"
 	}
 	out := &goType{name: a.n.name(name, "Command", a.what)}
 	a.types = append(a.types, out)
+	a.ofRow[out] = a.hasRows && (path == a.rows || a.rows == "" || strings.HasPrefix(path, a.rows+"."))
 	switch {
-	case isRow && (a.list || path != ""):
-		a.row = out.name
+	case item:
 		out.doc = fmt.Sprintf("%s is one item of %s.", out.name, a.typed)
 	case path == "":
 		out.doc = fmt.Sprintf("%s is the answer of %s.", out.name, a.typed)
 	default:
-		out.doc = fmt.Sprintf("%s is %s in the answer of %s.", out.name, path, a.typed)
+		out.doc = fmt.Sprintf("%s is %s in %s.", out.name, path[strings.LastIndex(path, ".")+1:], a.within)
 	}
 	if isRow {
 		a.row = out.name
@@ -71,6 +82,7 @@ func (a *answer) shape(t *ast.Type, set ast.SelectionSet, name, path string, sec
 	names := nameSet{}
 	for _, f := range merged(set) {
 		inner := strings.TrimPrefix(path+"."+f.alias, ".")
+		a.within = out.name
 		x := a.field(f, out.name, inner)
 		x.name = names.pick(goName(f.alias), "")
 		out.fields = append(out.fields, x)
@@ -89,7 +101,7 @@ func (a *answer) field(f answerKey, parent, path string) goField {
 	if f.some {
 		return goField{goType: optional(strings.TrimPrefix(t, "*")), json: f.alias, omit: true}
 	}
-	return goField{goType: t, json: f.alias}
+	return goField{goType: t, json: f.alias, omit: !f.typ.NonNull}
 }
 
 // answerKey is one name of an answer with everything asked for under it.
@@ -130,4 +142,18 @@ func merged(set ast.SelectionSet) []answerKey {
 	}
 	walk(set, false)
 	return out
+}
+
+// nullable is whether a command's answer may be null, which then means that
+// there is no such thing.
+func (p *plan) nullable(c *commandspec.Command) bool {
+	t := p.g.ops[c].Field.Type
+	return !t.NonNull && t.Elem == nil && c.Kind == commandspec.KindQuery
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

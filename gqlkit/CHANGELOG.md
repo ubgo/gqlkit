@@ -6,6 +6,21 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 
 ## [Unreleased]
 
+### Breaking
+
+Why: the command generator wrote a list that the runner read again on every run, and settings that disagreed were settled there, sometimes to a wrong result without a word. It now writes plain, typed Go: one function per command that shows everything the command does. Settings that disagree fail the generation with a message naming both, and a renamed argument no longer compiles. Only `pkg/commandgen` and `pkg/commandspec` change; the Go and TypeScript clients do not. Hooks written for v0.14.4 must change:
+
+- The generated package is `Mount`, a typed `Code` struct for the app's own functions, and one file per group, with `types_gen.go` for the variables, arguments, answers and enums. `Generate` compiles it in a temporary folder before it replaces anything, so the module needs `github.com/ubgo/gqlkit/gqlkit-commands` first, and deletes its own files it no longer writes.
+- `Fill` and `FillAll` name a function of `Code` instead of a value; `List.Values`, `Arguments`, `Arg.Source` and `Command.Values` are gone. `FillWhenGiven` leaves an optional object alone that nobody gave; `Set` writes a fixed value.
+- `Confirm.If` names a function of `Code` too, given the command's typed arguments, and `Confirm.With` gives words of the question. `Confirm.When` and `Confirm.Match` are gone.
+- `Page` takes every part by name (`Limit: "list.limit"`, `Items: "rows"`, `Total: "page.total"`), as field paths and not jq.
+- `ColumnFromFunc(title, "WidgetTags")` and `Format.Code` name functions of `Code`. The format kind `lines`, `Output.Formats` for the whole list, `Pretty`, `Unwrap`, `YAML`, `Table.Time` and `Output.Default` for a terminal or a pipe are gone.
+- `ModeReplace`, named hooks, `Templates`, `ClashPrefix`, `CustomSpec.MoreArgs`, `Arg.SendDefault`, `Arg.HiddenFlag`, `Summary.Changes` and the summary's hints are gone. A default a hook sets is always sent; the git diff of the generated code shows what changed.
+- `Arg.Secret` is for one text; for a secret inside JSON name it in `Arg.SecretFields`. `m.Copy` makes a second command of an operation and `m.Document` declares a document of the app's own.
+- `Command.Document` is only read; `commandspec.Equal`, `Clone`, `ValidateList` and the functions that read a list for the runner are gone, and so is `pkg/jqshape`.
+
+The entries below were written for the generator this replaces. Those on names, input objects, selections, help and exit codes still hold where they do not contradict the list above.
+
 Why: an app that mounts with its own flag settings published an `llms.txt` that disagreed with `describe --llms` (it said `-y` only on commands that confirm, where the app puts it everywhere). A gap hunt over build-time vs run-time, claims vs behaviour, settings not honoured and asymmetries found 48 such gaps across both modules; these are the generator and list halves.
 
 ### Added

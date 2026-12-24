@@ -56,10 +56,16 @@ func (o *Object) Check(check func(o *Object) error, set ...string) error {
 	}
 	var stand []string
 	for _, path := range append(set, o.mayLack...) {
-		if parent, _, nested := cutLast(path); !o.Has(path) && (!nested || o.Has(parent)) {
-			stand = append(stand, path)
-			o.at(parent)[lastName(path)] = awaited{}
+		parent, name, nested := cutLast(path)
+		if o.Has(path) || nested && !o.Has(parent) {
+			continue
 		}
+		in := o.at(parent)
+		if in == nil { // null, or no object at all
+			return usage("%s gives no object at %s.%s, where the command itself sets %s; leave it out", o.giver(parent), o.name, parent, name)
+		}
+		stand = append(stand, path)
+		in[name] = awaited{}
 	}
 	err := check(o)
 	for _, path := range stand {
@@ -111,8 +117,6 @@ func cutLast(path string) (parent, name string, nested bool) {
 	}
 	return path[:at], path[at+1:], true
 }
-
-func lastName(path string) string { _, name, _ := cutLast(path); return name }
 
 // at is the object at a path that has one; the whole for "".
 func (o *Object) at(path string) map[string]any {

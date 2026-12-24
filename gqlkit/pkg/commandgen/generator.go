@@ -79,7 +79,7 @@ func (g *generator) build(pkg string) (*Model, error) {
 		return nil, err
 	}
 	p := g.plan(m)
-	if err := p.planTypes(); err != nil {
+	if err := errors.Join(p.checkSecretFields(), p.planTypes()); err != nil {
 		return nil, err
 	}
 	var err error
@@ -150,6 +150,7 @@ func (g *generator) settleCommand(c *commandspec.Command) error {
 		}
 		errs = append(errs, g.checkArgs(c)...)
 		g.startPaging(c)
+		g.noteUnsent(c)
 	}
 	errs = append(errs, g.nameFlags(c), g.checkConfirm(c), g.checkOutput(c))
 	return errors.Join(errs...)

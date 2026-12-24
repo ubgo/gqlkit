@@ -71,6 +71,9 @@ func (g *generator) readValue(c *commandspec.Command, a *commandspec.Arg, v any)
 	if x == nil {
 		return nil, errors.New("is null, which is no value; leave it out")
 	}
+	if name := g.typeOf(c, a).Name(); a.Field == "" && plain(a) && g.anyScalar(name) && !allTexts(x) {
+		return nil, fmt.Errorf("is no text, and nobody says what the scalar %s is; name its kind in Config.Scalars", name)
+	}
 	x, err = g.readTyped(g.typeOf(c, a), x)
 	if err != nil {
 		return nil, err
@@ -98,6 +101,15 @@ func validText(v any) bool {
 	return true
 }
 
+// allTexts is whether a value is a text or a list of texts.
+func allTexts(v any) bool {
+	items, isList := v.([]any)
+	if !isList {
+		items = []any{v}
+	}
+	return !slices.ContainsFunc(items, func(x any) bool { _, isText := x.(string); return !isText })
+}
+
 func decodeJSON(b []byte) (any, error) {
 	dec := json.NewDecoder(bytes.NewReader(b))
 	dec.UseNumber()
@@ -112,9 +124,10 @@ func decodeJSON(b []byte) (any, error) {
 }
 
 // splitItems are the items of a list written as one text, split as its flag
-// is: "[]" is no item.
+// is: "[]" is no item, but where an item may be any text it is that text.
 func (g *generator) splitItems(a *commandspec.Arg, text string) []string {
-	if strings.TrimSpace(text) == "[]" {
+	anyText := a.Kind == commandspec.ArgString && len(a.Choices) == 0 && commandspec.NamedType(a.Type) != "ID"
+	if strings.TrimSpace(text) == "[]" && (!anyText || g.splits(a)) {
 		return nil
 	}
 	if !g.splits(a) {

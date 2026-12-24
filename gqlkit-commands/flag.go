@@ -155,6 +155,20 @@ func (f *Flag[T]) Word(words []string, i int) (v T, given bool, err error) {
 	return v, true, err
 }
 
+// WordInto puts the value of a positional argument at path of o, when the
+// person gave it.
+func (f *Flag[T]) WordInto(words []string, i int, o *Object, path string) error {
+	v, given, err := f.Word(words, i)
+	if err != nil || !given {
+		return err
+	}
+	from := f.entry.label()
+	if i < len(words) {
+		from = "the word " + strings.ToUpper(strings.ReplaceAll(f.entry.name, "-", "_"))
+	}
+	return o.put(path, v, from)
+}
+
 func (f *Flag[T]) value(texts []string, label string) (v T, err error) {
 	for _, text := range texts {
 		if !utf8.ValidString(text) {

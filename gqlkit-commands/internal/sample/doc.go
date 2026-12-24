@@ -18,6 +18,7 @@
 //	Groups   variable: aliases variables, var
 //	         summaries: account "Accounts", event "What happened", job "Background jobs", report
 //	         "Reports", variable "Variables of a project", widget "Widgets"
+//	Select   the widget commands without the owner's apiToken
 //	Document "WorkspaceInfo": query { workspace { id name } }
 //	Add      "variable export": the operation of variables a second time
 //	Position widget get/delete/share id, variable set key, report render id
