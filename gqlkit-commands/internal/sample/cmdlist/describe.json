@@ -1211,7 +1211,15 @@
       "name": "locked"
     },
     {
+      "exit": 129,
+      "name": "interrupted"
+    },
+    {
       "exit": 130,
+      "name": "interrupted"
+    },
+    {
+      "exit": 143,
       "name": "interrupted"
     }
   ]

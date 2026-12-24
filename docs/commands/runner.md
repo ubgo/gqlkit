@@ -39,7 +39,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 ```
 <!-- /ds:block hash=bb736b -->
 
-`main` runs one command line and ends with its exit code: `commands.End(newApp(...).Execute(os.Args[1:]))`. Use `End` and not `os.Exit`: after Ctrl-C it ends the program by the signal, so a shell loop around it stops too.
+`main` runs one command line and ends with its exit code: `commands.End(newApp(...).Execute(os.Args[1:]))`. Use `End` and not `os.Exit`: after Ctrl-C it ends the program by the signal, so a shell loop around it stops too. SIGTERM and SIGHUP end a run the same way, with exit 143 and 129; each ends `c.Context`, so give that to what your Go waits for.
 
 The app's functions are fields of one generated struct. Methods work, so they can share what the app knows:
 

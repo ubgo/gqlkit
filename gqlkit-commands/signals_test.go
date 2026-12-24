@@ -147,11 +147,12 @@ func TestHiddenPrompt(t *testing.T) {
 		kill syscall.Signal
 		sent string
 		by   syscall.Signal
+		exit int
 	}{
 		"typed":            {keys: "wrong\x15hush-é\x7f\x7fhush\r", sent: "hushhush"},
 		"Ctrl-C":           {keys: "hush\x03", by: syscall.SIGINT},
 		"Ctrl-D at once":   {keys: "\x04"},
-		"killed meanwhile": {kill: syscall.SIGTERM, by: syscall.SIGTERM},
+		"killed meanwhile": {kill: syscall.SIGTERM, exit: 143},
 	} {
 		s := &session{t: t}
 		server := httptest.NewServer(http.HandlerFunc(s.serve))
@@ -175,7 +176,7 @@ func TestHiddenPrompt(t *testing.T) {
 		_ = tty.Close()
 		<-copied
 		server.Close()
-		if by != c.by || strings.Contains(shown.String(), "hush") {
+		if by != c.by || c.exit != 0 && cmd.ProcessState.ExitCode() != c.exit || strings.Contains(shown.String(), "hush") {
 			t.Errorf("%s: ended by %v, shows %q", name, by, shown.String())
 		}
 		if echo != nil && !*echo {

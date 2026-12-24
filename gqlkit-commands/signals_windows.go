@@ -12,9 +12,6 @@ func raiseInterrupt() {}
 // signal.
 func interruptGroup() {}
 
-// whenKilled does nothing on Windows: no signal ends a program there.
-func whenKilled(func()) (stop func()) { return func() {} }
-
 // catchSigpipe does nothing on Windows: a write to a closed pipe is an error.
 func catchSigpipe() (stop func()) { return func() {} }
 

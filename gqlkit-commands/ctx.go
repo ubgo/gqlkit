@@ -12,7 +12,7 @@ import (
 // Ctx is one run of one command. It is not a context.Context: give code that
 // takes one Ctx.Context.
 type Ctx struct {
-	// Context ends on Ctrl-C.
+	// Context ends on Ctrl-C, SIGTERM and SIGHUP.
 	Context context.Context
 	// Cmd is the running command.
 	Cmd            *cobra.Command

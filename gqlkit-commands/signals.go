@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"os/signal"
+	"syscall"
 )
 
 // End ends the program with the exit code of Execute. After Ctrl-C it ends by
@@ -19,15 +20,35 @@ func End(code int) {
 	os.Exit(code)
 }
 
-// interruptible is the context of a run, ended by the first Ctrl-C. A second
-// one kills the program, should the app's code not stop. An interrupt the
-// program was started to ignore stays ignored: a shell starts a background job
-// of a script so.
+// endings are the signals that end a run: Ctrl-C, a timeout, a closed terminal.
+var endings = []syscall.Signal{syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP}
+
+// interruptible is the context of a run, ended by the first of endings, with the
+// error of the run as its cause. A second one kills the program, should the
+// app's code not stop. One the program was started to ignore stays ignored: a
+// shell starts a background job of a script so, and nohup a program.
 func interruptible() (ctx context.Context, done func()) {
-	if signal.Ignored(os.Interrupt) {
-		return context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancelCause(context.Background())
+	came := make(chan os.Signal, 1)
+	for _, s := range endings {
+		if !signal.Ignored(s) {
+			signal.Notify(came, s)
+		}
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	restored := context.AfterFunc(ctx, stop)
-	return ctx, func() { restored(); stop() }
+	go func() {
+		select {
+		case s := <-came:
+			signal.Stop(came)
+			by, _ := s.(syscall.Signal)
+			cancel(interrupted(by))
+		case <-ctx.Done():
+		}
+	}()
+	return ctx, func() { signal.Stop(came); cancel(nil) }
+}
+
+// interrupted is the error of a run a signal ended, with the exit code a shell
+// gives such a program.
+func interrupted(by syscall.Signal) error {
+	return &Error{Code: CodeInterrupted, Message: "interrupted", Exit: 128 + int(by)}
 }

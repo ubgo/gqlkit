@@ -4,6 +4,7 @@ package commands_test
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -73,5 +74,50 @@ func TestRegressionCtrlCWhileSecretsAreRead(t *testing.T) {
 	_ = cmd.Process.Signal(os.Interrupt)
 	if by := ended(t, cmd); by != syscall.SIGINT || !strings.Contains(errs.String(), `"code":"interrupted"`) {
 		t.Errorf("ended by %v: %.300s", by, errs.String())
+	}
+}
+
+// M15: a timeout (SIGTERM) and a closed terminal (SIGHUP) end a run as Ctrl-C
+// does, with the error line and what became of a change; and one the program
+// was started to ignore (nohup) does not.
+func TestRegressionKilledRunSaysSo(t *testing.T) {
+	t.Parallel()
+	asking, goOn := make(chan struct{}, 1), make(chan struct{})
+	defer close(goOn)
+	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		asking <- struct{}{}
+		select {
+		case <-goOn:
+		case <-r.Context().Done():
+		}
+	}))
+	defer server.Close()
+	for _, c := range []struct {
+		ignored, sent syscall.Signal
+		exit          int
+	}{{0, syscall.SIGTERM, 143}, {0, syscall.SIGHUP, 129}, {syscall.SIGHUP, syscall.SIGTERM, 143}} {
+		cmd := child(server.URL, "widget", "delete", "draft-1", "--workspace", "w")
+		if c.ignored != 0 {
+			env := cmd.Env
+			cmd = exec.Command("sh", append([]string{"-c", `trap "" HUP; exec "$0" "$@"`}, cmd.Args...)...)
+			cmd.Env = env
+		}
+		var errs bytes.Buffer
+		cmd.Stderr = &errs
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		<-asking
+		if c.ignored != 0 {
+			_ = cmd.Process.Signal(c.ignored)
+			time.Sleep(100 * time.Millisecond)
+		}
+		_ = cmd.Process.Signal(c.sent)
+		by := ended(t, cmd)
+		want := fmt.Sprintf(`{"code":"interrupted","message":"interrupted (the change was sent and may have run)","exit":%d}`+"\n", c.exit)
+		if by != 0 || cmd.ProcessState.ExitCode() != c.exit || errs.String() != want {
+			t.Errorf("%v: ended by %v, exit %d: %s", c.sent, by, cmd.ProcessState.ExitCode(), errs.String())
+		}
 	}
 }

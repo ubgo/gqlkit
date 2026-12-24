@@ -78,7 +78,7 @@ No error shows a secret of the run: a secret argument, the app's token, a secret
 | 11 | `partial` | Data and an error, a failing HTTP status being one, or a list [cut short](paging.md#where-a-run-ends) (`paging_capped`, `paging_loop`, `paging_cut`). The data is printed. | Use it, and say that it is not all. |
 | 12 | `output_failed` | The API answered, and printing failed. | Do not repeat a change; use `-o json`. |
 | 64 to 113 | the app's | [Its own codes](generator.md#errors-and-exit-codes). | See `describe`. |
-| 130 | `interrupted` | Ctrl-C. | |
+| 129, 130, 143 | `interrupted` | A closed terminal (SIGHUP), Ctrl-C, SIGTERM (`timeout`). | Look before you repeat a change. |
 
 An app maps the API's error codes to these as well: `todo.NOT_FOUND` above is exit 5. A command that runs another program ends with that program's code.
 

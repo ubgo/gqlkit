@@ -242,4 +242,6 @@ An error is one JSON line on stderr: {"code","message","exit","path","requestId"
 - 11: partial (also paging_loop, paging_cut, paging_capped)
 - 12: output_failed
 - 71: clinic_closed
+- 129: interrupted
 - 130: interrupted
+- 143: interrupted

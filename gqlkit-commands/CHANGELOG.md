@@ -64,6 +64,7 @@ Why: a program that reads a command line needs to know what it takes, what it se
 - A change whose answer is broken (`null` where the schema allows none, no such field, a list) fails with the note that it may have run.
 - Whole data under a failing HTTP status prints and is exit 11, and the message names the status; `Do` gives the data and that error. It was exit 0.
 - A flag of the root named in `RootFlags` and given twice, also once before the command and once after, is exit 2; the last one counted.
+- SIGTERM and SIGHUP end a run as Ctrl-C does: with the error line and what became of a change, and exit 143 and 129. The program died by the signal with nothing on stderr. `Ctx.Context` ends on them too, so a command in Go that waits for something else than it goes on until a second signal.
 
 ## [0.1.2] — 2026-12-23
 

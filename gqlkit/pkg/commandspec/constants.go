@@ -137,6 +137,10 @@ const (
 	// which the message says.
 	ExitOutputFailed = 12
 	ExitInterrupted  = 130
+	// ExitHangup and ExitTerminated: SIGHUP (a closed terminal) or SIGTERM (a
+	// timeout) ended the run, as Ctrl-C does with ExitInterrupted.
+	ExitHangup     = 129
+	ExitTerminated = 143
 )
 
 // App exit codes must fall inside this range (Errors.Exits).
@@ -212,6 +216,8 @@ var ExitNames = map[int]string{
 	ExitPartial:              CodePartial,
 	ExitOutputFailed:         CodeOutputFailed,
 	ExitInterrupted:          CodeInterrupted,
+	ExitHangup:               CodeInterrupted,
+	ExitTerminated:           CodeInterrupted,
 }
 
 // ExitSubCodes are the runner's own codes that end with a base exit code

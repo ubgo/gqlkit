@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"syscall"
 	"unicode/utf8"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -224,15 +225,13 @@ func (c *Ctx) awaitHidden() (string, error) {
 	if err != nil {
 		return "", usage("the terminal cannot hide what is typed: %v", err)
 	}
-	restore := func() { _ = term.Restore(fd, before) }
-	defer whenKilled(restore)()
-	text, err := c.run.await(func() (string, error) { return readKeys(f) })
-	restore()
+	text, err := c.run.await(func() (string, error) { return readKeys(f) }) // a signal ends it too
+	_ = term.Restore(fd, before)
 	_, _ = fmt.Fprintln(c.Stderr)
 	switch {
 	case errors.Is(err, errCtrlC):
 		interruptGroup() // the terminal, being raw, sent no signal
-		return "", &Error{Code: CodeInterrupted, Message: "interrupted", Exit: ExitInterrupted}
+		return "", interrupted(syscall.SIGINT)
 	case errors.Is(err, errTooLong):
 		return "", usage("the answer is too long")
 	}

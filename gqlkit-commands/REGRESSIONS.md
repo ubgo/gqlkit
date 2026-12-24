@@ -215,6 +215,7 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Blind test of the rewrite, M10: HTTP 401 and 500 with whole data were exit 0 without a word: the status was looked at only beside an error. | `TestRegressionDataWithAFailingStatus` |
 | Blind test of the rewrite, M11: a flag of the root named in `RootFlags` and typed twice (`-w x list -w y`, an alias that holds the first) kept the last value without a word. The check for a repeated flag knew the flags of commands alone. | `TestRegressionRootFlagTwice`, `TestRegressionRootSwitchAndListTwice` |
 | Blind test of the rewrite, L4: with `Formats: {"table"}` a command still printed JSON in a pipe, which its own `-o` refuses. JSON was the format nobody names, listed or not. | `commandgen` `TestDefaultFormatWithoutJSON` |
+| Blind test of the rewrite, M15: SIGTERM (`timeout 10 acme ...`) and SIGHUP ended a run with nothing on stderr, also in the middle of a change. Only the interrupt was caught. | `TestRegressionKilledRunSaysSo`, `TestHiddenPrompt` |
 
 ## Bugs replayed by a scenario app
 

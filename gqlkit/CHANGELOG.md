@@ -32,6 +32,7 @@ Why: an author of hooks finds a mistake when the code is generated, not when som
 - `commandspec.ArgDate`, a scalar that is a day, and flags of the type `duration`, `Required` and `Choices` on a command written in Go.
 - `describe.json` beside `llms.txt`, from which the program describes itself.
 - The summary lists the changes that run without asking.
+- `describe` and `llms.txt` list exit 129 and 143 beside 130, all `interrupted`; `commandspec` has `ExitHangup` and `ExitTerminated`.
 
 ### Fixed
 

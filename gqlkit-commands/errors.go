@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -189,7 +190,8 @@ func (r *run) asError(err error) *Error {
 	case err == nil:
 		return nil
 	case r.ctx.Err() != nil:
-		return &Error{Code: CodeInterrupted, Message: "interrupted", Exit: ExitInterrupted}
+		errors.As(context.Cause(r.ctx), &e)
+		return e
 	case errors.As(err, &e):
 		return e // a nil *Error of the app is no error
 	case commandLine(err):
