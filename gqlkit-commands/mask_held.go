@@ -210,8 +210,8 @@ func secretKeysOf(v any, direct bool) []secretKey {
 		keys = append(keys, secretKey{output.SameText(v), tellsAlone(v, direct)})
 	}
 	for _, said := range output.NumberSpellings(text) {
-		key, _ := output.NumberKey(said)
-		keys = append(keys, secretKey{key, tellsAlone(json.Number(said), direct)})
+		key, _ := output.NumberKey(said.Text)
+		keys = append(keys, secretKey{key, numberTells(text, said, minFarDigits)})
 	}
 	return keys
 }
@@ -233,27 +233,13 @@ var plainWord = regexp.MustCompile(`^[\p{L}_]+$`)
 
 // tellsAlone reports whether a plain value of a secret is known again
 // under any field name: a text of 4 characters or more, a number of 6
-// digits or more. One word of letters up to 15 long counts only when the
+// digits or more, however it is written. One word of letters up to 15 long counts only when the
 // field itself is the secret (direct), not when it was in one.
 func tellsAlone(v any, direct bool) bool {
 	text, _ := plainText(v)
 	if _, number := v.(json.Number); number {
-		return digits(text) >= minFarDigits
+		return output.Digits(text) >= minFarDigits
 	}
 	n := utf8.RuneCountInString(strings.TrimSpace(text))
 	return n >= minFarText && (direct || n > maxPlainWord || !plainWord.MatchString(text))
-}
-
-// digits is how many digits a number is written with, without an exponent.
-func digits(number string) int {
-	n := 0
-	for _, c := range number {
-		switch {
-		case c >= '0' && c <= '9':
-			n++
-		case c == 'e' || c == 'E':
-			return n
-		}
-	}
-	return n
 }
