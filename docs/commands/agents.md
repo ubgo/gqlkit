@@ -53,7 +53,7 @@ The last line of stderr is `{"code","message","exit","path","requestId"}`; the l
 $ acme fail --code todo.NOT_FOUND
 {"code":"todo.NOT_FOUND","message":"fail called","exit":5,"path":["fail"]}
 $ acme todo creat --text hello
-{"code":"usage","message":"unknown flag: --text","exit":2}
+{"code":"usage","message":"unknown command \"creat\" for acme todo; run `acme todo --help` to list them","exit":2}
 $ acme todo get 1 2
 {"code":"usage","message":"acme todo get takes 1 word(s), got 2","exit":2}
 ```

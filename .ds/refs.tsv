@@ -1,10 +1,9 @@
-# docsync refs format=2 extract=6 repo=gqlkit commit=c8362dd scanned_at=2026-12-24T06:34:58Z
+# docsync refs format=2 extract=6 repo=gqlkit commit=b8cb1be scanned_at=2026-12-24T06:37:03Z
 id	repo	doc	line	verb	carrier	acked_hash	seen_hash	sentence_hash	env	args
-header-686qr8zv	gqlkit	docs/commands/example-walkthrough.md	69	block	block		d5bcb6b85d41e9c82fd7e6ec536c35046cef6c93dcd641e60000708fada73b74			id=header-686qr8zv
-inputs-5a9zjvkd	gqlkit	docs/commands/example-walkthrough.md	292	block	block	9afe552f9da12ffac64d0d03069c93d14da6bb5ce88be5063c9990ab2cb17adb	8c5d973bfd165f9bf0200ea820aee1054ff1982a907bc3dfaad7d565bdd8c397			id=inputs-5a9zjvkd
-adminswitch-nfgm6yc6	gqlkit	docs/commands/example-walkthrough.md	383	block	block	8352a928b2f6e6ab6590cfd55f733cbe7df2dc46a1ef205238c51712f4864930	f7b325625b7f7b3b1919465f83ccb8b66e45c0a5a009b84db46ca21a787a9132			id=adminswitch-nfgm6yc6
-errorcodes-acz8vdjd	gqlkit	docs/commands/example-walkthrough.md	434	block	block		9dd6907ecdb25c68493d19d5727dbf339acf65930862c08b0e94aab3a1a552a2			id=errorcodes-acz8vdjd
-noagents-hw4jmegh	gqlkit	docs/commands/example-walkthrough.md	497	block	block		cbeb7a99a2674229609471188c9666ce329fbebf3bc8f52fb7304bb551eb6f2a			id=noagents-hw4jmegh
+acme-sender-6t4qkz2p	gqlkit	docs/choosing/commands-sender.md	26	block	block		95e6b39f7b5946af94fad9cbc13c8040ecf4bced3cf888a355cf3ff332d43a96			id=acme-sender-6t4qkz2p
+behaviour-smk5f986	gqlkit	docs/commands/example-walkthrough.md	68	block	block		fddb117257d39f0a9fa7142bd024d44a6499faa2b3aaf94c3ad194844daed8a8			id=behaviour-smk5f986
+inputs-5a9zjvkd	gqlkit	docs/commands/example-walkthrough.md	116	block	block	9afe552f9da12ffac64d0d03069c93d14da6bb5ce88be5063c9990ab2cb17adb	8c5d973bfd165f9bf0200ea820aee1054ff1982a907bc3dfaad7d565bdd8c397			id=inputs-5a9zjvkd
+acme-sender-6t4qkz2p	gqlkit	docs/commands/example-walkthrough.md	200	block	block		95e6b39f7b5946af94fad9cbc13c8040ecf4bced3cf888a355cf3ff332d43a96			id=acme-sender-6t4qkz2p
 custom-fills-2eh3k3t4	gqlkit	docs/commands/fills.md	31	block	block		553d81f27c5e00259a882538c88b2ad8f3528de1a4da0f5b5b47039a72031813			id=custom-fills-2eh3k3t4
 custom-workspaceid-v4vahuf8	gqlkit	docs/commands/fills.md	70	block	block		89935fbbe64d8a3e9eb99baa052346778675c8843b74a20e453b87d9edb757e6			id=custom-workspaceid-v4vahuf8
 custom-projectid-84v74mxs	gqlkit	docs/commands/fills.md	95	block	block		a14a8f5153f7af437aff8bd2180d255661a18e30f1c5d487f7187cbefcd4e319			id=custom-projectid-84v74mxs

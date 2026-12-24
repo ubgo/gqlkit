@@ -103,7 +103,7 @@ func TestAgentsPageTranscripts(t *testing.T) { checkPage(t, agentsPage, "", 10, 
 func TestInputPageTranscripts(t *testing.T) { checkPage(t, inputPage, "", 3, piped(mockapi(t))) }
 
 func TestWalkthroughTranscripts(t *testing.T) {
-	checkPage(t, walkthroughPage, "", 15, piped(mockapi(t)))
+	checkPage(t, walkthroughPage, "", 14, piped(mockapi(t)))
 }
 
 // TestReadmeTranscripts runs the root README's command-line transcript on
