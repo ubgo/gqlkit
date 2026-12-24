@@ -220,13 +220,6 @@ func (g *generator) pageLists(def *ast.Definition, named string) []string {
 	return out
 }
 
-// namedParts is a style's spec with every part named, as a hook must give
-// it to name Items, the list that holds the items.
-func namedParts(spec commandspec.PagingSpec, items string) commandspec.PagingSpec {
-	spec.Items = items
-	return spec
-}
-
 // checkPagingParts checks the parts a paging spec names: arguments the
 // command has, paths that are jq, and what the style needs to know where
 // the pages end.

@@ -102,7 +102,6 @@ func round7HandOutput(m *commandgen.Model) error {
 		},
 	}
 	m.Field("resetCounters").Hidden = true
-	m.Field("logs").Arg("limit").Short = "n"
 	return errors.Join(
 		m.Page(m.Field("logs"), commandspec.PagingSpec{Style: commandspec.PagingCursor}),
 		m.Page(m.Field("usage"), commandspec.PagingSpec{Style: commandspec.PagingPage, Page: "page", Limit: "perPage", TotalPages: ".pages", Items: ".rows"}),

@@ -55,12 +55,12 @@ func (sc *valueScope) planLookups(g *gathered, c *commandspec.Command, args []*c
 	for _, s := range lacking {
 		if sc.typedUnread(s.a, read) != "" {
 			_, err := sc.forArg(s.a).value(s.missing, true) // says what is not set, and what gives it
-			return err
+			return sc.orItself(g, c, s.a, err)
 		}
 	}
 	for _, a := range open {
 		if err := sc.lookupReady(a); err != nil {
-			return err
+			return sc.orItself(g, c, a, err)
 		}
 	}
 	return nil

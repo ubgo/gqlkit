@@ -71,6 +71,10 @@ func noneSecretNow(old, cur *commandspec.List) bool {
 // readingChanges reports the settings of every flag that read a value in
 // another way, where some argument of both lists is read so.
 func readingChanges(old, cur *commandspec.List, set *changeSet) {
+	// Of the values JSON holds too, at any depth.
+	readsIn := func(what func(v readValue) bool) bool {
+		return slices.ContainsFunc(readValues(old), what) && slices.ContainsFunc(readValues(cur), what)
+	}
 	reads := func(what func(l *commandspec.List, a *commandspec.Arg) bool) bool {
 		some := func(l *commandspec.List) bool {
 			return slices.ContainsFunc(l.Commands, func(c *commandspec.Command) bool {
@@ -86,12 +90,10 @@ func readingChanges(old, cur *commandspec.List, set *changeSet) {
 	}) {
 		set.breaks(ChangeValues, "commas split the values of %s, was %s", commaText(now.Lists.Comma), commaText(was.Lists.Comma))
 	}
-	if off(was.Enums.CaseInsensitive, now.Enums.CaseInsensitive) && (reads(hasWords) || customChoices(old) && customChoices(cur)) {
+	if off(was.Enums.CaseInsensitive, now.Enums.CaseInsensitive) && (readsIn(hasWords) || customChoices(old) && customChoices(cur)) {
 		set.breaks(ChangeValues, "enum values and choices are taken only in the case help shows")
 	}
-	if off(was.Time.Relative, now.Time.Relative) && reads(func(_ *commandspec.List, a *commandspec.Arg) bool {
-		return a.Kind == commandspec.ArgTime || a.Kind == commandspec.ArgDate
-	}) {
+	if off(was.Time.Relative, now.Time.Relative) && readsIn(func(v readValue) bool { return v.kind == commandspec.ArgTime || v.kind == commandspec.ArgDate }) {
 		set.breaks(ChangeValues, "times are no longer taken as an age (7d)")
 	}
 	if a, b := was.FileRef, now.FileRef; a != nil && b != nil && *a != *b && reads(func(_ *commandspec.List, a *commandspec.Arg) bool { return !a.Switch() && !a.File }) {
@@ -231,10 +233,60 @@ func bareGroupChanges(old, cur *commandspec.List, set *changeSet) {
 	}
 }
 
-// hasWords is whether an argument takes one of some words: an enum's
-// values, or a text's Choices.
-func hasWords(_ *commandspec.List, a *commandspec.Arg) bool {
-	return a.Kind == commandspec.ArgEnum || a.Kind == commandspec.ArgString && len(a.Choices) > 0
+// readValue is one value the runner reads by its kind.
+type readValue struct {
+	kind    string
+	choices []string
+}
+
+// hasWords is whether a value is one of some words: an enum's values, or a
+// text's Choices.
+func hasWords(v readValue) bool {
+	return v.kind == commandspec.ArgEnum || v.kind == commandspec.ArgString && len(v.choices) > 0
+}
+
+// readValues are the values a command line gives, wherever they stand: a
+// flag's or a word's own, an item of a list of lists, and a field of an
+// input object at any depth, given as JSON. api graphql reads its
+// variables by every type the list knows.
+func readValues(l *commandspec.List) []readValue {
+	var out []readValue
+	entered := map[string]bool{}
+	var enter func(typ string)
+	enter = func(typ string) {
+		name := commandspec.NamedType(typ)
+		t := l.Inputs[name]
+		if t == nil || entered[name] {
+			return
+		}
+		entered[name] = true
+		for _, f := range t.Fields {
+			out = append(out, readValue{f.Kind, f.Choices})
+			enter(f.Type)
+		}
+	}
+	raw := commandspec.IsTrue(l.Agents.RawAPI)
+	for _, c := range l.Commands {
+		for _, a := range c.Args {
+			if a.Flag == "" && a.Positional == 0 && !raw {
+				continue
+			}
+			out = append(out, readValue{a.Kind, a.Choices})
+			if a.Items != nil {
+				out = append(out, readValue{a.Items.Kind, a.Items.Choices})
+			}
+			enter(a.Type)
+		}
+	}
+	if raw {
+		for _, name := range sortedKeys(l.Inputs) {
+			enter(name)
+		}
+		for _, name := range sortedKeys(l.Types) {
+			out = append(out, readValue{l.Types[name].Kind, l.Types[name].Choices})
+		}
+	}
+	return out
 }
 
 // customChoices is whether a custom command's flag has Choices.

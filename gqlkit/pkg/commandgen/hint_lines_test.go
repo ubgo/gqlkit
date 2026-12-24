@@ -202,14 +202,7 @@ func TestEveryHintIsALineThatGenerates(t *testing.T) {
 					continue
 				}
 				given++
-				again, err := genWith(t, hintLineSDL, cfg, Hook(named), Hook(hooks(app)), Hook(func(m *Model) error {
-					for _, l := range hintLines {
-						if s := l.form.FindStringSubmatch(line); s != nil {
-							return l.run(m, m.Command(h.Command), s)
-						}
-					}
-					return fmt.Errorf("a line of no known form")
-				}))
+				again, err := genWith(t, hintLineSDL, cfg, Hook(named), Hook(hooks(app)), Hook(hintHook(h.Command, line)))
 				if err != nil {
 					t.Errorf("%s: %v", where, err)
 					continue

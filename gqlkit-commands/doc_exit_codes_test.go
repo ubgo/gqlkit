@@ -268,7 +268,7 @@ func docExits() []docExit {
 			{"output.md", "With none, or none a named format's columns read, it is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "get", "o1", "--id", "o2"), claims: []docClaim{
-			{"generator.md", "the word or the flag, not both: "}, {"hooks.md", "both at once is "},
+			{"generator.md", "word or flag, not both: "}, {"hooks.md", "both at once is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "product", "create", "--price-cents", "5"), claims: []docClaim{
 			{"generator.md", "| non-null with no default | Missing: "}, {"values.md", "| the schema's default (not sent) | missing and required: "},
@@ -464,6 +464,12 @@ func docExits() []docExit {
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "pw", "sign-in", "--password-stdin", "--input-json", `{"user":"a","tags":[null]}`), claims: []docClaim{
 			{"generator.md", "where the type takes none is "},
 		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: func(t *testing.T) (int, int) {
+			return runIn(newEnv(t, genList(t, `type Row { id: ID! live: Boolean! } type Query { rows: [Row!]! }`, commandgen.Hook(func(m *commandgen.Model) error {
+				m.Field("rows").Output.From = "map(select(.live))"
+				return nil
+			}))), "", "row", "list", "-o", "table", "--select", "id")
+		}, claims: []docClaim{{"output.md", "`{{if .live}}`) is "}}},
 		{exit: commandspec.ExitUsage, unsent: true, run: func(t *testing.T) (int, int) {
 			return runIn(newEnv(t, keepList(t, "conn", commandspec.PagingSpec{Style: commandspec.PagingCursor, Cursor: "after", Next: ".nodes[-1].id", Items: ".nodes"})), "", "conn", "list", "--all", "--select", "name")
 		}, claims: []docClaim{{"paging.md", "without `@skip`: else "}}},

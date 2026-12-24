@@ -429,7 +429,7 @@ A hook sees (`*commands.HookCtx`):
 | `Command` | `widget list`, `lookup` or `resolve <key>`. |
 | `Document` | The document. |
 | `Variables` | A copy, secrets as `[redacted]`, `[redacted:2]`... (real with `NeedsSecrets`). What a before hook leaves is sent, removals and a new map included, the secret wherever its mark stands; one it writes over is refused. |
-| `Data` | After: the answer's `data`; replace it to change what is printed. A secret is a string `[redacted:1]`..., the real value again where the hook leaves it. |
+| `Data` | After: the answer's `data`; replace it to change the output. A secret is a string `[redacted:1]`..., real again where the hook leaves it; a longer text with one is masked whole without `--show-secrets`. |
 | `Errors` | After: a copy of the GraphQL errors, secrets `[redacted]`. A hook that fails then keeps the API's code; `commands.Exit` does not. |
 
 No hook sees headers or tokens: they are the sender's. Hooks run for every page and lookup, not in a dry run.
@@ -672,7 +672,7 @@ ok  	examples/commands/custom/gen	0.205s
 
 - **`c.Call` of a missing object is an error** (`widget show found nothing`), never a `Result` of `null`; `showWidget` turns it into its own message with `errors.As`.
 - **A dry run fills nothing** (`c.Query`, `c.Call`, `c.CallAll`): check `c.DryRun()` first, as `whereami` does.
-- **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` would measure those 10 characters and refuse every key.
+- **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` would refuse every key.
 - **An answer's unselected field is dropped**: a fake `Send` may answer whole rows.
 - **An added command takes only the words its `Positional` names** ([`CustomSpec`](generator.md#custom-commands)); the handler checks for fewer (`len(c.Args)`).
 - **`*Ctx` is not a `context.Context`**: its `Value(name)` resolves a list value. Pass `c.Context` where one is needed.

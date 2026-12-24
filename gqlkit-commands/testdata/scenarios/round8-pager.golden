@@ -30,22 +30,22 @@
   |   conn: conn looks like relay paging; page it in a hook: m.Page(m.Field("conn"), commandspec.PagingSpec{Style: "relay"})
   |   edge-conn: edgeConn looks like relay paging; page it in a hook: m.Page(m.Field("edgeConn"), commandspec.PagingSpec{Style: "relay"})
   |   edge-off: edgeOff looks like offset paging; page it in a hook: m.Page(m.Field("edgeOff"), commandspec.PagingSpec{Style: "offset", Limit: "limit", Offset: "offset", Items: "[.edges[].node]"})
-  |   orders-cur: ordersCur looks like cursor paging; its answer has more than one list, so the style alone cannot page it; in a hook, page it with Limit: "limit", Cursor: "after", Next: ".nextCursor", Items: ".facets" and Items, the one of .facets, .orders that holds the items
+  |   orders-cur: ordersCur looks like cursor paging; its answer has more than one list (.facets, .orders), and .orders looks like the items; if it is, page it in a hook: m.Page(m.Field("ordersCur"), commandspec.PagingSpec{Style: "cursor", Limit: "limit", Cursor: "after", Next: ".nextCursor", Items: ".orders"})
   | notes:
   |   command edge-off: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
   |   command orders-cur: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
 
 ## probe J16: a style alone where an answer has two lists
-  | error: commandgen: hook: Page orders: the answer of orders has more than one list (.warnings, .orders), and the offset style alone cannot tell which holds the items; name its parts: Limit: "limit", Offset: "offset", Items: ".warnings", and Items, one of these lists ⏎(no newline)
+  | error: commandgen: hook: Page orders: the answer of orders has more than one list (.warnings, .orders), and the offset style alone cannot tell which holds the items; if .orders does, name its parts: Limit: "limit", Offset: "offset", Items: ".orders" ⏎(no newline)
 
 ## probe J16: the cursor style too
-  | error: commandgen: hook: Page orders-cur: the answer of ordersCur has more than one list (.facets, .orders), and the cursor style alone cannot tell which holds the items; name its parts: Limit: "limit", Cursor: "after", Next: ".nextCursor", Items: ".facets", and Items, one of these lists ⏎(no newline)
+  | error: commandgen: hook: Page orders-cur: the answer of ordersCur has more than one list (.facets, .orders), and the cursor style alone cannot tell which holds the items; if .orders does, name its parts: Limit: "limit", Cursor: "after", Next: ".nextCursor", Items: ".orders" ⏎(no newline)
 
 ## probe J15, J16: what the hints say of both
   | conn: conn looks like relay paging; page it in a hook: m.Page(m.Field("conn"), commandspec.PagingSpec{Style: "relay"})
   | edge-conn: edgeConn looks like relay paging; page it in a hook: m.Page(m.Field("edgeConn"), commandspec.PagingSpec{Style: "relay"})
   | edge-off: edgeOff looks like offset paging; page it in a hook: m.Page(m.Field("edgeOff"), commandspec.PagingSpec{Style: "offset", Limit: "limit", Offset: "offset", Items: "[.edges[].node]"})
-  | orders-cur: ordersCur looks like cursor paging; its answer has more than one list, so the style alone cannot page it; in a hook, page it with Limit: "limit", Cursor: "after", Next: ".nextCursor", Items: ".facets" and Items, the one of .facets, .orders that holds the items ⏎(no newline)
+  | orders-cur: ordersCur looks like cursor paging; its answer has more than one list (.facets, .orders), and .orders looks like the items; if it is, page it in a hook: m.Page(m.Field("ordersCur"), commandspec.PagingSpec{Style: "cursor", Limit: "limit", Cursor: "after", Next: ".nextCursor", Items: ".orders"}) ⏎(no newline)
 
 ## probe J15: the hint as printed
   | built ⏎(no newline)
@@ -118,6 +118,36 @@ $ pager live-cur
 + --all --jq 'map(.id)'
   exit 0
   | ["1","3","4","6"]
+  request 1 variables: {"limit":2}
+  request 2 variables: {"after":"2","limit":2}
+  request 3 variables: {"after":"4","limit":2}
+
+## a null list is an empty page
+$ pager 
++ live --all --jq 'map(.id)' (server mode norows=1)
+  exit 0
+  | []
+  request 1 variables: {"limit":2,"offset":0}
++ live --all --jq 'map(.id)' (server mode norows=2)
+  exit 0
+  | ["1"]
+  request 1 variables: {"limit":2,"offset":0}
+  request 2 variables: {"limit":2,"offset":2}
++ live -o ids (server mode norows=1)
+  exit 0
+  request 1 variables: null
++ live-num --all --jq 'map(.id)' (server mode norows=2)
+  exit 0
+  | ["1"]
+  request 1 variables: {"page":1,"size":2}
+  request 2 variables: {"page":2,"size":2}
++ live-num --limit 3 --jq 'map(.id)' (server mode norows=1)
+  exit 0
+  | []
+  request 1 variables: {"page":1,"size":2}
++ live-cur --all --jq 'map(.id)' (server mode norows=2)
+  exit 0
+  | ["1","6"]
   request 1 variables: {"limit":2}
   request 2 variables: {"after":"2","limit":2}
   request 3 variables: {"after":"4","limit":2}
@@ -491,6 +521,34 @@ $ pager picked
   exit 0
   | [{"id":"1"},{"id":"2"},{"id":"3"},{"id":"4"},{"id":"5"},{"id":"6"}]
   request 1 variables: null
+
+## J28: nor what Output.From reads
+$ pager picked --select id
++ -o table
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select must ask for live, by which format table picks the rows it prints; add it, or use -o json","exit":2}
++ -o table --no-headers
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select must ask for live, by which format table picks the rows it prints; add it, or use -o json","exit":2}
+
+## J28: on a terminal too
+$ pager picked --select id
+tty: out
+exit: 2
+stderr:
+  | {"code":"usage","message":"--select must ask for live, by which format table picks the rows it prints; add it, or use -o json","exit":2}
+
+## J28: a --jq result has rows of its own
+$ pager picked --select id -o table --jq '.[:2]'
+exit: 0
+stdout:
+  | ID
+  | 1
+  | 2
+request 1: query { picked { id } }
+  variables: null
 
 ## J29: the cursor's field itself
 $ pager posts --all --json --select

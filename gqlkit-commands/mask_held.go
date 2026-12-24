@@ -76,16 +76,21 @@ func (h *heldSecrets) isSecret(v any, key string) bool {
 // maskKeys masks each key of o that is a secret known under any name. Every
 // one stays a key of its own: the mask, then the mask with :2, :3...
 func (h *heldSecrets) maskKeys(o *output.Object, names func(string) bool) {
+	maskKeysOf(o, h.mask, func(k string) bool { return h.isFar(k) && !h.isOpen(k) && !names(k) })
+}
+
+// maskKeysOf masks the keys of o that secret reports.
+func maskKeysOf(o *output.Object, mask string, secret func(key string) bool) {
 	n := 0
 	for i, k := range o.Keys {
-		if !h.isFar(k) || h.isOpen(k) || names(k) {
+		if !secret(k) {
 			continue
 		}
 		masked, taken := "", true
 		for taken {
 			n++
-			if masked = h.mask; n > 1 {
-				masked = fmt.Sprintf("%s:%d", h.mask, n)
+			if masked = mask; n > 1 {
+				masked = fmt.Sprintf("%s:%d", mask, n)
 			}
 			_, taken = o.Values[masked]
 		}
@@ -210,8 +215,8 @@ func secretKeysOf(v any, direct bool) []secretKey {
 		keys = append(keys, secretKey{output.SameText(v), tellsAlone(v, direct)})
 	}
 	for _, said := range output.NumberSpellings(text) {
-		key, _ := output.NumberKey(said)
-		keys = append(keys, secretKey{key, tellsAlone(json.Number(said), direct)})
+		key, _ := output.NumberKey(said.Text)
+		keys = append(keys, secretKey{key, numberTells(text, said, minFarDigits)})
 	}
 	return keys
 }
@@ -233,27 +238,13 @@ var plainWord = regexp.MustCompile(`^[\p{L}_]+$`)
 
 // tellsAlone reports whether a plain value of a secret is known again
 // under any field name: a text of 4 characters or more, a number of 6
-// digits or more. One word of letters up to 15 long counts only when the
+// digits or more, however it is written. One word of letters up to 15 long counts only when the
 // field itself is the secret (direct), not when it was in one.
 func tellsAlone(v any, direct bool) bool {
 	text, _ := plainText(v)
 	if _, number := v.(json.Number); number {
-		return digits(text) >= minFarDigits
+		return output.Digits(text) >= minFarDigits
 	}
 	n := utf8.RuneCountInString(strings.TrimSpace(text))
 	return n >= minFarText && (direct || n > maxPlainWord || !plainWord.MatchString(text))
-}
-
-// digits is how many digits a number is written with, without an exponent.
-func digits(number string) int {
-	n := 0
-	for _, c := range number {
-		switch {
-		case c >= '0' && c <= '9':
-			n++
-		case c == 'e' || c == 'E':
-			return n
-		}
-	}
-	return n
 }

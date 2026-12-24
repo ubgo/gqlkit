@@ -62,6 +62,8 @@ type invocation struct {
 	// answers are the answers the run got, for what a handler prints of
 	// them (maskHeld).
 	answers heldAnswers
+	// joined are the texts an after hook made with a secret it did not see.
+	joined hookJoined
 	// printed says a value was printed: the next one is another document
 	// (the print's lock guards it, but for a print Ctrl-C left behind).
 	printed atomic.Bool

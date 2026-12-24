@@ -36,7 +36,7 @@ A handler often prints a part of an answer: `c.Print(res.Raw)`, a struct it deco
 - the answer's own bytes (`res.Raw`), at the command's secret fields, as `c.Print(res)` does;
 - an object that is one of the secret's, whole, also inside a struct or a list of the app's; a list of the secret's item by item, so it stays a list, as `c.Print(res)` prints it;
 - a text or a number of a secret under the field name it had there, whatever its length and in any case;
-- under another name, or alone: a secret field's own value and a text from inside a secret object, from 4 characters on, and a number from 6 digits on, in each spelling Go gives one it decoded (a `float64` or `float32`, rounded, with an exponent, quoted); a value printed alone (`c.Print(key)`) that is a whole secret field, at any length;
+- under another name, or alone: a secret field's own value and a text from inside a secret object, from 4 characters on, and a number from 6 digits on, in each spelling Go gives one it decoded (a `float64` or `float32`, rounded, with an exponent, quoted). The digits are those of its value in plain decimal, however the server writes it: `1.25E7` has eight, `5.000` one. What a `float32` leaves of a longer number (36733 of 36733.001) counts from 4 digits on. A value printed alone (`c.Print(key)`) that is a whole secret field is masked at any length;
 - the same text or number as an object's key (`{"<token>": 3}`): the first one prints as `••••••`, the next as `••••••:2`, so no entry is lost. A key that is a field name of the answer stays.
 
 What it cannot tell, and prints as it is:
@@ -76,7 +76,7 @@ A `Sender` of your own that does not go through `HTTPSender` tells the runner it
 commands.MarkSecret(ctx, token) // the token alone, without "Bearer "
 ```
 
-A known secret is found however it is quoted: in JSON, HTML, a URL, a Go, SQL or shell string, one inside another up to four deep; in upper or lower case; with its white space collapsed; in base64 (also in the middle of a longer text, such as a login) and in hex; and cut short.
+A known secret is found however it is quoted: in JSON, HTML, a URL, a Go, SQL or shell string, one inside another up to four deep; in upper or lower case; with its white space collapsed; a number in any spelling (`1.25E7` and `12500000`); in base64 (also in the middle of a longer text, such as a login) and in hex; and cut short.
 
 The limits, so you know what an error line may still show:
 
@@ -92,7 +92,7 @@ The limits, so you know what an error line may still show:
 - **Go's own log stays quiet about answers.** `net/http` logs what a server sends beyond its `Content-Length`; the runner takes that line out of the standard logger's output and leaves your own lines alone. `GODEBUG=http2debug=1` still prints headers, tokens too.
 - **`Sensitive` is only a hint.** It changes nothing in the runner; your sender must read it.
 - **Masking happens before `--jq`,** so a filter cannot unmask; and `--show-secrets` exists only on commands with secret fields (custom commands and `api graphql` only when the list declares some).
-- **A hook without `NeedsSecrets` sees `[redacted]`,** so a check on a secret's value written without it refuses every value. In an after hook's data each secret (a secret field, or a text that holds one) is a string of its own, `[redacted:1]`: move it or leave it and the real value prints; a hook that changes a secret value, or reads a secret number, needs `NeedsSecrets`.
+- **A hook without `NeedsSecrets` sees `[redacted]`,** so a check on a secret's value written without it refuses every value. In an after hook's data each secret (a secret field, or a text that holds one) is a string of its own, `[redacted:1]`: move it or leave it and the real value prints, in a longer text (`Bearer [redacted:1]`) only with `--show-secrets`, else all of it is masked; a hook that changes a secret value, or reads a secret number, needs `NeedsSecrets`.
 - **Two inputs that read stdin in one run are exit 2,** before either reads it, so a command can take one secret from stdin at a time.
 - **The prompt names a secret by its flag in words** (`admin token:` for `--admin-token-stdin`), and its error without a terminal names the `--<flag>-stdin` to pass, never the internal path (`input.adminToken`). A signal that ends the program at the prompt (`timeout`, a closed terminal) leaves the terminal with its echo on.
 - **`HiddenFlag` on a secret also hides its `--<flag>-stdin`** from help and `llms.txt`; only `describe --json` lists it (`"hidden": true`).

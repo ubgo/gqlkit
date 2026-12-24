@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/jqshape"
 )
 
 // Item paths read without jq, which would lose the key order: plain field
@@ -57,7 +58,13 @@ func itemsAt(data any, path, mask string) ([]any, error) {
 		}
 		return out, nil
 	}
-	res, err := jqx.Run(path, Exact(data), nil)
+	exact := Exact(data)
+	res, err := jqx.Run(path, exact, nil)
+	if err != nil {
+		if again, ok := withoutNulls(exact, path, err); ok {
+			res, err = again, nil
+		}
+	}
 	if err != nil && HoldsMask(data, mask) {
 		return []any{mask}, nil // it led through one
 	}
@@ -127,13 +134,18 @@ func PageItems(data any, path string) (items []any, got int, err error) {
 
 // PageGone reports whether the object that holds a page's items is null or
 // missing: the page itself, or an object on the way to its items path. A
-// list that is null (Go's nil slice) is an empty one, not a page gone.
+// list that is null (Go's nil slice) is an empty one, not a page gone. Of a
+// path that needs jq, it is each list the items come from.
 func PageGone(data any, path string) bool {
 	if m := elementPath.FindStringSubmatch(path); m != nil {
 		path = m[1]
 	}
 	if !fieldPath.MatchString(path) {
-		return data == nil && path != "" && path != "."
+		if data == nil || PlainPath(path) {
+			return data == nil && !PlainPath(path)
+		}
+		lists := jqshape.Lists(path, Shape(Exact(data)))
+		return len(lists) > 0 && !slices.ContainsFunc(lists, func(l string) bool { return !PageGone(data, l) })
 	}
 	if i := strings.LastIndex(path, "."); i > 0 {
 		data = at(data, path[:i])

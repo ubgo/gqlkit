@@ -96,10 +96,23 @@ func quotedOrNone(s string) string {
 }
 
 // columnDiffs are the columns a script finds no more or finds something
-// else in, but those of the answer's fields another line tells of.
+// else in (a table is read by its titles: one more column, or another
+// order, is no change), but those of the answer's fields another line tells of.
 func columnDiffs(was, now []commandspec.Column, told []string) []string {
-	if len(was) == 0 || len(now) == 0 {
-		return nil // the columns are the answer's fields
+	titles := func(cols []commandspec.Column) string {
+		var out []string
+		for _, c := range cols {
+			out = append(out, c.Title)
+		}
+		return someNames(out)
+	}
+	switch {
+	case len(was) == 0 && len(now) == 0:
+		return nil // the answer's fields, whose own lines tell
+	case len(was) == 0:
+		return []string{"has the columns " + titles(now) + ", was the answer's fields"}
+	case len(now) == 0:
+		return []string{"has the answer's fields as columns, was " + titles(was)}
 	}
 	var gone, out []string
 	for _, col := range was {
@@ -171,18 +184,20 @@ func ownFormat(c *commandspec.Command, name string) bool {
 // columnChanges reports the columns of a command's table that are gone or
 // hold something else, and rows read from another place.
 func columnChanges(prev, c *commandspec.Command, told []string, set *changeSet) {
-	if prev.Output == nil || c.Output == nil || len(prev.Output.Columns) == 0 || len(c.Output.Columns) == 0 {
-		return
+	was, now := cmp.Or(prev.Output, &commandspec.CommandOutput{}), cmp.Or(c.Output, &commandspec.CommandOutput{})
+	diffs := columnDiffs(was.Columns, now.Columns, told)
+	if prev.List != c.List && (len(was.Columns) == 0 || len(now.Columns) == 0) {
+		diffs = nil // a list has columns of its own: the answer's line tells
 	}
-	for _, d := range columnDiffs(prev.Output.Columns, c.Output.Columns, told) {
-		if strings.HasPrefix(d, "no ") {
+	for _, d := range diffs {
+		if strings.HasPrefix(d, "no ") || strings.HasPrefix(d, "has ") {
 			set.breaks(ChangeFormat, "a table %s", d)
 		} else {
 			set.breaks(ChangeFormat, "in a table %s", d)
 		}
 	}
-	if was, now := prev.Output.From, c.Output.From; was != now {
-		set.breaks(ChangeFormat, "a table's rows come from %s, was %s", rowsText(now), rowsText(was))
+	if was.From != now.From {
+		set.breaks(ChangeFormat, "a table's rows come from %s, was %s", rowsText(now.From), rowsText(was.From))
 	}
 }
 

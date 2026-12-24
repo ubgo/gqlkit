@@ -92,7 +92,7 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 
 `commandgen.GroupVerb(verbs...)` is a ready `Naming.Command` that names commands "noun verb": a verb at the start or end of the field is the verb and the rest, made singular, the group (`createTodo` is `todo create`, `todosConnection` is `todo list`; an odd plural is read as the word the schema has). A verbless query is `noun list` or `noun get`; a verbless mutation keeps its kebab-case name. Default verbs: `commandspec.DefaultVerbs`.
 
-A taken name (another command, a group or a built-in has it) becomes the field in kebab case, then with its kind, then a number, with a note. A hook's never changes: a clash fails.
+A taken name (another command, a group or a built-in has it) becomes the field in kebab case, then with its kind, then a number, with a note; `c.Name` says so only after the hooks. A hook's never changes: a clash fails.
 
 ## Filters
 
@@ -107,7 +107,7 @@ A taken name (another command, a group or a built-in has it) becomes the field i
 | `Name` | The root field (`setVariable`). |
 | `Kind` | `commandspec.KindQuery` or `KindMutation`. Subscriptions never become commands. |
 | `Field` | The schema's `*ast.FieldDefinition`. |
-| `ListLike` | The answer reads as a list: a list, a connection or a recognised page shape. |
+| `ListLike` | The answer is a list, a connection or a recognised page shape. |
 | `Paging` | The paging style the answer looks like (`relay`, `cursor`, `offset`), or `""`. A hint only. |
 
 ## Hooks and the Model
@@ -117,16 +117,16 @@ A taken name (another command, a group or a built-in has it) becomes the field i
 | Method | Does |
 |---|---|
 | `m.Field(field)` | The command generated from a root field, or nil. `m.Query(field)` and `m.Mutation(field)` pick one kind, for a query and a mutation of one name. |
-| `m.Edit(field, func(c) error)` | Changes that command; fails naming a field without one, where a nil `m.Field` would panic. |
+| `m.Edit(field, func(c) error)` | Changes that command; fails naming a field without one (a nil `m.Field` panics). |
 | `m.Rename(field, "todo page")` | Names that command. |
-| `m.Command(name)` | The command with that name (`"var set"`), or nil. |
+| `m.Command(name)` | The command the summary prints by that name (`"var set"`, a clash's `"api-query"`), or nil. |
 | `m.Operation(c)` | The `*Operation` a command came from (nil for one a hook added). |
-| `m.Add(c)`, `m.Remove(c)` | Add (usually a custom one) or take out. |
+| `m.Add(c)`, `m.Remove(c)` | Add (usually custom) or take out. |
 | `m.Page(c, commandspec.PagingSpec{...})` | Page a command; see [Paging](paging.md). |
 | `m.Select(c, "id key value")` | Set the item selection (printed by default, replaced by `--select`); for a paged or connection answer, one item's selection (unpaged, `nodes { id }` works too). `""` restores the default. |
 | `m.Fill(c, arg, value)` | Filled by the app, with no flag (a secret keeps `--<argument>-stdin`): its value comes from the named [value](#values-and-lookups), added to `m.Values` with no flag when missing. |
 | `m.FillAll(arg, value)` | `Fill` on every command that has it; none is an error. |
-| `m.Positional(c, "key", "files...")` | Take arguments by position, in this order; each keeps its flag as a second way in (the word or the flag, not both: exit 2; [switches](input.md#words-and-switches)), unless [the name is taken](flags.md#the-apis-own-arguments-keep-their-names). A last list takes every word left (`...` optional). |
+| `m.Positional(c, "key", "files...")` | Take arguments by position, in this order; each keeps its flag too (word or flag, not both: exit 2; [switches](input.md#words-and-switches)), unless [the name is taken](flags.md#the-apis-own-arguments-keep-their-names). A last list takes every word left (`...` optional). |
 | `c.Arg(name)` | A command's argument (a flattened input field is `"input.title"`), or nil. |
 | `c.Whole(name)` | The whole-object flag of an input argument (`--input-json`), or nil; `c.Whole("input").Secret = true` makes the whole object secret. |
 
@@ -331,7 +331,7 @@ A custom command's `Values` lists the values it reads, so their flags are added.
 
 Templates also have `lit` (any value as a Go literal), `field "Name" .Value` (`Name: <literal>,`, nothing for a zero value) and `fieldAny`.
 
-A failing template, any other block no template calls, text outside a block and Go that does not parse fail generation.
+A failing template, any other block no template calls, text outside a block and invalid Go fail generation.
 
 ## The generated code
 
@@ -347,7 +347,7 @@ A failing template, any other block no template calls, text outside a block and 
 | `Unpaged` | List-like queries left unpaged. |
 | `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`), gone once acted on. Its line of Go works as is, or it says why none would. |
 | `Notes` | Renamed flags and commands, names given to verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, commands with only `__typename` to select, skipped subscriptions, files no longer generated. |
-| `Changes` | From `Generate`: what changed since the list in `Output`, once per command or app setting: first what may break a script (`Breaks`: names gone, runner flags renamed or off, inputs now required, other types, values, defaults, lookups, positions, confirmations, formats, paging, exit codes; answer fields gone, retyped, nullable, masked or unmasked), then additions, a second way to give an argument and wider types. Not compared: facts an older list lacks, help texts, your Go code. |
+| `Changes` | From `Generate`: what changed since the list in `Output`, once per command or app setting: first what may break a script (`Breaks`: names gone, runner flags renamed or off, inputs now required, other types, values, defaults, lookups, positions, confirmations, formats (a table's columns by title), paging, exit codes; answer fields gone, retyped, nullable, masked or unmasked), then additions, a second way to give an argument and wider types. Not compared: facts an older list lacks, help texts, your Go code. |
 
 ## Checks after the hooks
 
@@ -366,7 +366,7 @@ Each fails `Generate`:
 - custom commands: `replace` and `wrap` on a generated command, a wrap with no `Positional` or `Passthrough`;
 - jq paths and templates parse (`choices` is hinted `.choices`), and `CodePath` can read something of an error; `Hooks` globs and `ListVerb` name a command (`CheckGlobs`); file names have no folder.
 
-A misspelt `NoFlags` name in the shaping example ([`go run ./gen -mistake bad-noflag`](hooks.md#try-it)):
+A misspelt `NoFlags` name ([`go run ./gen -mistake bad-noflag`](hooks.md#try-it)):
 
 ```
 gen: commandgen: command report sales: NoFlags: "dryrun" is not one of output, json, jq, select, all, limit, yes, confirm, dry-run, show-secrets, no-headers

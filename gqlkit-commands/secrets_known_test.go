@@ -309,6 +309,13 @@ func TestHookStillSeesPlainValues(t *testing.T) {
 	}
 }
 
+// vaultSays answers every request with the vault, its serial as written.
+func vaultSays(serial string) Sender {
+	return func(context.Context, *cobra.Command, Request) (*Response, error) {
+		return &Response{Data: json.RawMessage(`{"vault":{"id":"k1","token":"` + knownText + `","serial":` + serial + `}}`)}, nil
+	}
+}
+
 // heldSpellings are the ways a Go program writes a secret number it
 // decoded: into a map (float64), a float32, whole after a float, as text.
 var heldSpellings = map[string]func(raw json.RawMessage) any{
@@ -371,9 +378,7 @@ func TestSecretNumberMaskedInEverySpelling(t *testing.T) {
 						return c.Print(print(res.Raw))
 					})
 				}, func(o *Options) {
-					o.Send = func(context.Context, *cobra.Command, Request) (*Response, error) {
-						return &Response{Data: json.RawMessage(`{"vault":{"id":"k1","token":"` + knownText + `","serial":` + number + `}}`)}, nil
-					}
+					o.Send = vaultSays(number)
 				}, "run", "-o", f)
 				said := strings.ReplaceAll(r.stdout+r.stderr, ".", "")
 				if strings.Contains(said, digits) || f != "table" && (r.code != 0 || !strings.Contains(r.stdout, "••••••")) {

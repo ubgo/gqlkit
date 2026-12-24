@@ -287,16 +287,17 @@ func (h *heldSecrets) tell(text string) {
 		return
 	}
 	h.keep(text)
-	enough := max(minSecretRun, min(digits(text), minFarDigits))
-	for _, said := range output.NumberSpellings(text) {
+	for _, said := range toldSpellings(text) {
 		key, _ := output.NumberKey(said)
-		if digits(said) < enough || h.isTold[key] {
+		if h.isTold[key] {
 			continue
 		}
 		h.isTold[key], h.lengths[len(key)] = true, true
 		h.numbers = append(h.numbers, key)
-		h.keep(said)
-		h.keep(output.ShortNumber(said))
+		h.hider.number(key)
+		for _, way := range output.NumberTexts(said) {
+			h.keep(way)
+		}
 	}
 }
 
@@ -324,7 +325,7 @@ func (h *heldSecrets) showValue(v any) {
 		h.open[k] = true
 	}
 	for _, said := range output.NumberSpellings(text) {
-		key, _ := output.NumberKey(said)
+		key, _ := output.NumberKey(said.Text)
 		h.rounded[key] = true
 	}
 }
@@ -365,11 +366,16 @@ func (h *heldSecrets) isFar(text string) bool {
 
 // holding are those of texts that hold a secret as it is: one of at least
 // minSecretRun characters anywhere ("Bearer <token>"), a shorter one alone.
-// A number is asked for by its NumberKey.
+// A number is asked for by its NumberKey, and one in a text is known by it.
 func (h *heldSecrets) holding(texts []string, work *effort) map[string]bool {
 	out := map[string]bool{}
 	if len(h.told) == 0 {
 		return out
+	}
+	for _, text := range texts {
+		if len(numberSpans(text, h.hider.numbers, work)) > 0 {
+			out[text] = true
+		}
 	}
 	batches(texts, func(joined string, texts []string, starts []int) {
 		hit := func(at, n int) {

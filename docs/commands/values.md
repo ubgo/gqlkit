@@ -24,7 +24,7 @@ This guide uses [`examples/commands/custom`](../../examples/commands/custom): ev
 
 ### Step 1 — Fill arguments from values
 
-`m.FillAll(arg, value)` fills an argument of every command that has it from a value, and `m.Fill(c, arg, value)` does it for one command. The argument loses its flag; a value the list lacks is created, with no flag. A list takes the value's items as its own flag did: the value's flag repeats, `Flags.Lists.Comma` splits it (a list of JSON is given whole). `m.Values` describes them:
+`m.FillAll(arg, value)` fills an argument of every command that has it from a value; `m.Fill(c, arg, value)` does it for one. The argument loses its flag, unless a hook chose one (`Arg.Flag`), which then gives the value. A value the list lacks is created, flagless. A list takes the value's items: the value's flag repeats, `Flags.Lists.Comma` splits it (a list of JSON is given whole). `m.Values` describes them:
 
 <!-- ds:block id=custom-values-2eh3k3t4 -->
 **values** · [`examples/commands/custom/gen/main.go:74-97`](../../examples/commands/custom/gen/main.go#L74-L97)
@@ -111,7 +111,7 @@ $ widgets widget paint w2 blue -n
 
 ### Step 3 — Read a value and its source in Go
 
-A handler reads a value with `c.Value(name)`, which returns the value, where it came from (`commands.ValueFromFlag`, `ValueFromApp`, `ValueFromDefault` or `ValueFromFallback`, the strings `flag`, `app`, `default`, `fallback`) and an error only for a real failure. Both strings are empty when no source gives it. `c.RequireValue(name)` returns the exit-2 error instead, naming every source tried (`workspaceId is not set; give it with --workspace, or the app's settings, or a lookup`). It prints both:
+A handler reads a value with `c.Value(name)`, which returns the value, where it came from (`commands.ValueFromFlag`, `ValueFromApp`, `ValueFromDefault` or `ValueFromFallback`, the strings `flag`, `app`, `default`, `fallback`) and an error only for a real failure. Both are empty when none gives it. `c.RequireValue(name)` returns the exit-2 error, naming every way in (`workspaceId is not set; give it with --workspace, or the app's settings`). An argument adds its own (`--<flag>-stdin`). It prints both:
 
 <!-- ds:block id=custom-whereami-mbdsmfs7 -->
 **whereami** · [`examples/commands/custom/handlers.go:35-58`](../../examples/commands/custom/handlers.go#L35-L58)

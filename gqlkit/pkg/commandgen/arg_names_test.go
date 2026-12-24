@@ -39,7 +39,7 @@ type Mutation { deleteWidget(widgetId: ID!): Boolean! }`
 				return err
 			}
 			return m.Positional(c, "widgetId")
-		}), "Positional widget get: argument widgetId is filled by the value widget (Fill), so it takes no flag or word"},
+		}), "command widget get: argument widgetId: m.Positional takes it as a word, and m.Fill fills it from the value widget: keep one"},
 		{"Page Limit", on("widgets", cursorPage("id", "after")), "Page widgets: " + pageHas},
 		{"Page Cursor", on("widgets", cursorPage("first", "id")), "Page widgets: " + pageHas},
 		{"Page Offset", on("widgets", func(m *Model, c *commandspec.Command) error {

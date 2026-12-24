@@ -167,7 +167,7 @@ func Names(m *commandgen.Model) error {
 - `Groups` gives a group other names: `shop w ls`.
 - `GroupSummaries` gives a group its line in help, `describe` and `llms.txt` (`"widget": "List, read and change widgets"`); without one it says "Commands for widget". `RequireHelp` names a group with none, and a summary for a group no command is in fails generation.
 - `Aliases` gives a command other names; a one-word alias stays in its group (`widget list`).
-- Setting `Arg.Flag` replaces a name the generator chose. A name a hook gives is never renamed: a clash fails generation naming both (`go run ./gen -mistake flag-clash`).
+- Setting `Arg.Flag` replaces a name the generator chose. A name a hook gives is never renamed: a clash fails generation, naming both (`go run ./gen -mistake flag-clash`).
 
 ```console
 $ ./shop w -o table --no-headers
@@ -507,15 +507,15 @@ func badNoFlag(m *commandgen.Model) error {
 ## Pitfalls
 
 - **A hook's own document must keep the selection text.** `--select` replaces `{ <SelectPlaceholder> }` in the document as written. A hook that writes another selection (`{ id name }`) fails generation, and `Mount` refuses such a list. Use `c.SelectPlaceholder` ([step 7](#step-7--send-your-own-document)) or `m.Select`.
-- **`m.Field` returns nil** when the schema renames a field, and a hook that uses the result panics in `go run ./gen`. Use `m.Edit` and `m.Rename`, which fail naming the field.
+- **`m.Field` returns nil** when the schema renames a field, and using it panics. Use `m.Edit` and `m.Rename`, which fail naming the field.
 - **Names from `Naming` fall back; names from a hook fail.** A taken generated name falls back, with a note. A hook's name that clashes fails generation, as does a `Groups` entry for a group no command is in.
 - **`Naming.Flag` does not touch the runner's flags**, and the default whole-object flag is `<arg>-json` whatever the style: set `WholeFlag` too.
 - **`FilterArgs` cannot drop a required argument with no default**, and **`FilterFields` is not access control**: `--select` still reaches the field.
-- **`Confirm.If` must be an exported top-level function of an importable package**: a closure, a method or a function in `gen`'s `main` package fails generation ("cannot be written into the generated code").
-- **A question is skipped without a terminal only with `--yes`**; otherwise the command exits 10, not run. Scripts pass `--yes`; `--dry-run` shows the question.
+- **`Confirm.If` must be an exported top-level function of an importable package**: a closure, a method or a function in `gen`'s `main` package fails generation.
+- **A question is skipped without a terminal only with `--yes`**; otherwise the command exits 10, not run. `--dry-run` shows the question.
 - **`Hidden` is not secret.** A hidden command runs and is listed by `describe --json`.
 - **Collect before `m.Remove`**: removing while ranging over `m.Commands` skips the next command.
-- **Variadic and secret positions**: a `...` name must be the last position, and a secret argument cannot be positional.
+- **Settings of one argument mean the same in any order.** Two that cannot both hold (a position and `m.Fill`) fail generation, naming both. A `...` name must be the last position; a secret cannot be positional.
 
 ## Related
 

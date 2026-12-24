@@ -178,7 +178,7 @@ $ ties tasks-req
 + 
   exit 2
   stderr:
-  | {"code":"usage","message":"project is not set; give it with --project, or the app's settings","exit":2}
+  | {"code":"usage","message":"project is not set; give it with --project, or the app's settings, or give --project-id itself","exit":2}
 + --project docs
   exit 0
   | [{"id":"id-1"},{"id":"id-2"}]
@@ -365,11 +365,11 @@ $ ties
 + sign-in --user ada
   exit 2
   stderr:
-  | {"code":"usage","message":"pin is not set; give it with the app's settings","exit":2}
+  | {"code":"usage","message":"pin is not set; give it with --pin-stdin, or the app's settings","exit":2}
 + sign-in-b --user ada
   exit 2
   stderr:
-  | {"code":"usage","message":"pin is not set; give it with the app's settings","exit":2}
+  | {"code":"usage","message":"pin is not set; give it with --pin-stdin, or the app's settings","exit":2}
 
 ## J14: in help
 $ ties sign-in --help
@@ -488,7 +488,7 @@ $ ties todos-req
 server answers: {"data":{"currentKey":null}}
 exit: 2
 stderr:
-  | {"code":"usage","message":"workspace is not set; give it with --workspace, or the app's settings, or a lookup","exit":2}
+  | {"code":"usage","message":"workspace is not set (its lookup found nothing); give it with --workspace, or the app's settings","exit":2}
 request 1: query { currentKey { workspaceId } }
   variables: null
 

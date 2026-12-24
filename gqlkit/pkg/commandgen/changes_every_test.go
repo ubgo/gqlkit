@@ -120,7 +120,8 @@ func MarkBoat(map[string]any) string { return "" }
 func OtherMark(map[string]any) string { return "" }
 
 // fieldEdit is one change of one field of a list: field is Type.Field, how is
-// gone, less (an entry fewer) or other. A struct has no change of its own.
+// gone, less (an entry fewer), none (no
+// entry) or other. A struct has no change of its own.
 type fieldEdit struct {
 	field, how string
 	make       func(l *commandspec.List)
@@ -165,10 +166,14 @@ func fieldEdits(field string, v reflect.Value, at func(l *commandspec.List) refl
 			return nil
 		}
 		set("less", func(old reflect.Value) reflect.Value { return old.Slice(0, old.Len()-1) })
+		set("none", zero)
 		for i := range v.Len() {
 			out = append(out, fieldEdits(field, reflect.Indirect(v.Index(i)), func(l *commandspec.List) reflect.Value { return reflect.Indirect(at(l).Index(i)) })...)
 		}
 	case reflect.Map:
+		if v.Len() > 0 {
+			set("none", zero)
+		}
 		for _, k := range v.MapKeys() {
 			out = append(out, fieldEdit{field, "less", func(l *commandspec.List) { at(l).SetMapIndex(k, reflect.Value{}) }})
 			if v.MapIndex(k).Kind() == reflect.Pointer {
@@ -258,7 +263,8 @@ var notCompared = map[string]string{
 	"Arg.Var": "Arg.Name is made of it, and its line tells", "Arg.Field": "Arg.Name is made of it, and its line tells",
 	"Arg.SendDefault":   "who applies the default, the runner or the server; the default is the same",
 	"Resolve.Cache":     "how often a lookup is sent; it finds the same",
-	"Errors.Exits less": "a code no error is mapped to any more, which the mapping's line tells",
+	"Errors.Exits less": "a code no error is mapped to any more, which the mapping's line tells", "Errors.Exits none": "codes no error is mapped to any more, which the mapping's line tells",
+	"List.Inputs none": olderList, "List.Outputs none": olderList, "Arg.Choices none": olderList, "InputField.Choices none": olderList,
 
 	"Paging.PageSize": pageParts, "PagingSpec.Style": pageParts, "PagingSpec.Limit": pageParts, "PagingSpec.Cursor": pageParts, "PagingSpec.Offset": pageParts, "PagingSpec.Page": pageParts, "PagingSpec.Next": pageParts,
 	"PagingSpec.HasNext": pageParts, "PagingSpec.TotalPages": pageParts, "PagingSpec.Start": pageParts, "PagingSpec.Max": pageParts, "PagingSpec.Keep": fromOther,
