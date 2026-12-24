@@ -202,6 +202,38 @@ type Query { things(limit: Int, filter: Filter, page: Page): Cur! }`
 	}
 }
 
+// TestAPagesPartsBelongTogether (blind test 9, K59): of two arguments of one
+// depth, a style takes the one in the object that has the page's other part.
+func TestAPagesPartsBelongTogether(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ filter, page, limit, offset string }{
+		{"limit: Int", "limit: Int offset: Int", "page.limit", "page.offset"},
+		{"offset: Int", "limit: Int offset: Int", "page.limit", "page.offset"},
+		{"limit: Int offset: Int", "offset: Int", "filter.limit", "filter.offset"},
+		{"limit: Int offset: Int", "limit: Int offset: Int", "", ""},
+	} {
+		for _, order := range []string{"filter: Filter, page: Page", "page: Page, filter: Filter"} {
+			sdl := fmt.Sprintf("input Filter { %s text: String } input Page { %s } type T { id: ID! } type Query { things(%s): [T!]! }", tc.filter, tc.page, order)
+			res, err := genWith(t, sdl, Config{}, Hook(func(m *Model) error {
+				return m.Page(m.Field("things"), commandspec.PagingSpec{Style: commandspec.PagingOffset})
+			}))
+			if tc.limit == "" {
+				if err == nil || !strings.Contains(err.Error(), "the right Limit and Offset") {
+					t.Errorf("%v, %s: %v", tc, order, err)
+				}
+				continue
+			}
+			if err != nil {
+				t.Errorf("%v, %s: %v", tc, order, err)
+				continue
+			}
+			if p := res.Model.Field("things").Paging; p.Limit != tc.limit || p.Offset != tc.offset {
+				t.Errorf("%v, %s: Limit %s, Offset %s", tc, order, p.Limit, p.Offset)
+			}
+		}
+	}
+}
+
 // TestATimeIsNoPageSize (blind test 9, K59): a scalar Config.Scalars reads
 // as a time, a date or a boolean carries no size and no offset, named by a
 // hook or found by the style.

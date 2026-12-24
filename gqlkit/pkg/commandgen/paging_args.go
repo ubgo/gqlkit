@@ -30,8 +30,22 @@ func (g *generator) styleArgs(cmd *commandspec.Command, f *ast.FieldDefinition, 
 			return nil, false
 		}
 	}
+	// A page's parts belong together: beside page.offset, the size is
+	// page.limit, not the filter's.
+	for part, tied := range found {
+		for _, other := range found {
+			i := slices.IndexFunc(tied.among, func(a string) bool { return holderOf(a) == holderOf(other.name) })
+			if len(other.among) == 0 && i >= 0 {
+				found[part] = styleArg{name: tied.among[i]}
+			}
+		}
+	}
 	return found, true
 }
+
+// holderOf is the input object an argument is a field of: "" for the
+// operation's own.
+func holderOf(arg string) string { return arg[:max(strings.LastIndex(arg, "."), 0)] }
 
 // The parts of a page that an argument carries, by their names in a
 // PagingSpec.
@@ -84,9 +98,8 @@ func nearestArg(args []string) (name string, among []string) {
 	least := depth(slices.MinFunc(args, func(a, b string) int { return depth(a) - depth(b) }))
 	var objects []string
 	for _, arg := range args {
-		object := arg[:max(strings.LastIndex(arg, "."), 0)]
-		if depth(arg) == least && !slices.Contains(objects, object) {
-			objects, among = append(objects, object), append(among, arg)
+		if depth(arg) == least && !slices.Contains(objects, holderOf(arg)) {
+			objects, among = append(objects, holderOf(arg)), append(among, arg)
 		}
 	}
 	if len(among) == 1 {
