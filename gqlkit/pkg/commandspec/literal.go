@@ -20,6 +20,10 @@ import (
 // these, and ValidateList what the app wrote into the list, so a default
 // the list takes is one every run can send.
 
+// Number is a number as it is written, in a default whose digits no Go number
+// holds (0.1000000000000000055511).
+type Number = json.Number
+
 // ReadWord reads one text as a whole number (int64), a finite number (the
 // exact json.Number typed) or a bool, the spaces around it ignored; ok is
 // false when it is not one. Any other kind is the text.
@@ -343,11 +347,16 @@ func data(l *List, a *Arg, v any) string {
 	}
 	b, _ := json.Marshal(v)
 	n, isNumber := v.(float64)
-	if i, ok := v.(int64); ok {
-		n, isNumber = float64(i), true
+	isWhole := isNumber && n == math.Trunc(n)
+	switch x := v.(type) {
+	case int64:
+		n, isNumber, isWhole = float64(x), true, true
+	case json.Number: // as written: 5.0 is no whole number, as a flag reads it
+		f, err := x.Float64()
+		n, isNumber, isWhole = f, err == nil || wholeText.MatchString(x.String()), wholeText.MatchString(x.String())
 	}
 	_, isBool := v.(bool)
-	isWhole, named := isNumber && n == math.Trunc(n), NamedType(a.Type)
+	named := NamedType(a.Type)
 	takes := ""
 	switch a.Kind {
 	case ArgInt:
@@ -386,6 +395,18 @@ func data(l *List, a *Arg, v any) string {
 // no person typed, as a run reads it.
 func TextFits(l *List, a *Arg, text string) bool { return (&checker{list: l}).valueText(a, text) == "" }
 
+// exactJSON reads a JSON text with its numbers as written; ok is false when
+// it is not one JSON value.
+func exactJSON(s string) (v any, ok bool) {
+	if !json.Valid([]byte(s)) {
+		return nil, false
+	}
+	dec := json.NewDecoder(strings.NewReader(s))
+	dec.UseNumber()
+	err := dec.Decode(&v)
+	return v, err == nil
+}
+
 // valueText says why the text of a named value that no person typed (its
 // Default) can not fill a ("" when it can): it is read as the argument's
 // flag would be, but is the value itself, never a file's name or "-".
@@ -394,8 +415,8 @@ func (ck *checker) valueText(a *Arg, s string) string {
 	case a.Bool != nil || a.Invert != nil:
 		return ck.word(&Arg{Kind: ArgBool}, s)
 	case a.Kind == ArgJSON || a.Kind == ArgObject:
-		var v any
-		if json.Unmarshal([]byte(s), &v) != nil {
+		v, ok := exactJSON(s)
+		if !ok {
 			return strconv.Quote(s) + " is not JSON (a value's text is the value itself, never a file or stdin to read)"
 		}
 		if HalfPair([]byte(s)) {
@@ -404,7 +425,18 @@ func (ck *checker) valueText(a *Arg, s string) string {
 		if _, ok := v.(map[string]any); !ok && v != nil && a.Kind == ArgObject {
 			return strconv.Quote(s) + " is not a JSON object"
 		}
-		return ""
+		if v == nil {
+			return "" // sent where the type takes it: the run says so
+		}
+		leaf := a.Items
+		if leaf == nil {
+			leaf = &InputField{Kind: a.Kind}
+		}
+		typ := a.Type
+		if a.List && !strings.HasPrefix(typ, "[") {
+			typ = "[" + typ + "]"
+		}
+		return ck.literal(a, leaf, typ, v)
 	}
 	one := *a
 	one.Type, one.Required = NamedType(a.Type), a.Required && !a.List

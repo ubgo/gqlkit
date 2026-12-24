@@ -183,8 +183,8 @@ func decodeExpr(e ast.Expr, v reflect.Value) error {
 			v.Set(p)
 			return nil
 		}
-		if _, ok := x.Fun.(*ast.Ident); ok {
-			// A conversion: int64(3), float64(2).
+		if _, ok := x.Fun.(*ast.Ident); ok || isSpecType(x.Fun, "Number") {
+			// A conversion: int64(3), float64(2), commandspec.Number("0.1").
 			return decodeExpr(x.Args[0], v)
 		}
 	case *ast.BasicLit:
@@ -228,6 +228,8 @@ func decodeAny(e ast.Expr, v reflect.Value) error {
 	case *ast.CallExpr:
 		if id, ok := x.Fun.(*ast.Ident); ok {
 			t = anyTypes[id.Name]
+		} else if isSpecType(x.Fun, "Number") {
+			t = numberType
 		}
 	case *ast.CompositeLit:
 		if x.Type != nil {

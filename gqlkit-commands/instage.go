@@ -122,8 +122,10 @@ func (inv *invocation) admit(a *commandspec.Arg, in inValue) (any, error) {
 	default:
 		v, err = inv.admitText(a, in, label)
 	}
-	if err == nil && v == nil {
-		return inv.admitData(a, v, label) // JSON null: where the type takes it
+	if err == nil && (v == nil || !in.items && a.List && takesJSON(a)) {
+		// Null, or the JSON of a whole list: checked over its type as data
+		// is, each item and null.
+		return inv.admitData(a, v, label)
 	}
 	return v, err
 }
