@@ -1,0 +1,126 @@
+scalar DateTime
+scalar Date
+scalar BigInt
+scalar JSON
+scalar Decimal
+scalar Slug
+enum Color { RED GREEN BLUE deep_blue }
+input Size { w: Int! h: Int unit: String = "cm" at: DateTime }
+input Thing {
+  s: String
+  sd: String = "dflt"
+  ident: ID
+  i: Int
+  f: Float
+  b: Boolean
+  e: Color
+  t: DateTime
+  d: Date
+  big: BigInt
+  dec: Decimal
+  j: JSON
+  slug: Slug
+  ss: [String!]
+  sn: [String]
+  ii: [Int!]
+  ff: [Float!]
+  bb: [Boolean!]
+  ee: [Color!]
+  ids: [ID!]
+  tt: [DateTime!]
+  dd: [Date!]
+  bigs: [BigInt!]
+  jj: [JSON]
+  grid: [[Int!]!]
+  sgrid: [[String]]
+  egrid: [[Color!]!]
+  size: Size
+  sizes: [Size!]
+  next: Thing
+}
+input ReqThing { name: String! ident: ID! n: Int! c: Color! size: Size! tags: [String!]! note: String! = "none" }
+input PageIn { limit: Int = 5 offset: Int = 0 }
+input Login { user: String! passphrase: String! }
+
+type Dim { w: Int h: Int }
+type Owner { id: ID! name: String }
+type Item { id: ID! name: String price: Decimal big: BigInt at: DateTime day: Date tags: [String!] dim: Dim owner: Owner active: Boolean meta: JSON color: Color owners: [Owner!] }
+type Other { code: Int! label: String }
+interface Node { id: ID! }
+type NodeA implements Node { id: ID! a: String }
+type NodeB implements Node { id: ID! b: Int }
+union Hit = Item | Other
+type Deep { items: [Item!] total: Int }
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+type ItemEdge { node: Item cursor: String }
+type ItemConn { edges: [ItemEdge!] pageInfo: PageInfo! totalCount: Int }
+type NodeConn { nodes: [Item] pageInfo: PageInfo! totalCount: Int }
+type CurPage { items: [Item!] nextCursor: String total: Int }
+type NumPage { rows: [Item!] totalPages: Int meta: NumMeta }
+type NumMeta { hasMore: Boolean total: Int }
+type OffPage { rows: [Item!] total: Int }
+type StrPage { rows: [String!] totalPages: Int }
+
+type Query {
+  "Echo of every nullable kind."
+  opt(s: String, ident: ID, i: Int, f: Float, b: Boolean, e: Color, t: DateTime, d: Date, big: BigInt, dec: Decimal, j: JSON, slug: Slug, ss: [String!], sn: [String], ii: [Int!], ff: [Float!], bb: [Boolean!], ee: [Color!], ids: [ID!], tt: [DateTime!], dd: [Date!], bigs: [BigInt!], jj: [JSON], grid: [[Int!]!], sgrid: [[String]], egrid: [[Color!]!]): Boolean
+  req(s: String!, ident: ID!, i: Int!, f: Float!, b: Boolean!, e: Color!, t: DateTime!, ss: [String!]!, ii: [Int!]!): Boolean
+  def(s: String = "x", ident: ID = "7", i: Int = 3, f: Float = 1.5, b: Boolean = true, e: Color = RED, ss: [String!] = ["a","b"], t: DateTime = "2026-01-01T00:00:00Z"): Boolean
+  hdef(s: String, i: Int, b: Boolean, ss: [String!], t: DateTime, e: Color, f: Float, j: JSON): Boolean
+  posStr(s: String!): Boolean
+  posInt(i: Int!): Boolean
+  posFloat(f: Float!): Boolean
+  posBool(b: Boolean!): Boolean
+  posEnum(e: Color!): Boolean
+  posTime(t: DateTime!): Boolean
+  posDate(d: Date!): Boolean
+  posBig(b: BigInt!): Boolean
+  posJson(j: JSON!): Boolean
+  posId(ident: ID!): Boolean
+  posList(first: String!, rest: [String!]!): Boolean
+  posInts(rest: [Int!]): Boolean
+  posEnums(rest: [Color!]): Boolean
+  posIn(input: Size!): Boolean
+  posOpt(a: String, b: String): Boolean
+  find(filter: Thing, want: Color): Boolean
+  textFile(body: String!, other: String): Boolean
+
+  item(id: ID!): Item
+  items: [Item]
+  str: String
+  int: Int
+  big: BigInt
+  flag: Boolean
+  json: JSON
+  strs: [String]
+  matrix: [[Int]]
+  itemGrid: [[Item]]
+  hit: Hit
+  hits: [Hit]
+  node: Node
+  nodes: [Node]
+  deep: Deep
+  colors: [Color]
+  times: [DateTime]
+
+  relay(first: Int, after: String, last: Int, before: String): NodeConn
+  relayEdges(first: Int, after: String): ItemConn!
+  cur(limit: Int, after: String, tag: String): CurPage
+  off(limit: Int, offset: Int): [Item!]
+  offObj(limit: Int, offset: Int): OffPage
+  offIn(page: PageIn): [Item!]
+  num(page: Int, perPage: Int): NumPage
+  numMore(page: Int, perPage: Int): NumPage
+  numShort(page: Int, perPage: Int): NumPage
+  numStr(page: Int, perPage: Int): StrPage
+}
+type Mutation {
+  put(input: Thing!): Item
+  putReq(input: ReqThing!): Item
+  putMany(inputs: [Size!]!): Boolean
+  putOpt(input: Size, inputs: [Size!]): Boolean
+  putMatrix(m: [[Size!]!]!): Boolean
+  login(input: Login!, pin: String): Boolean
+  del(id: ID!): Boolean
+  delNull(id: ID!): Item
+}

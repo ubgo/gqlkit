@@ -1,0 +1,105 @@
+scalar DateTime
+scalar Date
+scalar JSON
+
+enum Band { RADIO INFRARED VISIBLE XRAY }
+enum NightState { PLANNED OPEN CLOSED }
+enum Sky { clear Clear CLOUDY }
+
+"A telescope of the observatory."
+type Telescope { id: ID! name: String! band: Band! apertureM: Float! online: Boolean! owner: Person dome: Dome! installedOn: Date accessKey: String serial: Int }
+type Dome { id: ID! name: String! heightM: Float }
+type Person { id: ID! name: String! email: String role: String }
+type Night { id: ID! date: Date! state: NightState! opensAt: DateTime! notes: String telescope: Telescope! frames: Int! }
+type Target { id: ID! name: String! magnitude: Float ra: String! dec: String! tags: [String!]! }
+type Frame { id: ID! takenAt: DateTime! exposureS: Float! target: Target! meta: JSON }
+type Proposal { id: ID! title: String! pi: Person! hours: Int! approved: Boolean! budget: Budget! }
+type Budget { currency: String! amount: Float! }
+type Setting { key: String! value: String secret: Boolean! }
+type Credential { id: ID! label: String! token: String! codes: [String!]! createdAt: DateTime! }
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+type TargetEdge { node: Target! cursor: String! }
+type TargetConnection { edges: [TargetEdge!]! pageInfo: PageInfo! totalCount: Int! }
+type FramePage { items: [Frame!]! nextCursor: String }
+type ProposalPage { rows: [Proposal!]! totalPages: Int! }
+type Report { rows: [ReportRow!]! generatedAt: DateTime! }
+type ReportRow { band: Band! nights: Int! hours: Float! }
+
+input Coords { ra: String! dec: String! }
+input TargetInput { name: String! magnitude: Float coords: Coords! tags: [String!] }
+input NightFilter { state: NightState since: DateTime limit: Int }
+input ProposalInput { title: String! hours: Int! budget: BudgetInput team: [TeamInput!] }
+input BudgetInput { currency: String! amount: Float! }
+input TeamInput { personId: ID! role: String }
+input LoginInput { user: String! pin: String! }
+
+type Query {
+  "Telescopes of a site."
+  telescopes(siteId: ID!, band: Band): [Telescope!]!
+  "One telescope."
+  telescope(siteId: ID!, id: ID!): Telescope
+  "Nights of a site."
+  nights(siteId: ID!, filter: NightFilter): [Night!]!
+  night(id: ID!): Night
+  "Targets, a page at a time."
+  targets(first: Int = 20, after: String, search: String): TargetConnection!
+  target(id: ID!): Target
+  "Frames taken."
+  frames(limit: Int = 10, after: String): FramePage!
+  "Proposals by page."
+  proposals(page: Int = 1, perPage: Int = 5): ProposalPage!
+  "Log lines."
+  logs(limit: Int = 10, offset: Int = 0): [String!]!
+  "People of a site."
+  people(siteId: ID!): [Person!]!
+  "The signed-in person."
+  me: Person!
+  "Settings of a site."
+  settings(siteId: ID!, prefix: String): [Setting!]!
+  "Hours per band."
+  usageReport(siteId: ID!, from: Date!, to: Date): Report!
+  "Weather now."
+  sky(siteId: ID!): String!
+  "Credentials."
+  credentials: [Credential!]!
+  "The site of a key."
+  currentSite: Dome
+  domeByName(siteId: ID!, name: String!): Dome
+  "Matrix of seeing values."
+  seeing(grid: [[Float!]!]!): Float!
+  "Fails with a code."
+  fail(code: String!, message: String): String
+}
+
+type Mutation {
+  "Create a target."
+  createTarget(input: TargetInput!): Target!
+  "Update a target."
+  updateTarget(id: ID!, name: String, magnitude: Float, tags: [String!]): Target!
+  "Delete a target."
+  deleteTarget(id: ID!, force: Boolean = false): Boolean!
+  "Open a night."
+  openNight(id: ID!, at: DateTime): Night!
+  "Close a night."
+  closeNight(id: ID!, reason: String!): Night!
+  "Set a setting."
+  setSetting(siteId: ID!, key: String!, value: String!): Setting!
+  "Delete settings."
+  deleteSettings(siteId: ID!, keys: [String!]!): Int!
+  "Submit a proposal."
+  submitProposal(input: ProposalInput!): Proposal!
+  "Approve a proposal."
+  approveProposal(id: ID!, dryRun: Boolean = false, note: String): Proposal!
+  "Create a credential."
+  createCredential(label: String!, expiresAt: DateTime): Credential!
+  "Revoke credentials."
+  revokeCredentials(ids: [ID!]!): Int!
+  "Sign in a robot."
+  login(input: LoginInput!): String!
+  "Move telescope to a dome."
+  moveTelescope(siteId: ID!, id: ID!, domeId: ID!): Telescope!
+  "Import a catalog file."
+  importCatalog(content: String!, mode: String = "merge"): Int!
+  "Store metadata."
+  tagFrame(id: ID!, meta: JSON!): Frame!
+}

@@ -1,0 +1,42 @@
+type Row { id: ID! n: Int live: Boolean! parent: ID }
+type Page { rows: [Row] next: String more: Boolean pages: Int total: Int }
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+type Conn { nodes: [Row] pageInfo: PageInfo! }
+type Edge { cursor: String node: Row }
+type EdgeConn { edges: [Edge] pageInfo: PageInfo! total: Int }
+type Warning { code: String! }
+type OrdersCur { facets: [Warning!]! orders: [Row!]! nextCursor: String }
+type Orders { warnings: [Warning!]! orders: [Row!]! total: Int }
+
+input OffIn { limit: Int offset: Int }
+input OffReq { limit: Int! offset: Int! }
+input OffSize { limit: Int! offset: Int }
+input CurIn { limit: Int after: String }
+input CurSize { limit: Int! after: String }
+input NumSize { page: Int size: Int! }
+
+type Query {
+  live(limit: Int, offset: Int): Page!
+  liveNum(page: Int, size: Int): Page!
+  liveCur(limit: Int, after: String): Page
+  picked: [Row!]!
+  posts(first: Int, startAfter: ID): [Row!]!
+  relay(first: Int, after: String): Conn!
+  edge(first: Int, after: String): EdgeConn
+  zero(no: Int! = 0, size: Int): Page!
+  offIn(page: OffIn!): [Row]
+  offReq(page: OffReq!): [Row]
+  offSize(pg: OffSize): Page
+  curIn(page: CurIn!): Page
+  curSize(pg: CurSize): Page
+  numSize(pg: NumSize): Page
+  start(limit: Int = 4, offset: Int = 3): [Row!]!
+  startNum(no: Int, size: Int = 1): Page!
+  startCur(limit: Int, after: String = "2"): Page!
+  valued(limit: Int, offset: Int): [Row!]!
+  conn(first: Int, after: String): Conn!
+  edgeConn(first: Int, after: String): EdgeConn!
+  edgeOff(limit: Int, offset: Int): EdgeConn!
+  orders(limit: Int, offset: Int): Orders!
+  ordersCur(limit: Int, after: String): OrdersCur!
+}

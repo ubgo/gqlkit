@@ -1,0 +1,91 @@
+scalar Time
+scalar JSON
+
+"Something that signs in to a service."
+interface Credential { id: ID! label: String! token: String! }
+"An API token."
+type ApiToken implements Credential { id: ID! label: String! token: String! createdAt: Time! scopes: [String!]! }
+"An SSH key."
+type SshKey implements Credential { id: ID! label: String! token: String! privateKey: String! fingerprint: String! }
+"A plain note."
+type Note { id: ID! text: String! value: String }
+union Finding = ApiToken | SshKey | Note
+
+"A configuration variable of a project."
+type Variable { key: String! value: String! secret: Boolean! note: String updatedAt: Time! environment: Environment }
+"Where a project runs."
+type Environment { id: ID! name: String! deployKey: String! variables: [Variable!]! }
+"A project."
+type Project { id: ID! slug: String! name: String! pin: Int! ratio: Float! meta: JSON codes: [String!]! deployKey: String! matrix: [[String!]!]! environments: [Environment!]! variables: [Variable!]! owner: Person! }
+"A person."
+type Person { id: ID! name: String! email: String! }
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+type VariablePage { nodes: [Variable!]! pageInfo: PageInfo! }
+"A signed-in session."
+type Session { id: ID! token: String! person: Person! }
+"The health of the service."
+type Health { status: String! version: String! }
+
+input TlsInput { "Private key of the client certificate." privateKey: String! passphrase: String serverName: String }
+input AuthInput { user: String! pin: String! tls: TlsInput }
+input HeaderInput { name: String! value: String! }
+"A connection to an outside service."
+input ConnectionInput { name: String! url: String! auth: AuthInput! headers: [HeaderInput!] }
+input VariableInput { key: String! value: String! note: String environment: String }
+type Connection { id: ID! name: String! url: String! }
+enum Role { ADMIN MEMBER VIEWER }
+
+type Query {
+  "The person signed in."
+  me: Person!
+  "Every project."
+  projects: [Project!]!
+  "One project by its slug."
+  project(slug: String!): Project
+  "The variables of a project."
+  variables(project: String!, environment: String): [Variable!]!
+  "One variable of a project."
+  variable(project: String!, key: String!): Variable
+  "Every variable of a project with its value, for a program."
+  exportVariables(project: String!): [Variable!]!
+  "The variables of a project, a page at a time."
+  variablePage(project: String!, first: Int, after: String): VariablePage!
+  "Every credential."
+  credentials: [Credential!]!
+  "One credential."
+  credential(id: ID!): Credential
+  "Search everything."
+  search(text: String!): [Finding!]!
+  "The recovery codes of the account."
+  recoveryCodes: [String!]!
+  "The master key of the account."
+  masterKey: String!
+  "Is the service up?"
+  health: Health!
+  "Check a pin against the policy."
+  checkPin(pin: String!, person: ID): Boolean!
+  "The deploy key an environment uses."
+  deploysWithKey(deployKey: String!, limit: Int): [Environment!]!
+}
+type Mutation {
+  "Sign a person in."
+  login(email: String!, pin: String!): Session!
+  "Set a variable of a project."
+  setVariable(project: String!, input: VariableInput!): Variable!
+  "Delete a variable of a project."
+  deleteVariable(project: String!, key: String!): Boolean!
+  "Create a connection."
+  createConnection(input: ConnectionInput!): Connection!
+  "Import a connection as one object."
+  importConnection(input: ConnectionInput!): Connection!
+  "Import credentials as JSON."
+  importCredentials(payload: JSON!, label: String): [ApiToken!]!
+  "Create an API token; its value is shown once."
+  createToken(label: String!, scopes: [String!]): ApiToken!
+  "Invite a person."
+  invitePerson(email: String!, role: Role! = MEMBER): Person!
+  "Delete a project and everything in it."
+  deleteProject(slug: String!): Boolean!
+  "Change a project's PIN."
+  setPin(slug: String!, pin: String!): Project!
+}

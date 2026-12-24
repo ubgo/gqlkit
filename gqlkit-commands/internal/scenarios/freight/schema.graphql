@@ -1,0 +1,84 @@
+# Blind test 3's second app: freight, a shipping API with every unusual
+# setting (rebuilt from the round's report; synthetic names). Scalars of
+# every kind, a four-level input with lists of lists, interface and union
+# answers, secrets at several depths, arguments named like the runner's
+# flags, and every kind of confirmation.
+scalar Date
+scalar Time
+scalar JSON
+scalar BigInt
+
+enum Carrier { FASTCO SLOWCO AIRCO SEACO }
+enum Hazard { NONE FLAMMABLE FRAGILE }
+enum Status { DRAFT IN_TRANSIT DELIVERED CANCELLED }
+
+interface Node { id: ID! }
+
+type Address { name: String! line1: String! city: String! country: String! }
+type Label { url: String! pdfToken: String }
+type Person implements Node { id: ID! name: String! }
+type Company implements Node { id: ID! name: String! apiToken: String }
+union Party = Person | Company
+
+type Shipment implements Node {
+  id: ID!
+  reference: String!
+  status: Status!
+  carrier: Carrier
+  trackingSecret: String
+  shipper: Party
+  label: Label
+  createdOn: Date
+}
+union SearchHit = Shipment | Person | Company
+
+type Warehouse implements Node { id: ID! name: String! city: String! dockCode: String }
+type Me { id: ID! name: String! apiKey: String }
+
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+type ShipmentEdge { node: Shipment! cursor: String! }
+type ShipmentConnection { edges: [ShipmentEdge!]! pageInfo: PageInfo! }
+type WarehousePage { items: [Warehouse!]! total: Int! }
+
+input AddressInput { name: String! line1: String! city: String! country: String! }
+input DimsInput { lengthMm: Int! widthMm: Int heightMm: Int }
+input CustomsInput { code: String! value: Float! }
+input ItemInput { sku: String! qty: Int! dims: DimsInput }
+input ParcelInput { label: String! items: [ItemInput!]! customs: CustomsInput }
+input ShipmentInput {
+  reference: String!
+  from: AddressInput!
+  to: AddressInput!
+  parcels: [ParcelInput!]!
+  carriers: [Carrier!]
+  hazards: [Hazard!]
+  grid: [[Int!]!]
+  serials: [[String!]!]
+  apiKey: String
+  notes: JSON
+}
+
+type Query {
+  shipments(first: Int, after: String, status: Status): ShipmentConnection!
+  shipment(id: ID!): Shipment
+  warehouses(limit: Int, offset: Int): WarehousePage!
+  carriers: [Carrier!]!
+  node(id: ID!): Node
+  party(id: ID!): Party
+  search(term: String!): [SearchHit!]!
+  me: Me!
+  bigNumber(min: BigInt): BigInt!
+  ping: String!
+  legacyStats: Int!
+  options(output: String, limit: Int, select: String, all: Boolean, jq: String, dryRun: Boolean, yes: Boolean, confirm: String, showSecrets: Boolean, json: Boolean, noHeaders: Boolean, filter: String, max: Int, preview: Boolean, reveal: Boolean): String!
+}
+
+type Mutation {
+  createShipment(input: ShipmentInput!): Shipment!
+  cancelShipment(id: ID!): Shipment!
+  relabel(ids: [ID!]!, carrier: Carrier!, force: Boolean): [Shipment!]!
+  setBrokerPin(id: ID!, pin: String!): Boolean!
+  rotateCarrierKey(carrier: Carrier!, key: String!): String!
+  purgeWarehouse(id: ID!, keepDays: Int): Int!
+  archive(before: Date!, olderThanDays: Int = 30): Int!
+}

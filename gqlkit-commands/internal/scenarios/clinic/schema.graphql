@@ -1,0 +1,44 @@
+scalar Time
+scalar Upload
+"The state of a visit."
+enum VisitState { PLANNED DONE CANCELLED NO_SHOW }
+enum SortOrder { NEWEST OLDEST }
+"A visit of a pet to the clinic."
+type Visit { id: ID! pet: Pet! at: Time! state: VisitState! priceCents: Int! notes: String accessCode: String! }
+type Pet { id: ID! name: String! species: String! weightKg: Float! tags: [String!]! owner: Owner! chip: String! }
+type Owner { id: ID! name: String! portalPhrase: String! }
+type VisitList { items: [Visit!]! next: String total: Int! }
+type Stats { visits: Int! revenueCents: Int! }
+input DoseInput { drug: String! mg: Float! times: [Time!] }
+input PetInput { name: String! species: String! = "dog" weightKg: Float tags: [String!] insurance: InsuranceInput }
+input InsuranceInput { company: String! policy: String! pin: String }
+type Query {
+  "The visits of the clinic."
+  visits(clinicId: ID!, state: [VisitState!], since: Time, until: Time, order: SortOrder = NEWEST, limit: Int = 25, cursor: String): VisitList!
+  "One visit."
+  visit(clinicId: ID!, id: ID!): Visit
+  "The pets of the clinic."
+  pets(clinicId: ID!, species: String, minWeight: Float, offset: Int, limit: Int): [Pet!]!
+  "Money and visits between two times."
+  stats(clinicId: ID!, from: Time!, to: Time): Stats!
+  "The clinic of the key."
+  whoami: Owner!
+}
+type Mutation {
+  "Register a pet."
+  createPet(clinicId: ID!, input: PetInput!): Pet!
+  "Plan a visit."
+  planVisit(clinicId: ID!, petId: ID!, at: Time!, notes: String): Visit!
+  "Tag pets."
+  tagPets(clinicId: ID!, tag: String!, petIds: [ID!]!, replace: String!): [Pet!]!
+  "Cancel visits."
+  cancelVisits(clinicId: ID!, ids: [ID!]!, notify: Boolean = true, reason: String): Int!
+  "Record the doses given in a visit."
+  recordDoses(clinicId: ID!, visitId: ID!, doses: [DoseInput!]!): Visit!
+  "Attach a letter to a visit."
+  attachLetter(clinicId: ID!, visitId: ID!, text: String!): Boolean!
+  "Send the owner a new portal phrase."
+  resetPortalPhrase(clinicId: ID!, ownerId: ID!, phrase: String): Owner!
+  "Remove every visit older than a time."
+  purgeVisits(clinicId: ID!, before: Time!, dryRun: Boolean = true): Int!
+}

@@ -1,0 +1,17 @@
+# Blind test 4's upgrade app, schema v2: id renamed widgetId, a required
+# ownerId, widgets a Relay connection, gadgetCount removed.
+type Widget { id: ID! name: String! ownerId: ID! }
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+type WidgetEdge { node: Widget! cursor: String! }
+type WidgetConnection { edges: [WidgetEdge!]! pageInfo: PageInfo! }
+input WidgetInput { name: String! ownerId: ID! }
+type Query {
+  "One widget."
+  widget("The widget's id." widgetId: ID!): Widget
+  "Widgets, a page at a time."
+  widgets(first: Int, after: String): WidgetConnection!
+}
+type Mutation {
+  "Create a widget."
+  createWidget("The widget." input: WidgetInput!): Widget!
+}
