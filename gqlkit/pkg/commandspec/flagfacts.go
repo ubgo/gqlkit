@@ -127,30 +127,37 @@ func NeedsOf(l *List, whole *Arg) []Need {
 // "input" for an optional argument); "" for a flag that is required
 // always (AlwaysNeeded) or never.
 func RequiredWhen(l *List, a *Arg) string {
-	when, _ := l.neededWhen(a)
+	if a.Source != nil {
+		return ""
+	}
+	when, _ := l.neededWhen(commandOf(l, a), a)
 	return when
 }
 
 // AlwaysNeeded reports whether every run needs the argument from the
 // person: one the schema requires (Needed), or a required field of an
 // optional object that the app sends on every run, since a default, a
-// value or a lookup fills another field of it.
+// value or a lookup fills another field of it. An object that a default or a
+// lookup fills with nothing given (objectFilled) is not; a secret one is
+// asked for whole.
 func AlwaysNeeded(l *List, a *Arg) bool {
-	if a.Field == "" {
-		return a.Needed()
+	switch {
+	case a.Source != nil:
+		return false
+	case a.Field == "":
+		return a.Needed() && (a.Kind != ArgObject || a.Secret || !l.objectFilled(commandOf(l, a), a))
 	}
-	when, needed := l.neededWhen(a)
+	when, needed := l.neededWhen(commandOf(l, a), a)
 	return needed && when == ""
 }
 
-// neededWhen says when a field's own flag is needed: "" on every run, else
-// once the object it names is given (RequiredWhen); needed is false where
-// the run never asks for it.
-func (l *List) neededWhen(a *Arg) (when string, needed bool) {
-	if a.Field == "" || a.Default != nil || a.Source != nil || !a.Required && !strings.HasSuffix(a.Type, "!") {
+// neededWhen says when a field of c is needed: "" on every run, else once the
+// object it names is given (RequiredWhen); needed is false where the run
+// never asks for it. Whether a source fills it is the caller's to ask.
+func (l *List) neededWhen(c *Command, a *Arg) (when string, needed bool) {
+	if a.Field == "" || a.Default != nil || !a.Required && !strings.HasSuffix(a.Type, "!") {
 		return "", false
 	}
-	c := commandOf(l, a)
 	if c == nil {
 		return "", a.Required
 	}
@@ -162,6 +169,9 @@ func (l *List) neededWhen(a *Arg) (when string, needed bool) {
 	}
 	if f := l.fieldAt(whole.Type, a.Field); !a.Required && f != nil && !f.Needed() {
 		return "", false // the schema has a default for it, which a hook hides
+	}
+	if l.sourceGives(whole, true) {
+		return whole.Name, true // what fills the object holds the field; JSON in its place may not
 	}
 	if a.Required && at(whole.sentDefault(), a.Field) == nil {
 		return "", true
@@ -231,19 +241,7 @@ func (l *List) alwaysSends(c *Command, whole *Arg, path string) bool {
 // run: its default is sent, or its value has a default, or its lookup reads
 // only values that have one. A value the app or a lookup may leave unset
 // does not count.
-func (l *List) alwaysFills(a *Arg) bool {
-	hasDefault := func(value string) bool { return l.Values[value] != nil && l.Values[value].Default != nil }
-	switch s := a.Source; {
-	case a.sentDefault() != nil:
-		return true
-	case s == nil:
-		return false
-	case s.Value != "":
-		return hasDefault(s.Value)
-	}
-	b := l.Arguments[a.Source.Resolve]
-	return b != nil && b.Resolve != nil && !slices.ContainsFunc(b.Resolve.Uses, func(u string) bool { return !hasDefault(u) })
-}
+func (l *List) alwaysFills(a *Arg) bool { return a.sentDefault() != nil || l.sourceGives(a, false) }
 
 // sentDefault is the default the runner sends for an argument, or nil.
 func (a *Arg) sentDefault() any {

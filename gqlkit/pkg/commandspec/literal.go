@@ -390,10 +390,9 @@ func TextFits(l *List, a *Arg, text string) bool { return (&checker{list: l}).va
 // Default) can not fill a ("" when it can): it is read as the argument's
 // flag would be, but is the value itself, never a file's name or "-".
 func (ck *checker) valueText(a *Arg, s string) string {
-	switch {
-	case a.Bool != nil || a.Invert != nil:
-		return ck.word(&Arg{Kind: ArgBool}, s)
-	case a.Kind == ArgJSON || a.Kind == ArgObject:
+	a = a.AsValue()
+	switch a.Kind {
+	case ArgJSON, ArgObject:
 		var v any
 		if json.Unmarshal([]byte(s), &v) != nil {
 			return strconv.Quote(s) + " is not JSON (a value's text is the value itself, never a file or stdin to read)"
@@ -417,6 +416,18 @@ func (ck *checker) valueText(a *Arg, s string) string {
 		}
 	}
 	return ""
+}
+
+// AsValue is the argument as what fills it is read: a switch's own flag
+// says true or false for two texts (Bool) or for the opposite (Invert), a
+// value and a lookup give what the argument itself takes.
+func (a *Arg) AsValue() *Arg {
+	if a.Bool == nil && a.Invert == nil {
+		return a
+	}
+	b := *a
+	b.Bool, b.Invert = nil, nil
+	return &b
 }
 
 // PlainList reports whether an argument is a list whose items are words,
@@ -489,7 +500,8 @@ func (a *Arg) anyText() bool { return a.Kind == ArgString && len(a.Choices) == 0
 
 // PlainValue is a value written in a schema or a document (a default) as a
 // plain JSON value: an empty list is an empty list, never nil (no value),
-// and a whole number past int64 keeps its digits (json.Number).
+// a whole number is a float64, or an int64 where that would round it, and
+// one past int64 keeps its digits (json.Number).
 func PlainValue(v *ast.Value) any {
 	if v == nil {
 		return nil
@@ -509,6 +521,9 @@ func PlainValue(v *ast.Value) any {
 		return out
 	}
 	if x, err := v.Value(nil); err == nil {
+		if n, isInt := x.(int64); isInt && n <= 1<<53 && n >= -1<<53 {
+			return float64(n) // as Arg.Default holds it, so two of them compare
+		}
 		return x
 	}
 	if v.Kind == ast.IntValue {

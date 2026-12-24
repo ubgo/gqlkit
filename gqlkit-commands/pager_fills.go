@@ -24,10 +24,11 @@ func (inv *invocation) pageRun(c *commandspec.Command) *pageRun {
 
 // admitGathered is admitCall of the variables gathered so far, with what the
 // first page of a paged run puts in beside them. That is not kept: a size or
-// a position in the call is one somebody gave.
-func (sc *valueScope) admitGathered(g *gathered, c *commandspec.Command, vars map[string]any) error {
+// a position in the call is one somebody gave. later are the arguments that
+// may still get a value.
+func (sc *valueScope) admitGathered(g *gathered, c *commandspec.Command, vars map[string]any, later []*commandspec.Arg) error {
 	if g.pages == nil || c.Paging == nil {
-		return sc.admitCall(c, vars, g.flagged)
+		return sc.admitCall(c, vars, g.flagged, later)
 	}
 	p := sc.newPagerTo(c, &call{vars: vars, sized: g.sized, secretVars: g.secret}, nil, g.pages.limit)
 	first, added := p.firstVars(), []*commandspec.Arg(nil)
@@ -46,7 +47,7 @@ func (sc *valueScope) admitGathered(g *gathered, c *commandspec.Command, vars ma
 			added = append(added, a)
 		}
 	}
-	if err := sc.admitCall(c, sent, g.flagged); err != nil {
+	if err := sc.admitCall(c, sent, g.flagged, later); err != nil {
 		return err
 	}
 	for _, a := range added {

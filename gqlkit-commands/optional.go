@@ -1,24 +1,33 @@
 package commands
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
-	"github.com/vektah/gqlparser/v2/ast"
-	"github.com/vektah/gqlparser/v2/parser"
 )
 
 // A named value or a lookup fills an argument alike whether the schema needs
-// it or not. What a nullable one adds is that it may stay unset: where
-// nothing gives a value its source reads, it is left out. That is decided
-// here, before the first lookup, as is what may not be left out without a
-// word: a value's flag the person typed is used, or the run is refused.
+// it or not. What one adds that is nullable, or that a hook gave a default,
+// is that a run can do without its source (mustFill): where nothing gives a
+// value the source reads, it takes the default or is left out. That is
+// decided here, before the first lookup, as is what may not be left out
+// without a word: a value's flag the person typed is used, or the run is
+// refused.
+
+// mustFill reports whether argument a's source has to give it: the schema
+// requires it and no default is sent in its place.
+func mustFill(a *commandspec.Arg) bool { return a.Required && !hasDefault(a) }
+
+// hasDefault reports whether the run sends a default for argument a where
+// nothing else gives it (defaultValue).
+func hasDefault(a *commandspec.Arg) bool { return a.SendDefault && a.Default != nil }
 
 // planLookups decides, once the command line and the app have given what
 // they have, which of the arguments still open are looked up; the others are
-// left out (g.left). It refuses a flag the person typed that nothing would
+// left to their default, or out (g.left). It refuses a flag the person typed that nothing would
 // read, and checks what the lookups need (lookupReady).
 func (sc *valueScope) planLookups(g *gathered, c *commandspec.Command, args []*commandspec.Arg) error {
 	type short struct {
@@ -29,7 +38,7 @@ func (sc *valueScope) planLookups(g *gathered, c *commandspec.Command, args []*c
 	var lacking []short
 	for _, a := range args {
 		missing, err := "", error(nil)
-		if !a.Required {
+		if !mustFill(a) {
 			if missing, err = sc.sourceLacks(a, false); err != nil {
 				return err
 			}
@@ -41,9 +50,20 @@ func (sc *valueScope) planLookups(g *gathered, c *commandspec.Command, args []*c
 		g.left[a] = true
 		lacking = append(lacking, short{a, missing})
 	}
+	unused := func(open []*commandspec.Arg) error {
+		read := sc.valuesRead(g, open)
+		for _, s := range lacking {
+			if sc.typedUnread(s.a, read) != "" {
+				_, err := sc.forArg(s.a).value(s.missing, true) // says what is not set, and what gives it
+				return sc.orItself(g, c, s.a, err)
+			}
+		}
+		return nil
+	}
+	asked := open
 	open, err := sc.startObjects(g, c, open)
 	if err != nil {
-		return err
+		return cmp.Or(unused(asked), err) // what the typed flag lacks says more than what the object does
 	}
 	if err := sc.refuseTwice(g, c, open); err != nil {
 		return err
@@ -51,12 +71,8 @@ func (sc *valueScope) planLookups(g *gathered, c *commandspec.Command, args []*c
 	if err := sc.refuseSplit(g, c, open); err != nil {
 		return err
 	}
-	read := sc.valuesRead(g, open)
-	for _, s := range lacking {
-		if sc.typedUnread(s.a, read) != "" {
-			_, err := sc.forArg(s.a).value(s.missing, true) // says what is not set, and what gives it
-			return sc.orItself(g, c, s.a, err)
-		}
+	if err := unused(open); err != nil {
+		return err
 	}
 	for _, a := range open {
 		if err := sc.lookupReady(a); err != nil {
@@ -66,11 +82,11 @@ func (sc *valueScope) planLookups(g *gathered, c *commandspec.Command, args []*c
 	return nil
 }
 
-// lookedUpEmpty reports whether optional argument a stays unset because a
+// lookedUpEmpty reports whether argument a goes without its source because a
 // fallback its lookup reads found nothing, which only the API's answer tells.
 // With a flag the person typed for that lookup it is an error.
 func (sc *valueScope) lookedUpEmpty(g *gathered, a *commandspec.Arg) (bool, error) {
-	if a.Required || a.Source == nil || a.Source.Resolve == "" {
+	if mustFill(a) || a.Source == nil || a.Source.Resolve == "" {
 		return false, nil
 	}
 	missing, err := sc.sourceLacks(a, true)
@@ -89,7 +105,7 @@ func (sc *valueScope) lookedUpEmpty(g *gathered, a *commandspec.Arg) (bool, erro
 func (sc *valueScope) sourceLacks(a *commandspec.Arg, ask bool) (string, error) {
 	seen := map[string]bool{}
 	sc = sc.forArg(a)
-	for _, name := range sc.sourceValues(a) {
+	for _, name := range sc.list.SourceValues(a) {
 		if missing, err := sc.valueLacks(name, ask, seen); err != nil || missing != "" {
 			return missing, err
 		}
@@ -112,7 +128,7 @@ func (sc *valueScope) valueLacks(name string, ask bool, seen map[string]bool) (s
 	if _, null := sc.given[name]; null || fb == nil {
 		return name, nil
 	}
-	for _, n := range sc.documentNeeds(fb.Query) {
+	for _, n := range sc.list.DocumentNeeds(fb.Query) {
 		if missing, err := sc.valueLacks(n, ask, seen); err != nil || missing != "" {
 			return missing, err
 		}
@@ -125,46 +141,20 @@ func (sc *valueScope) valueLacks(name string, ask bool, seen map[string]bool) (s
 	return "", nil
 }
 
-// sourceValues are the values an argument's source reads: the one that fills
-// it, or those its lookup cannot run without.
-func (inv *invocation) sourceValues(a *commandspec.Arg) []string {
-	switch {
-	case a.Source == nil:
-		return nil
-	case a.Source.Value != "":
-		return []string{a.Source.Value}
-	}
-	b := inv.list.Arguments[a.Source.Resolve]
-	if b == nil || b.Resolve == nil {
-		return nil
-	}
-	return append(slices.Clone(b.Resolve.Uses), inv.documentNeeds(b.Resolve.Query)...)
-}
-
-// documentNeeds are the values a lookup's document cannot run without.
-func (inv *invocation) documentNeeds(doc string) []string {
-	q, err := parser.ParseQuery(&ast.Source{Input: doc})
-	if err != nil {
-		return nil // docVars reports it
-	}
-	var names []string
-	for _, op := range q.Operations {
-		for _, vd := range op.VariableDefinitions {
-			if inv.list.Values[vd.Variable] != nil && needed(vd) {
-				names = append(names, vd.Variable)
-			}
-		}
-	}
-	return names
-}
-
 // startObjects leaves out, of the arguments to look up, a field of an
-// optional input object that the run does not send otherwise, where the
-// object would lack a required field: nobody gave that object, and a
-// fallback does not make the run need more. One whose value is at hand
-// starts the object, as a default does, and what is missing is refused.
+// input object that the run does not send otherwise, where the object would
+// lack a required field: nobody gave that object, and a fallback does not
+// make the run need more. One whose value is at hand starts the object, as a
+// default does, and what is missing is refused; so is an object the call
+// needs that nothing starts.
 func (sc *valueScope) startObjects(g *gathered, c *commandspec.Command, open []*commandspec.Arg) ([]*commandspec.Arg, error) {
 	known := withAwaited(g.vars, open)
+	whole := slices.DeleteFunc(slices.Clone(open), func(a *commandspec.Arg) bool { return a.Field != "" })
+	for _, a := range g.later {
+		if g.left[a] && hasDefault(a) {
+			setVar(known, a, awaited{})
+		}
+	}
 	var waiting []*commandspec.Arg // the fields that would start an object
 	for _, a := range open {
 		if a.Required || a.Field == "" || parentSent(known, a) {
@@ -185,7 +175,7 @@ func (sc *valueScope) startObjects(g *gathered, c *commandspec.Command, open []*
 		for _, a := range args {
 			setVar(vars, a, awaited{})
 		}
-		return vars, sc.admitGathered(g, c, vars)
+		return vars, sc.admitGathered(g, c, vars, whole)
 	}
 	// All of them, since two may need each other; else object by object, the
 	// rest again after each that fits.
@@ -229,7 +219,7 @@ func (sc *valueScope) waitsForAPI(a *commandspec.Arg) (bool, error) {
 		return false, nil
 	}
 	sc = sc.forArg(a)
-	for _, name := range sc.sourceValues(a) {
+	for _, name := range sc.list.SourceValues(a) {
 		if rv, _, err := sc.findValue(name, false); err != nil || !rv.set {
 			return true, err
 		}
@@ -247,7 +237,7 @@ func (sc *valueScope) valuesRead(g *gathered, open []*commandspec.Arg) map[strin
 		}
 	}
 	for _, a := range open {
-		for _, name := range sc.sourceValues(a) {
+		for _, name := range sc.list.SourceValues(a) {
 			if _, given := sc.given[name]; !given || a.Source.Value != "" {
 				read[name] = true
 			}
@@ -257,10 +247,11 @@ func (sc *valueScope) valuesRead(g *gathered, open []*commandspec.Arg) map[strin
 }
 
 // typedUnread is a value of a's source whose flag the person typed and that
-// is not in read, "" when there is none.
+// is not in read, "" when there is none. A flag that is an argument's own too
+// gave that argument.
 func (sc *valueScope) typedUnread(a *commandspec.Arg, read map[string]bool) string {
-	for _, name := range sc.sourceValues(a) {
-		if v := sc.list.Values[name]; !read[name] && v != nil && commandspec.OrDefault(v.Flag, "") != "" && sc.flags.Changed(*v.Flag) {
+	for _, name := range sc.list.SourceValues(a) {
+		if !read[name] && sc.typed(name) && !sc.sharedFlag(name) {
 			return name
 		}
 	}
@@ -299,9 +290,9 @@ func (sc *valueScope) flagsFor(a *commandspec.Arg) specText {
 	}
 	var open, asked []specText
 	sc = sc.forArg(a)
-	for _, name := range sc.sourceValues(a) {
+	for _, name := range sc.list.SourceValues(a) {
 		v := sc.list.Values[name]
-		if v == nil || commandspec.OrDefault(v.Flag, "") == "" || sc.flags.lookup(*v.Flag) == nil {
+		if sc.valueFlag(name) == "" {
 			continue
 		}
 		_, given := sc.given[name]

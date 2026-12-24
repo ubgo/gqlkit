@@ -25,6 +25,8 @@ type Flags struct {
 	// at commas as List.Flags.Lists.Comma says (comma is that setting).
 	custom map[string]*commandspec.CustomFlag
 	comma  string
+	// command is the list's entry the flags are of, nil for none.
+	command *commandspec.Command
 }
 
 func (f Flags) lookup(name string) *pflag.Flag {
