@@ -2,11 +2,13 @@ package commands
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"regexp"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
@@ -67,6 +69,7 @@ type SecretField struct {
 // request and returns ErrDryRun, which a handler returns as it is.
 func Do[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
 	o := operation(*op)
+	defer func() { err = c.changed(&o, err) }()
 	if c.wrapping != nil && !c.wrapping.Load() && (c.flags.sel.given || c.flags.showSecrets.given) {
 		return out, usage("%s takes no --%s and no --%s: its wrapper sends a request of its own (a hook says so with Custom.OwnRequest)", c.app.nameOf(c.Cmd), FlagSelect, FlagShowSecrets)
 	}
@@ -86,6 +89,11 @@ func Do[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
 // own exit code: 11 would say that the command had run. On a dry run the request
 // printed lists the lookup, and it returns ErrDryRun.
 func Lookup[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
+	defer func() {
+		if e := (*Error)(nil); err != nil && c.failed != nil && !(errors.As(err, &e) && e.Exit == ExitNotFound) {
+			c.failed.Store(&err)
+		}
+	}()
 	o := operation(*op)
 	sent, err := varsOf(c, o.Document, vars)
 	if err != nil {
@@ -99,6 +107,35 @@ func Lookup[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
 		return out, c.app.lookupFailed(a.partial, o.Command)
 	}
 	return read[R](a, &o)
+}
+
+// failedChange is why a mutation failed. seen is whether the app asked what it
+// is, with errors.As.
+type failedChange struct {
+	err  error
+	seen atomic.Bool
+}
+
+func (f *failedChange) Error() string { return f.err.Error() }
+
+// As gives the error itself.
+func (f *failedChange) As(target any) bool {
+	f.seen.Store(true)
+	return errors.As(f.err, target)
+}
+
+// changed notes how an operation of the app's Go ended, if it is a change.
+func (c *Ctx) changed(op *operation, err error) error {
+	if op.Kind != KindMutation || errors.Is(err, ErrDryRun) {
+		return err
+	}
+	c.run.lastChange.Store(nil)
+	if err == nil {
+		return nil
+	}
+	f := &failedChange{err: err}
+	c.run.lastChange.Store(f)
+	return f
 }
 
 func read[R any](a *answer, op *operation) (out R, err error) {
@@ -123,8 +160,9 @@ func orNil(e *Error) error {
 // Run ends a generated command: it sends the operation and prints the answer.
 // --select applies to it. An answer that came with errors prints, and is exit
 // 11. On a dry run it prints the request and returns ErrDryRun.
-func Run[V, R any](c *Ctx, _ *Output, op *Operation[V, R], vars V) error {
+func Run[V, R any](c *Ctx, _ *Output, op *Operation[V, R], vars V) (err error) {
 	o := operation(*op)
+	defer func() { err = c.changed(&o, err) }()
 	sent, err := varsOf(c, o.Document, vars)
 	if err != nil {
 		return err

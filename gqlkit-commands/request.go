@@ -34,11 +34,14 @@ func (c *Ctx) ask(op *operation, vars map[string]any, selectable bool) (*answer,
 	if err := c.ready(); err != nil {
 		return nil, err
 	}
+	if no := c.run.declined.Load(); op.Kind == KindMutation && no != nil && *no != nil {
+		return nil, *no
+	}
 	raw, err := output.Marshal(vars)
 	if err != nil {
 		return nil, internal("the variables are no JSON: %v", err)
 	}
-	req := Request{Command: op.Command, Operation: op.Field, Kind: op.Kind, Document: op.Document, Variables: raw, Sensitive: op.Sensitive}
+	req := Request{Command: op.Command, Operation: op.Field, Kind: op.Kind, Document: op.Document, Variables: raw}
 	fields := op.Secrets
 	if selectable && c.flags.sel.given {
 		if req.Document, err = selecting(op, c.flags.sel.text); err != nil {
@@ -49,6 +52,7 @@ func (c *Ctx) ask(op *operation, vars map[string]any, selectable bool) (*answer,
 		}
 		fields = below(fields, op.Field)
 	}
+	req.Sensitive = op.Sensitive || len(fields) > 0
 	if c.DryRun() {
 		if err := c.run.printRequest(req); err != nil {
 			return nil, err
@@ -109,7 +113,7 @@ func (c *Ctx) lookup(op *operation, vars map[string]any) (*answer, error) {
 	defer c.run.looking.Unlock()
 	got, known := c.run.lookups[key]
 	if !known {
-		got.resp, got.err = c.send(Request{Command: "lookup", Operation: op.Field, Kind: op.Kind, Document: op.Document, Variables: raw})
+		got.resp, got.err = c.send(Request{Command: "lookup", Operation: op.Field, Kind: op.Kind, Document: op.Document, Variables: raw, Sensitive: len(op.Secrets) > 0})
 		c.run.lookups[key] = got
 	}
 	if got.err != nil {

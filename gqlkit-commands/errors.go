@@ -104,7 +104,7 @@ func nilPointer(err error) bool {
 // finish is the one way out of a run: it gives the exit code of err and writes
 // its line. Nothing else in this package writes an error.
 func (r *run) finish(err error) int {
-	if r.out.closed.Load() {
+	if r.out.closed.Load() || r.app.program.Load() && err != nil && readerGone(err) {
 		return ExitOK // the reader of stdout has what it wanted (| head)
 	}
 	if failed := r.out.failed.Load(); failed != nil && r.ctx.Err() == nil {
@@ -124,7 +124,9 @@ func (r *run) finish(err error) int {
 		e = &whole
 	}
 	var quiet silent
-	if errors.As(err, &quiet) && r.ctx.Err() == nil {
+	// Ctrl-C went to the program the command ran, too, and its exit code says
+	// what that made of it.
+	if errors.As(err, &quiet) && (r.ctx.Err() == nil || r.app.program.Load() && e.Exit == ExitInterrupted) {
 		return exitCode(int(quiet))
 	}
 	line := *e

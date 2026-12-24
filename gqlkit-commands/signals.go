@@ -26,8 +26,9 @@ var endings = []syscall.Signal{syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP}
 // interruptible is the context of a run, ended by the first of endings, with the
 // error of the run as its cause. A second one kills the program, should the
 // app's code not stop. One the program was started to ignore stays ignored: a
-// shell starts a background job of a script so, and nohup a program.
-func interruptible() (ctx context.Context, done func()) {
+// shell starts a background job of a script so, and nohup a program. While
+// program is true a Ctrl-C is that program's alone, which the terminal sent it.
+func interruptible(program func() bool) (ctx context.Context, done func()) {
 	ctx, cancel := context.WithCancelCause(context.Background())
 	came := make(chan os.Signal, 1)
 	for _, s := range endings {
@@ -36,12 +37,18 @@ func interruptible() (ctx context.Context, done func()) {
 		}
 	}
 	go func() {
-		select {
-		case s := <-came:
-			signal.Stop(came)
-			by, _ := s.(syscall.Signal)
-			cancel(interrupted(by))
-		case <-ctx.Done():
+		for {
+			select {
+			case s := <-came:
+				if s == os.Interrupt && program() {
+					continue
+				}
+				signal.Stop(came)
+				by, _ := s.(syscall.Signal)
+				cancel(interrupted(by))
+			case <-ctx.Done():
+			}
+			return
 		}
 	}()
 	return ctx, func() { signal.Stop(came); cancel(nil) }

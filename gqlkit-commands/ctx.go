@@ -3,6 +3,7 @@ package commands
 import (
 	"context"
 	"io"
+	"os"
 	"sync/atomic"
 	"time"
 
@@ -15,7 +16,9 @@ type Ctx struct {
 	// Context ends on Ctrl-C, SIGTERM and SIGHUP.
 	Context context.Context
 	// Cmd is the running command.
-	Cmd            *cobra.Command
+	Cmd *cobra.Command
+	// Stdin, Stdout and Stderr are the run's. In a command that takes a program
+	// after "--" they are the process's own files, for that program.
 	Stdin          io.Reader
 	Stdout, Stderr io.Writer
 
@@ -24,6 +27,9 @@ type Ctx struct {
 	flags *runnerFlags
 	// wrapping is set in a wrapped command: whether its request was sent.
 	wrapping *atomic.Bool
+	// failed is set for a function of a fill or a question: why its last lookup
+	// failed.
+	failed *atomic.Pointer[error]
 }
 
 // DryRun is whether --dry-run was given.
@@ -41,8 +47,17 @@ func (c *Ctx) IsTerminal() bool { return c.app.terminal().In }
 // Now is the app's clock.
 func (c *Ctx) Now() time.Time { return c.app.opts.Now() }
 
-// SplitCommand splits the words of a command with WordsThenCommand at "--".
+// SplitCommand splits the words of a command with WordsThenCommand at "--", and
+// gives the handler what the program after it needs: files are handed on as
+// they are, since os/exec copies any other stream, and waits for its end.
 func (c *Ctx) SplitCommand(words []string) (before, command []string) {
+	c.app.program.Store(true)
+	if f, ok := c.app.opts.Stdin.(*os.File); ok {
+		c.Stdin = f
+	}
+	if f, ok := c.app.opts.Stdout.(*os.File); ok {
+		c.Stdout = f
+	}
 	at := c.Cmd.ArgsLenAtDash()
 	if at < 0 {
 		return words, nil
@@ -55,7 +70,16 @@ func Handle[In any](c *Ctx, f func(*Ctx, In) error, in In) error {
 	if err := c.allRead(); err != nil {
 		return err
 	}
-	return f(c, in)
+	return c.ended(f(c, in))
+}
+
+// ended is the end of the app's Go: a change that failed is no success because
+// its error was dropped. One the app looked at (errors.As) it has dealt with.
+func (c *Ctx) ended(err error) error {
+	if last := c.run.lastChange.Load(); last != nil && !last.seen.Load() && (err == nil || nilPointer(err)) {
+		return last
+	}
+	return err
 }
 
 // Wrap runs the app's Go around a generated command, once every flag typed was
@@ -67,10 +91,10 @@ func Wrap[A any](c *Ctx, args A, f func(c *Ctx, args A, next func() error) error
 	}
 	var sent atomic.Bool
 	c.wrapping = &sent
-	return f(c, args, func() error {
+	return c.ended(f(c, args, func() error {
 		if sent.Swap(true) {
 			return internal("the wrapper of %s calls next a second time, which would send the request again", c.app.nameOf(c.Cmd))
 		}
 		return next()
-	})
+	}))
 }

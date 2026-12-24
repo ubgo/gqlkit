@@ -2,6 +2,7 @@ package commands
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -25,7 +26,9 @@ func encode(v reflect.Value, as func(Secret) any) (any, error) {
 	}
 	t := v.Type()
 	if t == secretType {
-		return as(v.Interface().(Secret)), nil
+		x := as(v.Interface().(Secret))
+		err, _ := x.(error)
+		return x, err
 	}
 	if !walked(t, nil) {
 		raw, err := output.Marshal(v.Interface())
@@ -205,6 +208,9 @@ func holdsSecretType(t reflect.Type, seen map[reflect.Type]bool) bool {
 // reveals them to a server.
 func body[V any](vars V) (*output.Object, error) {
 	v, err := encode(reflect.ValueOf(vars), Secret.sent)
+	if e := (*Error)(nil); errors.As(err, &e) {
+		return nil, err // a secret that could not be read
+	}
 	if err != nil {
 		return nil, internal("the variables are no JSON: %v", err)
 	}

@@ -29,7 +29,7 @@ func TestMain(m *testing.M) {
 	if url == "" {
 		os.Exit(m.Run())
 	}
-	s := &session{t: &testing.T{}, stdin: os.Stdin, stdoutTo: os.Stdout, in: term.IsTerminal(0), out: term.IsTerminal(1), err: term.IsTerminal(2), direct: true}
+	s := &session{t: &testing.T{}, stdin: os.Stdin, stdoutTo: os.Stdout, in: term.IsTerminal(0), out: term.IsTerminal(1), err: term.IsTerminal(2), direct: true, code: runsPrograms}
 	commands.End(s.app(url).Execute(os.Args[1:]))
 }
 

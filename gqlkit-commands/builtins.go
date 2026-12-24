@@ -118,6 +118,7 @@ func (c *Ctx) sendRaw(req Request) error {
 	if err != nil {
 		return usage("the document cannot be read: %v", err)
 	}
+	req.Sensitive = len(fields) > 0
 	c.run.change.Store(asked)
 	resp, err := c.send(req)
 	if err != nil {
