@@ -41,6 +41,7 @@ The full table of default names and end conditions is in [Paging: styles](../com
 ## Pitfalls
 
 - **A style alone needs the whole shape, with one list.** Of an answer with two (`warnings` beside `orders`), name the one that holds the items (`Items`). Paging an offset list as Relay fails generation and names the missing parts; name them in the `PagingSpec` or pick the style the API really has.
+- **A style alone fills the operation's own argument before a field of a filter.** Of the arguments with its names whose type can carry the part (a number for a size or an offset, no enum, boolean or list), it takes the one in the fewest objects, whatever the order: `after`, not `filter.after`. Two as deep in different objects (`filter.after` and `page.after`) fail generation, which names both and the parts to state. Where many queries have them, a name with a dot says which: `m.Paging.Cursor.Cursor = []string{"page.after"}`. Where only a filter has the name, the style takes that field: state the parts, or do not page the command.
 - **The page style is never recognised from a schema.** Every part must be named, and generation fails when nothing says where the pages end.
 - **A server that silently caps its page ends offset paging early.** A short page reads as the last page; state the cap with `Max`.
 - **Stopping at `MaxItems` with more to come is exit 11 (`paging_capped`).** The items read print; a script that must have every item raises `MaxItems` or passes a `--limit` above it.

@@ -303,11 +303,16 @@ func (g *generator) sentType(c *commandspec.Command, a *commandspec.Arg) *ast.Ty
 	if v == nil {
 		return nil
 	}
-	t := v.Type
 	if a.Field == "" {
-		return t
+		return v.Type
 	}
-	for _, name := range strings.Split(a.Field, ".") {
+	return g.inputFieldType(v.Type, strings.Split(a.Field, "."))
+}
+
+// inputFieldType is the type of a field path of an input type; nil when the
+// type has no such field.
+func (g *generator) inputFieldType(t *ast.Type, path []string) *ast.Type {
+	for _, name := range path {
 		def := g.schema.Types[t.Name()]
 		if def == nil || def.Kind != ast.InputObject {
 			return nil
