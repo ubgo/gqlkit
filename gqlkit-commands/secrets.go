@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"html"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -20,11 +21,20 @@ import (
 // redacted stands for a secret in an error line, a dry run and a question.
 const redacted = "[redacted]"
 
-// secretSet are the secrets a run knows.
+// secretSet are the secrets a run knows. Adding one and looking for all of them
+// both take a time that does not grow with their number: an answer may hold
+// thousands.
 type secretSet struct {
 	mu sync.Mutex
-	// forms are the ways a secret may be written, the longest first.
-	forms []string
+	// ctx ends the work of a run that was interrupted.
+	ctx context.Context
+	// forms are the ways a secret may be written; starts are what each begins
+	// with, cutAfter bytes or all of a shorter one, and lengths those there are.
+	forms, starts map[string]bool
+	lengths       [cutAfter + 1]bool
+	// long are the forms with more than a start, in order once sorted is set.
+	long   []string
+	sorted bool
 }
 
 // Lengths of a secret. One under wholeWord is hidden only where it stands
@@ -41,6 +51,9 @@ func (s *secretSet) add(values ...string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, v := range values {
+		if s.ctx.Err() != nil {
+			return // nothing but "interrupted" is printed now
+		}
 		if strings.TrimSpace(v) == "" {
 			continue
 		}
@@ -56,16 +69,24 @@ func (s *secretSet) add(values ...string) {
 			}
 			// SQL doubles a quote, and a log folds the blanks.
 			forms = append(forms, strings.ReplaceAll(v, "'", "''"), strings.Join(strings.Fields(v), " "))
-			forms = append(forms, unquoted(strconv.Quote(v)), unquoted(strconv.QuoteToASCII(v)), html.EscapeString(v), url.QueryEscape(v), url.PathEscape(v), hex.EncodeToString(raw),
+			forms = append(forms, unquoted(strconv.Quote(v)), unquoted(strconv.QuoteToASCII(v)), url.QueryEscape(v), url.PathEscape(v), hex.EncodeToString(raw),
 				base64.RawStdEncoding.EncodeToString(raw), base64.RawURLEncoding.EncodeToString(raw))
 		}
 		for _, f := range forms {
-			if f = lower(f); !slices.Contains(s.forms, f) {
-				s.forms = append(s.forms, f)
-			}
+			s.addForm(lower(f))
 		}
 	}
-	slices.SortStableFunc(s.forms, func(a, b string) int { return len(b) - len(a) })
+}
+
+func (s *secretSet) addForm(f string) {
+	if s.forms[f] {
+		return
+	}
+	n := min(len(f), cutAfter)
+	s.forms[f], s.starts[f[:n]], s.lengths[n] = true, true, true
+	if len(f) > n {
+		s.long, s.sorted = append(s.long, f), false
+	}
 }
 
 // unquoted is a quoted text without its quotes.
@@ -83,32 +104,28 @@ func lower(s string) string {
 }
 
 // hide is text with every secret replaced, in any case, also one that is cut
-// short.
+// short, or written in HTML, or in HTML twice.
 func (s *secretSet) hide(text string) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	low := lower(text)
+	if !s.sorted {
+		slices.Sort(s.long)
+		s.sorted = true
+	}
 	covered := make([]bool, len(text))
-	for _, f := range s.forms {
-		start := f[:min(len(f), cutAfter)]
-		for from := 0; ; {
-			at := strings.Index(low[from:], start)
-			if at < 0 {
-				break
-			}
-			at += from
-			end := at + len(start)
-			for end-at < len(f) && end < len(low) && low[end] == f[end-at] {
-				end++
-			}
-			from = end
-			if len(f) < wholeWord && !alone(text, at, end) {
-				continue
-			}
-			for i := at; i < end; i++ {
-				covered[i] = true
-			}
+	from := make([]int, len(text)+1) // where each byte read came from
+	for i := range from {
+		from[i] = i
+	}
+	for read, times := text, 0; times < 3; times++ {
+		if !s.cover(read, from, covered) {
+			return redacted
 		}
+		plain, places := unescaped(read, from)
+		if plain == read {
+			break
+		}
+		read, from = plain, places
 	}
 	var b strings.Builder
 	for i := 0; i < len(text); i++ {
@@ -120,6 +137,67 @@ func (s *secretSet) hide(text string) string {
 		}
 	}
 	return b.String()
+}
+
+// cover marks the places of a text where a secret stands. It is false when the
+// run was interrupted before the end of a long one.
+func (s *secretSet) cover(text string, from []int, covered []bool) bool {
+	low := lower(text)
+	for i := range len(low) {
+		if i%(1<<16) == 1<<16-1 && s.ctx.Err() != nil {
+			return false
+		}
+		for n := 1; n <= min(cutAfter, len(low)-i); n++ {
+			if !s.lengths[n] || !s.starts[low[i:i+n]] || n < wholeWord && !alone(text, i, i+n) {
+				continue
+			}
+			for at := from[i]; at < from[i+s.longest(low[i:], n)]; at++ {
+				covered[at] = true
+			}
+		}
+	}
+	return true
+}
+
+// longest is how many bytes a text that begins with a form's start of n shares
+// with a form: the one that shares most is beside the text in their order.
+func (s *secretSet) longest(text string, n int) int {
+	if n < cutAfter {
+		return n
+	}
+	at, _ := slices.BinarySearch(s.long, text)
+	for _, f := range s.long[max(at-1, 0):min(at+1, len(s.long))] {
+		same := 0
+		for same < min(len(f), len(text)) && f[same] == text[same] {
+			same++
+		}
+		n = max(n, same)
+	}
+	return n
+}
+
+var htmlEntity = regexp.MustCompile(`&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);?`)
+
+// unescaped is a text with its HTML entities read once, and where each byte of
+// it came from.
+func unescaped(text string, from []int) (plain string, places []int) {
+	var b strings.Builder
+	last := 0
+	copied := func(to int) {
+		b.WriteString(text[last:to])
+		places = append(places, from[last:to]...)
+	}
+	for _, m := range htmlEntity.FindAllStringIndex(text, -1) {
+		copied(m[0])
+		is := html.UnescapeString(text[m[0]:m[1]])
+		b.WriteString(is)
+		for range len(is) {
+			places = append(places, from[m[0]])
+		}
+		last = m[1]
+	}
+	copied(len(text))
+	return b.String(), append(places, from[len(text)])
 }
 
 // alone is whether text[from:to] is a word of its own.

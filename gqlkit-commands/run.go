@@ -58,6 +58,7 @@ type looked struct {
 func newRun(ctx context.Context, a *App, args []string) *run {
 	r := &run{app: a, args: args, lookups: map[string]looked{}, rootRead: map[string]bool{}, in: bufio.NewReader(a.opts.Stdin)}
 	r.ctx = context.WithValue(ctx, runKey{}, r)
+	r.secrets = secretSet{ctx: r.ctx, forms: map[string]bool{}, starts: map[string]bool{}}
 	r.out = &stdout{ctx: r.ctx, w: a.opts.Stdout}
 	return r
 }

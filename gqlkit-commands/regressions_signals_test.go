@@ -9,6 +9,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -40,5 +42,36 @@ func TestRegressionBackgroundJobGoesOn(t *testing.T) {
 	close(goOn)
 	if by := ended(t, job); by != 0 || job.ProcessState.ExitCode() != 0 || out.String() != widgetJSON+"\n" {
 		t.Errorf("ended by %v, exit %d: %s%s", by, job.ProcessState.ExitCode(), out.String(), errs.String())
+	}
+}
+
+// I56: Ctrl-C does not wait until the secrets of a large answer are known.
+func TestRegressionCtrlCWhileSecretsAreRead(t *testing.T) {
+	t.Parallel()
+	asking := make(chan struct{}, 1)
+	answer := data("variables", secretRows(100000))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		_, _ = io.WriteString(w, answer)
+		asking <- struct{}{}
+	}))
+	defer server.Close()
+	cmd := child(server.URL, "variable", "list")
+	unread, out, err := os.Pipe() // so it cannot end by itself
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _, _ = unread.Close(), out.Close() }()
+	cmd.Stdout = out
+	var errs bytes.Buffer
+	cmd.Stderr = &errs
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	<-asking
+	time.Sleep(100 * time.Millisecond)
+	_ = cmd.Process.Signal(os.Interrupt)
+	if by := ended(t, cmd); by != syscall.SIGINT || !strings.Contains(errs.String(), `"code":"interrupted"`) {
+		t.Errorf("ended by %v: %.300s", by, errs.String())
 	}
 }

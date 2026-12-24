@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"log"
 	"net"
@@ -275,6 +276,77 @@ func TestRegressionSecretAtEveryDepth(t *testing.T) {
 	if code, stderr := run("--step @" + tempFile(t, held)); code != 1 || strings.Contains(stderr, "zz9") || strings.Contains(stderr, "zz8") {
 		t.Errorf("from a file: exit %d: %s", code, stderr)
 	}
+}
+
+// J75: HTML in HTML, by an encoder that writes each symbol as a number.
+func TestRegressionSecretInHTMLTwice(t *testing.T) {
+	t.Parallel()
+	numbers := func(text string) string {
+		var b strings.Builder
+		for _, r := range text {
+			if r < 128 && !strings.ContainsRune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ", r) {
+				fmt.Fprintf(&b, "&#%d;", r)
+				continue
+			}
+			b.WriteRune(r)
+		}
+		return b.String()
+	}
+	const secret = `ab<cd&ef"zz9`
+	hex := strings.NewReplacer("&#60;", "&#x3C;", "&#38;", "&#x26;", "&#34;", "&#X22;")
+	for name, text := range map[string]string{
+		"once": numbers(secret), "twice": numbers(numbers(secret)), "by names": html.EscapeString(html.EscapeString(secret)),
+		"hexadecimal": hex.Replace(numbers(secret)), "cut short": numbers(secret[:len(secret)-1]),
+	} {
+		s := &session{t: t, stdin: strings.NewReader(secret), answer: func(asked) string {
+			return `{"errors":[{"message":` + quoted("refused: "+text) + `}]}`
+		}}
+		if code := s.run("variable", "set", "DB", "--value-stdin"); code != 1 || strings.Contains(s.failure().Message, "zz") {
+			t.Errorf("%s: exit %d: %s", name, code, s.failure().Message)
+		}
+	}
+}
+
+// I56: what is done with the secrets of an answer, and of a dry run, grows with
+// their number and not with its square.
+func TestRegressionManySecrets(t *testing.T) { //nolint:paralleltest // it compares times
+	const few, many = 2000, 16000
+	for name, run := range map[string]func(rows string) int{
+		"an answer": func(rows string) int {
+			s := &session{t: t, answer: func(asked) string { return data("variables", rows) }}
+			return s.run("variable", "list", "--project", "x")
+		},
+		"a dry run": func(rows string) int {
+			s := &session{t: t, stdin: strings.NewReader(rows)}
+			return s.run("variable", "import", "--project", "x", "--items", "-", "--dry-run")
+		},
+	} {
+		took := map[int]time.Duration{}
+		for _, n := range []int{few, many} {
+			rows := secretRows(n)
+			for range 3 {
+				start := time.Now()
+				if code := run(rows); code != 0 {
+					t.Fatalf("%s of %d: exit %d", name, n, code)
+				}
+				if d := time.Since(start); took[n] == 0 || d < took[n] {
+					took[n] = d
+				}
+			}
+		}
+		// 8 times as many: 64 times the time would be the square.
+		if grew := float64(took[many]) / float64(took[few]); grew > 30 {
+			t.Errorf("%s: %d take %v and %d take %v, %.0f times as long", name, few, took[few], many, took[many], grew)
+		}
+	}
+}
+
+func secretRows(n int) string {
+	rows := make([]string, n)
+	for i := range rows {
+		rows[i] = fmt.Sprintf(`{"key":"K%d","value":"<secret>-%d-\"x\"","secret":true}`, i, i)
+	}
+	return "[" + strings.Join(rows, ",") + "]"
 }
 
 // I85: an answer that goes on after its Content-Length is not written to Go's

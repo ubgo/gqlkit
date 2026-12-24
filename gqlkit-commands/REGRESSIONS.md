@@ -207,6 +207,8 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | An unknown word under cobra's `completion` (and under a group the app added after `Mount`) printed help and exited 0 (B11). | `TestRegressionExits`, `TestCobrasOwnCommands` |
 | Blind test 9, K31: 20 parallel calls that waited for one lookup sent it 20 times after it failed: a lock let the next one through, and only an answer was kept. | `TestRegressionFailedLookupIsShared` |
 | Blind test 7, I85: Go's own log printed the rest of an answer longer than its `Content-Length`, secrets in clear. | `TestRegressionLongAnswerIsNotLogged` |
+| Blind test 8, J75: a secret written as HTML twice by an encoder that writes every symbol as a number showed in an error line. `entity` took a result that ends in `;` for an entity read in part (`&ampfoo;`), the semicolon itself too. | `TestRegressionSecretInHTMLTwice` |
+| Blind test 7, I56: Ctrl-C waited for the search for secrets, and the run could end with the server's exit. | `TestRegressionCtrlCWhileSecretsAreRead`, `TestRegressionManySecrets` |
 
 ## Bugs replayed by a scenario app
 
@@ -517,7 +519,6 @@ The owner chose not to write tests for wording and layout, so most of these rows
 | Blind test 7, I81: Tab offered the folder's files after a command that takes no word. `TestCompletionCoversEveryFlag` tried words only on commands with a positional argument. |
 | Blind test 7, I26: `--select "{ id }"` was refused without saying why. |
 | Blind test 7, I52 and I57: hiding secrets from a hook or in an error line took time with the square of their number. |
-| Blind test 7, I56: Ctrl-C waited for the search for secrets, and the run could end with the server's exit. |
 | Blind test 7, I72: a secret read from an endless stdin took all the memory. |
 | Blind test 7, I71: SIGTERM or SIGHUP at a no-echo prompt left the terminal without echo. |
 | Blind test 7, I21 (follow-up): the values of an enum deeper in an input object, below the fields with flags, were on no page. `TestFactsAgreeEverywhere` compared the pages with each other, and an input object there had no enum. (Accepted since v0.1.3, as I21.) |
@@ -539,7 +540,6 @@ The owner chose not to write tests for wording and layout, so most of these rows
 | Blind test 8, nil options: a nil `Hook` or `Filter` (one an app builds only sometimes) panicked in `go run ./gen`. No test gave an option nil. |
 | Blind test 8, a word twice: a wrong choice failed generation with `Choices: "ten" "ten" is not a whole number`. The reason names the value, and the place named it too. |
 | Blind test 8, J74: the summary named a command `api-query`, and `m.Command("api-query")` in a hook was nil; `m.Command("a-b")` was one of two with no word. The clash names were given after the hooks, and no test asked a hook for one. |
-| Blind test 8, J75: a secret written as HTML twice by an encoder that writes every symbol as a number showed in an error line. `entity` took a result that ends in `;` for an entity read in part (`&ampfoo;`), the semicolon itself too. |
 | Blind test 8, J68: with `item list` hidden and `item get` visible, `acme item` still ran the list and took `--cli-json`, which `describe --llms` said and the generated `llms.txt` did not. The generator's walk left a bare group out with its hidden list command; the mount hides a group only when every command in it is hidden. The guard compared the pages over one list, whose only hidden command was in no group. |
 | Blind test 8, J69: a `--jq` that fails over every answer (`.name \| @tvs`, `. \| @csv`, `.name - "a"`, `-.name`, `1/0`, `.name \| todate`) was sent, the change ran and its answer was lost to exit 12; `.b \| length` of a nullable boolean was refused. The check had a hand-written list of a few functions, took a `String` for any plain value and knew nothing of null. |
 | Blind test 8, J70: `test("(")`, `splits(1)`, `ltrimstr(1)`, a wrong flag were blamed on the answer's value, or with no cause. |
