@@ -169,11 +169,13 @@ func (o *Output) format(a *App, f *runnerFlags) (Format, error) {
 	for i, x := range o.spec.Formats {
 		names[i] = x.f.Name
 		if x.f.Name == name {
-			return x, f.fits(x)
+			if err := f.fits(x); err == nil || by != "" {
+				return x, err
+			}
 		}
 	}
 	if by == "" {
-		return JSON, nil // --jq or --select where the command has no format json
+		return JSON, nil // --jq or --select where the command has no json of the answer itself
 	}
 	return Format{}, usage("there is no format %q here; use one of %s", name, strings.Join(names, ", "))
 }
@@ -200,7 +202,7 @@ func (f *runnerFlags) fits(x Format) error {
 	if by == "" {
 		return nil
 	}
-	return usage("--%s changes the fields, and the format %s reads its own; use it with -o json, yaml or table", by, x.f.Name)
+	return usage("--%s changes the fields, and the format %s reads its own; leave the format out to get JSON", by, x.f.Name)
 }
 
 // Format is one output format.

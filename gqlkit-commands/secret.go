@@ -16,8 +16,9 @@ type Secret struct {
 	text string
 	// number says that the server knows it as a number or a switch, no text.
 	number bool
-	// open: the command may show it, or it is no secret beside its When field.
-	open bool
+	// open: the command is made to show it. public: the field beside it (When)
+	// says that it is no secret.
+	open, public bool
 }
 
 // Reveal is the real text.
@@ -47,8 +48,9 @@ func (Secret) LogValue() slog.Value { return slog.StringValue(redacted) }
 // sealed is how a secret of an answer is given to its Go type: with what the
 // answer beside it says.
 type sealed struct {
-	Value json.RawMessage `json:"$secret"`
-	Open  bool            `json:"$open"`
+	Value  json.RawMessage `json:"$secret"`
+	Open   bool            `json:"$open"`
+	Public bool            `json:"$public"`
 }
 
 // UnmarshalJSON reads a text, a number or a switch.
@@ -69,18 +71,19 @@ func (s *Secret) UnmarshalJSON(b []byte) error {
 		return fmt.Errorf("a secret is a text or a number")
 	}
 	_, isText := v.(string)
-	*s = Secret{text: output.Text(v), number: !isText, open: in.Open}
+	*s = Secret{text: output.Text(v), number: !isText, open: in.Open, public: in.Public}
 	return nil
 }
 
 // Show is the text of a secret this command may print: the real one when its
-// operation shows its secrets, when the answer says that it is none, or with
-// --show-secrets; else the mask. In the mask mode it is always the mask.
+// operation shows its secrets or with --show-secrets, but never in the mask
+// mode; else the mask. One that the answer says is none always shows, as it does
+// where the library prints it.
 func (c *Ctx) Show(s Secret) string {
-	if c.MaskSecrets() || !s.open && !c.flags.showSecrets.on() {
-		return c.Mask()
+	if s.public || !c.MaskSecrets() && (s.open || c.flags.showSecrets.on()) {
+		return s.Reveal()
 	}
-	return s.Reveal()
+	return c.Mask()
 }
 
 // MarkSecret hides text in everything this run prints but answers, and gives it

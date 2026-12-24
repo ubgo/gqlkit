@@ -128,7 +128,7 @@ func readInto[R any](v any, secrets []SecretField, show bool) (out R, err error)
 		return out, wrongAnswer(why)
 	}
 	for _, f := range secrets {
-		v = eachSecret(v, f, func(x any, public bool) any { return seal(x, public || show) })
+		v = eachSecret(v, f, func(x any, public bool) any { return seal(x, show, public) })
 	}
 	raw, err := output.Marshal(v)
 	if err == nil {
@@ -141,8 +141,8 @@ func readInto[R any](v any, secrets []SecretField, show bool) (out R, err error)
 }
 
 // seal is what Secret.UnmarshalJSON reads.
-func seal(v any, open bool) any {
-	return &output.Object{Keys: []string{"$secret", "$open"}, Values: map[string]any{"$secret": v, "$open": open}}
+func seal(v any, open, public bool) any {
+	return &output.Object{Keys: []string{"$secret", "$open", "$public"}, Values: map[string]any{"$secret": v, "$open": open, "$public": public}}
 }
 
 func wrongAnswer(why string) error {

@@ -160,7 +160,13 @@ func (a *App) execute() (err error) {
 			err = internal("the program failed: %v", p)
 		}
 	}()
-	return a.root.ExecuteContext(a.run.ctx)
+	cmd, err := a.root.ExecuteContextC(a.run.ctx)
+	// cobra quotes the word a command of the app's own does not take, which may
+	// be a pasted secret. Only where it could be a mistyped command is it shown.
+	if err != nil && !cmd.HasSubCommands() && strings.HasPrefix(err.Error(), "unknown command ") && strings.HasSuffix(err.Error(), fmt.Sprintf(" for %q", cmd.CommandPath())) {
+		return usage("%s takes no words", cmd.CommandPath())
+	}
+	return err
 }
 
 // Root is the app's root command.

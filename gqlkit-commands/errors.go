@@ -23,14 +23,18 @@ type Error struct {
 	// Path is the GraphQL error's path, a list of names and list indexes.
 	Path      json.RawMessage `json:"path,omitempty"`
 	RequestID string          `json:"requestId,omitempty"`
+	// own is the app's own sentence about the run (Exit).
+	own bool
 }
 
 func (e *Error) Error() string { return e.Message }
 
 // Exit is an error that ends the program with an exit code: one every app has
-// (ExitNotFound with CodeNotFound) or one of the app's own, 64 to 113.
+// (ExitNotFound with CodeNotFound) or one of the app's own, 64 to 113. The
+// message stands as it is: after a change that ran, say so in it where it
+// matters.
 func Exit(code int, errCode, message string) error {
-	return &Error{Code: errCode, Message: message, Exit: code}
+	return &Error{Code: errCode, Message: message, Exit: code, own: true}
 }
 
 // silent ends the program with an exit code and no error line.
@@ -91,7 +95,10 @@ func (r *run) finish(err error) int {
 	}
 	line := *e
 	line.Exit = exitCode(e.Exit)
-	line.Message = r.secrets.hide(cmpText(e.Message, "an error without a message")) + r.changeNote()
+	line.Message = r.secrets.hide(cmpText(e.Message, "an error without a message"))
+	if !e.own {
+		line.Message += r.changeNote()
+	}
 	line.RequestID = r.secrets.hide(e.RequestID)
 	line.Path = nil
 	if path, err := output.Decode(e.Path); err == nil && path != nil {

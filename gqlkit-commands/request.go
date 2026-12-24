@@ -148,6 +148,12 @@ func selecting(op *operation, selection string) (string, error) {
 	return "", internal("the selection of %s is not in its document", op.Command)
 }
 
+// refusal is whether an exit of the app's sender says that nothing ran: no
+// sign-in, no permission. Exit 1 and 8 may be a lost answer.
+func refusal(exit int) bool {
+	return exit > ExitAPIError && exit < ExitPartial && exit != ExitUnavailable
+}
+
 // send is the one way a request leaves.
 func (c *Ctx) send(req Request) (*Response, error) {
 	r := c.run
@@ -163,8 +169,10 @@ func (c *Ctx) send(req Request) (*Response, error) {
 		err = internal("Options.Send gave no answer and no error")
 	}
 	var unsent *notSent
+	var e *Error
+	exits := errors.As(err, &e)
 	switch {
-	case err != nil && errors.As(err, &unsent):
+	case errors.As(err, &unsent), exits && refusal(e.Exit):
 		r.change.Store(before)
 	case err == nil && req.Kind == KindMutation && hasData(resp):
 		r.change.Store(changeRan)
@@ -172,9 +180,10 @@ func (c *Ctx) send(req Request) (*Response, error) {
 		r.change.Store(before) // refused, or a query
 	}
 	if err != nil {
-		var e *Error
-		if errors.As(err, &e) {
-			return nil, e
+		if exits {
+			said := *e
+			said.own = false // about its request; the run may have sent a change before
+			return nil, &said
 		}
 		return nil, &Error{Code: CodeUnavailable, Message: err.Error(), Exit: ExitUnavailable}
 	}

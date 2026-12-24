@@ -114,6 +114,9 @@ func (c *Ctx) ready() error {
 	}
 	c.run.planning.Lock()
 	defer c.run.planning.Unlock()
+	if len(c.run.awaited) > 0 {
+		return nil // a dry run: the app's Go stopped at a lookup, before it read them all
+	}
 	for _, name := range c.app.set.RootFlags {
 		if f := c.app.root.PersistentFlags().Lookup(name); f != nil && f.Changed && !c.run.rootRead[name] {
 			return usage("%s does not use --%s", c.app.nameOf(c.Cmd), name)

@@ -92,6 +92,7 @@ func TestFormatsRefuse(t *testing.T) {
 		"a key in a text":       {kv(commandspec.KVJSON, "k.a"), `[{"k":"secret-value","v":"1"}]`, "no object"},
 		"rows of objects":       {table(), `[{"o":{}}]`, "no plain fields"},
 		"a path over a text":    {table(Column{Title: "A", Path: ".a.b"}), `[{"a":"secret-value"}]`, "does not fit"},
+		"a line break, plain":   {Format{Kind: commandspec.FormatKeyValue, Style: commandspec.KVPlain, Key: "k", Value: "v"}, `[{"k":"CERT","v":"secret-value\n"}]`, "the value of CERT has a line break"},
 		"a template's range":    {Format{Kind: commandspec.FormatTemplate, Template: "x{{range .a}}{{end}}"}, `{"a":"secret-value"}`, "range"},
 	} {
 		t.Run(name, func(t *testing.T) {
