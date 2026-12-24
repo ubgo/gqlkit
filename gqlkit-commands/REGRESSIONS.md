@@ -262,6 +262,7 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Second blind round, P12: a fill gave a value the flag beside it refuses (outside `Choices`, no value of the enum, no time), and it was sent. | The generated code gives `Fill` the check of the argument. | `gqlkit/pkg/commandgen` `TestAFillIsHeldToWhatATypedValueIs` |
 | Second blind round, P15: a second `Execute` of one App ran on the `--yes` and the filter of the first. | The second call is refused. | `TestRegressionSecondExecute` |
 | Second blind round, P20: `Request.Sensitive` was false for a command that masks its secrets, so the log the guide shows wrote them. | It is set by the secret fields the document asks for. | `TestRegressionSensitive` |
+| Second blind round, the matrix: it met no list that breaks after its first page, no word that looks like a flag where a value belongs and no empty secret, so the faults of P2, P4, P5, P11 and P13 passed it. | The matrix has each of them, in every style or kind. | `internal/matrix` `TestBrokenLists`, `TestFlagLikeValues`, `TestEmptySecrets` |
 
 ## Bugs replayed by a scenario app
 
