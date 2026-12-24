@@ -206,6 +206,9 @@ func argOrObject(c *commandspec.Command, name string) *commandspec.Arg {
 // A flag a hook chose (Arg.Flag) stays, before Fill or after: a person's way
 // to give the value for one run. A short form with no flag, or a position
 // (m.Positional), is refused.
+//
+// Setting Arg.Source to nil afterwards takes the value away again: the
+// argument has the flag of its own back.
 func (m *Model) Fill(c *commandspec.Command, arg, value string) error {
 	return m.fill(c, arg, value, byFill)
 }
@@ -222,7 +225,7 @@ func (m *Model) fill(c *commandspec.Command, arg, value, by string) error {
 	if err := m.g.fillArg(c, a, value, by); err != nil {
 		return err
 	}
-	c.Values = append(c.Values, value)
+	m.g.fills[c] = append(m.g.fills[c], value) // takeValues puts it in c.Values while something reads it
 	if m.Values == nil {
 		m.Values = map[string]*commandspec.Value{}
 	}

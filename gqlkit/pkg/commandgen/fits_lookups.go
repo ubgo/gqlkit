@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
-	"github.com/vektah/gqlparser/v2/parser"
 )
 
 // sortedKeys are a map's keys in order.
@@ -43,6 +43,12 @@ func (g *generator) lookupFits() []error {
 			errs = append(errs, softError{misfit(fmt.Sprintf("Arguments[%q]", name), "no argument's Source names it"), "it never runs"})
 		}
 		errs = append(errs, g.lookupFit(at, r.Query, r.Pick, r.Uses, false, func(s *commandspec.ArgSource) bool { return s.Resolve == name })...)
+		reads := l.LookupReads(r.Query, r.Pick)
+		for _, u := range r.Uses {
+			if l.Values[u] != nil && !slices.Contains(reads, u) && !strings.Contains(r.NotFound, "{"+u+"}") {
+				errs = append(errs, misfit(at+"Uses", "%s is read by nothing: Query has no variable $%s, and Pick and NotFound do not name it; what is given for it would change nothing (take it out, or use it)", u, u))
+			}
+		}
 		for _, m := range commandspec.Placeholder.FindAllString(r.NotFound, -1) {
 			if u := m[1 : len(m)-1]; !slices.Contains(r.Uses, u) {
 				errs = append(errs, misfit(at+"NotFound", "%s is not in Uses (%s); it would print as typed", m, someNames(r.Uses)))
@@ -164,59 +170,29 @@ func (g *generator) lookupVariables(at, query string, uses []string) []error {
 	return errs
 }
 
-// valuesUsed are the values that fill the command's arguments: named by
-// their Source, read by their lookups, and read by the fallbacks of those.
-func (g *generator) valuesUsed(c *commandspec.Command) []string {
-	var used []string
-	var add func(names ...string)
-	add = func(names ...string) {
-		for _, name := range names {
+// takeValues settles which values' flags a command takes: those a run of it
+// may read (List.ValuesUsed), so an error that asks for --project is one the
+// person can answer, and no flag is taken that nothing reads. A flag the
+// command has already, for something else, stays what it is (sourcesFit says
+// so) unless m.Fill or the hook chose the value. A command with Go code of its
+// own keeps every value a hook named too: the code may read it.
+func (g *generator) takeValues(c *commandspec.Command) {
+	used := g.list.ValuesUsed(c)
+	if c.Custom == nil {
+		c.Values = slices.DeleteFunc(c.Values, func(name string) bool {
 			v := g.list.Values[name]
 			if v == nil || slices.Contains(used, name) {
-				continue
+				return false // ValidateList refuses one the list lacks
 			}
-			used = append(used, name)
-			if v.Fallback != nil {
-				add(documentVariables(v.Fallback.Query)...)
+			if flag := commandspec.OrDefault(v.Flag, ""); flag != "" {
+				g.pending = append(g.pending, pendingNote{field: c.Field, text: fmt.Sprintf("its Values names %s, which no argument or lookup of it reads, so it does not take --%s", name, flag)})
 			}
-		}
+			return true
+		})
 	}
-	for _, a := range c.Args {
-		if a.Source == nil {
-			continue
-		}
-		add(a.Source.Value)
-		if b := g.list.Arguments[a.Source.Resolve]; b != nil && b.Resolve != nil {
-			add(b.Resolve.Uses...)
-			add(documentVariables(b.Resolve.Query)...)
-		}
-	}
-	return used
-}
-
-// documentVariables are the variables a lookup's document declares, none
-// for one that does not parse (validateDocuments says so).
-func documentVariables(doc string) []string {
-	q, err := parser.ParseQuery(&ast.Source{Input: doc})
-	if err != nil {
-		return nil
-	}
-	var names []string
-	for _, op := range q.Operations {
-		for _, v := range op.VariableDefinitions {
-			names = append(names, v.Variable)
-		}
-	}
-	return names
-}
-
-// takeValues adds the values that fill a command's arguments to its Values,
-// so it takes their flags: an error that asks for --project is one the
-// person can answer. A flag the command has already, for something else,
-// stays what it is (sourcesFit says so).
-func (g *generator) takeValues(c *commandspec.Command) {
-	for _, name := range g.valuesUsed(c) {
-		if flag := commandspec.OrDefault(g.list.Values[name].Flag, ""); flag == "" || !g.flagTaken(c, flag) {
+	for _, name := range used {
+		flag := commandspec.OrDefault(g.list.Values[name].Flag, "")
+		if flag == "" || slices.Contains(g.fills[c], name) || !g.flagTaken(c, flag) {
 			c.Values = append(c.Values, name)
 		}
 	}
@@ -238,7 +214,7 @@ func (g *generator) flagTaken(c *commandspec.Command, flag string) bool {
 // the app's own settings (Options.Value) can give it then.
 func (g *generator) sourcesFit(c *commandspec.Command) []error {
 	var errs []error
-	for _, name := range g.valuesUsed(c) {
+	for _, name := range g.list.ValuesUsed(c) {
 		v := g.list.Values[name]
 		if slices.Contains(c.Values, name) || v.Default != nil || v.Fallback != nil {
 			continue

@@ -158,7 +158,7 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 
 		"Value.Flag": refused(onModel("flag name", func(m *Model) {
 			m.Values = map[string]*commandspec.Value{"v": {Flag: commandspec.Ptr("--v")}}
-			m.Field("ws").Values = []string{"v"}
+			m.Field("ws").Arg("limit").Source = &commandspec.ArgSource{Value: "v"}
 		})),
 		"Value.Short": refused(onModel(`Values["v"].Short`, func(m *Model) { m.Values = map[string]*commandspec.Value{"v": {Short: "vv"}} })),
 		"Value.Default": refused(onModel("Default", func(m *Model) {

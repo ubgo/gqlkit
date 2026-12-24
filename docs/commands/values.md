@@ -176,7 +176,7 @@ func lookups(m *commandgen.Model) error {
 
 | `commandspec.Resolve` field | Meaning |
 |---|---|
-| `Uses` | The values the lookup needs; each is resolved first (a missing required one is exit 2). |
+| `Uses` | The values the lookup needs and reads; each is resolved first (a missing required one is exit 2). |
 | `Query` | The lookup document: one query, checked against the schema when the list is generated. Its variables are filled from `Uses` by name, else from values of the same name. |
 | `Pick` | jq over the answer, with the used values as `$vars`. It must give exactly one value that is not `null`. |
 | `NotFound` | The exit-5 message when `Pick` gives nothing; `{value}` placeholders are from `Uses`, each shown as `(not shown)` (an error never holds variables). |
