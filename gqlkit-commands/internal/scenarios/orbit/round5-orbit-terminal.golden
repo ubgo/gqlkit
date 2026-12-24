@@ -1,0 +1,65 @@
+# Scenario round5-orbit-terminal: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   variable page (variablePage): relay
+  | not paged (fetched once, as the server answers):
+  |   account codes (recoveryCodes)
+  |   credential list (credentials)
+  |   environment by-key (deploysWithKey)
+  |   project list (projects)
+  |   search (search)
+  |   variable export (exportVariables)
+  |   variable list (variables)
+  | changes that run without asking:
+  |   connection create (createConnection)
+  |   connection import (importConnection)
+  |   credential import (importCredentials)
+  |   person invite (invitePerson)
+  |   project set-pin (setPin)
+  |   token create (createToken)
+
+## F19: completion
+$ orbit __complete account login --pin «typed» ''
+on a real terminal, typed: ""
+exit: 0
+stdout:
+  | :4
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
+## ok: a hidden prompt echoes nothing
+$ orbit account login --email a@x.c
+on a real terminal, typed: "«typed»\r"
+exit: 0
+stdout:
+  | pin: 
+  | {
+  |   "id": "s1",
+  |   "token": "••••••",
+  |   "person": {
+  |     "id": "u1",
+  |     "name": "Alice",
+  |     "email": "alice@example.com"
+  |   }
+  | }
+request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
+  variables: {"email":"a@x.c","pin":"«typed»"}
+
+## ok: Ctrl-C at the hidden prompt
+$ orbit account login --email a@x.c
+on a real terminal, typed: "\x03"
+exit: 130
+stdout:
+  | pin: 
+  | orbit: interrupted
+  | {"code":"interrupted","message":"interrupted","exit":130}
+
+## ok: Ctrl-D at the hidden prompt
+$ orbit account login --email a@x.c
+on a real terminal, typed: "\x04"
+exit: 2
+stdout:
+  | pin: 
+  | orbit: nothing was typed for: pin
+  | {"code":"usage","message":"nothing was typed for: pin","exit":2}
+

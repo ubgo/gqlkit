@@ -187,7 +187,7 @@ func (p *plan) aboutOutput(c *commandspec.Command, d *aboutCommand) {
 	g, o := p.g, outputOf(c)
 	d.Output = &aboutOutput{Formats: g.formatsOf(c), Default: o.Default, FormatFlag: o.FormatFlag, FormatShort: o.FormatShort}
 	if g.hasTable(c) {
-		if o.Default == "" && c.List {
+		if g.tableOnTerminal(c) {
 			d.Output.Terminal = commandspec.FormatTable
 		}
 		for _, col := range g.columnsOf(c) {

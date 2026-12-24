@@ -1,0 +1,1258 @@
+{
+  "app": "orbit2",
+  "summary": "Orbit, with values",
+  "runnerFlags": [
+    {
+      "key": "output",
+      "flag": "output",
+      "short": "o",
+      "doc": "output format"
+    },
+    {
+      "key": "json",
+      "flag": "json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "key": "jq",
+      "flag": "jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "key": "select",
+      "flag": "select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "key": "all",
+      "flag": "all",
+      "doc": "follow every page"
+    },
+    {
+      "key": "limit",
+      "flag": "limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "key": "yes",
+      "flag": "force",
+      "short": "y",
+      "doc": "answer yes to confirmations",
+      "everywhere": true
+    },
+    {
+      "key": "dry-run",
+      "flag": "dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "key": "show-secrets",
+      "flag": "reveal",
+      "doc": "print secret fields unmasked"
+    },
+    {
+      "key": "no-headers",
+      "flag": "no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [],
+  "commands": [
+    {
+      "name": "check-pin",
+      "kind": "query",
+      "operation": "checkPin",
+      "summary": "Check a pin against the policy.",
+      "flags": [
+        {
+          "flag": "pin",
+          "arg": "pin",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(default HOOK-DEFAULT)",
+          "default": "HOOK-DEFAULT"
+        },
+        {
+          "flag": "person",
+          "arg": "person",
+          "type": "ID",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "force",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "create-connection",
+      "kind": "mutation",
+      "operation": "createConnection",
+      "summary": "Create a connection.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "ConnectionInput!",
+          "kind": "object",
+          "doc": "the whole ConnectionInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "name",
+          "arg": "input.name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "url",
+          "arg": "input.url",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "auth-json",
+          "arg": "input.auth",
+          "type": "AuthInput!",
+          "kind": "object",
+          "doc": "the whole AuthInput (must hold user, pin): JSON, @file or - for stdin"
+        },
+        {
+          "flag": "headers",
+          "arg": "input.headers",
+          "type": "[HeaderInput!]",
+          "kind": "object",
+          "doc": "a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)",
+          "repeat": true
+        }
+      ],
+      "filled": [
+        "input.name"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "URL"
+        ]
+      },
+      "returns": "Connection!"
+    },
+    {
+      "name": "create-token",
+      "kind": "mutation",
+      "operation": "createToken",
+      "summary": "Create an API token; its value is shown once.",
+      "flags": [
+        {
+          "flag": "label",
+          "arg": "label",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "scopes",
+          "arg": "scopes",
+          "type": "[String!]",
+          "kind": "string",
+          "doc": "(repeat it)",
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "LABEL",
+          "TOKEN",
+          "CREATED"
+        ]
+      },
+      "returns": "ApiToken!"
+    },
+    {
+      "name": "credential",
+      "kind": "query",
+      "operation": "credential",
+      "summary": "One credential.",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "TYPENAME",
+          "ID",
+          "LABEL",
+          "TOKEN"
+        ]
+      },
+      "returns": "Credential"
+    },
+    {
+      "name": "credentials",
+      "kind": "query",
+      "operation": "credentials",
+      "summary": "Every credential.",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "TYPENAME",
+          "ID",
+          "LABEL",
+          "TOKEN"
+        ]
+      },
+      "returns": "[Credential!]!"
+    },
+    {
+      "name": "delete-project",
+      "kind": "mutation",
+      "operation": "deleteProject",
+      "summary": "Delete a project and everything in it.",
+      "flags": [
+        {
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "force",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "delete-variable",
+      "kind": "mutation",
+      "operation": "deleteVariable",
+      "summary": "Delete a variable of a project.",
+      "flags": [
+        {
+          "flag": "project",
+          "arg": "project",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "force",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "deploys-with-key",
+      "kind": "query",
+      "operation": "deploysWithKey",
+      "summary": "The deploy key an environment uses.",
+      "flags": [
+        {
+          "flag": "project-key",
+          "arg": "deployKey",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": ""
+        }
+      ],
+      "filled": [
+        "deployKey"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "DEPLOY KEY"
+        ]
+      },
+      "returns": "[Environment!]!"
+    },
+    {
+      "name": "export-variables",
+      "kind": "query",
+      "operation": "exportVariables",
+      "summary": "Every variable of a project with its value, for a program.",
+      "flags": [
+        {
+          "flag": "project",
+          "arg": "project",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "KEY",
+          "VALUE",
+          "SECRET",
+          "NOTE",
+          "UPDATED"
+        ]
+      },
+      "returns": "[Variable!]!"
+    },
+    {
+      "name": "health",
+      "kind": "query",
+      "operation": "health",
+      "summary": "Is the service up?",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "STATUS",
+          "VERSION"
+        ]
+      },
+      "returns": "Health!"
+    },
+    {
+      "name": "import-connection",
+      "kind": "mutation",
+      "operation": "importConnection",
+      "summary": "Import a connection as one object.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "ConnectionInput!",
+          "kind": "object",
+          "doc": "the whole ConnectionInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "name",
+          "arg": "input.name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "url",
+          "arg": "input.url",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "auth-json",
+          "arg": "input.auth",
+          "type": "AuthInput!",
+          "kind": "object",
+          "doc": "the whole AuthInput (must hold user, pin): JSON, @file or - for stdin"
+        },
+        {
+          "flag": "headers",
+          "arg": "input.headers",
+          "type": "[HeaderInput!]",
+          "kind": "object",
+          "doc": "a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)",
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "URL"
+        ]
+      },
+      "returns": "Connection!"
+    },
+    {
+      "name": "import-credentials",
+      "kind": "mutation",
+      "operation": "importCredentials",
+      "summary": "Import credentials as JSON.",
+      "flags": [
+        {
+          "flag": "payload",
+          "arg": "payload",
+          "type": "JSON!",
+          "kind": "json",
+          "doc": "JSON, @file or - for stdin (from the app when left out)"
+        },
+        {
+          "flag": "label",
+          "arg": "label",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "filled": [
+        "payload"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "LABEL",
+          "TOKEN",
+          "CREATED"
+        ]
+      },
+      "returns": "[ApiToken!]!"
+    },
+    {
+      "name": "invite-person",
+      "kind": "mutation",
+      "operation": "invitePerson",
+      "summary": "Invite a person.",
+      "flags": [
+        {
+          "flag": "email",
+          "arg": "email",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "role",
+          "arg": "role",
+          "type": "Role!",
+          "kind": "enum",
+          "doc": "one of ADMIN|MEMBER|VIEWER (default MEMBER)",
+          "choices": [
+            "ADMIN",
+            "MEMBER",
+            "VIEWER"
+          ],
+          "default": "MEMBER"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL"
+        ]
+      },
+      "returns": "Person!"
+    },
+    {
+      "name": "login",
+      "kind": "mutation",
+      "operation": "login",
+      "summary": "Sign a person in.",
+      "flags": [
+        {
+          "flag": "email",
+          "arg": "email",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "pin",
+          "arg": "pin",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        }
+      ],
+      "filled": [
+        "pin"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "TOKEN"
+        ]
+      },
+      "returns": "Session!"
+    },
+    {
+      "name": "master-key",
+      "kind": "query",
+      "operation": "masterKey",
+      "summary": "The master key of the account.",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "force",
+        "dry-run",
+        "reveal"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String!"
+    },
+    {
+      "name": "me",
+      "kind": "query",
+      "operation": "me",
+      "summary": "The person signed in.",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL"
+        ]
+      },
+      "returns": "Person!"
+    },
+    {
+      "name": "project",
+      "kind": "query",
+      "operation": "project",
+      "summary": "One project by its slug.",
+      "flags": [
+        {
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "SLUG",
+          "NAME",
+          "PIN",
+          "RATIO",
+          "META",
+          "DEPLOY KEY"
+        ]
+      },
+      "returns": "Project"
+    },
+    {
+      "name": "projects",
+      "kind": "query",
+      "operation": "projects",
+      "summary": "Every project.",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "SLUG",
+          "NAME",
+          "PIN",
+          "RATIO",
+          "META",
+          "DEPLOY KEY"
+        ]
+      },
+      "returns": "[Project!]!"
+    },
+    {
+      "name": "recovery-codes",
+      "kind": "query",
+      "operation": "recoveryCodes",
+      "summary": "The recovery codes of the account.",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "force",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "returns": "[String!]!"
+    },
+    {
+      "name": "search",
+      "kind": "query",
+      "operation": "search",
+      "summary": "Search everything.",
+      "flags": [
+        {
+          "flag": "text",
+          "arg": "text",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "returns": "[Finding!]!"
+    },
+    {
+      "name": "set-pin",
+      "kind": "mutation",
+      "operation": "setPin",
+      "summary": "Change a project's PIN.",
+      "flags": [
+        {
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "pin",
+          "arg": "pin",
+          "type": "String!",
+          "kind": "string",
+          "doc": "a file, or - for stdin (from the app when left out)",
+          "file": true
+        }
+      ],
+      "filled": [
+        "pin"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "SLUG",
+          "NAME",
+          "PIN",
+          "RATIO",
+          "META",
+          "DEPLOY KEY"
+        ]
+      },
+      "returns": "Project!"
+    },
+    {
+      "name": "set-variable",
+      "kind": "mutation",
+      "operation": "setVariable",
+      "summary": "Set a variable of a project.",
+      "flags": [
+        {
+          "flag": "project",
+          "arg": "project",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "VariableInput!",
+          "kind": "object",
+          "doc": "the whole VariableInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "key",
+          "arg": "input.key",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "value",
+          "arg": "input.value",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "note",
+          "arg": "input.note",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "environment",
+          "arg": "input.environment",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "KEY",
+          "VALUE",
+          "SECRET",
+          "NOTE",
+          "UPDATED"
+        ]
+      },
+      "returns": "Variable!"
+    },
+    {
+      "name": "variable",
+      "kind": "query",
+      "operation": "variable",
+      "summary": "One variable of a project.",
+      "flags": [
+        {
+          "flag": "project",
+          "arg": "project",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "KEY",
+          "VALUE",
+          "SECRET",
+          "NOTE",
+          "UPDATED"
+        ]
+      },
+      "returns": "Variable"
+    },
+    {
+      "name": "variable-page",
+      "kind": "query",
+      "operation": "variablePage",
+      "summary": "The variables of a project, a page at a time.",
+      "flags": [
+        {
+          "flag": "project",
+          "arg": "project",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "doc": ""
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "yaml"
+        ]
+      },
+      "returns": "VariablePage!"
+    },
+    {
+      "name": "variables",
+      "kind": "query",
+      "operation": "variables",
+      "summary": "The variables of a project.",
+      "flags": [
+        {
+          "flag": "project",
+          "arg": "project",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "environment",
+          "arg": "environment",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "KEY",
+          "VALUE",
+          "SECRET",
+          "NOTE",
+          "UPDATED"
+        ]
+      },
+      "returns": "[Variable!]!"
+    }
+  ],
+  "inputs": {
+    "AuthInput": {
+      "user": "String!",
+      "pin": "String!",
+      "tls": "TlsInput"
+    },
+    "ConnectionInput": {
+      "name": "String!",
+      "url": "String!",
+      "auth": "AuthInput!",
+      "headers": "[HeaderInput!]"
+    },
+    "HeaderInput": {
+      "name": "String!",
+      "value": "String!"
+    },
+    "TlsInput": {
+      "privateKey": "String!",
+      "phrase": "String",
+      "serverName": "String"
+    },
+    "VariableInput": {
+      "key": "String!",
+      "value": "String!",
+      "note": "String",
+      "environment": "String"
+    }
+  },
+  "enums": {
+    "Role": [
+      "ADMIN",
+      "MEMBER",
+      "VIEWER"
+    ]
+  },
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
+}

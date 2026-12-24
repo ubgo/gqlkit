@@ -1,0 +1,936 @@
+{
+  "app": "lib",
+  "summary": "The library's API",
+  "runnerFlags": [
+    {
+      "key": "output",
+      "flag": "output",
+      "short": "o",
+      "doc": "output format"
+    },
+    {
+      "key": "jq",
+      "flag": "jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "key": "select",
+      "flag": "select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "key": "all",
+      "flag": "all",
+      "doc": "follow every page"
+    },
+    {
+      "key": "limit",
+      "flag": "limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "key": "yes",
+      "flag": "force",
+      "short": "f",
+      "doc": "answer yes to confirmations",
+      "everywhere": true
+    },
+    {
+      "key": "dry-run",
+      "flag": "dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "key": "show-secrets",
+      "flag": "show-secrets",
+      "doc": "print secret fields unmasked"
+    },
+    {
+      "key": "no-headers",
+      "flag": "no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "book",
+      "aliases": [
+        "books",
+        "b"
+      ],
+      "summary": "Books of the catalog",
+      "runs": "book list"
+    },
+    {
+      "name": "branch",
+      "summary": "Library branches",
+      "runs": "branch list"
+    },
+    {
+      "name": "catalog",
+      "summary": "The catalog"
+    },
+    {
+      "name": "loan",
+      "summary": "Loans",
+      "runs": "loan list"
+    },
+    {
+      "name": "member",
+      "summary": "Members",
+      "runs": "member list"
+    }
+  ],
+  "commands": [
+    {
+      "name": "book by-ids",
+      "kind": "query",
+      "operation": "booksByIds",
+      "summary": "Books by their ids.",
+      "positional": [
+        {
+          "word": "IDS",
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]!",
+          "required": true,
+          "list": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]!",
+          "kind": "string",
+          "doc": "(required: the words IDS or this flag, repeated) The ids.",
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "TITLE",
+          "GENRE",
+          "YEAR"
+        ]
+      },
+      "returns": "[Book!]!"
+    },
+    {
+      "name": "book card",
+      "kind": "custom",
+      "summary": "A book's card",
+      "positional": [
+        {
+          "word": "ID",
+          "required": true
+        }
+      ],
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "jq",
+        "force",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "book get",
+      "kind": "query",
+      "operation": "book",
+      "summary": "One book.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag) The book's id."
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "TITLE",
+          "GENRE",
+          "YEAR"
+        ]
+      },
+      "returns": "Book"
+    },
+    {
+      "name": "book list",
+      "aliases": [
+        "ls"
+      ],
+      "kind": "query",
+      "operation": "books",
+      "summary": "Books, a page at a time.",
+      "flags": [
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "doc": "Page size."
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "Start after this cursor."
+        },
+        {
+          "flag": "genre",
+          "arg": "genre",
+          "type": "Genre",
+          "kind": "enum",
+          "doc": "Only this genre. one of FICTION|SCIENCE|HISTORY|POETRY",
+          "choices": [
+            "FICTION",
+            "SCIENCE",
+            "HISTORY",
+            "POETRY"
+          ]
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "force",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "ids",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "TITLE",
+          "GENRE",
+          "YEAR",
+          "AGE"
+        ]
+      },
+      "paging": {
+        "style": "relay",
+        "items": "edges.node",
+        "pageSize": 3,
+        "max": 3,
+        "maxItems": 10000
+      },
+      "returns": "BookConnection!"
+    },
+    {
+      "name": "branch create",
+      "kind": "mutation",
+      "operation": "createBranch",
+      "summary": "Create a branch.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "BranchInput!",
+          "kind": "object",
+          "doc": "The branch. the whole BranchInput: JSON, @file or - for stdin",
+          "secret": true
+        },
+        {
+          "flag": "name",
+          "arg": "input.name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) The branch's name.",
+          "required": true
+        },
+        {
+          "flag": "opens",
+          "arg": "input.opens",
+          "type": "String",
+          "kind": "string",
+          "doc": "Opening time of day (HH:MM)."
+        },
+        {
+          "flag": "admin-token-stdin",
+          "arg": "input.adminToken",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) The admin token (secret).",
+          "secret": true,
+          "required": true
+        },
+        {
+          "flag": "shelves",
+          "arg": "input.shelves",
+          "type": "[ShelfInput!]!",
+          "kind": "object",
+          "doc": "(required) The shelves. a ShelfInput (must hold label, sections): JSON, @file or - for stdin (repeat it)",
+          "required": true,
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "OPENS"
+        ]
+      },
+      "returns": "Branch!"
+    },
+    {
+      "name": "branch delete",
+      "kind": "mutation",
+      "operation": "deleteBranch",
+      "summary": "Delete a branch.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag) The branch's id."
+        },
+        {
+          "flag": "force",
+          "arg": "force",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "Delete even with loans."
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "jq",
+        "cli-force",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Delete branch {id}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "branch list",
+      "kind": "query",
+      "operation": "branches",
+      "summary": "Every branch.",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "OPENS"
+        ]
+      },
+      "returns": "[Branch!]!"
+    },
+    {
+      "name": "catalog export",
+      "kind": "mutation",
+      "operation": "exportCatalog",
+      "summary": "Export the catalog.",
+      "flags": [
+        {
+          "flag": "output",
+          "arg": "output",
+          "type": "String",
+          "kind": "string",
+          "doc": "Where the server writes it."
+        },
+        {
+          "flag": "all",
+          "arg": "all",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "Every book, not only new ones."
+        },
+        {
+          "flag": "jq",
+          "arg": "jq",
+          "type": "String",
+          "kind": "string",
+          "doc": "A filter the server applies."
+        }
+      ],
+      "runnerFlags": [
+        "cli-output",
+        "cli-jq",
+        "force",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String!"
+    },
+    {
+      "name": "loan delete",
+      "kind": "mutation",
+      "operation": "deleteLoan",
+      "summary": "Delete a loan.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag) The loan's id."
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "jq",
+        "force",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Delete loan {id}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "loan list",
+      "kind": "query",
+      "operation": "loans",
+      "summary": "Loans, a page at a time.",
+      "flags": [
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "Skip this many."
+        },
+        {
+          "flag": "status",
+          "arg": "status",
+          "type": "LoanStatus",
+          "kind": "enum",
+          "doc": "Only this status. one of ACTIVE|OVERDUE|RETURNED",
+          "choices": [
+            "ACTIVE",
+            "OVERDUE",
+            "RETURNED"
+          ]
+        },
+        {
+          "flag": "since",
+          "arg": "since",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "Only loans since this time. a time (RFC 3339), a day or an age (7d)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "force",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "BOOK ID",
+          "MEMBER ID",
+          "STATUS",
+          "DUE"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "items": "items",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "LoanPage!"
+    },
+    {
+      "name": "loan renew",
+      "kind": "mutation",
+      "operation": "renewLoans",
+      "summary": "Renew a member's loans until a day.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag) The loan's id."
+        },
+        {
+          "flag": "until",
+          "arg": "until",
+          "type": "Date!",
+          "kind": "date",
+          "doc": "(required) The new due day. a day (YYYY-MM-DD) or an age (7d)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "force",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "loan stats",
+      "kind": "custom",
+      "summary": "Count loans",
+      "flags": [
+        {
+          "flag": "by",
+          "kind": "string",
+          "doc": "(required) count by. one of status|member",
+          "required": true,
+          "choices": [
+            "status",
+            "member"
+          ]
+        },
+        {
+          "flag": "status",
+          "kind": "string",
+          "doc": "only loans of this status"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "jq",
+        "force",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "member get",
+      "kind": "query",
+      "operation": "member",
+      "summary": "One member.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag) The member's id."
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE",
+          "API KEY",
+          "JOINED"
+        ]
+      },
+      "returns": "Member"
+    },
+    {
+      "name": "member list",
+      "kind": "query",
+      "operation": "members",
+      "summary": "Members, a page at a time.",
+      "flags": [
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "doc": "Page size."
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "Start after this cursor."
+        },
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "The most members the API returns in all."
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "jq",
+        "select",
+        "all",
+        "cli-limit",
+        "force",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "ids",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE",
+          "API KEY",
+          "JOINED"
+        ]
+      },
+      "paging": {
+        "style": "relay",
+        "items": "edges.node",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "MemberConnection!"
+    },
+    {
+      "name": "member register",
+      "kind": "mutation",
+      "operation": "registerMember",
+      "summary": "Register a member.",
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) The member's name.",
+          "required": true
+        },
+        {
+          "flag": "phrase-stdin",
+          "arg": "phrase",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) The first phrase.",
+          "secret": true,
+          "required": true
+        },
+        {
+          "flag": "role",
+          "arg": "role",
+          "type": "Role",
+          "kind": "enum",
+          "doc": "The role. one of READER|LIBRARIAN",
+          "choices": [
+            "READER",
+            "LIBRARIAN"
+          ]
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE",
+          "API KEY",
+          "JOINED"
+        ]
+      },
+      "returns": "Member!"
+    }
+  ],
+  "inputs": {
+    "BranchInput": {
+      "name": "String!",
+      "opens": "String",
+      "adminToken": "String!",
+      "shelves": "[ShelfInput!]!"
+    },
+    "SectionInput": {
+      "code": "String!",
+      "genre": "Genre!",
+      "capacity": "Int!"
+    },
+    "ShelfInput": {
+      "label": "String!",
+      "sections": "[SectionInput!]!"
+    }
+  },
+  "enums": {
+    "Genre": [
+      "FICTION",
+      "SCIENCE",
+      "HISTORY",
+      "POETRY"
+    ],
+    "LoanStatus": [
+      "ACTIVE",
+      "OVERDUE",
+      "RETURNED"
+    ],
+    "Role": [
+      "READER",
+      "LIBRARIAN"
+    ]
+  },
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 70,
+      "name": "card_expired"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
+}

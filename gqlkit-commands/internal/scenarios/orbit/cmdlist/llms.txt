@@ -1,0 +1,378 @@
+# orbit
+
+> Projects, variables and credentials of Orbit
+
+Sign-in, the server address and the app's own flags are described by `orbit --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations
+- `--dry-run`: print the request and send nothing
+- `--show-secrets`: print secret fields unmasked
+- `--no-headers`: tables without a header row
+
+## Groups
+
+- `orbit account`: Commands for account
+- `orbit connection`: Commands for connection
+- `orbit credential`: Commands for credential; alone it runs `orbit credential list`
+- `orbit environment`: Commands for environment
+- `orbit person`: Commands for person
+- `orbit project`: Commands for project; alone it runs `orbit project list`
+- `orbit token`: Commands for token
+- `orbit variable`: Commands for variable; alone it runs `orbit variable list`
+
+## Commands
+
+### `orbit account check-pin`
+
+Check a pin against the policy.
+
+- `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--person` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `orbit account codes`
+
+The recovery codes of the account.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`, `--show-secrets`.
+
+### `orbit account login`
+
+Sign a person in.
+
+- `--email` string, required: (required)
+- `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orbit account master-key`
+
+The master key of the account.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`, `--show-secrets`.
+
+### `orbit account show`
+
+The person signed in.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `orbit connection create`
+
+Create a connection.
+
+- `--input-json` object: the whole ConnectionInput: JSON, @file or - for stdin
+- `--name` string, required: (required)
+- `--url` string, required: (required)
+- `--auth-json` object: the whole AuthInput: JSON, @file or - for stdin
+- `--auth-user` string, required: (required)
+- `--auth-pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--auth-tls-json` object: the whole TlsInput: JSON, @file or - for stdin
+- `--auth-tls-private-key-stdin` string, read from stdin, a terminal asks for it: Private key of the client certificate. (required with another field of auth.tls)
+- `--auth-tls-phrase-stdin` string, read from stdin, a terminal asks for it
+- `--auth-tls-server-name` string
+- `--headers` object, a list: a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `orbit connection import`
+
+Import a connection as one object.
+
+- `--input-json` object: the whole ConnectionInput: JSON, @file or - for stdin
+- `--name` string, required: (required)
+- `--url` string, required: (required)
+- `--auth-json` object: the whole AuthInput: JSON, @file or - for stdin
+- `--auth-user` string, required: (required)
+- `--auth-pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--auth-tls-json` object: the whole TlsInput: JSON, @file or - for stdin
+- `--auth-tls-private-key-stdin` string, read from stdin, a terminal asks for it: Private key of the client certificate. (required with another field of auth.tls)
+- `--auth-tls-phrase-stdin` string, read from stdin, a terminal asks for it
+- `--auth-tls-server-name` string
+- `--headers` object, a list: a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `orbit credential get ID`
+
+One credential.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orbit credential import`
+
+Import credentials as JSON.
+
+- `--payload` json, required: (required) JSON, @file or - for stdin
+- `--label` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orbit credential list`
+
+Every credential.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orbit credential rotate EMAIL`
+
+Set a new pin for a person, asking first
+
+- `EMAIL` word
+- `--how` string: ok, exit, err, panic, print, query, confirm
+- `--pin-stdin` bool: read the new pin from stdin
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `orbit environment by-key`
+
+The deploy key an environment uses.
+
+- `--deploy-key-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--limit` int
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orbit health`
+
+Is the service up?
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `orbit person invite`
+
+Invite a person.
+
+- `--email` string, required: (required)
+- `--role` enum: one of ADMIN|MEMBER|VIEWER (default MEMBER)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `orbit probe HOW`
+
+Call project get and fail with its answer
+
+- `HOW` word
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`, `--no-headers`.
+
+### `orbit project delete SLUG`
+
+Delete a project and everything in it.
+
+- `SLUG` or `--slug` string: (required: the word SLUG or this flag)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `orbit project get SLUG`
+
+One project by its slug.
+
+- `SLUG` or `--slug` string: (required: the word SLUG or this flag)
+
+Formats: gofmt, json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orbit project list`
+
+Every project.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orbit project set-pin SLUG`
+
+Change a project's PIN.
+
+- `SLUG` or `--slug` string: (required: the word SLUG or this flag)
+- `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orbit search TEXT`
+
+Search everything.
+
+- `TEXT` or `--text` string: (required: the word TEXT or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orbit token create`
+
+Create an API token; its value is shown once.
+
+- `--label` string, required: (required)
+- `--scopes` string, a list: (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orbit variable delete KEY`
+
+Delete a variable of a project.
+
+- `--project` string, required: (required)
+- `KEY` or `--key` string: (required: the word KEY or this flag)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `orbit variable export`
+
+Every variable of a project with its value, for a program.
+
+- `--project` string, required: (required)
+
+Formats: dotenv, json, plain, shell, table, yaml; dotenv without a flag; also --format.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orbit variable get`
+
+One variable of a project.
+
+- `--project` string, required: (required)
+- `--key` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orbit variable list`
+
+The variables of a project.
+
+- `--project` string, required: (required)
+- `--environment` string
+
+Formats: gofmt, json, keys, kv, table, tpl, vals, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orbit variable page`
+
+The variables of a project, a page at a time.
+
+- `--project` string, required: (required)
+- `--first` int: the page size
+- `--after` string: start after this cursor
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, keys, kv, table, tpl, vals, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orbit variable set`
+
+Set a variable of a project.
+
+- `--project` string, required: (required)
+- `--input-json` object: the whole VariableInput: JSON, @file or - for stdin
+- `--key` string, required: (required)
+- `--value-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--note` string
+- `--environment` string
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orbit api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 130: interrupted

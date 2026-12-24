@@ -42,6 +42,9 @@ func (p *plan) operation(f *goFile, c *commandspec.Command) {
 	if p.nullable(c) {
 		f.p("Nullable: true,")
 	}
+	if p.nullList(c) {
+		f.p("NullList: true,")
+	}
 	secretFields(f, g.secretPaths(g.rootOf(c)))
 	var shows []string
 	if c.Secrets == commandspec.SecretsShow {
@@ -160,7 +163,7 @@ func (p *plan) output(f *goFile, c *commandspec.Command, assign string) {
 	}
 	add("Rows", rowsPath(c, g.itemsPath(c)))
 	add("Default", o.Default)
-	if o.Default == "" && c.List && g.hasTable(c) {
+	if g.tableOnTerminal(c) {
 		add("Terminal", commandspec.FormatTable)
 	}
 	add("FormatFlag", withShort(o.FormatFlag, o.FormatShort))

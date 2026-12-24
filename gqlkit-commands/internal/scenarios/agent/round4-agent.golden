@@ -1,0 +1,647 @@
+# Scenario round4-agent: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   widget list (widgets): relay
+  | not paged (fetched once, as the server answers):
+  |   widget by-color (widgetsByColor)
+  | changes that run without asking:
+  |   widget create (createWidget)
+  |   widget rotate-key-raw (rotateKey)
+
+## E1: a handler's c.Query redacts a secret variable in a dry run
+$ gadgetry widget rotate-key w1 --reason-stdin --dry-run
+stdin: "«reason»\n"
+exit: 0
+stdout:
+  | {"operation":"rotateKey","kind":"mutation","document":"mutation($id: ID!, $reason: String) { rotateKey(id: $id, reason: $reason) { id name kind price apiKey } }","variables":{"id":"w1","reason":"[redacted]"}}
+
+## E1: and sends it
+$ gadgetry widget rotate-key w1 --reason-stdin --yes
+stdin: "«reason»\n"
+exit: 0
+stdout:
+  | {"id":"w1","name":"Widget 1","kind":"NUT","price":1.5,"apiKey":"••••••"}
+request 1: mutation($id: ID!, $reason: String) { rotateKey(id: $id, reason: $reason) { id name kind price apiKey } }
+  variables: {"id":"w1","reason":"«reason»"}
+
+## E4: --limit without --all is the server's page
+$ gadgetry widget list --limit 3 --jq 'map(.name)'
+exit: 0
+stdout:
+  | ["Widget 1","Widget 2","Widget 3"]
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":3}
+
+## E4: --all --limit gives items
+$ gadgetry widget list --all --limit 3 --jq 'map(.name)'
+exit: 0
+stdout:
+  | ["Widget 1","Widget 2","Widget 3"]
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":3}
+
+## E4: llms.txt says so
+$ gadgetry describe --llms
+exit: 0
+stdout:
+  | # gadgetry
+  | 
+  | > Widgets for agents
+  | 
+  | Sign-in, the server address and the app's own flags are described by `gadgetry --help`; this page cannot know them.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Each command's section names the ones it takes.
+  | 
+  | - `-o, --output`: output format
+  | - `--json`: compact JSON (-o json on one line)
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default
+  | - `--all`: follow every page
+  | - `--limit`: the first N items, following the pages
+  | - `-y, --yes`: answer yes to confirmations (every command takes it)
+  | - `--dry-run`: print the request and send nothing
+  | - `--show-secrets`: print secret fields unmasked
+  | - `--no-headers`: tables without a header row
+  | 
+  | ## Groups
+  | 
+  | - `gadgetry widget`: Commands for widget; alone it runs `gadgetry widget list`
+  | 
+  | ## Commands
+  | 
+  | ### `gadgetry check`
+  | 
+  | A number check.
+  | 
+  | - `--big` int
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+  | 
+  | ### `gadgetry widget by-color`
+  | 
+  | Widgets of a color.
+  | 
+  | - `--color` enum: one of C0|C1|C2|C3|C4|C5|C6|C7|C8|C9|C10|C11|... (588 more; describe --json lists them all)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget clone ID`
+  | 
+  | Clone a widget
+  | 
+  | - `ID` word
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `gadgetry widget create`
+  | 
+  | Create a widget.
+  | 
+  | - `--name` string, required: (required)
+  | - `--kind` enum, required: (required) one of BOLT|NUT|GEAR
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget delete ID`
+  | 
+  | Delete a widget.
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag)
+  | 
+  | Asks before it runs; pass --yes without a terminal (else exit 10).
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+  | 
+  | ### `gadgetry widget get ID`
+  | 
+  | One widget.
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget list`
+  | 
+  | Widgets, a page at a time.
+  | 
+  | - `--first` int: the page size
+  | - `--after` string: start after this cursor
+  | 
+  | Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget report`
+  | 
+  | A report by kind
+  | 
+  | - `--kind` string, required: (required) the kind. one of BOLT|NUT|GEAR
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `gadgetry widget rotate-key ID`
+  | 
+  | Rotate a widget's key with a secret reason
+  | 
+  | - `ID` word
+  | - `--reason-stdin` bool: read the reason from stdin
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `gadgetry widget rotate-key-raw`
+  | 
+  | Rotate a widget's key.
+  | 
+  | - `--id` string, required: (required)
+  | - `--reason-stdin` string, read from stdin, a terminal asks for it
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--query` the document
+  | - `--file` a file with the document, or - for stdin
+  | - `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+  | - `--var-stdin` NAME: that variable's value is read from stdin
+  | 
+  | ## Output
+  | 
+  | - Piped, or with --json: compact JSON of the answer.
+  | - --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+  | - With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 50 items; when more follow it is exit 11, paging_capped.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 130: interrupted
+
+## E4: describe too
+$ gadgetry describe --json widget list
+exit: 0
+stdout:
+  | {"app":"gadgetry","summary":"Widgets for agents","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations","everywhere":true},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"widget","summary":"Commands for widget","runs":"widget list"}],"commands":[{"name":"widget list","aliases":["ls"],"kind":"query","operation":"widgets","summary":"Widgets, a page at a time.","flags":[{"flag":"first","arg":"first","type":"Int","kind":"int","doc":"the page size"},{"flag":"after","arg":"after","type":"String","kind":"string","doc":"start after this cursor"}],"runnerFlags":["output","json","jq","select","all","limit","yes","dry-run","show-secrets","no-headers"],"output":{"formats":["json","table","yaml"],"terminal":"table","columns":["ID","NAME","KIND","PRICE","API KEY"]},"paging":{"style":"relay","items":"edges.node","pageSize":100,"maxItems":50},"returns":"WidgetConnection!"}],"inputs":{},"enums":{"Color":["C0","C1","C2","C3","C4","C5","C6","C7","C8","C9","C10","C11","C12","C13","C14","C15","C16","C17","C18","C19","C20","C21","C22","C23","C24","C25","C26","C27","C28","C29","C30","C31","C32","C33","C34","C35","C36","C37","C38","C39","C40","C41","C42","C43","C44","C45","C46","C47","C48","C49","C50","C51","C52","C53","C54","C55","C56","C57","C58","C59","C60","C61","C62","C63","C64","C65","C66","C67","C68","C69","C70","C71","C72","C73","C74","C75","C76","C77","C78","C79","C80","C81","C82","C83","C84","C85","C86","C87","C88","C89","C90","C91","C92","C93","C94","C95","C96","C97","C98","C99","C100","C101","C102","C103","C104","C105","C106","C107","C108","C109","C110","C111","C112","C113","C114","C115","C116","C117","C118","C119","C120","C121","C122","C123","C124","C125","C126","C127","C128","C129","C130","C131","C132","C133","C134","C135","C136","C137","C138","C139","C140","C141","C142","C143","C144","C145","C146","C147","C148","C149","C150","C151","C152","C153","C154","C155","C156","C157","C158","C159","C160","C161","C162","C163","C164","C165","C166","C167","C168","C169","C170","C171","C172","C173","C174","C175","C176","C177","C178","C179","C180","C181","C182","C183","C184","C185","C186","C187","C188","C189","C190","C191","C192","C193","C194","C195","C196","C197","C198","C199","C200","C201","C202","C203","C204","C205","C206","C207","C208","C209","C210","C211","C212","C213","C214","C215","C216","C217","C218","C219","C220","C221","C222","C223","C224","C225","C226","C227","C228","C229","C230","C231","C232","C233","C234","C235","C236","C237","C238","C239","C240","C241","C242","C243","C244","C245","C246","C247","C248","C249","C250","C251","C252","C253","C254","C255","C256","C257","C258","C259","C260","C261","C262","C263","C264","C265","C266","C267","C268","C269","C270","C271","C272","C273","C274","C275","C276","C277","C278","C279","C280","C281","C282","C283","C284","C285","C286","C287","C288","C289","C290","C291","C292","C293","C294","C295","C296","C297","C298","C299","C300","C301","C302","C303","C304","C305","C306","C307","C308","C309","C310","C311","C312","C313","C314","C315","C316","C317","C318","C319","C320","C321","C322","C323","C324","C325","C326","C327","C328","C329","C330","C331","C332","C333","C334","C335","C336","C337","C338","C339","C340","C341","C342","C343","C344","C345","C346","C347","C348","C349","C350","C351","C352","C353","C354","C355","C356","C357","C358","C359","C360","C361","C362","C363","C364","C365","C366","C367","C368","C369","C370","C371","C372","C373","C374","C375","C376","C377","C378","C379","C380","C381","C382","C383","C384","C385","C386","C387","C388","C389","C390","C391","C392","C393","C394","C395","C396","C397","C398","C399","C400","C401","C402","C403","C404","C405","C406","C407","C408","C409","C410","C411","C412","C413","C414","C415","C416","C417","C418","C419","C420","C421","C422","C423","C424","C425","C426","C427","C428","C429","C430","C431","C432","C433","C434","C435","C436","C437","C438","C439","C440","C441","C442","C443","C444","C445","C446","C447","C448","C449","C450","C451","C452","C453","C454","C455","C456","C457","C458","C459","C460","C461","C462","C463","C464","C465","C466","C467","C468","C469","C470","C471","C472","C473","C474","C475","C476","C477","C478","C479","C480","C481","C482","C483","C484","C485","C486","C487","C488","C489","C490","C491","C492","C493","C494","C495","C496","C497","C498","C499","C500","C501","C502","C503","C504","C505","C506","C507","C508","C509","C510","C511","C512","C513","C514","C515","C516","C517","C518","C519","C520","C521","C522","C523","C524","C525","C526","C527","C528","C529","C530","C531","C532","C533","C534","C535","C536","C537","C538","C539","C540","C541","C542","C543","C544","C545","C546","C547","C548","C549","C550","C551","C552","C553","C554","C555","C556","C557","C558","C559","C560","C561","C562","C563","C564","C565","C566","C567","C568","C569","C570","C571","C572","C573","C574","C575","C576","C577","C578","C579","C580","C581","C582","C583","C584","C585","C586","C587","C588","C589","C590","C591","C592","C593","C594","C595","C596","C597","C598","C599"],"Kind":["BOLT","NUT","GEAR"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+
+## E5: --all stops at MaxItems
+$ gadgetry widget list --all --jq length
+exit: 11
+stdout:
+  | 50
+stderr:
+  | {"code":"paging_capped","message":"stopped at 50 items, the most one run collects, and more follow; pass --limit N to read up to N","exit":11}
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":50}
+
+## E5: --limit above the cap
+$ gadgetry widget list --all --limit 100 --jq length
+exit: 0
+stdout:
+  | 100
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":100}
+
+## E6: the default selection keeps totalCount
+$ gadgetry widget list --dry-run
+exit: 0
+stdout:
+  | {"operation":"widgets","kind":"query","document":"query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } } pageInfo { hasNextPage endCursor } totalCount } }","variables":{}}
+
+## E6
+$ gadgetry widget list --limit 2
+exit: 0
+stdout:
+  | {"id":"w1","name":"Widget 1","kind":"NUT","price":1.5,"apiKey":"••••••"}
+  | {"id":"w2","name":"Widget 2","kind":"GEAR","price":2.5,"apiKey":"••••••"}
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":2}
+
+## E15: a 600-value enum in help
+$ gadgetry widget by-color --help
+exit: 0
+stdout:
+  | Widgets of a color.
+  | 
+  | Usage:
+  |   gadgetry widget by-color [flags]
+  | 
+  | Flags:
+  |       --color string    one of C0|C1|C2|C3|C4|C5|C6|C7|C8|C9|C10|C11|... (588 more; describe --json lists them all)
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for by-color
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |       --no-headers      tables without a header row
+  |   -o, --output string   output format: json, table, yaml
+  |       --select string   GraphQL selection that replaces the default
+  |       --show-secrets    print secret fields unmasked
+  |   -y, --yes             answer yes to confirmations
+
+## E15: an added command's positional in llms.txt
+$ gadgetry describe --json widget clone
+exit: 0
+stdout:
+  | {"app":"gadgetry","summary":"Widgets for agents","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations","everywhere":true},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"widget","summary":"Commands for widget","runs":"widget list"}],"commands":[{"name":"widget clone","kind":"custom","summary":"Clone a widget","positional":[{"word":"ID","required":true}],"flags":[],"runnerFlags":["output","json","jq","yes","dry-run","no-headers"],"output":{"formats":["json","table","yaml"]}}],"inputs":{},"enums":{"Color":["C0","C1","C2","C3","C4","C5","C6","C7","C8","C9","C10","C11","C12","C13","C14","C15","C16","C17","C18","C19","C20","C21","C22","C23","C24","C25","C26","C27","C28","C29","C30","C31","C32","C33","C34","C35","C36","C37","C38","C39","C40","C41","C42","C43","C44","C45","C46","C47","C48","C49","C50","C51","C52","C53","C54","C55","C56","C57","C58","C59","C60","C61","C62","C63","C64","C65","C66","C67","C68","C69","C70","C71","C72","C73","C74","C75","C76","C77","C78","C79","C80","C81","C82","C83","C84","C85","C86","C87","C88","C89","C90","C91","C92","C93","C94","C95","C96","C97","C98","C99","C100","C101","C102","C103","C104","C105","C106","C107","C108","C109","C110","C111","C112","C113","C114","C115","C116","C117","C118","C119","C120","C121","C122","C123","C124","C125","C126","C127","C128","C129","C130","C131","C132","C133","C134","C135","C136","C137","C138","C139","C140","C141","C142","C143","C144","C145","C146","C147","C148","C149","C150","C151","C152","C153","C154","C155","C156","C157","C158","C159","C160","C161","C162","C163","C164","C165","C166","C167","C168","C169","C170","C171","C172","C173","C174","C175","C176","C177","C178","C179","C180","C181","C182","C183","C184","C185","C186","C187","C188","C189","C190","C191","C192","C193","C194","C195","C196","C197","C198","C199","C200","C201","C202","C203","C204","C205","C206","C207","C208","C209","C210","C211","C212","C213","C214","C215","C216","C217","C218","C219","C220","C221","C222","C223","C224","C225","C226","C227","C228","C229","C230","C231","C232","C233","C234","C235","C236","C237","C238","C239","C240","C241","C242","C243","C244","C245","C246","C247","C248","C249","C250","C251","C252","C253","C254","C255","C256","C257","C258","C259","C260","C261","C262","C263","C264","C265","C266","C267","C268","C269","C270","C271","C272","C273","C274","C275","C276","C277","C278","C279","C280","C281","C282","C283","C284","C285","C286","C287","C288","C289","C290","C291","C292","C293","C294","C295","C296","C297","C298","C299","C300","C301","C302","C303","C304","C305","C306","C307","C308","C309","C310","C311","C312","C313","C314","C315","C316","C317","C318","C319","C320","C321","C322","C323","C324","C325","C326","C327","C328","C329","C330","C331","C332","C333","C334","C335","C336","C337","C338","C339","C340","C341","C342","C343","C344","C345","C346","C347","C348","C349","C350","C351","C352","C353","C354","C355","C356","C357","C358","C359","C360","C361","C362","C363","C364","C365","C366","C367","C368","C369","C370","C371","C372","C373","C374","C375","C376","C377","C378","C379","C380","C381","C382","C383","C384","C385","C386","C387","C388","C389","C390","C391","C392","C393","C394","C395","C396","C397","C398","C399","C400","C401","C402","C403","C404","C405","C406","C407","C408","C409","C410","C411","C412","C413","C414","C415","C416","C417","C418","C419","C420","C421","C422","C423","C424","C425","C426","C427","C428","C429","C430","C431","C432","C433","C434","C435","C436","C437","C438","C439","C440","C441","C442","C443","C444","C445","C446","C447","C448","C449","C450","C451","C452","C453","C454","C455","C456","C457","C458","C459","C460","C461","C462","C463","C464","C465","C466","C467","C468","C469","C470","C471","C472","C473","C474","C475","C476","C477","C478","C479","C480","C481","C482","C483","C484","C485","C486","C487","C488","C489","C490","C491","C492","C493","C494","C495","C496","C497","C498","C499","C500","C501","C502","C503","C504","C505","C506","C507","C508","C509","C510","C511","C512","C513","C514","C515","C516","C517","C518","C519","C520","C521","C522","C523","C524","C525","C526","C527","C528","C529","C530","C531","C532","C533","C534","C535","C536","C537","C538","C539","C540","C541","C542","C543","C544","C545","C546","C547","C548","C549","C550","C551","C552","C553","C554","C555","C556","C557","C558","C559","C560","C561","C562","C563","C564","C565","C566","C567","C568","C569","C570","C571","C572","C573","C574","C575","C576","C577","C578","C579","C580","C581","C582","C583","C584","C585","C586","C587","C588","C589","C590","C591","C592","C593","C594","C595","C596","C597","C598","C599"],"Kind":["BOLT","NUT","GEAR"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+
+## E15: an Int argument out of range
+$ gadgetry check --big 99999999999999999999 --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"--big is past the 32 bits of an Int","exit":2}
+
+## E15: a 32-bit Int
+$ gadgetry check --big 3000000000 --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"--big is past the 32 bits of an Int","exit":2}
+
+## ok: create with an enum
+$ gadgetry widget create --name W --kind bolt
+exit: 0
+stdout:
+  | {"id":"w999","name":"W","kind":"BOLT","price":1.5,"apiKey":"••••••"}
+request 1: mutation($name: String!, $kind: Kind!) { createWidget(name: $name, kind: $kind) { id name kind price apiKey } }
+  variables: {"kind":"BOLT","name":"W"}
+
+## ok: delete without a terminal
+$ gadgetry widget delete w1
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"Run `gadgetry widget delete`? There is no terminal to ask: pass --yes for yes.","exit":10}
+
+## ok: delete with --yes
+$ gadgetry widget delete w1 --yes
+exit: 0
+stdout:
+  | true
+request 1: mutation($id: ID!) { deleteWidget(id: $id) }
+  variables: {"id":"w1"}
+
+## ok: --yes everywhere
+$ gadgetry widget get w1 --yes
+exit: 0
+stdout:
+  | {"id":"w1","name":"Widget 1","kind":"NUT","price":1.5,"apiKey":"••••••"}
+request 1: query($id: ID!) { widget(id: $id) { id name kind price apiKey } }
+  variables: {"id":"w1"}
+
+## ok: --yes on describe
+$ gadgetry describe --yes --json widget get
+exit: 0
+stdout:
+  | {"app":"gadgetry","summary":"Widgets for agents","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations","everywhere":true},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"widget","summary":"Commands for widget","runs":"widget list"}],"commands":[{"name":"widget get","kind":"query","operation":"widget","summary":"One widget.","positional":[{"word":"ID","flag":"id","arg":"id","type":"ID!","required":true}],"flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required: the word ID or this flag)"}],"runnerFlags":["output","json","jq","select","yes","dry-run","show-secrets","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["ID","NAME","KIND","PRICE","API KEY"]},"returns":"Widget"}],"inputs":{},"enums":{"Color":["C0","C1","C2","C3","C4","C5","C6","C7","C8","C9","C10","C11","C12","C13","C14","C15","C16","C17","C18","C19","C20","C21","C22","C23","C24","C25","C26","C27","C28","C29","C30","C31","C32","C33","C34","C35","C36","C37","C38","C39","C40","C41","C42","C43","C44","C45","C46","C47","C48","C49","C50","C51","C52","C53","C54","C55","C56","C57","C58","C59","C60","C61","C62","C63","C64","C65","C66","C67","C68","C69","C70","C71","C72","C73","C74","C75","C76","C77","C78","C79","C80","C81","C82","C83","C84","C85","C86","C87","C88","C89","C90","C91","C92","C93","C94","C95","C96","C97","C98","C99","C100","C101","C102","C103","C104","C105","C106","C107","C108","C109","C110","C111","C112","C113","C114","C115","C116","C117","C118","C119","C120","C121","C122","C123","C124","C125","C126","C127","C128","C129","C130","C131","C132","C133","C134","C135","C136","C137","C138","C139","C140","C141","C142","C143","C144","C145","C146","C147","C148","C149","C150","C151","C152","C153","C154","C155","C156","C157","C158","C159","C160","C161","C162","C163","C164","C165","C166","C167","C168","C169","C170","C171","C172","C173","C174","C175","C176","C177","C178","C179","C180","C181","C182","C183","C184","C185","C186","C187","C188","C189","C190","C191","C192","C193","C194","C195","C196","C197","C198","C199","C200","C201","C202","C203","C204","C205","C206","C207","C208","C209","C210","C211","C212","C213","C214","C215","C216","C217","C218","C219","C220","C221","C222","C223","C224","C225","C226","C227","C228","C229","C230","C231","C232","C233","C234","C235","C236","C237","C238","C239","C240","C241","C242","C243","C244","C245","C246","C247","C248","C249","C250","C251","C252","C253","C254","C255","C256","C257","C258","C259","C260","C261","C262","C263","C264","C265","C266","C267","C268","C269","C270","C271","C272","C273","C274","C275","C276","C277","C278","C279","C280","C281","C282","C283","C284","C285","C286","C287","C288","C289","C290","C291","C292","C293","C294","C295","C296","C297","C298","C299","C300","C301","C302","C303","C304","C305","C306","C307","C308","C309","C310","C311","C312","C313","C314","C315","C316","C317","C318","C319","C320","C321","C322","C323","C324","C325","C326","C327","C328","C329","C330","C331","C332","C333","C334","C335","C336","C337","C338","C339","C340","C341","C342","C343","C344","C345","C346","C347","C348","C349","C350","C351","C352","C353","C354","C355","C356","C357","C358","C359","C360","C361","C362","C363","C364","C365","C366","C367","C368","C369","C370","C371","C372","C373","C374","C375","C376","C377","C378","C379","C380","C381","C382","C383","C384","C385","C386","C387","C388","C389","C390","C391","C392","C393","C394","C395","C396","C397","C398","C399","C400","C401","C402","C403","C404","C405","C406","C407","C408","C409","C410","C411","C412","C413","C414","C415","C416","C417","C418","C419","C420","C421","C422","C423","C424","C425","C426","C427","C428","C429","C430","C431","C432","C433","C434","C435","C436","C437","C438","C439","C440","C441","C442","C443","C444","C445","C446","C447","C448","C449","C450","C451","C452","C453","C454","C455","C456","C457","C458","C459","C460","C461","C462","C463","C464","C465","C466","C467","C468","C469","C470","C471","C472","C473","C474","C475","C476","C477","C478","C479","C480","C481","C482","C483","C484","C485","C486","C487","C488","C489","C490","C491","C492","C493","C494","C495","C496","C497","C498","C499","C500","C501","C502","C503","C504","C505","C506","C507","C508","C509","C510","C511","C512","C513","C514","C515","C516","C517","C518","C519","C520","C521","C522","C523","C524","C525","C526","C527","C528","C529","C530","C531","C532","C533","C534","C535","C536","C537","C538","C539","C540","C541","C542","C543","C544","C545","C546","C547","C548","C549","C550","C551","C552","C553","C554","C555","C556","C557","C558","C559","C560","C561","C562","C563","C564","C565","C566","C567","C568","C569","C570","C571","C572","C573","C574","C575","C576","C577","C578","C579","C580","C581","C582","C583","C584","C585","C586","C587","C588","C589","C590","C591","C592","C593","C594","C595","C596","C597","C598","C599"],"Kind":["BOLT","NUT","GEAR"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+
+## ok: all names
+$ gadgetry widget list --all --limit 5 --jq 'map(.name)'
+exit: 0
+stdout:
+  | ["Widget 1","Widget 2","Widget 3","Widget 4","Widget 5"]
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":5}
+
+## ok: one field
+$ gadgetry widget get w1 --jq .name
+exit: 0
+stdout:
+  | "Widget 1"
+request 1: query($id: ID!) { widget(id: $id) { id name kind price apiKey } }
+  variables: {"id":"w1"}
+
+## ok: Ctx.Call
+$ gadgetry widget clone w2
+exit: 0
+stdout:
+  | {"id":"w999","name":"Widget 2 copy","kind":"GEAR","price":1.5,"apiKey":"••••••"}
+request 1: query($id: ID!) { widget(id: $id) { id name kind price apiKey } }
+  variables: {"id":"w2"}
+request 2: mutation($name: String!, $kind: Kind!) { createWidget(name: $name, kind: $kind) { id name kind price apiKey } }
+  variables: {"kind":"GEAR","name":"Widget 2 copy"}
+
+## ok: a custom command's required flag
+$ gadgetry widget report
+exit: 2
+stderr:
+  | {"code":"usage","message":"missing --kind","exit":2}
+
+## ok: and its choices
+$ gadgetry widget report --kind nut
+exit: 0
+stdout:
+  | {"kind":"NUT","count":17}
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":50}
+
+## ok: CallAll
+$ gadgetry widget report --kind NUT
+exit: 0
+stdout:
+  | {"kind":"NUT","count":17}
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":50}
+
+## ok: secret prompt on a terminal
+$ gadgetry widget rotate-key w1 --yes
+tty: in,out,err
+stdin: "«reason»\n"
+exit: 0
+stdout:
+  | {
+  |   "id": "w1",
+  |   "name": "Widget 1",
+  |   "kind": "NUT",
+  |   "price": 1.5,
+  |   "apiKey": "••••••"
+  | }
+stderr:
+  | reason:  ⏎(no newline)
+request 1: mutation($id: ID!, $reason: String) { rotateKey(id: $id, reason: $reason) { id name kind price apiKey } }
+  variables: {"id":"w1","reason":"«reason»"}
+
+## ok: the generated secret argument
+$ gadgetry widget rotate-key-raw --id w1 --reason-stdin --dry-run
+stdin: "«reason»\n"
+exit: 0
+stdout:
+  | {"operation":"rotateKey","kind":"mutation","document":"mutation($id: ID!, $reason: String) { rotateKey(id: $id, reason: $reason) { id name kind price apiKey } }","variables":{"id":"w1","reason":"[redacted]"}}
+
+## ok: the mask mode in json
+$ gadgetry widget get w1 --show-secrets
+env: AGENT=1
+exit: 0
+stdout:
+  | {"id":"w1","name":"Widget 1","kind":"NUT","price":1.5,"apiKey":"••••••"}
+request 1: query($id: ID!) { widget(id: $id) { id name kind price apiKey } }
+  variables: {"id":"w1"}
+
+## ok: the mask mode in a table
+$ gadgetry widget list --limit 2 -o table --show-secrets
+env: AGENT=1
+exit: 0
+stdout:
+  | ID  NAME      KIND  PRICE  API KEY
+  | w1  Widget 1  NUT   1.5    ••••••
+  | w2  Widget 2  GEAR  2.5    ••••••
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":2}
+
+## ok: the mask mode with --select aliases
+$ gadgetry widget get w1 --select 'id k: apiKey' --show-secrets
+env: AGENT=1
+exit: 0
+stdout:
+  | {"id":"w1","k":"••••••"}
+request 1: query($id: ID!) { widget(id: $id) { id k: apiKey } }
+  variables: {"id":"w1"}
+
+## ok: the mask mode in api graphql fragments
+$ gadgetry api graphql --query '{ widget(id:"w1") { ...F } } fragment F on Widget { apiKey }' --show-secrets
+env: AGENT=1
+exit: 0
+stdout:
+  | {"widget":{"apiKey":"••••••"}}
+request 1: { widget(id:"w1") { ...F } } fragment F on Widget { apiKey }
+  variables: null
+
+## ok: the mask mode in c.Print
+$ gadgetry widget rotate-key w1 --reason-stdin --yes
+stdin: "«reason»\n"
+env: AGENT=1
+exit: 0
+stdout:
+  | {"id":"w1","name":"Widget 1","kind":"NUT","price":1.5,"apiKey":"••••••"}
+request 1: mutation($id: ID!, $reason: String) { rotateKey(id: $id, reason: $reason) { id name kind price apiKey } }
+  variables: {"id":"w1","reason":"«reason»"}
+
+## ok: --show-secrets
+$ gadgetry widget get w1 --show-secrets
+exit: 0
+stdout:
+  | {"id":"w1","name":"Widget 1","kind":"NUT","price":1.5,"apiKey":"«apikey»w1"}
+request 1: query($id: ID!) { widget(id: $id) { id name kind price apiKey } }
+  variables: {"id":"w1"}
+
+## ok: describe --llms in the mask mode
+$ gadgetry describe --llms
+env: AGENT=1
+exit: 0
+stdout:
+  | # gadgetry
+  | 
+  | > Widgets for agents
+  | 
+  | Sign-in, the server address and the app's own flags are described by `gadgetry --help`; this page cannot know them.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Each command's section names the ones it takes.
+  | 
+  | - `-o, --output`: output format
+  | - `--json`: compact JSON (-o json on one line)
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default
+  | - `--all`: follow every page
+  | - `--limit`: the first N items, following the pages
+  | - `-y, --yes`: answer yes to confirmations (every command takes it)
+  | - `--dry-run`: print the request and send nothing
+  | - `--show-secrets`: print secret fields unmasked
+  | - `--no-headers`: tables without a header row
+  | 
+  | ## Groups
+  | 
+  | - `gadgetry widget`: Commands for widget; alone it runs `gadgetry widget list`
+  | 
+  | ## Commands
+  | 
+  | ### `gadgetry check`
+  | 
+  | A number check.
+  | 
+  | - `--big` int
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+  | 
+  | ### `gadgetry widget by-color`
+  | 
+  | Widgets of a color.
+  | 
+  | - `--color` enum: one of C0|C1|C2|C3|C4|C5|C6|C7|C8|C9|C10|C11|... (588 more; describe --json lists them all)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget clone ID`
+  | 
+  | Clone a widget
+  | 
+  | - `ID` word
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `gadgetry widget create`
+  | 
+  | Create a widget.
+  | 
+  | - `--name` string, required: (required)
+  | - `--kind` enum, required: (required) one of BOLT|NUT|GEAR
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget delete ID`
+  | 
+  | Delete a widget.
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag)
+  | 
+  | Asks before it runs; pass --yes without a terminal (else exit 10).
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+  | 
+  | ### `gadgetry widget get ID`
+  | 
+  | One widget.
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget list`
+  | 
+  | Widgets, a page at a time.
+  | 
+  | - `--first` int: the page size
+  | - `--after` string: start after this cursor
+  | 
+  | Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget report`
+  | 
+  | A report by kind
+  | 
+  | - `--kind` string, required: (required) the kind. one of BOLT|NUT|GEAR
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `gadgetry widget rotate-key ID`
+  | 
+  | Rotate a widget's key with a secret reason
+  | 
+  | - `ID` word
+  | - `--reason-stdin` bool: read the reason from stdin
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `gadgetry widget rotate-key-raw`
+  | 
+  | Rotate a widget's key.
+  | 
+  | - `--id` string, required: (required)
+  | - `--reason-stdin` string, read from stdin, a terminal asks for it
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--query` the document
+  | - `--file` a file with the document, or - for stdin
+  | - `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+  | - `--var-stdin` NAME: that variable's value is read from stdin
+  | 
+  | ## Output
+  | 
+  | - Piped, or with --json: compact JSON of the answer.
+  | - --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+  | - With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 50 items; when more follow it is exit 11, paging_capped.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 130: interrupted
+
+## ok: an alias path
+$ gadgetry describe --json widget ls
+exit: 0
+stdout:
+  | {"app":"gadgetry","summary":"Widgets for agents","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations","everywhere":true},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"widget","summary":"Commands for widget","runs":"widget list"}],"commands":[{"name":"widget list","aliases":["ls"],"kind":"query","operation":"widgets","summary":"Widgets, a page at a time.","flags":[{"flag":"first","arg":"first","type":"Int","kind":"int","doc":"the page size"},{"flag":"after","arg":"after","type":"String","kind":"string","doc":"start after this cursor"}],"runnerFlags":["output","json","jq","select","all","limit","yes","dry-run","show-secrets","no-headers"],"output":{"formats":["json","table","yaml"],"terminal":"table","columns":["ID","NAME","KIND","PRICE","API KEY"]},"paging":{"style":"relay","items":"edges.node","pageSize":100,"maxItems":50},"returns":"WidgetConnection!"}],"inputs":{},"enums":{"Color":["C0","C1","C2","C3","C4","C5","C6","C7","C8","C9","C10","C11","C12","C13","C14","C15","C16","C17","C18","C19","C20","C21","C22","C23","C24","C25","C26","C27","C28","C29","C30","C31","C32","C33","C34","C35","C36","C37","C38","C39","C40","C41","C42","C43","C44","C45","C46","C47","C48","C49","C50","C51","C52","C53","C54","C55","C56","C57","C58","C59","C60","C61","C62","C63","C64","C65","C66","C67","C68","C69","C70","C71","C72","C73","C74","C75","C76","C77","C78","C79","C80","C81","C82","C83","C84","C85","C86","C87","C88","C89","C90","C91","C92","C93","C94","C95","C96","C97","C98","C99","C100","C101","C102","C103","C104","C105","C106","C107","C108","C109","C110","C111","C112","C113","C114","C115","C116","C117","C118","C119","C120","C121","C122","C123","C124","C125","C126","C127","C128","C129","C130","C131","C132","C133","C134","C135","C136","C137","C138","C139","C140","C141","C142","C143","C144","C145","C146","C147","C148","C149","C150","C151","C152","C153","C154","C155","C156","C157","C158","C159","C160","C161","C162","C163","C164","C165","C166","C167","C168","C169","C170","C171","C172","C173","C174","C175","C176","C177","C178","C179","C180","C181","C182","C183","C184","C185","C186","C187","C188","C189","C190","C191","C192","C193","C194","C195","C196","C197","C198","C199","C200","C201","C202","C203","C204","C205","C206","C207","C208","C209","C210","C211","C212","C213","C214","C215","C216","C217","C218","C219","C220","C221","C222","C223","C224","C225","C226","C227","C228","C229","C230","C231","C232","C233","C234","C235","C236","C237","C238","C239","C240","C241","C242","C243","C244","C245","C246","C247","C248","C249","C250","C251","C252","C253","C254","C255","C256","C257","C258","C259","C260","C261","C262","C263","C264","C265","C266","C267","C268","C269","C270","C271","C272","C273","C274","C275","C276","C277","C278","C279","C280","C281","C282","C283","C284","C285","C286","C287","C288","C289","C290","C291","C292","C293","C294","C295","C296","C297","C298","C299","C300","C301","C302","C303","C304","C305","C306","C307","C308","C309","C310","C311","C312","C313","C314","C315","C316","C317","C318","C319","C320","C321","C322","C323","C324","C325","C326","C327","C328","C329","C330","C331","C332","C333","C334","C335","C336","C337","C338","C339","C340","C341","C342","C343","C344","C345","C346","C347","C348","C349","C350","C351","C352","C353","C354","C355","C356","C357","C358","C359","C360","C361","C362","C363","C364","C365","C366","C367","C368","C369","C370","C371","C372","C373","C374","C375","C376","C377","C378","C379","C380","C381","C382","C383","C384","C385","C386","C387","C388","C389","C390","C391","C392","C393","C394","C395","C396","C397","C398","C399","C400","C401","C402","C403","C404","C405","C406","C407","C408","C409","C410","C411","C412","C413","C414","C415","C416","C417","C418","C419","C420","C421","C422","C423","C424","C425","C426","C427","C428","C429","C430","C431","C432","C433","C434","C435","C436","C437","C438","C439","C440","C441","C442","C443","C444","C445","C446","C447","C448","C449","C450","C451","C452","C453","C454","C455","C456","C457","C458","C459","C460","C461","C462","C463","C464","C465","C466","C467","C468","C469","C470","C471","C472","C473","C474","C475","C476","C477","C478","C479","C480","C481","C482","C483","C484","C485","C486","C487","C488","C489","C490","C491","C492","C493","C494","C495","C496","C497","C498","C499","C500","C501","C502","C503","C504","C505","C506","C507","C508","C509","C510","C511","C512","C513","C514","C515","C516","C517","C518","C519","C520","C521","C522","C523","C524","C525","C526","C527","C528","C529","C530","C531","C532","C533","C534","C535","C536","C537","C538","C539","C540","C541","C542","C543","C544","C545","C546","C547","C548","C549","C550","C551","C552","C553","C554","C555","C556","C557","C558","C559","C560","C561","C562","C563","C564","C565","C566","C567","C568","C569","C570","C571","C572","C573","C574","C575","C576","C577","C578","C579","C580","C581","C582","C583","C584","C585","C586","C587","C588","C589","C590","C591","C592","C593","C594","C595","C596","C597","C598","C599"],"Kind":["BOLT","NUT","GEAR"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+

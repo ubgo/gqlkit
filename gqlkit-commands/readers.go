@@ -28,7 +28,7 @@ func readID(text string) (ID, error) {
 }
 
 func readInt(text string) (int, error) {
-	n, err := strconv.ParseInt(text, 10, 32)
+	n, err := strconv.ParseInt(strings.TrimSpace(text), 10, 32)
 	if errors.Is(err, strconv.ErrRange) {
 		return 0, errors.New("is past the 32 bits of an Int")
 	}
@@ -39,7 +39,7 @@ func readInt(text string) (int, error) {
 }
 
 func readWhole(text string) (json.Number, error) {
-	n, ok := new(big.Int).SetString(text, 10)
+	n, ok := new(big.Int).SetString(strings.TrimSpace(text), 10)
 	if !ok {
 		return "", errors.New("is not a whole number")
 	}
@@ -51,6 +51,7 @@ var decimalText = regexp.MustCompile(`^([+-]?)0*(\d*)(?:\.(\d*))?((?:[eE][+-]?\d
 
 // readFloat is the number as JSON writes it, with the digits typed.
 func readFloat(text string) (json.Number, error) {
+	text = strings.TrimSpace(text)
 	m := decimalText.FindStringSubmatch(text)
 	if m == nil || !strings.ContainsAny(strings.TrimSuffix(text, m[4]), "0123456789") {
 		return "", errors.New("is not a number")
@@ -66,10 +67,10 @@ func readFloat(text string) (json.Number, error) {
 }
 
 func readBool(text string) (bool, error) {
-	switch strings.ToLower(text) {
-	case "true":
+	switch strings.ToLower(text) { // what other programs take too
+	case "true", "t", "1":
 		return true, nil
-	case "false":
+	case "false", "f", "0":
 		return false, nil
 	}
 	return false, errors.New("is true or false")

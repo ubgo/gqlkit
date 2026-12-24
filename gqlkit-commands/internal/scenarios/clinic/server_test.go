@@ -42,7 +42,9 @@ func Resolve(c *harness.Call) any {
 		return nil
 	case "planVisit", "recordDoses":
 		return visit(1)
-	case "pets", "tagPets":
+	case "pets":
+		return fake.Window([]any{pet}, fake.Int(c.Args, "offset", 0), fake.Int(c.Args, "limit", 25))
+	case "tagPets":
 		return []any{pet}
 	case "createPet":
 		return pet

@@ -10,17 +10,24 @@ import (
 )
 
 // Fresh fails when a generated package is not what the generator writes now:
-// a file differs, is missing, or is one the generator no longer writes.
-// cfg.Output is the package's folder, seen from the app's.
-func Fresh(t *testing.T, cfg commandgen.Config, opts ...commandgen.Option) {
+// a file differs, is missing, or is one it no longer writes. Play checks a
+// scenario's own list; the test calls this for one only a step mounts.
+func (l List) Fresh(t *testing.T) {
 	t.Helper()
-	res, err := commandgen.Build(cfg, opts...)
+	l.fresh(t)
+}
+
+func (l List) fresh(t *testing.T) *commandgen.Result {
+	t.Helper()
+	cfg := l.Filled()
+	res, err := commandgen.Build(cfg, l.Opts...)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("generate: %v", err)
 	}
 	for _, problem := range staleFiles(cfg.Output, res.Files) {
-		t.Errorf("%s: generate again", problem)
+		t.Errorf("%s: run go run ./internal/scenarios/regen", problem)
 	}
+	return res
 }
 
 // staleFiles compares a folder with the files that belong in it.

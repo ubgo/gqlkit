@@ -1,0 +1,1459 @@
+# Scenario round2-library: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   book list (books): relay
+  |   loan list (loans): offset
+  |   member list (members): relay
+  | not paged (fetched once, as the server answers):
+  |   book by-ids (booksByIds)
+  |   branch list (branches)
+  | changes that run without asking:
+  |   branch create (createBranch)
+  |   catalog export (exportCatalog)
+  |   loan renew (renewLoans)
+  |   member register (registerMember)
+  | notes:
+  |   command branch delete: --force is the API's argument force; the runner's flag is --cli-force here
+  |   command catalog export: --jq is the API's argument jq; the runner's flag is --cli-jq here
+  |   command catalog export: --output is the API's argument output; the runner's flag is --cli-output here
+  |   command member list: --limit is the API's argument limit; the runner's flag is --cli-limit here
+
+## probe a secret positional
+  | error: commandgen: command member register: argument phrase has both Secret and Positional; use one ⏎(no newline)
+
+## probe an app exit outside 64 to 113
+  | error: commandgen: Errors.Exits["200"]: an app's own exit codes are 64 to 113 ⏎(no newline)
+
+## probe an alias equal to a command
+  | error: commandgen: command "book list" is given by both query book and query books; rename one in a hook ⏎(no newline)
+
+## probe a summary of a group that has no command
+  | error: commandgen: GroupSummaries["shelf"]: no command is in the group "shelf" ⏎(no newline)
+
+## C1: --jq sees the whole list under --all in a pipe
+$ lib book list --all --jq length
+exit: 0
+stdout:
+  | 7
+request 1: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":3}
+request 2: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c3","first":3}
+request 3: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c6","first":3}
+
+## C1: the same on a terminal
+$ lib book list --all --jq length
+tty: out
+exit: 0
+stdout:
+  | 7
+request 1: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":3}
+request 2: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c3","first":3}
+request 3: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c6","first":3}
+
+## C1
+$ lib book list --all --jq 'map(.id)'
+exit: 0
+stdout:
+  | ["b1","b2","b3","b4","b5","b6","b7"]
+request 1: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":3}
+request 2: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c3","first":3}
+request 3: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c6","first":3}
+
+## C1
+$ lib book list --all --jq 'map(.id)'
+tty: out
+exit: 0
+stdout:
+  | [
+  |   "b1",
+  |   "b2",
+  |   "b3",
+  |   "b4",
+  |   "b5",
+  |   "b6",
+  |   "b7"
+  | ]
+request 1: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":3}
+request 2: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c3","first":3}
+request 3: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c6","first":3}
+
+## C1: a format that collects
+$ lib member list --all -o ids --jq '{id: .apiKey}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--jq changes the fields, and the format ids reads its own; leave the format out to get JSON","exit":2}
+
+## C2
+$ lib member get m1 --jq '.apiKey | tonumber' --show-secrets
+exit: 12
+stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: tonumber cannot be applied to","exit":12}
+request 1: query($id: ID!) { member(id: $id) { id name email role apiKey joined } }
+  variables: {"id":"m1"}
+
+## C3: an unknown flag word holding a value
+$ lib member register --name A "--phrase «pw»"
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --phrase","exit":2}
+
+## C3
+$ lib loan list "--since 7d"
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --since","exit":2}
+
+## C4: describe through a group alias
+$ lib describe --json books list
+exit: 0
+stdout:
+  | {"app":"lib","summary":"The library's API","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"force","short":"f","doc":"answer yes to confirmations","everywhere":true},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"book","aliases":["books","b"],"summary":"Books of the catalog","runs":"book list"},{"name":"branch","summary":"Library branches","runs":"branch list"},{"name":"catalog","summary":"The catalog"},{"name":"loan","summary":"Loans","runs":"loan list"},{"name":"member","summary":"Members","runs":"member list"}],"commands":[{"name":"book list","aliases":["ls"],"kind":"query","operation":"books","summary":"Books, a page at a time.","flags":[{"flag":"first","arg":"first","type":"Int","kind":"int","doc":"Page size."},{"flag":"after","arg":"after","type":"String","kind":"string","doc":"Start after this cursor."},{"flag":"genre","arg":"genre","type":"Genre","kind":"enum","doc":"Only this genre. one of FICTION|SCIENCE|HISTORY|POETRY","choices":["FICTION","SCIENCE","HISTORY","POETRY"]}],"runnerFlags":["output","jq","select","all","limit","force","dry-run","no-headers"],"output":{"formats":["ids","json","table","yaml"],"terminal":"table","columns":["ID","TITLE","GENRE","YEAR","AGE"]},"paging":{"style":"relay","items":"edges.node","pageSize":3,"max":3,"maxItems":10000},"returns":"BookConnection!"}],"inputs":{"BranchInput":{"name":"String!","opens":"String","adminToken":"String!","shelves":"[ShelfInput!]!"},"SectionInput":{"code":"String!","genre":"Genre!","capacity":"Int!"},"ShelfInput":{"label":"String!","sections":"[SectionInput!]!"}},"enums":{"Genre":["FICTION","SCIENCE","HISTORY","POETRY"],"LoanStatus":["ACTIVE","OVERDUE","RETURNED"],"Role":["READER","LIBRARIAN"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":70,"name":"card_expired"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+
+## C4
+$ lib describe --json book ls
+exit: 0
+stdout:
+  | {"app":"lib","summary":"The library's API","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"force","short":"f","doc":"answer yes to confirmations","everywhere":true},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"book","aliases":["books","b"],"summary":"Books of the catalog","runs":"book list"},{"name":"branch","summary":"Library branches","runs":"branch list"},{"name":"catalog","summary":"The catalog"},{"name":"loan","summary":"Loans","runs":"loan list"},{"name":"member","summary":"Members","runs":"member list"}],"commands":[{"name":"book list","aliases":["ls"],"kind":"query","operation":"books","summary":"Books, a page at a time.","flags":[{"flag":"first","arg":"first","type":"Int","kind":"int","doc":"Page size."},{"flag":"after","arg":"after","type":"String","kind":"string","doc":"Start after this cursor."},{"flag":"genre","arg":"genre","type":"Genre","kind":"enum","doc":"Only this genre. one of FICTION|SCIENCE|HISTORY|POETRY","choices":["FICTION","SCIENCE","HISTORY","POETRY"]}],"runnerFlags":["output","jq","select","all","limit","force","dry-run","no-headers"],"output":{"formats":["ids","json","table","yaml"],"terminal":"table","columns":["ID","TITLE","GENRE","YEAR","AGE"]},"paging":{"style":"relay","items":"edges.node","pageSize":3,"max":3,"maxItems":10000},"returns":"BookConnection!"}],"inputs":{"BranchInput":{"name":"String!","opens":"String","adminToken":"String!","shelves":"[ShelfInput!]!"},"SectionInput":{"code":"String!","genre":"Genre!","capacity":"Int!"},"ShelfInput":{"label":"String!","sections":"[SectionInput!]!"}},"enums":{"Genre":["FICTION","SCIENCE","HISTORY","POETRY"],"LoanStatus":["ACTIVE","OVERDUE","RETURNED"],"Role":["READER","LIBRARIAN"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":70,"name":"card_expired"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+
+## C4
+$ lib describe --json b card
+exit: 0
+stdout:
+  | {"app":"lib","summary":"The library's API","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"force","short":"f","doc":"answer yes to confirmations","everywhere":true},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"book","aliases":["books","b"],"summary":"Books of the catalog","runs":"book list"},{"name":"branch","summary":"Library branches","runs":"branch list"},{"name":"catalog","summary":"The catalog"},{"name":"loan","summary":"Loans","runs":"loan list"},{"name":"member","summary":"Members","runs":"member list"}],"commands":[{"name":"book card","kind":"custom","summary":"A book's card","positional":[{"word":"ID","required":true}],"flags":[],"runnerFlags":["output","jq","force","dry-run","no-headers"],"output":{"formats":["json","table","yaml"]}}],"inputs":{"BranchInput":{"name":"String!","opens":"String","adminToken":"String!","shelves":"[ShelfInput!]!"},"SectionInput":{"code":"String!","genre":"Genre!","capacity":"Int!"},"ShelfInput":{"label":"String!","sections":"[SectionInput!]!"}},"enums":{"Genre":["FICTION","SCIENCE","HISTORY","POETRY"],"LoanStatus":["ACTIVE","OVERDUE","RETURNED"],"Role":["READER","LIBRARIAN"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":70,"name":"card_expired"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+
+## C4
+$ lib describe --json books get
+exit: 0
+stdout:
+  | {"app":"lib","summary":"The library's API","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"force","short":"f","doc":"answer yes to confirmations","everywhere":true},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"book","aliases":["books","b"],"summary":"Books of the catalog","runs":"book list"},{"name":"branch","summary":"Library branches","runs":"branch list"},{"name":"catalog","summary":"The catalog"},{"name":"loan","summary":"Loans","runs":"loan list"},{"name":"member","summary":"Members","runs":"member list"}],"commands":[{"name":"book get","kind":"query","operation":"book","summary":"One book.","positional":[{"word":"ID","flag":"id","arg":"id","type":"ID!","required":true}],"flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required: the word ID or this flag) The book's id."}],"runnerFlags":["output","jq","select","force","dry-run","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["ID","TITLE","GENRE","YEAR"]},"returns":"Book"}],"inputs":{"BranchInput":{"name":"String!","opens":"String","adminToken":"String!","shelves":"[ShelfInput!]!"},"SectionInput":{"code":"String!","genre":"Genre!","capacity":"Int!"},"ShelfInput":{"label":"String!","sections":"[SectionInput!]!"}},"enums":{"Genre":["FICTION","SCIENCE","HISTORY","POETRY"],"LoanStatus":["ACTIVE","OVERDUE","RETURNED"],"Role":["READER","LIBRARIAN"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":70,"name":"card_expired"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+
+## C5: a translation flag NoFlags drops
+$ lib loan renew l1 --until 2026-12-30 --jq .
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --jq","exit":2}
+
+## C5: llms.txt names it
+$ lib describe --llms
+exit: 0
+stdout:
+  | # lib
+  | 
+  | > The library's API
+  | 
+  | Sign-in, the server address and the app's own flags are described by `lib --help`; this page cannot know them.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | Nothing prompts without a terminal or with JSON output: pass --force for commands that ask and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Each command's section names the ones it takes.
+  | 
+  | - `-o, --output`: output format
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default
+  | - `--all`: follow every page
+  | - `--limit`: the first N items, following the pages
+  | - `-f, --force`: answer yes to confirmations (every command takes it)
+  | - `--dry-run`: print the request and send nothing
+  | - `--show-secrets`: print secret fields unmasked
+  | - `--no-headers`: tables without a header row
+  | 
+  | ## Groups
+  | 
+  | - `lib book` (also `books`, `b`): Books of the catalog; alone it runs `lib book list`
+  | - `lib branch`: Library branches; alone it runs `lib branch list`
+  | - `lib catalog`: The catalog
+  | - `lib loan`: Loans; alone it runs `lib loan list`
+  | - `lib member`: Members; alone it runs `lib member list`
+  | 
+  | ## Commands
+  | 
+  | ### `lib book by-ids IDS...`
+  | 
+  | Books by their ids.
+  | 
+  | - `IDS` or `--ids` string, a list: (required: the words IDS or this flag, repeated) The ids.
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--jq`, `--select`, `--force`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `lib book card ID`
+  | 
+  | A book's card
+  | 
+  | - `ID` word
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--jq`, `--force`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `lib book get ID`
+  | 
+  | One book.
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag) The book's id.
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--jq`, `--select`, `--force`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `lib book list`
+  | 
+  | Books, a page at a time.
+  | 
+  | - `--first` int: Page size.
+  | - `--after` string: Start after this cursor.
+  | - `--genre` enum: Only this genre. one of FICTION|SCIENCE|HISTORY|POETRY
+  | 
+  | Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+  | 
+  | Formats: ids, json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--jq`, `--select`, `--all`, `--limit`, `--force`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `lib branch create`
+  | 
+  | Create a branch.
+  | 
+  | - `--input-json` object: The branch. the whole BranchInput: JSON, @file or - for stdin
+  | - `--name` string, required: (required) The branch's name.
+  | - `--opens` string: Opening time of day (HH:MM).
+  | - `--admin-token-stdin` string, required, read from stdin, a terminal asks for it: (required) The admin token (secret).
+  | - `--shelves` object, a list, required: (required) The shelves. a ShelfInput (must hold label, sections): JSON, @file or - for stdin (repeat it)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--jq`, `--select`, `--force`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `lib branch delete ID`
+  | 
+  | Delete a branch.
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag) The branch's id.
+  | - `--force` bool: Delete even with loans.
+  | 
+  | Asks before it runs; pass --force without a terminal (else exit 10).
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--jq`, `--cli-force`, `--dry-run`.
+  | 
+  | ### `lib branch list`
+  | 
+  | Every branch.
+  | 
+  | Formats: env, json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--jq`, `--select`, `--force`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `lib catalog export`
+  | 
+  | Export the catalog.
+  | 
+  | - `--output` string: Where the server writes it.
+  | - `--all` bool: Every book, not only new ones.
+  | - `--jq` string: A filter the server applies.
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--cli-output`, `--cli-jq`, `--force`, `--dry-run`.
+  | 
+  | ### `lib loan delete ID`
+  | 
+  | Delete a loan.
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag) The loan's id.
+  | 
+  | Asks before it runs; pass --force without a terminal (else exit 10).
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--jq`, `--force`, `--dry-run`.
+  | 
+  | ### `lib loan list`
+  | 
+  | Loans, a page at a time.
+  | 
+  | - `--offset` int: Skip this many.
+  | - `--status` enum: Only this status. one of ACTIVE|OVERDUE|RETURNED
+  | - `--since` time: Only loans since this time. a time (RFC 3339), a day or an age (7d)
+  | 
+  | Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--jq`, `--select`, `--all`, `--limit`, `--force`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `lib loan renew ID`
+  | 
+  | Renew a member's loans until a day.
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag) The loan's id.
+  | - `--until` date, required: (required) The new due day. a day (YYYY-MM-DD) or an age (7d)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--force`, `--dry-run`.
+  | 
+  | ### `lib loan stats`
+  | 
+  | Count loans
+  | 
+  | - `--by` string, required: (required) count by. one of status|member
+  | - `--status` string: only loans of this status
+  | 
+  | Formats: env, json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--jq`, `--force`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `lib member get ID`
+  | 
+  | One member.
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag) The member's id.
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--jq`, `--select`, `--force`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `lib member list`
+  | 
+  | Members, a page at a time.
+  | 
+  | - `--first` int: Page size.
+  | - `--after` string: Start after this cursor.
+  | - `--limit` int: The most members the API returns in all.
+  | 
+  | Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+  | 
+  | Formats: ids, json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--jq`, `--select`, `--all`, `--cli-limit`, `--force`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `lib member register`
+  | 
+  | Register a member.
+  | 
+  | - `--name` string, required: (required) The member's name.
+  | - `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required) The first phrase.
+  | - `--role` enum: The role. one of READER|LIBRARIAN
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--jq`, `--select`, `--force`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `lib api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--query` the document
+  | - `--file` a file with the document, or - for stdin
+  | - `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+  | - `--var-stdin` NAME: that variable's value is read from stdin
+  | 
+  | ## Output
+  | 
+  | - Piped: compact JSON of the answer.
+  | - --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+  | - With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 70: card_expired
+  | - 130: interrupted
+
+## C6
+$ lib loan stats --by status -o env
+exit: 12
+stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row has no field name","exit":12}
+request 1: query($limit: Int, $offset: Int, $status: LoanStatus, $since: DateTime) { loans(limit: $limit, offset: $offset, status: $status, since: $since) { items { id bookId memberId status due } total } }
+  variables: {"limit":100,"offset":0}
+
+## C7: a --jq result the table cannot read
+$ lib loan list --all -o table --jq '.[].id'
+exit: 0
+stdout:
+  | l1
+  | l2
+  | l3
+  | l4
+  | l5
+  | l6
+request 1: query($limit: Int, $offset: Int, $status: LoanStatus, $since: DateTime) { loans(limit: $limit, offset: $offset, status: $status, since: $since) { items { id bookId memberId status due } total } }
+  variables: {"limit":100,"offset":0}
+
+## C8: -f where only the long name clashes
+$ lib branch delete br2 -f
+exit: 0
+stdout:
+  | true
+request 1: mutation($id: ID!, $force: Boolean) { deleteBranch(id: $id, force: $force) }
+  variables: {"id":"br2"}
+
+## C9: a required secret read from empty stdin
+$ lib member register --name Ann --phrase-stdin
+exit: 2
+stderr:
+  | {"code":"usage","message":"--phrase-stdin: stdin is empty","exit":2}
+
+## C9: blank
+$ lib member register --name Ann --phrase-stdin
+stdin: "   \n"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--phrase-stdin: stdin is empty","exit":2}
+
+## C10: a null item in a non-null list
+$ lib branch create --admin-token-stdin --name W --input-json @«tmp»/in.json
+stdin: "«admintoken»\n"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.shelves[0] is null, and must not be","exit":2}
+
+## C10: an empty item names the field
+$ lib branch create --admin-token-stdin --name W --input-json @«tmp»/in.json
+stdin: "«admintoken»\n"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.shelves[0].label is missing","exit":2}
+
+## C11: Ctx.CallAll vars follow the flag rules
+$ lib loan stats --by status --status overdue
+exit: 0
+stdout:
+  | [{"key":"OVERDUE","count":2}]
+request 1: query($limit: Int, $offset: Int, $status: LoanStatus, $since: DateTime) { loans(limit: $limit, offset: $offset, status: $status, since: $since) { items { id bookId memberId status due } total } }
+  variables: {"limit":100,"offset":0,"status":"OVERDUE"}
+
+## C11
+$ lib loan list --status overdue --dry-run
+exit: 0
+stdout:
+  | {"operation":"loans","kind":"query","document":"query($limit: Int, $offset: Int, $status: LoanStatus, $since: DateTime) { loans(limit: $limit, offset: $offset, status: $status, since: $since) { items { id bookId memberId status due } total } }","variables":{"status":"OVERDUE"}}
+
+## C13: a custom command's positional in help
+$ lib book card --help
+exit: 0
+stdout:
+  | A book's card
+  | 
+  | Usage:
+  |   lib book card ID [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -f, --force           answer yes to confirmations
+  |   -h, --help            help for card
+  |       --jq string       jq expression over the answer
+  |       --no-headers      tables without a header row
+  |   -o, --output string   output format: json, table, yaml
+
+## C13: the secret prompt names the flag
+$ lib branch create --name W --input-json @«tmp»/in.json
+tty: in,out,err
+stdin: "«admintoken»\n"
+exit: 0
+stdout:
+  | {
+  |   "id": "br9",
+  |   "name": "New",
+  |   "opens": "08:00"
+  | }
+stderr:
+  | admin-token:  ⏎(no newline)
+request 1: mutation($input: BranchInput!) { createBranch(input: $input) { id name opens } }
+  variables: {"input":{"adminToken":"«admintoken»","name":"W","shelves":[{"label":"A","sections":[{"capacity":40,"code":"A1","genre":"FICTION"}]}]}}
+
+## C14: an odd page size under --all
+$ lib book list --first -2 --all
+exit: 2
+stderr:
+  | {"code":"usage","message":"the page size (first) must be 1 or more","exit":2}
+
+## C14
+$ lib book list --first -2 --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"the page size (first) must be 1 or more","exit":2}
+
+## C15: describe completes command paths
+$ lib __complete describe ''
+exit: 0
+stdout:
+  | :4
+stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
+## C15: a time flag does not complete files
+$ lib __complete loan list --since ''
+exit: 0
+stdout:
+  | :4
+stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
+## ok: --yes is unknown
+$ lib loan delete l1 --yes
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --yes","exit":2}
+
+## ok: -y is unknown
+$ lib loan delete l1 -y
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown shorthand flag: 'y'","exit":2}
+
+## ok: --json is unknown
+$ lib book get b1 --json
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --json","exit":2}
+
+## ok: describe keeps its own --json
+$ lib describe --json book get
+exit: 0
+stdout:
+  | {"app":"lib","summary":"The library's API","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"force","short":"f","doc":"answer yes to confirmations","everywhere":true},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"book","aliases":["books","b"],"summary":"Books of the catalog","runs":"book list"},{"name":"branch","summary":"Library branches","runs":"branch list"},{"name":"catalog","summary":"The catalog"},{"name":"loan","summary":"Loans","runs":"loan list"},{"name":"member","summary":"Members","runs":"member list"}],"commands":[{"name":"book get","kind":"query","operation":"book","summary":"One book.","positional":[{"word":"ID","flag":"id","arg":"id","type":"ID!","required":true}],"flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required: the word ID or this flag) The book's id."}],"runnerFlags":["output","jq","select","force","dry-run","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["ID","TITLE","GENRE","YEAR"]},"returns":"Book"}],"inputs":{"BranchInput":{"name":"String!","opens":"String","adminToken":"String!","shelves":"[ShelfInput!]!"},"SectionInput":{"code":"String!","genre":"Genre!","capacity":"Int!"},"ShelfInput":{"label":"String!","sections":"[SectionInput!]!"}},"enums":{"Genre":["FICTION","SCIENCE","HISTORY","POETRY"],"LoanStatus":["ACTIVE","OVERDUE","RETURNED"],"Role":["READER","LIBRARIAN"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":70,"name":"card_expired"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+
+## ok: exit 10 names --force
+$ lib loan delete l1
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"Delete loan l1? There is no terminal to ask: pass --force for yes.","exit":10}
+
+## ok: -f runs it
+$ lib loan delete l1 -f
+exit: 0
+stdout:
+  | true
+request 1: mutation($id: ID!) { deleteLoan(id: $id) }
+  variables: {"id":"l1"}
+
+## ok: -f on the root
+$ lib -f book get b1
+exit: 0
+stdout:
+  | {"id":"b1","title":"Dune","genre":"FICTION","year":1950}
+request 1: query($id: ID!) { book(id: $id) { id title genre year } }
+  variables: {"id":"b1"}
+
+## ok: -f on version-like built-ins
+$ lib describe --json -f book get
+exit: 0
+stdout:
+  | {"app":"lib","summary":"The library's API","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"force","short":"f","doc":"answer yes to confirmations","everywhere":true},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"book","aliases":["books","b"],"summary":"Books of the catalog","runs":"book list"},{"name":"branch","summary":"Library branches","runs":"branch list"},{"name":"catalog","summary":"The catalog"},{"name":"loan","summary":"Loans","runs":"loan list"},{"name":"member","summary":"Members","runs":"member list"}],"commands":[{"name":"book get","kind":"query","operation":"book","summary":"One book.","positional":[{"word":"ID","flag":"id","arg":"id","type":"ID!","required":true}],"flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required: the word ID or this flag) The book's id."}],"runnerFlags":["output","jq","select","force","dry-run","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["ID","TITLE","GENRE","YEAR"]},"returns":"Book"}],"inputs":{"BranchInput":{"name":"String!","opens":"String","adminToken":"String!","shelves":"[ShelfInput!]!"},"SectionInput":{"code":"String!","genre":"Genre!","capacity":"Int!"},"ShelfInput":{"label":"String!","sections":"[SectionInput!]!"}},"enums":{"Genre":["FICTION","SCIENCE","HISTORY","POETRY"],"LoanStatus":["ACTIVE","OVERDUE","RETURNED"],"Role":["READER","LIBRARIAN"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":70,"name":"card_expired"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+
+## ok: -f on help
+$ lib help -f
+exit: 0
+stdout:
+  | The lib app
+  | 
+  | Usage:
+  |   lib [command]
+  | 
+  | Available Commands:
+  |   api         Call the API directly
+  |   book        Books of the catalog
+  |   branch      Library branches
+  |   catalog     The catalog
+  |   completion  Generate the autocompletion script for the specified shell
+  |   describe    Describe the commands for programs and agents
+  |   help        Help about any command
+  |   loan        Loans
+  |   member      Members
+  | 
+  | Flags:
+  |   -f, --force   answer yes to confirmations
+  |   -h, --help    help for lib
+  | 
+  | Use "lib [command] --help" for more information about a command.
+
+## ok: -f on api graphql
+$ lib api graphql -f --query '{ stats }'
+exit: 0
+stdout:
+  | {"stats":42}
+request 1: { stats }
+  variables: null
+
+## ok: -f on completion
+$ lib completion bash -f --help
+exit: 0
+stdout:
+  | Generate the autocompletion script for the bash shell.
+  | 
+  | This script depends on the 'bash-completion' package.
+  | If it is not installed already, you can install it via your OS's package manager.
+  | 
+  | To load completions in your current shell session:
+  | 
+  | 	source <(lib completion bash)
+  | 
+  | To load completions for every new session, execute once:
+  | 
+  | #### Linux:
+  | 
+  | 	lib completion bash > /etc/bash_completion.d/lib
+  | 
+  | #### macOS:
+  | 
+  | 	lib completion bash > $(brew --prefix)/etc/bash_completion.d/lib
+  | 
+  | You will need to start a new shell for this setup to take effect.
+  | 
+  | Usage:
+  |   lib completion bash
+  | 
+  | Flags:
+  |   -f, --force             answer yes to confirmations
+  |   -h, --help              help for bash
+  |       --no-descriptions   disable completion descriptions
+
+## ok: positional
+$ lib book get b2
+exit: 0
+stdout:
+  | {"id":"b2","title":"Cosmos","genre":"SCIENCE","year":1960}
+request 1: query($id: ID!) { book(id: $id) { id title genre year } }
+  variables: {"id":"b2"}
+
+## ok: as a flag
+$ lib book get --id b2
+exit: 0
+stdout:
+  | {"id":"b2","title":"Cosmos","genre":"SCIENCE","year":1960}
+request 1: query($id: ID!) { book(id: $id) { id title genre year } }
+  variables: {"id":"b2"}
+
+## ok: both
+$ lib book get b2 --id b3
+exit: 2
+stderr:
+  | {"code":"usage","message":"--id and the word ID both give one value; keep one","exit":2}
+
+## ok: variadic words
+$ lib book by-ids b1 b2
+exit: 0
+stdout:
+  | [{"id":"b1","title":"Dune","genre":"FICTION","year":1950},{"id":"b2","title":"Cosmos","genre":"SCIENCE","year":1960}]
+request 1: query($ids: [ID!]!) { booksByIds(ids: $ids) { id title genre year } }
+  variables: {"ids":["b1","b2"]}
+
+## ok: a repeated list flag
+$ lib book by-ids --ids b1 --ids b3
+exit: 0
+stdout:
+  | [{"id":"b1","title":"Dune","genre":"FICTION","year":1950},{"id":"b3","title":"Odyssey","genre":"POETRY","year":1970}]
+request 1: query($ids: [ID!]!) { booksByIds(ids: $ids) { id title genre year } }
+  variables: {"ids":["b1","b3"]}
+
+## ok: words and the flag
+$ lib book by-ids b1 --ids b2
+exit: 2
+stderr:
+  | {"code":"usage","message":"--ids and the word IDS both give one value; keep one","exit":2}
+
+## ok: aliases run
+$ lib b ls --limit 2
+exit: 0
+stdout:
+  | {"id":"b1","title":"Dune","genre":"FICTION","year":1950}
+  | {"id":"b2","title":"Cosmos","genre":"SCIENCE","year":1960}
+request 1: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2}
+
+## ok: through a group alias
+$ lib books get b2
+exit: 0
+stdout:
+  | {"id":"b2","title":"Cosmos","genre":"SCIENCE","year":1960}
+request 1: query($id: ID!) { book(id: $id) { id title genre year } }
+  variables: {"id":"b2"}
+
+## ok: y on a terminal
+$ lib loan delete l1
+tty: in,out,err
+stdin: "y\n"
+exit: 0
+stdout:
+  | true
+stderr:
+  | Delete loan l1? [y/N]  ⏎(no newline)
+request 1: mutation($id: ID!) { deleteLoan(id: $id) }
+  variables: {"id":"l1"}
+
+## ok: n on a terminal
+$ lib loan delete l1
+tty: in,out,err
+stdin: "n\n"
+exit: 10
+stderr:
+  | Delete loan l1? [y/N] lib: Delete loan l1? The answer was no.
+  | {"code":"confirmation_required","message":"Delete loan l1? The answer was no.","exit":10}
+
+## ok: empty on a terminal
+$ lib loan delete l1
+tty: in,out,err
+stdin: "\n"
+exit: 10
+stderr:
+  | Delete loan l1? [y/N] lib: Delete loan l1? The answer was no.
+  | {"code":"confirmation_required","message":"Delete loan l1? The answer was no.","exit":10}
+
+## ok: --cli-force does not skip it
+$ lib branch delete br2 --cli-force
+tty: in,out,err
+stdin: "y\n"
+exit: 0
+stdout:
+  | true
+request 1: mutation($id: ID!, $force: Boolean) { deleteBranch(id: $id, force: $force) }
+  variables: {"id":"br2"}
+
+## ok: --dry-run shows the question
+$ lib branch delete br2 --dry-run
+exit: 0
+stdout:
+  | {"operation":"deleteBranch","kind":"mutation","document":"mutation($id: ID!, $force: Boolean) { deleteBranch(id: $id, force: $force) }","variables":{"id":"br2"},"confirm":"Delete branch br2?"}
+
+## ok: --phrase VALUE is refused
+$ lib member register --name A --phrase «pw»
+exit: 2
+stderr:
+  | {"code":"usage","message":"--phrase is secret and cannot be given on the command line; use --phrase-stdin or run on a terminal to be asked","exit":2}
+
+## ok: --phrase=VALUE is refused
+$ lib member register --name A --phrase=«pw»
+exit: 2
+stderr:
+  | {"code":"usage","message":"--phrase is secret and cannot be given on the command line; use --phrase-stdin or run on a terminal to be asked","exit":2}
+
+## ok: --phrase-stdin
+$ lib member register --name A --phrase-stdin
+stdin: "«pw»\n"
+exit: 0
+stdout:
+  | {"id":"m9","name":"A","email":"reader1@example.com","role":"READER","apiKey":"••••••","joined":"2026-01-01T09:00:00Z"}
+request 1: mutation($name: String!, $phrase: String!, $role: Role) { registerMember(name: $name, phrase: $phrase, role: $role) { id name email role apiKey joined } }
+  variables: {"name":"A","phrase":"«pw»"}
+
+## ok: no terminal names the switch
+$ lib member register --name A
+exit: 2
+stderr:
+  | {"code":"usage","message":"there is no terminal to ask for phrase; pass it with --phrase-stdin","exit":2}
+
+## ok: a no-echo prompt
+$ lib member register --name A
+tty: in,out,err
+stdin: "«pw»\n"
+exit: 0
+stdout:
+  | {
+  |   "id": "m9",
+  |   "name": "A",
+  |   "email": "reader1@example.com",
+  |   "role": "READER",
+  |   "apiKey": "••••••",
+  |   "joined": "2026-01-01T09:00:00Z"
+  | }
+stderr:
+  | phrase:  ⏎(no newline)
+request 1: mutation($name: String!, $phrase: String!, $role: Role) { registerMember(name: $name, phrase: $phrase, role: $role) { id name email role apiKey joined } }
+  variables: {"name":"A","phrase":"«pw»"}
+
+## ok: inline JSON with the token is refused
+$ lib branch create --name W --input-json '{"adminToken":"«admintoken»","shelves":[]}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json can hold a secret (adminToken): give it as @file or - for stdin","exit":2}
+
+## ok: broken JSON with the token is refused too
+$ lib branch create --name W --input-json '{"adminToken":"«admintoken»",'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json can hold a secret (adminToken): give it as @file or - for stdin","exit":2}
+
+## ok: from stdin
+$ lib branch create --name W --input-json -
+stdin: "{\"adminToken\":\"«admintoken»\",\"shelves\":[{\"label\":\"A\",\"sections\":[]}]}"
+exit: 0
+stdout:
+  | {"id":"br9","name":"New","opens":"08:00"}
+request 1: mutation($input: BranchInput!) { createBranch(input: $input) { id name opens } }
+  variables: {"input":{"adminToken":"«admintoken»","name":"W","shelves":[{"label":"A","sections":[]}]}}
+
+## ok: from a file
+$ lib branch create --name W --input-json @«tmp»/b.json
+exit: 0
+stdout:
+  | {"id":"br9","name":"New","opens":"08:00"}
+request 1: mutation($input: BranchInput!) { createBranch(input: $input) { id name opens } }
+  variables: {"input":{"adminToken":"«admintoken»","name":"W","shelves":[{"label":"A","sections":[]}]}}
+
+## ok: two stdin readers
+$ lib branch create --name W --admin-token-stdin --input-json -
+stdin: "«admintoken»\n"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--admin-token-stdin and --input-json both read stdin; give one of them another way","exit":2}
+
+## ok: redacted in a dry run
+$ lib member register --name A --phrase-stdin --dry-run
+stdin: "«pw»\n"
+exit: 0
+stdout:
+  | {"operation":"registerMember","kind":"mutation","document":"mutation($name: String!, $phrase: String!, $role: Role) { registerMember(name: $name, phrase: $phrase, role: $role) { id name email role apiKey joined } }","variables":{"name":"A","phrase":"[redacted]"}}
+
+## ok: masked in json
+$ lib member get m1
+exit: 0
+stdout:
+  | {"id":"m1","name":"Ann","email":"reader1@example.com","role":"READER","apiKey":"••••••","joined":"2026-01-01T09:00:00Z"}
+request 1: query($id: ID!) { member(id: $id) { id name email role apiKey joined } }
+  variables: {"id":"m1"}
+
+## ok: masked in yaml
+$ lib member get m1 -o yaml
+exit: 0
+stdout:
+  | id: m1
+  | name: Ann
+  | email: reader1@example.com
+  | role: READER
+  | apiKey: ••••••
+  | joined: "2026-01-01T09:00:00Z"
+request 1: query($id: ID!) { member(id: $id) { id name email role apiKey joined } }
+  variables: {"id":"m1"}
+
+## ok: masked in a table
+$ lib member list -o table
+exit: 0
+stdout:
+  | ID  NAME  EMAIL                ROLE    API KEY  JOINED
+  | m1  Ann   reader1@example.com  READER  ••••••   11mo ago
+  | m2  Ben   reader2@example.com  READER  ••••••   11mo ago
+request 1: query($first: Int, $after: String, $limit: Int) { members(first: $first, after: $after, limit: $limit) { edges { node { id name email role apiKey joined } } pageInfo { hasNextPage endCursor } } }
+  variables: null
+
+## ok: masked through --jq
+$ lib member get m1 --jq .apiKey
+exit: 0
+stdout:
+  | "••••••"
+request 1: query($id: ID!) { member(id: $id) { id name email role apiKey joined } }
+  variables: {"id":"m1"}
+
+## ok: masked under an alias
+$ lib member get m1 --select 'id k: apiKey'
+exit: 0
+stdout:
+  | {"id":"m1","k":"••••••"}
+request 1: query($id: ID!) { member(id: $id) { id k: apiKey } }
+  variables: {"id":"m1"}
+
+## ok: masked in an inline fragment
+$ lib member get m1 --select 'id ... on Member { apiKey }'
+exit: 0
+stdout:
+  | {"id":"m1","apiKey":"••••••"}
+request 1: query($id: ID!) { member(id: $id) { id ... on Member { apiKey } } }
+  variables: {"id":"m1"}
+
+## ok: masked in api graphql with a fragment
+$ lib api graphql --query '{ member(id:"m1") { ...F } } fragment F on Member { secret: apiKey }'
+exit: 0
+stdout:
+  | {"member":{"secret":"••••••"}}
+request 1: { member(id:"m1") { ...F } } fragment F on Member { secret: apiKey }
+  variables: null
+
+## ok: --show-secrets unmasks
+$ lib member get m1 --show-secrets
+exit: 0
+stdout:
+  | {"id":"m1","name":"Ann","email":"reader1@example.com","role":"READER","apiKey":"«apikey»1","joined":"2026-01-01T09:00:00Z"}
+request 1: query($id: ID!) { member(id: $id) { id name email role apiKey joined } }
+  variables: {"id":"m1"}
+
+## ok: the mask mode wins
+$ lib member get m1 --show-secrets
+env: AGENT=1
+exit: 0
+stdout:
+  | {"id":"m1","name":"Ann","email":"reader1@example.com","role":"READER","apiKey":"••••••","joined":"2026-01-01T09:00:00Z"}
+request 1: query($id: ID!) { member(id: $id) { id name email role apiKey joined } }
+  variables: {"id":"m1"}
+
+## ok: the mask mode in a table
+$ lib member list -o table --show-secrets
+env: AGENT=1
+exit: 0
+stdout:
+  | ID  NAME  EMAIL                ROLE    API KEY  JOINED
+  | m1  Ann   reader1@example.com  READER  ••••••   11mo ago
+  | m2  Ben   reader2@example.com  READER  ••••••   11mo ago
+request 1: query($first: Int, $after: String, $limit: Int) { members(first: $first, after: $after, limit: $limit) { edges { node { id name email role apiKey joined } } pageInfo { hasNextPage endCursor } } }
+  variables: null
+
+## ok: shelves missing
+$ lib branch create --name W --admin-token-stdin --input-json @«tmp»/in.json
+stdin: "«admintoken»\n"
+exit: 2
+stderr:
+  | {"code":"usage","message":"missing --shelves (or shelves in --input-json)","exit":2}
+
+## ok: a shelf's sections missing
+$ lib branch create --name W --admin-token-stdin --input-json @«tmp»/in.json
+stdin: "«admintoken»\n"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.shelves[0].sections is missing","exit":2}
+
+## ok: a section's capacity missing
+$ lib branch create --name W --admin-token-stdin --input-json @«tmp»/in.json
+stdin: "«admintoken»\n"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.shelves[0].sections[0].capacity is missing","exit":2}
+
+## ok: the second shelf's code
+$ lib branch create --name W --admin-token-stdin --input-json @«tmp»/in.json
+stdin: "«admintoken»\n"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.shelves[1].sections[0].code is missing","exit":2}
+
+## ok: not an object
+$ lib branch create --name W --admin-token-stdin --input-json @«tmp»/in.json
+stdin: "«admintoken»\n"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json must be a JSON object","exit":2}
+
+## ok: whole and valid
+$ lib branch create --name W --admin-token-stdin --input-json @«tmp»/in.json
+stdin: "«admintoken»\n"
+exit: 0
+stdout:
+  | {"id":"br9","name":"New","opens":"08:00"}
+request 1: mutation($input: BranchInput!) { createBranch(input: $input) { id name opens } }
+  variables: {"input":{"adminToken":"«admintoken»","name":"W","shelves":[{"label":"A","sections":[{"capacity":40,"code":"A1","genre":"FICTION"}]}]}}
+
+## ok: 7d
+$ lib loan list --since 7d --dry-run
+exit: 0
+stdout:
+  | {"operation":"loans","kind":"query","document":"query($limit: Int, $offset: Int, $status: LoanStatus, $since: DateTime) { loans(limit: $limit, offset: $offset, status: $status, since: $since) { items { id bookId memberId status due } total } }","variables":{"since":"2026-12-16T12:00:00Z"}}
+
+## ok: +1d
+$ lib loan list --since +1d --dry-run
+exit: 0
+stdout:
+  | {"operation":"loans","kind":"query","document":"query($limit: Int, $offset: Int, $status: LoanStatus, $since: DateTime) { loans(limit: $limit, offset: $offset, status: $status, since: $since) { items { id bookId memberId status due } total } }","variables":{"since":"2026-12-24T12:00:00Z"}}
+
+## ok: 1.5d
+$ lib loan list --since 1.5d --dry-run
+exit: 0
+stdout:
+  | {"operation":"loans","kind":"query","document":"query($limit: Int, $offset: Int, $status: LoanStatus, $since: DateTime) { loans(limit: $limit, offset: $offset, status: $status, since: $since) { items { id bookId memberId status due } total } }","variables":{"since":"2026-12-22T00:00:00Z"}}
+
+## ok: 90m
+$ lib loan list --since 90m --dry-run
+exit: 0
+stdout:
+  | {"operation":"loans","kind":"query","document":"query($limit: Int, $offset: Int, $status: LoanStatus, $since: DateTime) { loans(limit: $limit, offset: $offset, status: $status, since: $since) { items { id bookId memberId status due } total } }","variables":{"since":"2026-12-23T10:30:00Z"}}
+
+## ok: a bare day
+$ lib loan list --since 2026-12-01 --dry-run
+exit: 0
+stdout:
+  | {"operation":"loans","kind":"query","document":"query($limit: Int, $offset: Int, $status: LoanStatus, $since: DateTime) { loans(limit: $limit, offset: $offset, status: $status, since: $since) { items { id bookId memberId status due } total } }","variables":{"since":"2026-12-01T00:00:00Z"}}
+
+## ok: RFC 3339 keeps its zone
+$ lib loan list --since 2026-12-01T10:00:00+05:30 --dry-run
+exit: 0
+stdout:
+  | {"operation":"loans","kind":"query","document":"query($limit: Int, $offset: Int, $status: LoanStatus, $since: DateTime) { loans(limit: $limit, offset: $offset, status: $status, since: $since) { items { id bookId memberId status due } total } }","variables":{"since":"2026-12-01T10:00:00+05:30"}}
+
+## ok: a time without a zone is refused
+$ lib loan list --since 2026-12-01T10:00:00 --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"--since is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
+
+## ok: 7 is refused
+$ lib loan list --since 7 --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"--since is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
+
+## ok: 1w2d is refused
+$ lib loan list --since 1w2d --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"--since is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
+
+## ok: a date flag takes RFC 3339's day
+$ lib loan renew l1 --until 2026-12-30T23:00:00-05:00 --dry-run
+exit: 0
+stdout:
+  | {"operation":"renewLoans","kind":"mutation","document":"mutation($id: ID!, $until: Date!) { renewLoans(id: $id, until: $until) }","variables":{"id":"l1","until":"2026-12-30"}}
+
+## ok: an impossible day
+$ lib loan renew l1 --until 2026-13-45 --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"--until is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
+
+## ok: +2w on a date
+$ lib loan renew l1 --until +2w --dry-run
+exit: 0
+stdout:
+  | {"operation":"renewLoans","kind":"mutation","document":"mutation($id: ID!, $until: Date!) { renewLoans(id: $id, until: $until) }","variables":{"id":"l1","until":"2027-01-06"}}
+
+## ok: enums in any case
+$ lib loan list --status overdue --dry-run
+exit: 0
+stdout:
+  | {"operation":"loans","kind":"query","document":"query($limit: Int, $offset: Int, $status: LoanStatus, $since: DateTime) { loans(limit: $limit, offset: $offset, status: $status, since: $since) { items { id bookId memberId status due } total } }","variables":{"status":"OVERDUE"}}
+
+## ok: a bad enum
+$ lib loan list --status lost
+exit: 2
+stderr:
+  | {"code":"usage","message":"--status is not one of ACTIVE|OVERDUE|RETURNED","exit":2}
+
+## ok: relay with Max 3 takes 3 requests
+$ lib book list --all
+exit: 0
+stdout:
+  | {"id":"b1","title":"Dune","genre":"FICTION","year":1950}
+  | {"id":"b2","title":"Cosmos","genre":"SCIENCE","year":1960}
+  | {"id":"b3","title":"Odyssey","genre":"POETRY","year":1970}
+  | {"id":"b4","title":"Ulysses","genre":"FICTION","year":1980}
+  | {"id":"b5","title":"Origins","genre":"SCIENCE","year":1990}
+  | {"id":"b6","title":"Leaves","genre":"POETRY","year":2000}
+  | {"id":"b7","title":"Beowulf","genre":"HISTORY","year":2010}
+request 1: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":3}
+request 2: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c3","first":3}
+request 3: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c6","first":3}
+
+## ok: --limit 2 is one request, the page
+$ lib book list --limit 2
+exit: 0
+stdout:
+  | {"id":"b1","title":"Dune","genre":"FICTION","year":1950}
+  | {"id":"b2","title":"Cosmos","genre":"SCIENCE","year":1960}
+request 1: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2}
+
+## ok: --limit 5 takes 2 requests
+$ lib book list --limit 5
+exit: 0
+stdout:
+  | {"id":"b1","title":"Dune","genre":"FICTION","year":1950}
+  | {"id":"b2","title":"Cosmos","genre":"SCIENCE","year":1960}
+  | {"id":"b3","title":"Odyssey","genre":"POETRY","year":1970}
+  | {"id":"b4","title":"Ulysses","genre":"FICTION","year":1980}
+  | {"id":"b5","title":"Origins","genre":"SCIENCE","year":1990}
+request 1: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":3}
+request 2: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c3","first":2}
+
+## ok: --all --limit 4
+$ lib book list --all --limit 4
+exit: 0
+stdout:
+  | {"id":"b1","title":"Dune","genre":"FICTION","year":1950}
+  | {"id":"b2","title":"Cosmos","genre":"SCIENCE","year":1960}
+  | {"id":"b3","title":"Odyssey","genre":"POETRY","year":1970}
+  | {"id":"b4","title":"Ulysses","genre":"FICTION","year":1980}
+request 1: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":3}
+request 2: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c3","first":1}
+
+## ok: --after starts there
+$ lib book list --all --after c5
+exit: 0
+stdout:
+  | {"id":"b6","title":"Leaves","genre":"POETRY","year":2000}
+  | {"id":"b7","title":"Beowulf","genre":"HISTORY","year":2010}
+request 1: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c5","first":3}
+
+## ok: the API's limit beside --cli-limit
+$ lib member list --limit 3 --all
+exit: 0
+stdout:
+  | {"id":"m1","name":"Ann","email":"reader1@example.com","role":"READER","apiKey":"••••••","joined":"2026-01-01T09:00:00Z"}
+  | {"id":"m2","name":"Ben","email":"reader2@example.com","role":"READER","apiKey":"••••••","joined":"2026-01-02T09:00:00Z"}
+  | {"id":"m3","name":"Cid","email":"reader3@example.com","role":"READER","apiKey":"••••••","joined":"2026-01-03T09:00:00Z"}
+request 1: query($first: Int, $after: String, $limit: Int) { members(first: $first, after: $after, limit: $limit) { edges { node { id name email role apiKey joined } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":100,"limit":3}
+
+## ok: --cli-limit stops
+$ lib member list --all --cli-limit 3
+exit: 0
+stdout:
+  | {"id":"m1","name":"Ann","email":"reader1@example.com","role":"READER","apiKey":"••••••","joined":"2026-01-01T09:00:00Z"}
+  | {"id":"m2","name":"Ben","email":"reader2@example.com","role":"READER","apiKey":"••••••","joined":"2026-01-02T09:00:00Z"}
+  | {"id":"m3","name":"Cid","email":"reader3@example.com","role":"READER","apiKey":"••••••","joined":"2026-01-03T09:00:00Z"}
+request 1: query($first: Int, $after: String, $limit: Int) { members(first: $first, after: $after, limit: $limit) { edges { node { id name email role apiKey joined } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":3}
+
+## ok: --limit 0 is refused
+$ lib loan list --limit 0
+exit: 2
+stderr:
+  | {"code":"usage","message":"--limit must be 1 or more","exit":2}
+
+## ok: --all streams NDJSON in a pipe
+$ lib loan list --all
+exit: 0
+stdout:
+  | {"id":"l1","bookId":"b1","memberId":"m2","status":"OVERDUE","due":"2026-12-21"}
+  | {"id":"l2","bookId":"b2","memberId":"m1","status":"RETURNED","due":"2026-12-22"}
+  | {"id":"l3","bookId":"b3","memberId":"m2","status":"ACTIVE","due":"2026-12-23"}
+  | {"id":"l4","bookId":"b4","memberId":"m1","status":"OVERDUE","due":"2026-12-24"}
+  | {"id":"l5","bookId":"b5","memberId":"m2","status":"RETURNED","due":"2026-12-25"}
+  | {"id":"l6","bookId":"b6","memberId":"m1","status":"ACTIVE","due":"2026-12-26"}
+request 1: query($limit: Int, $offset: Int, $status: LoanStatus, $since: DateTime) { loans(limit: $limit, offset: $offset, status: $status, since: $since) { items { id bookId memberId status due } total } }
+  variables: {"limit":100,"offset":0}
+
+## ok: --all collects for a table
+$ lib loan list --all -o table
+exit: 0
+stdout:
+  | ID  BOOK ID  MEMBER ID  STATUS    DUE
+  | l1  b1       m2         OVERDUE   2026-12-21
+  | l2  b2       m1         RETURNED  2026-12-22
+  | l3  b3       m2         ACTIVE    2026-12-23
+  | l4  b4       m1         OVERDUE   2026-12-24
+  | l5  b5       m2         RETURNED  2026-12-25
+  | l6  b6       m1         ACTIVE    2026-12-26
+request 1: query($limit: Int, $offset: Int, $status: LoanStatus, $since: DateTime) { loans(limit: $limit, offset: $offset, status: $status, since: $since) { items { id bookId memberId status due } total } }
+  variables: {"limit":100,"offset":0}
+
+## ok: --all collects for yaml
+$ lib book list --all -o yaml
+exit: 0
+stdout:
+  | - id: b1
+  |   title: Dune
+  |   genre: FICTION
+  |   year: 1950
+  | - id: b2
+  |   title: Cosmos
+  |   genre: SCIENCE
+  |   year: 1960
+  | - id: b3
+  |   title: Odyssey
+  |   genre: POETRY
+  |   year: 1970
+  | - id: b4
+  |   title: Ulysses
+  |   genre: FICTION
+  |   year: 1980
+  | - id: b5
+  |   title: Origins
+  |   genre: SCIENCE
+  |   year: 1990
+  | - id: b6
+  |   title: Leaves
+  |   genre: POETRY
+  |   year: 2000
+  | - id: b7
+  |   title: Beowulf
+  |   genre: HISTORY
+  |   year: 2010
+request 1: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":3}
+request 2: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c3","first":3}
+request 3: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c6","first":3}
+
+## ok: CallAll follows pages
+$ lib loan stats --by member
+exit: 0
+stdout:
+  | [{"key":"m1","count":3},{"key":"m2","count":3}]
+request 1: query($limit: Int, $offset: Int, $status: LoanStatus, $since: DateTime) { loans(limit: $limit, offset: $offset, status: $status, since: $since) { items { id bookId memberId status due } total } }
+  variables: {"limit":100,"offset":0}
+
+## ok: HTTP 401 is 3
+$ lib book get b401
+exit: 3
+stderr:
+  | {"code":"unauthenticated","message":"no token","exit":3}
+request 1: query($id: ID!) { book(id: $id) { id title genre year } }
+  variables: {"id":"b401"}
+
+## ok: a Prefix auth. is 3
+$ lib book get b403
+exit: 3
+stderr:
+  | {"code":"auth.FORBIDDEN_SHELF","message":"not allowed","exit":3}
+request 1: query($id: ID!) { book(id: $id) { id title genre year } }
+  variables: {"id":"b403"}
+
+## ok: Segment NOT_FOUND is 5
+$ lib book get b404
+exit: 5
+stderr:
+  | {"code":"book.NOT_FOUND","message":"no such book","exit":5}
+request 1: query($id: ID!) { book(id: $id) { id title genre year } }
+  variables: {"id":"b404"}
+
+## ok: null is 5
+$ lib book get b99
+exit: 5
+stderr:
+  | {"code":"not_found","message":"book get found nothing","exit":5}
+request 1: query($id: ID!) { book(id: $id) { id title genre year } }
+  variables: {"id":"b99"}
+
+## ok: Exact CONFLICT is 6
+$ lib book get b409
+exit: 6
+stderr:
+  | {"code":"CONFLICT","message":"the book is being edited","exit":6}
+request 1: query($id: ID!) { book(id: $id) { id title genre year } }
+  variables: {"id":"b409"}
+
+## ok: HTTP 429 is 7
+$ lib book get b429
+exit: 7
+stderr:
+  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+request 1: query($id: ID!) { book(id: $id) { id title genre year } }
+  variables: {"id":"b429"}
+
+## ok: HTTP 500 HTML is 8
+$ lib book get b500
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 500","exit":8}
+request 1: query($id: ID!) { book(id: $id) { id title genre year } }
+  variables: {"id":"b500"}
+
+## ok: HTTP 502 is 8
+$ lib book get b502
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
+request 1: query($id: ID!) { book(id: $id) { id title genre year } }
+  variables: {"id":"b502"}
+
+## ok: not GraphQL is 1
+$ lib book get bweird
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+request 1: query($id: ID!) { book(id: $id) { id title genre year } }
+  variables: {"id":"bweird"}
+
+## ok: validation is 9
+$ lib api graphql --query '{ nope }'
+exit: 9
+stderr:
+  | {"code":"GRAPHQL_VALIDATION_FAILED","message":"Cannot query field \"nope\" on type \"Query\".","exit":9}
+request 1: { nope }
+  variables: null
+
+## ok: partial is 11
+$ lib book get bpart
+exit: 11
+stdout:
+  | {"id":"b1","title":"Dune","genre":"FICTION","year":1950}
+stderr:
+  | {"code":"partial","message":"year unknown","exit":11,"path":["book","year"]}
+request 1: query($id: ID!) { book(id: $id) { id title genre year } }
+  variables: {"id":"bpart"}
+
+## ok: the app's own exit 70
+$ lib book get b70
+exit: 70
+stderr:
+  | {"code":"card_expired","message":"the library card ran out","exit":70}
+request 1: query($id: ID!) { book(id: $id) { id title genre year } }
+  variables: {"id":"b70"}
+
+## ok: describe lists 70
+$ lib describe --json loan delete
+exit: 0
+stdout:
+  | {"app":"lib","summary":"The library's API","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"force","short":"f","doc":"answer yes to confirmations","everywhere":true},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"book","aliases":["books","b"],"summary":"Books of the catalog","runs":"book list"},{"name":"branch","summary":"Library branches","runs":"branch list"},{"name":"catalog","summary":"The catalog"},{"name":"loan","summary":"Loans","runs":"loan list"},{"name":"member","summary":"Members","runs":"member list"}],"commands":[{"name":"loan delete","kind":"mutation","operation":"deleteLoan","summary":"Delete a loan.","positional":[{"word":"ID","flag":"id","arg":"id","type":"ID!","required":true}],"flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required: the word ID or this flag) The loan's id."}],"runnerFlags":["output","jq","force","dry-run"],"confirm":{"message":"Delete loan {id}?","asks":"always"},"output":{"formats":["json","table","yaml"]},"returns":"Boolean!"}],"inputs":{"BranchInput":{"name":"String!","opens":"String","adminToken":"String!","shelves":"[ShelfInput!]!"},"SectionInput":{"code":"String!","genre":"Genre!","capacity":"Int!"},"ShelfInput":{"label":"String!","sections":"[SectionInput!]!"}},"enums":{"Genre":["FICTION","SCIENCE","HISTORY","POETRY"],"LoanStatus":["ACTIVE","OVERDUE","RETURNED"],"Role":["READER","LIBRARIAN"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":70,"name":"card_expired"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+
+## ok: the shell style cannot write the key North Hill
+$ lib branch list -o env
+exit: 12
+stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (name) is not a name the shell style can write; use the json style","exit":12}
+request 1: query { branches { id name opens } }
+  variables: null
+
+## ok: a plain value prints alone
+$ lib loan renew l1 --until 2026-12-30
+exit: 0
+stdout:
+  | 2
+request 1: mutation($id: ID!, $until: Date!) { renewLoans(id: $id, until: $until) }
+  variables: {"id":"l1","until":"2026-12-30"}
+
+## ok: no --no-headers on a plain value
+$ lib loan renew l1 --until 2026-12-30 --no-headers
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --no-headers","exit":2}
+
+## ok: computed columns
+$ lib book list --all -o table
+exit: 0
+stdout:
+  | ID  TITLE    GENRE    YEAR  AGE
+  | b1  Dune     FICTION  1950  76y
+  | b2  Cosmos   SCIENCE  1960  66y
+  | b3  Odyssey  POETRY   1970  56y
+  | b4  Ulysses  FICTION  1980  46y
+  | b5  Origins  SCIENCE  1990  36y
+  | b6  Leaves   POETRY   2000  26y
+  | b7  Beowulf  HISTORY  2010  16y
+request 1: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":3}
+request 2: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c3","first":3}
+request 3: query($first: Int, $after: String, $genre: Genre) { books(first: $first, after: $after, genre: $genre) { edges { node { id title genre year } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c6","first":3}
+
+## ok: a hidden command is absent from help
+$ lib --help
+exit: 0
+stdout:
+  | The lib app
+  | 
+  | Usage:
+  |   lib [command]
+  | 
+  | Available Commands:
+  |   api         Call the API directly
+  |   book        Books of the catalog
+  |   branch      Library branches
+  |   catalog     The catalog
+  |   completion  Generate the autocompletion script for the specified shell
+  |   describe    Describe the commands for programs and agents
+  |   help        Help about any command
+  |   loan        Loans
+  |   member      Members
+  | 
+  | Flags:
+  |   -f, --force   answer yes to confirmations
+  |   -h, --help    help for lib
+  | 
+  | Use "lib [command] --help" for more information about a command.
+
+## ok: but runs
+$ lib stats
+exit: 0
+stdout:
+  | 42
+request 1: query { stats }
+  variables: null
+
+## ok: and has help
+$ lib stats --help
+exit: 0
+stdout:
+  | Internal statistics.
+  | 
+  | Usage:
+  |   lib stats [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -f, --force           answer yes to confirmations
+  |   -h, --help            help for stats
+  |       --jq string       jq expression over the answer
+  |   -o, --output string   output format: json, table, yaml
+
+## ok: a removed command
+$ lib ping get
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown command \"ping\" for lib; run `lib --help` to list them","exit":2}
+
+## ok: help nope
+$ lib help nope
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown command \"nope\" for lib; run `lib --help` to list them","exit":2}
+
+## ok: describe --llms COMMAND
+$ lib describe --llms book list
+exit: 2
+stderr:
+  | {"code":"usage","message":"--llms prints one whole page; it takes no COMMAND and no --json","exit":2}
+
+## ok: describe --json --llms
+$ lib describe --json --llms
+exit: 2
+stderr:
+  | {"code":"usage","message":"--llms prints one whole page; it takes no COMMAND and no --json","exit":2}
+
+## ok: --cli-output completes the formats
+$ lib __complete catalog export --cli-output ''
+exit: 0
+stdout:
+  | json
+  | table
+  | yaml
+  | :4
+stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
+## ok: the API's --output, --all and --jq are its own
+$ lib catalog export --output out.csv --all --jq .title --dry-run
+exit: 0
+stdout:
+  | {"operation":"exportCatalog","kind":"mutation","document":"mutation($output: String, $all: Boolean, $jq: String) { exportCatalog(output: $output, all: $all, jq: $jq) }","variables":{"all":true,"jq":".title","output":"out.csv"}}
+

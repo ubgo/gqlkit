@@ -1,0 +1,673 @@
+# Scenario round5-orbit-echo-given: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   variable page (variablePage): relay
+  | not paged (fetched once, as the server answers):
+  |   account codes (recoveryCodes)
+  |   credential list (credentials)
+  |   environment by-key (deploysWithKey)
+  |   project list (projects)
+  |   search (search)
+  |   variable export (exportVariables)
+  |   variable list (variables)
+  | changes that run without asking:
+  |   connection create (createConnection)
+  |   connection import (importConnection)
+  |   credential import (importCredentials)
+  |   person invite (invitePerson)
+  |   project set-pin (setPin)
+  |   token create (createToken)
+
+## ok: echo sweep, given secrets
+$ orbit account login --email a@x.c --pin-stdin --yes
+stdin: "«IN»"
+with 21 other shapes of the secrets: the same exit, no secret
++ (server mode echo-vars)
+  exit 1
+  stderr:
+  | {"code":"bad","message":"could not handle {\"email\":\"a@x.c\",\"pin\":\"[redacted]\"}","exit":1,"path":["x"]}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode echo-body)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"could not handle {\"query\":\"mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }\",\"variables\":{\"email\":\"a@x.c\",\"pin\":\"[redacted]\"}}","exit":1,"path":["x"]}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode echo-plain)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: a@x.c | [redacted]","exit":1,"path":["x"]}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode echo-quoted)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: \"a@x.c\" | \"[redacted]\"","exit":1,"path":["x"]}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode echo-url)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: a%40x.c a@x.c | [redacted] [redacted]","exit":1,"path":["x"]}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode echo-lines)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: a@x.c | [redacted]","exit":1,"path":["x"]}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode locked)
+  exit 1
+  stderr:
+  | {"code":"var.LOCKED","message":"row has a@x.c | [redacted]","exit":1,"path":["x"]}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode partial)
+  exit 11
+  | {"id":"s1","token":"••••••","person":{"id":"u1","name":"Alice","email":"alice@example.com"}}
+  stderr:
+  | {"code":"row","message":"a row holds a@x.c | [redacted] | s1 | [redacted] | u1 | Alice | alice@example.com (the change had run)","exit":11,"path":["x"]}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode http-html)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode http-json)
+  exit 1
+  stderr:
+  | {"code":"bad","message":"cannot read a@x.c | [redacted]","exit":1}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode http-str)
+  exit 6
+  stderr:
+  | {"code":"conflict","message":"conflict on a@x.c | [redacted]","exit":6}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode http-text)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 500","exit":8}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode text200)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode cut)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode badchar)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode list)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data is a list, and must be an object (the change had run)","exit":1}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode extra)
+  exit 0
+  | {"id":"s1","token":"••••••","person":{"id":"u1","name":"Alice","email":"alice@example.com"}}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode redirect)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: 10 (the change was sent and may have run)","exit":8}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 2 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 3 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 4 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 5 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 6 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 7 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 8 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 9 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 10 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode hang)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: EOF (the change was sent and may have run)","exit":8}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
+
+## ok: echo sweep, given secrets
+$ orbit connection create --input-json -
+stdin: "{\"name\":\"n\",\"url\":\"http://u\",\"auth\":{\"user\":\"bob\",\"pin\":\"«IN|json»\",\"tls\":{\"privateKey\":\"«IN|json»\"}},\"headers\":[]}"
+with 21 other shapes of the secrets: the same exit, no secret
++ (server mode echo-vars)
+  exit 1
+  stderr:
+  | {"code":"bad","message":"could not handle {\"input\":{\"auth\":{\"pin\":\"[redacted]\",\"tls\":{\"privateKey\":\"[redacted]\"},\"user\":\"bob\"},\"headers\":[],\"name\":\"n\",\"url\":\"http://u\"}}","exit":1,"path":["x"]}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode echo-body)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"could not handle {\"query\":\"mutation($input: ConnectionInput!) { createConnection(input: $input) { id name url } }\",\"variables\":{\"input\":{\"auth\":{\"pin\":\"[redacted]\",\"tls\":{\"privateKey\":\"[redacted]\"},\"user\":\"bob\"},\"headers\":[],\"name\":\"n\",\"url\":\"http://u\"}}}","exit":1,"path":["x"]}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode echo-plain)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: [redacted] | [redacted] | bob | n | http://u","exit":1,"path":["x"]}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode echo-quoted)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: \"[redacted]\" | \"[redacted]\" | \"bob\" | \"n\" | \"http://u\"","exit":1,"path":["x"]}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode echo-url)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: [redacted] [redacted] | [redacted] [redacted] | bob bob | n n | http%3A%2F%2Fu http:%2F%2Fu","exit":1,"path":["x"]}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode echo-lines)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: [redacted] | [redacted] | bob | n | http://u","exit":1,"path":["x"]}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode locked)
+  exit 1
+  stderr:
+  | {"code":"var.LOCKED","message":"row has [redacted] | [redacted] | bob | n | http://u","exit":1,"path":["x"]}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode partial)
+  exit 11
+  | {"id":"k1","name":"n","url":"http://u"}
+  stderr:
+  | {"code":"row","message":"a row holds [redacted] | [redacted] | bob | n | http://u | k1 | n | http://u (the change had run)","exit":11,"path":["x"]}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode http-html)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode http-json)
+  exit 1
+  stderr:
+  | {"code":"bad","message":"cannot read [redacted] | [redacted] | bob | n | http://u","exit":1}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode http-str)
+  exit 6
+  stderr:
+  | {"code":"conflict","message":"conflict on [redacted] | [redacted] | bob | n | http://u","exit":6}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode http-text)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 500","exit":8}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode text200)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode cut)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode badchar)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode list)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data is a list, and must be an object (the change had run)","exit":1}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode extra)
+  exit 0
+  | {"id":"k1","name":"n","url":"http://u"}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode redirect)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: 10 (the change was sent and may have run)","exit":8}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 2 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 3 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 4 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 5 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 6 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 7 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 8 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 9 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 10 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode hang)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: EOF (the change was sent and may have run)","exit":8}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+
+## ok: echo sweep, given secrets
+$ orbit api graphql --query 'mutation($e:String!,$p:String!){ login(email:$e,pin:$p){ x: token } }' --var e=a@x.c --var-stdin p
+stdin: "«IN»"
+with 21 other shapes of the secrets: the same exit, no secret
++ (server mode echo-vars)
+  exit 1
+  stderr:
+  | {"code":"bad","message":"could not handle {\"e\":\"a@x.c\",\"p\":\"[redacted]\"}","exit":1,"path":["x"]}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode echo-body)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"could not handle {\"query\":\"mutation($e:String!,$p:String!){ login(email:$e,pin:$p){ x: token } }\",\"variables\":{\"e\":\"a@x.c\",\"p\":\"[redacted]\"}}","exit":1,"path":["x"]}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode echo-plain)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: a@x.c | [redacted]","exit":1,"path":["x"]}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode echo-quoted)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: \"a@x.c\" | \"[redacted]\"","exit":1,"path":["x"]}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode echo-url)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: a%40x.c a@x.c | [redacted] [redacted]","exit":1,"path":["x"]}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode echo-lines)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: a@x.c | [redacted]","exit":1,"path":["x"]}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode locked)
+  exit 1
+  stderr:
+  | {"code":"var.LOCKED","message":"row has a@x.c | [redacted]","exit":1,"path":["x"]}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode partial)
+  exit 11
+  | {"login":{"x":"••••••"}}
+  stderr:
+  | {"code":"row","message":"a row holds a@x.c | [redacted] | [redacted] (the change had run)","exit":11,"path":["x"]}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode http-html)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode http-json)
+  exit 1
+  stderr:
+  | {"code":"bad","message":"cannot read a@x.c | [redacted]","exit":1}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode http-str)
+  exit 6
+  stderr:
+  | {"code":"conflict","message":"conflict on a@x.c | [redacted]","exit":6}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode http-text)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 500","exit":8}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode text200)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode cut)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode badchar)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode list)
+  exit 0
+  | {"login":[{"x":"••••••"}]}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode extra)
+  exit 0
+  | {"login":{"x":"••••••"}}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode redirect)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: 10 (the change was sent and may have run)","exit":8}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
+  request 2 variables: {"e":"a@x.c","p":"«IN»"}
+  request 3 variables: {"e":"a@x.c","p":"«IN»"}
+  request 4 variables: {"e":"a@x.c","p":"«IN»"}
+  request 5 variables: {"e":"a@x.c","p":"«IN»"}
+  request 6 variables: {"e":"a@x.c","p":"«IN»"}
+  request 7 variables: {"e":"a@x.c","p":"«IN»"}
+  request 8 variables: {"e":"a@x.c","p":"«IN»"}
+  request 9 variables: {"e":"a@x.c","p":"«IN»"}
+  request 10 variables: {"e":"a@x.c","p":"«IN»"}
++ (server mode hang)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: EOF (the change was sent and may have run)","exit":8}
+  request 1 variables: {"e":"a@x.c","p":"«IN»"}
+
+## ok: echo sweep, given secrets
+$ orbit credential rotate a@x.c --pin-stdin --yes
+stdin: "«IN»"
+with 21 other shapes of the secrets: the same exit, no secret
++ (server mode echo-vars)
+  exit 1
+  stderr:
+  | {"code":"bad","message":"could not handle {\"email\":\"a@x.c\",\"pin\":\"[redacted]\"}","exit":1,"path":["x"]}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode echo-body)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"could not handle {\"query\":\"mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }\",\"variables\":{\"email\":\"a@x.c\",\"pin\":\"[redacted]\"}}","exit":1,"path":["x"]}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode echo-plain)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: a@x.c | [redacted]","exit":1,"path":["x"]}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode echo-quoted)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: \"a@x.c\" | \"[redacted]\"","exit":1,"path":["x"]}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode echo-url)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: a%40x.c a@x.c | [redacted] [redacted]","exit":1,"path":["x"]}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode echo-lines)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: a@x.c | [redacted]","exit":1,"path":["x"]}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode locked)
+  exit 1
+  stderr:
+  | {"code":"var.LOCKED","message":"row has a@x.c | [redacted]","exit":1,"path":["x"]}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode partial)
+  exit 11
+  stderr:
+  | {"code":"row","message":"a row holds a@x.c | [redacted] | s1 | [redacted] | u1 | Alice | alice@example.com (the change had run)","exit":11,"path":["x"]}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode http-html)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode http-json)
+  exit 1
+  stderr:
+  | {"code":"bad","message":"cannot read a@x.c | [redacted]","exit":1}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode http-str)
+  exit 6
+  stderr:
+  | {"code":"conflict","message":"conflict on a@x.c | [redacted]","exit":6}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode http-text)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 500","exit":8}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode text200)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode cut)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode badchar)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode list)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data is a list, and must be an object (the change had run)","exit":1}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode extra)
+  exit 0
+  | {"id":"s1","token":"••••••","person":{"id":"u1","name":"Alice","email":"alice@example.com"}}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode redirect)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: 10 (the change was sent and may have run)","exit":8}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 2 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 3 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 4 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 5 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 6 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 7 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 8 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 9 variables: {"email":"a@x.c","pin":"«IN»"}
+  request 10 variables: {"email":"a@x.c","pin":"«IN»"}
++ (server mode hang)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: EOF (the change was sent and may have run)","exit":8}
+  request 1 variables: {"email":"a@x.c","pin":"«IN»"}
+
+## ok: echo sweep, given secrets
+$ orbit connection import --input-json -
+stdin: "{\"name\":\"n\",\"url\":\"http://u\",\"auth\":{\"user\":\"bob\",\"pin\":\"«IN|json»\",\"tls\":{\"privateKey\":\"«IN|json»\"}},\"headers\":[]}"
+with 21 other shapes of the secrets: the same exit, no secret
++ (server mode echo-vars)
+  exit 1
+  stderr:
+  | {"code":"bad","message":"could not handle {\"input\":{\"auth\":{\"pin\":\"[redacted]\",\"tls\":{\"privateKey\":\"[redacted]\"},\"user\":\"bob\"},\"headers\":[],\"name\":\"n\",\"url\":\"http://u\"}}","exit":1,"path":["x"]}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode echo-body)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"could not handle {\"query\":\"mutation($input: ConnectionInput!) { importConnection(input: $input) { id name url } }\",\"variables\":{\"input\":{\"auth\":{\"pin\":\"[redacted]\",\"tls\":{\"privateKey\":\"[redacted]\"},\"user\":\"bob\"},\"headers\":[],\"name\":\"n\",\"url\":\"http://u\"}}}","exit":1,"path":["x"]}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode echo-plain)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: [redacted] | [redacted] | bob | n | http://u","exit":1,"path":["x"]}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode echo-quoted)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: \"[redacted]\" | \"[redacted]\" | \"bob\" | \"n\" | \"http://u\"","exit":1,"path":["x"]}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode echo-url)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: [redacted] [redacted] | [redacted] [redacted] | bob bob | n n | http%3A%2F%2Fu http:%2F%2Fu","exit":1,"path":["x"]}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode echo-lines)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: [redacted] | [redacted] | bob | n | http://u","exit":1,"path":["x"]}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode locked)
+  exit 1
+  stderr:
+  | {"code":"var.LOCKED","message":"row has [redacted] | [redacted] | bob | n | http://u","exit":1,"path":["x"]}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode partial)
+  exit 11
+  | {"id":"k1","name":"n","url":"http://u"}
+  stderr:
+  | {"code":"row","message":"a row holds [redacted] | [redacted] | bob | n | http://u | k1 | n | http://u (the change had run)","exit":11,"path":["x"]}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode http-html)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode http-json)
+  exit 1
+  stderr:
+  | {"code":"bad","message":"cannot read [redacted] | [redacted] | bob | n | http://u","exit":1}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode http-str)
+  exit 6
+  stderr:
+  | {"code":"conflict","message":"conflict on [redacted] | [redacted] | bob | n | http://u","exit":6}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode http-text)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 500","exit":8}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode text200)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode cut)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode badchar)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode list)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data is a list, and must be an object (the change had run)","exit":1}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode extra)
+  exit 0
+  | {"id":"k1","name":"n","url":"http://u"}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode redirect)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: 10 (the change was sent and may have run)","exit":8}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 2 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 3 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 4 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 5 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 6 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 7 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 8 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 9 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+  request 10 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
++ (server mode hang)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: EOF (the change was sent and may have run)","exit":8}
+  request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
+
+## ok: echo sweep, given secrets
+$ orbit environment by-key --deploy-key-stdin
+stdin: "«IN»"
+with 21 other shapes of the secrets: the same exit, no secret
++ (server mode echo-vars)
+  exit 1
+  stderr:
+  | {"code":"bad","message":"could not handle {\"deployKey\":\"[redacted]\"}","exit":1,"path":["x"]}
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode echo-body)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"could not handle {\"query\":\"query($deployKey: String!, $limit: Int) { deploysWithKey(deployKey: $deployKey, limit: $limit) { id name deployKey variables { key value secret note updatedAt } } }\",\"variables\":{\"deployKey\":\"[redacted]\"}}","exit":1,"path":["x"]}
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode echo-plain)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: [redacted]","exit":1,"path":["x"]}
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode echo-quoted)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: \"[redacted]\"","exit":1,"path":["x"]}
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode echo-url)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: [redacted] [redacted]","exit":1,"path":["x"]}
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode echo-lines)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"refused: [redacted]","exit":1,"path":["x"]}
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode locked)
+  exit 1
+  stderr:
+  | {"code":"var.LOCKED","message":"row has [redacted]","exit":1,"path":["x"]}
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode partial)
+  exit 11
+  | [{"id":"e1","name":"production","deployKey":"••••••","variables":[]}]
+  stderr:
+  | {"code":"row","message":"a row holds [redacted] | e1 | production | [redacted]","exit":11,"path":["x"]}
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode http-html)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode http-json)
+  exit 1
+  stderr:
+  | {"code":"bad","message":"cannot read [redacted]","exit":1}
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode http-str)
+  exit 6
+  stderr:
+  | {"code":"conflict","message":"conflict on [redacted]","exit":6}
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode http-text)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 500","exit":8}
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode text200)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode cut)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode badchar)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode list)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data[0] is a list, and must be an object","exit":1}
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode extra)
+  exit 0
+  | [{"id":"e1","name":"production","deployKey":"••••••","variables":[]}]
+  request 1 variables: {"deployKey":"«IN»"}
++ (server mode redirect)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: 10","exit":8}
+  request 1 variables: {"deployKey":"«IN»"}
+  request 2 variables: {"deployKey":"«IN»"}
+  request 3 variables: {"deployKey":"«IN»"}
+  request 4 variables: {"deployKey":"«IN»"}
+  request 5 variables: {"deployKey":"«IN»"}
+  request 6 variables: {"deployKey":"«IN»"}
+  request 7 variables: {"deployKey":"«IN»"}
+  request 8 variables: {"deployKey":"«IN»"}
+  request 9 variables: {"deployKey":"«IN»"}
+  request 10 variables: {"deployKey":"«IN»"}
++ (server mode hang)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: EOF","exit":8}
+  request 1 variables: {"deployKey":"«IN»"}
+

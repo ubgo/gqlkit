@@ -1,0 +1,245 @@
+# clinic
+
+> Visits, pets and owners of a vet clinic
+
+Sign-in, the server address and the app's own flags are described by `clinic --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations
+- `--dry-run`: print the request and send nothing
+- `--show-secrets`: print secret fields unmasked
+- `--no-headers`: tables without a header row
+
+## Groups
+
+- `clinic owner`: Commands for owner
+- `clinic pet`: Commands for pet; alone it runs `clinic pet list`
+- `clinic visit` (also `v`): Commands for visit; alone it runs `clinic visit list`
+
+## Commands
+
+### `clinic owner reset-phrase OWNER_ID`
+
+Send the owner a new portal phrase.
+
+- `-c, --clinic` string: clinic id (from the app when left out)
+- `OWNER_ID` or `--owner-id` string: (required: the word OWNER_ID or this flag)
+- `--phrase-stdin` string, read from stdin, a terminal asks for it
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `clinic pet create`
+
+Register a pet.
+
+- `-c, --clinic` string: clinic id (from the app when left out)
+- `--input-json` object: the whole PetInput: JSON, @file or - for stdin
+- `--name` string, required: (required)
+- `--species` string: (default dog)
+- `--weight-kg` float
+- `--tags` string, a list: (repeat it)
+- `--insurance-json` object: the whole InsuranceInput: JSON, @file or - for stdin
+- `--insurance-company` string: (required with another field of insurance)
+- `--insurance-policy` string: (required with another field of insurance)
+- `--insurance-pin-stdin` string, read from stdin, a terminal asks for it
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `clinic pet list`
+
+The pets of the clinic.
+
+- `-c, --clinic` string: clinic id (from the app when left out)
+- `--species` string
+- `--min-weight` float
+- `--offset` int: start here
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `clinic pet tag TAG PET_IDS...`
+
+Tag pets.
+
+- `-c, --clinic` string: clinic id (from the app when left out)
+- `TAG` or `--tag` string: (required: the word TAG or this flag)
+- `PET_IDS` or `--pet-ids` string, a list: (required: the words PET_IDS or this flag, repeated)
+- `--replace` bool, required: (required) --replace is replace, --replace=false is merge
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `clinic report`
+
+Money and visits between two times.
+
+- `-c, --clinic` string: clinic id (from the app when left out)
+- `--from` time, required: (required) a time (RFC 3339), a day or an age (7d)
+- `--to` time: a time (RFC 3339), a day or an age (7d)
+
+Formats: json, table, yaml; yaml without a flag.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `clinic visit cancel IDS...`
+
+Cancel visits.
+
+- `-c, --clinic` string: clinic id (from the app when left out)
+- `IDS` or `--ids` string, a list: (required: the words IDS or this flag, repeated)
+- `--quiet` bool: sends the opposite of notify (default false)
+- `--reason` string
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `clinic visit doses`
+
+Record the doses given in a visit.
+
+- `-c, --clinic` string: clinic id (from the app when left out)
+- `--visit-id` string, required: (required)
+- `--doses` object, a list, required: (required) a DoseInput (must hold drug, mg): JSON, @file or - for stdin (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `clinic visit get ID`
+
+One visit.
+
+- `-c, --clinic` string: clinic id (from the app when left out)
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `clinic visit letter VISIT_ID`
+
+Attach a letter to a visit.
+
+- `-c, --clinic` string: clinic id (from the app when left out)
+- `VISIT_ID` or `--visit-id` string: (required: the word VISIT_ID or this flag)
+- `--text` string, required: (required) a file, or - for stdin
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `clinic visit list`
+
+The visits of the clinic.
+
+- `-c, --clinic` string: clinic id (from the app when left out)
+- `--state` enum, a list: of PLANNED|DONE|CANCELLED|NO_SHOW (repeat it, or split at commas)
+- `--since` time: a time (RFC 3339), a day or an age (7d)
+- `--until` time: a time (RFC 3339), a day or an age (7d)
+- `--order` enum: one of NEWEST|OLDEST (default NEWEST)
+- `--cursor` string: start after this cursor
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+```
+clinic visit list --since 7d --state done,no_show
+clinic visit list --all --jq length
+```
+
+### `clinic visit plan`
+
+Plan a visit.
+
+- `-c, --clinic` string: clinic id (from the app when left out)
+- `--pet-id` string, required: (required)
+- `--at` time, required: (required) a time (RFC 3339), a day or an age (7d)
+- `--notes` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `clinic visit purge`
+
+Remove every visit older than a time.
+
+- `-c, --clinic` string: clinic id (from the app when left out)
+- `--before` time, required: (required) a time (RFC 3339), a day or an age (7d)
+- `--really` bool: sends the opposite of dryRun (default false)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `clinic whoami`
+
+The clinic of the key.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `clinic api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 71: clinic_closed
+- 130: interrupted

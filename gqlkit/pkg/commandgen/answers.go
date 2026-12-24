@@ -144,11 +144,18 @@ func merged(set ast.SelectionSet) []answerKey {
 	return out
 }
 
-// nullable is whether a command's answer may be null, which then means that
-// there is no such thing.
+// nullable is whether a null answer means that there is no such thing: a query
+// for one object.
 func (p *plan) nullable(c *commandspec.Command) bool {
 	t := p.g.ops[c].Field.Type
-	return !t.NonNull && t.Elem == nil && c.Kind == commandspec.KindQuery
+	return !t.NonNull && t.Elem == nil && c.Kind == commandspec.KindQuery && c.Selection != ""
+}
+
+// nullList is whether a command's answer is a list that may be null. Its Go type
+// does not say so, as a pointer does for any other answer.
+func (p *plan) nullList(c *commandspec.Command) bool {
+	t := p.g.ops[c].Field.Type
+	return !t.NonNull && t.Elem != nil
 }
 
 func boolInt(b bool) int {

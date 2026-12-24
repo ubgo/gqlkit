@@ -1,9 +1,11 @@
 package commands
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -173,10 +175,30 @@ func (in *rawInput) value(name, text string) (any, error) {
 	case def.Type.NamedType == "String" || def.Type.NamedType == "ID":
 		return text, nil
 	}
-	if v, err := output.Decode([]byte(text)); err == nil {
+	if read := rawReaders[def.Type.NamedType]; read != nil && text != "null" {
+		v, err := read(text)
+		if err != nil {
+			return nil, usage("--var %s %v", name, err)
+		}
 		return v, nil
 	}
-	return text, nil
+	v, err := output.Decode([]byte(text))
+	if err != nil && strings.ContainsAny(strings.TrimSpace(text)[:min(1, len(strings.TrimSpace(text)))], `{["`) {
+		// Meant as JSON. As a text a scalar that takes any JSON would store it.
+		return nil, usage("--var %s is not JSON: %v", name, err)
+	}
+	if err != nil {
+		return text, nil
+	}
+	return v, nil
+}
+
+// rawReaders read a variable of GraphQL's own scalars as a flag of a command
+// reads it.
+var rawReaders = map[string]func(text string) (any, error){
+	"Int":     func(text string) (any, error) { n, err := readInt(text); return json.Number(strconv.Itoa(n)), err },
+	"Float":   func(text string) (any, error) { return readFloat(text) },
+	"Boolean": func(text string) (any, error) { return readBool(text) },
 }
 
 // secretPlaces are the variables that fill a secret argument or input field, and

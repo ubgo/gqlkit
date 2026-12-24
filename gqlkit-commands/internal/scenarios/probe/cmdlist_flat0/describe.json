@@ -1,0 +1,2654 @@
+{
+  "app": "probe",
+  "summary": "Probe",
+  "runnerFlags": [
+    {
+      "key": "output",
+      "flag": "output",
+      "short": "o",
+      "doc": "output format"
+    },
+    {
+      "key": "json",
+      "flag": "json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "key": "jq",
+      "flag": "jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "key": "select",
+      "flag": "select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "key": "all",
+      "flag": "all",
+      "doc": "follow every page"
+    },
+    {
+      "key": "limit",
+      "flag": "limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "key": "dry-run",
+      "flag": "dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "key": "no-headers",
+      "flag": "no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [],
+  "commands": [
+    {
+      "name": "big",
+      "kind": "query",
+      "operation": "big",
+      "summary": "Run the big query",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "BigInt"
+    },
+    {
+      "name": "colors",
+      "kind": "query",
+      "operation": "colors",
+      "summary": "List colors",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "returns": "[Color]"
+    },
+    {
+      "name": "cur",
+      "kind": "query",
+      "operation": "cur",
+      "summary": "List cur results",
+      "flags": [
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        },
+        {
+          "flag": "tag",
+          "arg": "tag",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "PRICE",
+          "BIG",
+          "AT",
+          "DAY",
+          "ACTIVE",
+          "META"
+        ]
+      },
+      "paging": {
+        "style": "cursor",
+        "items": "items",
+        "pageSize": 10,
+        "maxItems": 50
+      },
+      "returns": "CurPage"
+    },
+    {
+      "name": "deep",
+      "kind": "query",
+      "operation": "deep",
+      "summary": "List deep results",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "TOTAL"
+        ]
+      },
+      "returns": "Deep"
+    },
+    {
+      "name": "def",
+      "kind": "query",
+      "operation": "def",
+      "summary": "Run the def query",
+      "flags": [
+        {
+          "flag": "s",
+          "arg": "s",
+          "type": "String",
+          "kind": "string",
+          "doc": "(default x)",
+          "default": "x"
+        },
+        {
+          "flag": "ident",
+          "arg": "ident",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(default 7)",
+          "default": "7"
+        },
+        {
+          "flag": "i",
+          "arg": "i",
+          "type": "Int",
+          "kind": "int",
+          "doc": "(default 3)",
+          "default": 3
+        },
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "Float",
+          "kind": "float",
+          "doc": "(default 1.5)",
+          "default": 1.5
+        },
+        {
+          "flag": "b",
+          "arg": "b",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "(default true)",
+          "default": true
+        },
+        {
+          "flag": "e",
+          "arg": "e",
+          "type": "Color",
+          "kind": "enum",
+          "doc": "one of RED|GREEN|BLUE|deep_blue (default RED)",
+          "choices": [
+            "RED",
+            "GREEN",
+            "BLUE",
+            "deep_blue"
+          ],
+          "default": "RED"
+        },
+        {
+          "flag": "ss",
+          "arg": "ss",
+          "type": "[String!]",
+          "kind": "string",
+          "doc": "(repeat it; default [\"a\",\"b\"])",
+          "repeat": true,
+          "default": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "flag": "t",
+          "arg": "t",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d) (default 2026-01-01T00:00:00Z)",
+          "default": "2026-01-01T00:00:00Z"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "del",
+      "kind": "mutation",
+      "operation": "del",
+      "summary": "Run the del mutation",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Delete {id}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "del-null",
+      "kind": "mutation",
+      "operation": "delNull",
+      "summary": "Del a null",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "PRICE",
+          "BIG",
+          "AT",
+          "DAY",
+          "ACTIVE",
+          "META"
+        ]
+      },
+      "returns": "Item"
+    },
+    {
+      "name": "find",
+      "kind": "query",
+      "operation": "find",
+      "summary": "Run the find query",
+      "flags": [
+        {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "Thing",
+          "kind": "object",
+          "doc": "the whole Thing: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "want",
+          "arg": "want",
+          "type": "Color",
+          "kind": "enum",
+          "doc": "one of RED|GREEN|BLUE|deep_blue",
+          "choices": [
+            "RED",
+            "GREEN",
+            "BLUE",
+            "deep_blue"
+          ]
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "flag",
+      "kind": "query",
+      "operation": "flag",
+      "summary": "Run the flag query",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "hdef",
+      "kind": "query",
+      "operation": "hdef",
+      "summary": "Run the hdef query",
+      "flags": [
+        {
+          "flag": "s",
+          "arg": "s",
+          "type": "String",
+          "kind": "string",
+          "doc": "(default hook)",
+          "default": "hook"
+        },
+        {
+          "flag": "i",
+          "arg": "i",
+          "type": "Int",
+          "kind": "int",
+          "doc": "(default 42)",
+          "default": 42
+        },
+        {
+          "flag": "b",
+          "arg": "b",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "(default true)",
+          "default": true
+        },
+        {
+          "flag": "ss",
+          "arg": "ss",
+          "type": "[String!]",
+          "kind": "string",
+          "doc": "(repeat it; default [\"p\",\"q\"])",
+          "repeat": true,
+          "default": [
+            "p",
+            "q"
+          ]
+        },
+        {
+          "flag": "t",
+          "arg": "t",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d) (default 2026-02-02T00:00:00Z)",
+          "default": "2026-02-02T00:00:00Z"
+        },
+        {
+          "flag": "e",
+          "arg": "e",
+          "type": "Color",
+          "kind": "enum",
+          "doc": "one of RED|GREEN|BLUE|deep_blue (default BLUE)",
+          "choices": [
+            "RED",
+            "GREEN",
+            "BLUE",
+            "deep_blue"
+          ],
+          "default": "BLUE"
+        },
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "Float",
+          "kind": "float",
+          "doc": "(default 2.5)",
+          "default": 2.5
+        },
+        {
+          "flag": "j",
+          "arg": "j",
+          "type": "JSON",
+          "kind": "json",
+          "doc": "JSON, @file or - for stdin (default {\"k\":1})",
+          "default": {
+            "k": 1
+          }
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "hit",
+      "kind": "query",
+      "operation": "hit",
+      "summary": "Show the hit",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Hit"
+    },
+    {
+      "name": "hits",
+      "kind": "query",
+      "operation": "hits",
+      "summary": "List hits",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "returns": "[Hit]"
+    },
+    {
+      "name": "int",
+      "kind": "query",
+      "operation": "int",
+      "summary": "Run the int query",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "item",
+      "kind": "query",
+      "operation": "item",
+      "summary": "Get an item",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "PRICE",
+          "BIG",
+          "AT",
+          "DAY",
+          "ACTIVE",
+          "META"
+        ]
+      },
+      "returns": "Item"
+    },
+    {
+      "name": "item-grid",
+      "kind": "query",
+      "operation": "itemGrid",
+      "summary": "List item grid results",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "[[Item]]"
+    },
+    {
+      "name": "items",
+      "kind": "query",
+      "operation": "items",
+      "summary": "List items",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "ids",
+          "json",
+          "kv",
+          "kvj",
+          "kvp",
+          "kvsh",
+          "kvy",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "PRICE",
+          "BIG",
+          "AT",
+          "DAY",
+          "ACTIVE",
+          "META"
+        ]
+      },
+      "returns": "[Item]"
+    },
+    {
+      "name": "json",
+      "kind": "query",
+      "operation": "json",
+      "summary": "Run the json query",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "JSON"
+    },
+    {
+      "name": "login",
+      "kind": "mutation",
+      "operation": "login",
+      "summary": "Run the login mutation",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "Login!",
+          "kind": "object",
+          "doc": "the whole Login (must hold user, phrase): JSON, @file or - for stdin",
+          "secret": true
+        },
+        {
+          "flag": "pin-stdin",
+          "arg": "pin",
+          "type": "String",
+          "kind": "string",
+          "doc": "",
+          "secret": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "matrix",
+      "kind": "query",
+      "operation": "matrix",
+      "summary": "List matrix results",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "[[Int]]"
+    },
+    {
+      "name": "node",
+      "kind": "query",
+      "operation": "node",
+      "summary": "Show the node",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "TYPENAME",
+          "ID"
+        ]
+      },
+      "returns": "Node"
+    },
+    {
+      "name": "nodes",
+      "kind": "query",
+      "operation": "nodes",
+      "summary": "List nodes",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "TYPENAME",
+          "ID"
+        ]
+      },
+      "returns": "[Node]"
+    },
+    {
+      "name": "num",
+      "kind": "query",
+      "operation": "num",
+      "summary": "List num results",
+      "flags": [
+        {
+          "flag": "page",
+          "arg": "page",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start at this page"
+        },
+        {
+          "flag": "per-page",
+          "arg": "perPage",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "PRICE",
+          "BIG",
+          "AT",
+          "DAY",
+          "ACTIVE",
+          "META"
+        ]
+      },
+      "paging": {
+        "style": "page",
+        "items": "rows",
+        "pageSize": 10,
+        "maxItems": 50
+      },
+      "returns": "NumPage"
+    },
+    {
+      "name": "num-more",
+      "kind": "query",
+      "operation": "numMore",
+      "summary": "List num more results",
+      "flags": [
+        {
+          "flag": "page",
+          "arg": "page",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start at this page"
+        },
+        {
+          "flag": "per-page",
+          "arg": "perPage",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "PRICE",
+          "BIG",
+          "AT",
+          "DAY",
+          "ACTIVE",
+          "META"
+        ]
+      },
+      "paging": {
+        "style": "page",
+        "items": "rows",
+        "pageSize": 10,
+        "maxItems": 50
+      },
+      "returns": "NumPage"
+    },
+    {
+      "name": "num-short",
+      "kind": "query",
+      "operation": "numShort",
+      "summary": "List num short results",
+      "flags": [
+        {
+          "flag": "page",
+          "arg": "page",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start at this page"
+        },
+        {
+          "flag": "per-page",
+          "arg": "perPage",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "PRICE",
+          "BIG",
+          "AT",
+          "DAY",
+          "ACTIVE",
+          "META"
+        ]
+      },
+      "paging": {
+        "style": "page",
+        "items": "rows",
+        "pageSize": 10,
+        "maxItems": 50
+      },
+      "returns": "NumPage"
+    },
+    {
+      "name": "num-str",
+      "kind": "query",
+      "operation": "numStr",
+      "summary": "Get a num str",
+      "flags": [
+        {
+          "flag": "page",
+          "arg": "page",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start at this page"
+        },
+        {
+          "flag": "per-page",
+          "arg": "perPage",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "all",
+        "limit",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "paging": {
+        "style": "page",
+        "items": "rows",
+        "pageSize": 10,
+        "maxItems": 50
+      },
+      "returns": "StrPage"
+    },
+    {
+      "name": "off",
+      "kind": "query",
+      "operation": "off",
+      "summary": "List off results",
+      "flags": [
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start here"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "tpl",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "PRICE",
+          "BIG",
+          "AT",
+          "DAY",
+          "ACTIVE",
+          "META"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "pageSize": 10,
+        "maxItems": 50
+      },
+      "returns": "[Item!]"
+    },
+    {
+      "name": "off-in",
+      "kind": "query",
+      "operation": "offIn",
+      "summary": "List off in results",
+      "flags": [
+        {
+          "flag": "page-json",
+          "arg": "page",
+          "type": "PageIn",
+          "kind": "object",
+          "doc": "the whole PageIn: JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "PRICE",
+          "BIG",
+          "AT",
+          "DAY",
+          "ACTIVE",
+          "META"
+        ]
+      },
+      "returns": "[Item!]"
+    },
+    {
+      "name": "off-obj",
+      "kind": "query",
+      "operation": "offObj",
+      "summary": "List off obj results",
+      "flags": [
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start here"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "PRICE",
+          "BIG",
+          "AT",
+          "DAY",
+          "ACTIVE",
+          "META"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "items": "rows",
+        "pageSize": 10,
+        "maxItems": 50
+      },
+      "returns": "OffPage"
+    },
+    {
+      "name": "opt",
+      "kind": "query",
+      "operation": "opt",
+      "summary": "Echo of every nullable kind.",
+      "flags": [
+        {
+          "flag": "s",
+          "arg": "s",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "ident",
+          "arg": "ident",
+          "type": "ID",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "i",
+          "arg": "i",
+          "type": "Int",
+          "kind": "int",
+          "doc": ""
+        },
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "Float",
+          "kind": "float",
+          "doc": ""
+        },
+        {
+          "flag": "b",
+          "arg": "b",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": ""
+        },
+        {
+          "flag": "e",
+          "arg": "e",
+          "type": "Color",
+          "kind": "enum",
+          "doc": "one of RED|GREEN|BLUE|deep_blue",
+          "choices": [
+            "RED",
+            "GREEN",
+            "BLUE",
+            "deep_blue"
+          ]
+        },
+        {
+          "flag": "t",
+          "arg": "t",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d)"
+        },
+        {
+          "flag": "d",
+          "arg": "d",
+          "type": "Date",
+          "kind": "date",
+          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+        },
+        {
+          "flag": "big",
+          "arg": "big",
+          "type": "BigInt",
+          "kind": "int",
+          "doc": ""
+        },
+        {
+          "flag": "dec",
+          "arg": "dec",
+          "type": "Decimal",
+          "kind": "float",
+          "doc": ""
+        },
+        {
+          "flag": "j",
+          "arg": "j",
+          "type": "JSON",
+          "kind": "json",
+          "doc": "JSON, @file or - for stdin"
+        },
+        {
+          "flag": "slug",
+          "arg": "slug",
+          "type": "Slug",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "ss",
+          "arg": "ss",
+          "type": "[String!]",
+          "kind": "string",
+          "doc": "(repeat it)",
+          "repeat": true
+        },
+        {
+          "flag": "sn",
+          "arg": "sn",
+          "type": "[String]",
+          "kind": "string",
+          "doc": "(repeat it)",
+          "repeat": true
+        },
+        {
+          "flag": "ii",
+          "arg": "ii",
+          "type": "[Int!]",
+          "kind": "int",
+          "doc": "(repeat it)",
+          "repeat": true
+        },
+        {
+          "flag": "ff",
+          "arg": "ff",
+          "type": "[Float!]",
+          "kind": "float",
+          "doc": "(repeat it)",
+          "repeat": true
+        },
+        {
+          "flag": "bb",
+          "arg": "bb",
+          "type": "[Boolean!]",
+          "kind": "bool",
+          "doc": "(repeat it)",
+          "repeat": true
+        },
+        {
+          "flag": "ee",
+          "arg": "ee",
+          "type": "[Color!]",
+          "kind": "enum",
+          "doc": "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)",
+          "repeat": true,
+          "choices": [
+            "RED",
+            "GREEN",
+            "BLUE",
+            "deep_blue"
+          ]
+        },
+        {
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]",
+          "kind": "string",
+          "doc": "(repeat it)",
+          "repeat": true
+        },
+        {
+          "flag": "tt",
+          "arg": "tt",
+          "type": "[DateTime!]",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d) (repeat it)",
+          "repeat": true
+        },
+        {
+          "flag": "dd",
+          "arg": "dd",
+          "type": "[Date!]",
+          "kind": "date",
+          "doc": "a day (YYYY-MM-DD) or an age (7d) (repeat it)",
+          "repeat": true
+        },
+        {
+          "flag": "bigs",
+          "arg": "bigs",
+          "type": "[BigInt!]",
+          "kind": "int",
+          "doc": "(repeat it)",
+          "repeat": true
+        },
+        {
+          "flag": "jj",
+          "arg": "jj",
+          "type": "[JSON]",
+          "kind": "json",
+          "doc": "the whole list as JSON, @file or - for stdin"
+        },
+        {
+          "flag": "grid",
+          "arg": "grid",
+          "type": "[[Int!]!]",
+          "kind": "json",
+          "doc": "the whole list as JSON, @file or - for stdin"
+        },
+        {
+          "flag": "sgrid",
+          "arg": "sgrid",
+          "type": "[[String]]",
+          "kind": "json",
+          "doc": "the whole list as JSON, @file or - for stdin"
+        },
+        {
+          "flag": "egrid",
+          "arg": "egrid",
+          "type": "[[Color!]!]",
+          "kind": "json",
+          "doc": "the whole list as JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "pos-big",
+      "kind": "query",
+      "operation": "posBig",
+      "summary": "Run the pos big query",
+      "positional": [
+        {
+          "word": "B",
+          "flag": "b",
+          "arg": "b",
+          "type": "BigInt!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "b",
+          "arg": "b",
+          "type": "BigInt!",
+          "kind": "int",
+          "doc": "(required: the word B or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "pos-bool",
+      "kind": "query",
+      "operation": "posBool",
+      "summary": "Run the pos bool query",
+      "flags": [
+        {
+          "flag": "b",
+          "arg": "b",
+          "type": "Boolean!",
+          "kind": "bool",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "pos-date",
+      "kind": "query",
+      "operation": "posDate",
+      "summary": "Run the pos date query",
+      "positional": [
+        {
+          "word": "D",
+          "flag": "d",
+          "arg": "d",
+          "type": "Date!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "d",
+          "arg": "d",
+          "type": "Date!",
+          "kind": "date",
+          "doc": "(required: the word D or this flag) a day (YYYY-MM-DD) or an age (7d)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "pos-enum",
+      "kind": "query",
+      "operation": "posEnum",
+      "summary": "Run the pos enum query",
+      "positional": [
+        {
+          "word": "E",
+          "flag": "e",
+          "arg": "e",
+          "type": "Color!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "e",
+          "arg": "e",
+          "type": "Color!",
+          "kind": "enum",
+          "doc": "(required: the word E or this flag) one of RED|GREEN|BLUE|deep_blue",
+          "choices": [
+            "RED",
+            "GREEN",
+            "BLUE",
+            "deep_blue"
+          ]
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "pos-enums",
+      "kind": "query",
+      "operation": "posEnums",
+      "summary": "Run the pos enums query",
+      "positional": [
+        {
+          "word": "REST",
+          "flag": "rest",
+          "arg": "rest",
+          "type": "[Color!]",
+          "list": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "rest",
+          "arg": "rest",
+          "type": "[Color!]",
+          "kind": "enum",
+          "doc": "of RED|GREEN|BLUE|deep_blue (the words REST or this flag, repeated)",
+          "repeat": true,
+          "choices": [
+            "RED",
+            "GREEN",
+            "BLUE",
+            "deep_blue"
+          ]
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "pos-float",
+      "kind": "query",
+      "operation": "posFloat",
+      "summary": "Run the pos float query",
+      "positional": [
+        {
+          "word": "F",
+          "flag": "f",
+          "arg": "f",
+          "type": "Float!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "Float!",
+          "kind": "float",
+          "doc": "(required: the word F or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "pos-id",
+      "kind": "query",
+      "operation": "posId",
+      "summary": "Run the pos id query",
+      "positional": [
+        {
+          "word": "IDENT",
+          "flag": "ident",
+          "arg": "ident",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "ident",
+          "arg": "ident",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word IDENT or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "pos-in",
+      "kind": "query",
+      "operation": "posIn",
+      "summary": "Run the pos in query",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "Size!",
+          "kind": "object",
+          "doc": "the whole Size (must hold w): JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "pos-int",
+      "kind": "query",
+      "operation": "posInt",
+      "summary": "Run the pos int query",
+      "positional": [
+        {
+          "word": "I",
+          "flag": "i",
+          "arg": "i",
+          "type": "Int!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "i",
+          "arg": "i",
+          "type": "Int!",
+          "kind": "int",
+          "doc": "(required: the word I or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "pos-ints",
+      "kind": "query",
+      "operation": "posInts",
+      "summary": "Run the pos ints query",
+      "positional": [
+        {
+          "word": "REST",
+          "flag": "rest",
+          "arg": "rest",
+          "type": "[Int!]",
+          "list": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "rest",
+          "arg": "rest",
+          "type": "[Int!]",
+          "kind": "int",
+          "doc": "(the words REST or this flag, repeated)",
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "pos-json",
+      "kind": "query",
+      "operation": "posJson",
+      "summary": "Run the pos json query",
+      "flags": [
+        {
+          "flag": "j",
+          "arg": "j",
+          "type": "JSON!",
+          "kind": "json",
+          "doc": "(required) JSON, @file or - for stdin",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "pos-list",
+      "kind": "query",
+      "operation": "posList",
+      "summary": "Run the pos list query",
+      "positional": [
+        {
+          "word": "FIRST",
+          "flag": "first",
+          "arg": "first",
+          "type": "String!",
+          "required": true
+        },
+        {
+          "word": "REST",
+          "flag": "rest",
+          "arg": "rest",
+          "type": "[String!]!",
+          "required": true,
+          "list": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word FIRST or this flag)"
+        },
+        {
+          "flag": "rest",
+          "arg": "rest",
+          "type": "[String!]!",
+          "kind": "string",
+          "doc": "(required: the words REST or this flag, repeated)",
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "pos-opt",
+      "kind": "query",
+      "operation": "posOpt",
+      "summary": "Run the pos opt query",
+      "positional": [
+        {
+          "word": "A",
+          "flag": "a",
+          "arg": "a",
+          "type": "String"
+        },
+        {
+          "word": "B",
+          "flag": "b",
+          "arg": "b",
+          "type": "String"
+        }
+      ],
+      "flags": [
+        {
+          "flag": "a",
+          "arg": "a",
+          "type": "String",
+          "kind": "string",
+          "doc": "(the word A or this flag)"
+        },
+        {
+          "flag": "b",
+          "arg": "b",
+          "type": "String",
+          "kind": "string",
+          "doc": "(the word B or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "pos-str",
+      "kind": "query",
+      "operation": "posStr",
+      "summary": "Run the pos str query",
+      "positional": [
+        {
+          "word": "S",
+          "flag": "s",
+          "arg": "s",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "s",
+          "arg": "s",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word S or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "pos-time",
+      "kind": "query",
+      "operation": "posTime",
+      "summary": "Run the pos time query",
+      "positional": [
+        {
+          "word": "T",
+          "flag": "t",
+          "arg": "t",
+          "type": "DateTime!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "t",
+          "arg": "t",
+          "type": "DateTime!",
+          "kind": "time",
+          "doc": "(required: the word T or this flag) a time (RFC 3339), a day or an age (7d)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "put",
+      "kind": "mutation",
+      "operation": "put",
+      "summary": "Run the put mutation",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "Thing!",
+          "kind": "object",
+          "doc": "the whole Thing: JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "PRICE",
+          "BIG",
+          "AT",
+          "DAY",
+          "ACTIVE",
+          "META"
+        ]
+      },
+      "returns": "Item"
+    },
+    {
+      "name": "put-many",
+      "kind": "mutation",
+      "operation": "putMany",
+      "summary": "Put many",
+      "flags": [
+        {
+          "flag": "inputs",
+          "arg": "inputs",
+          "type": "[Size!]!",
+          "kind": "object",
+          "doc": "(required) a Size (must hold w): JSON, @file or - for stdin (repeat it)",
+          "required": true,
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "put-matrix",
+      "kind": "mutation",
+      "operation": "putMatrix",
+      "summary": "Put a matrix",
+      "flags": [
+        {
+          "flag": "m",
+          "arg": "m",
+          "type": "[[Size!]!]!",
+          "kind": "json",
+          "doc": "(required) the whole list as JSON, @file or - for stdin",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "put-opt",
+      "kind": "mutation",
+      "operation": "putOpt",
+      "summary": "Put an opt",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "Size",
+          "kind": "object",
+          "doc": "the whole Size (must hold w): JSON, @file or - for stdin"
+        },
+        {
+          "flag": "inputs",
+          "arg": "inputs",
+          "type": "[Size!]",
+          "kind": "object",
+          "doc": "a Size (must hold w): JSON, @file or - for stdin (repeat it)",
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "put-req",
+      "kind": "mutation",
+      "operation": "putReq",
+      "summary": "Put a req",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "ReqThing!",
+          "kind": "object",
+          "doc": "the whole ReqThing (must hold name, ident, n, c, size, tags): JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "PRICE",
+          "BIG",
+          "AT",
+          "DAY",
+          "ACTIVE",
+          "META"
+        ]
+      },
+      "returns": "Item"
+    },
+    {
+      "name": "relay",
+      "kind": "query",
+      "operation": "relay",
+      "summary": "List relay results",
+      "flags": [
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        },
+        {
+          "flag": "last",
+          "arg": "last",
+          "type": "Int",
+          "kind": "int",
+          "doc": ""
+        },
+        {
+          "flag": "before",
+          "arg": "before",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "ids",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "PRICE",
+          "BIG",
+          "AT",
+          "DAY",
+          "ACTIVE",
+          "META"
+        ]
+      },
+      "paging": {
+        "style": "relay",
+        "items": "nodes",
+        "pageSize": 10,
+        "maxItems": 50
+      },
+      "returns": "NodeConn"
+    },
+    {
+      "name": "relay-edges",
+      "kind": "query",
+      "operation": "relayEdges",
+      "summary": "List relay edges",
+      "flags": [
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "PRICE",
+          "BIG",
+          "AT",
+          "DAY",
+          "ACTIVE",
+          "META"
+        ]
+      },
+      "paging": {
+        "style": "relay",
+        "items": "edges.node",
+        "pageSize": 10,
+        "max": 20,
+        "maxItems": 50
+      },
+      "returns": "ItemConn!"
+    },
+    {
+      "name": "req",
+      "kind": "query",
+      "operation": "req",
+      "summary": "Run the req query",
+      "flags": [
+        {
+          "flag": "s",
+          "arg": "s",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "ident",
+          "arg": "ident",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "i",
+          "arg": "i",
+          "type": "Int!",
+          "kind": "int",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "f",
+          "arg": "f",
+          "type": "Float!",
+          "kind": "float",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "b",
+          "arg": "b",
+          "type": "Boolean!",
+          "kind": "bool",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "e",
+          "arg": "e",
+          "type": "Color!",
+          "kind": "enum",
+          "doc": "(required) one of RED|GREEN|BLUE|deep_blue",
+          "required": true,
+          "choices": [
+            "RED",
+            "GREEN",
+            "BLUE",
+            "deep_blue"
+          ]
+        },
+        {
+          "flag": "t",
+          "arg": "t",
+          "type": "DateTime!",
+          "kind": "time",
+          "doc": "(required) a time (RFC 3339), a day or an age (7d)",
+          "required": true
+        },
+        {
+          "flag": "ss",
+          "arg": "ss",
+          "type": "[String!]!",
+          "kind": "string",
+          "doc": "(required) (repeat it)",
+          "required": true,
+          "repeat": true
+        },
+        {
+          "flag": "ii",
+          "arg": "ii",
+          "type": "[Int!]!",
+          "kind": "int",
+          "doc": "(required) (repeat it)",
+          "required": true,
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "str",
+      "kind": "query",
+      "operation": "str",
+      "summary": "Run the str query",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String"
+    },
+    {
+      "name": "strs",
+      "kind": "query",
+      "operation": "strs",
+      "summary": "List strs",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "returns": "[String]"
+    },
+    {
+      "name": "text-file",
+      "kind": "query",
+      "operation": "textFile",
+      "summary": "Run the text file query",
+      "flags": [
+        {
+          "flag": "body",
+          "arg": "body",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) a file, or - for stdin",
+          "required": true,
+          "file": true
+        },
+        {
+          "flag": "other",
+          "arg": "other",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "times",
+      "kind": "query",
+      "operation": "times",
+      "summary": "List times",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "returns": "[DateTime]"
+    }
+  ],
+  "inputs": {
+    "Login": {
+      "user": "String!",
+      "phrase": "String!"
+    },
+    "PageIn": {
+      "limit": "Int = 5",
+      "offset": "Int = 0"
+    },
+    "ReqThing": {
+      "name": "String!",
+      "ident": "ID!",
+      "n": "Int!",
+      "c": "Color!",
+      "size": "Size!",
+      "tags": "[String!]!",
+      "note": "String! = \"none\""
+    },
+    "Size": {
+      "w": "Int!",
+      "h": "Int",
+      "unit": "String = \"cm\"",
+      "at": "DateTime"
+    },
+    "Thing": {
+      "s": "String",
+      "sd": "String = \"dflt\"",
+      "ident": "ID",
+      "i": "Int",
+      "f": "Float",
+      "b": "Boolean",
+      "e": "Color",
+      "t": "DateTime",
+      "d": "Date",
+      "big": "BigInt",
+      "dec": "Decimal",
+      "j": "JSON",
+      "slug": "Slug",
+      "ss": "[String!]",
+      "sn": "[String]",
+      "ii": "[Int!]",
+      "ff": "[Float!]",
+      "bb": "[Boolean!]",
+      "ee": "[Color!]",
+      "ids": "[ID!]",
+      "tt": "[DateTime!]",
+      "dd": "[Date!]",
+      "bigs": "[BigInt!]",
+      "jj": "[JSON]",
+      "grid": "[[Int!]!]",
+      "sgrid": "[[String]]",
+      "egrid": "[[Color!]!]",
+      "size": "Size",
+      "sizes": "[Size!]",
+      "next": "Thing"
+    }
+  },
+  "enums": {
+    "Color": [
+      "RED",
+      "GREEN",
+      "BLUE",
+      "deep_blue"
+    ]
+  },
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
+}

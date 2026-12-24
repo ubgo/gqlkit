@@ -1,0 +1,243 @@
+# lib
+
+> The library's API
+
+Sign-in, the server address and the app's own flags are described by `lib --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --force for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-f, --force`: answer yes to confirmations (every command takes it)
+- `--dry-run`: print the request and send nothing
+- `--show-secrets`: print secret fields unmasked
+- `--no-headers`: tables without a header row
+
+## Groups
+
+- `lib book` (also `books`, `b`): Books of the catalog; alone it runs `lib book list`
+- `lib branch`: Library branches; alone it runs `lib branch list`
+- `lib catalog`: The catalog
+- `lib loan`: Loans; alone it runs `lib loan list`
+- `lib member`: Members; alone it runs `lib member list`
+
+## Commands
+
+### `lib book by-ids IDS...`
+
+Books by their ids.
+
+- `IDS` or `--ids` string, a list: (required: the words IDS or this flag, repeated) The ids.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--select`, `--force`, `--dry-run`, `--no-headers`.
+
+### `lib book card ID`
+
+A book's card
+
+- `ID` word
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--force`, `--dry-run`, `--no-headers`.
+
+### `lib book get ID`
+
+One book.
+
+- `ID` or `--id` string: (required: the word ID or this flag) The book's id.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--select`, `--force`, `--dry-run`, `--no-headers`.
+
+### `lib book list`
+
+Books, a page at a time.
+
+- `--first` int: Page size.
+- `--after` string: Start after this cursor.
+- `--genre` enum: Only this genre. one of FICTION|SCIENCE|HISTORY|POETRY
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: ids, json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--select`, `--all`, `--limit`, `--force`, `--dry-run`, `--no-headers`.
+
+### `lib branch create`
+
+Create a branch.
+
+- `--input-json` object: The branch. the whole BranchInput: JSON, @file or - for stdin
+- `--name` string, required: (required) The branch's name.
+- `--opens` string: Opening time of day (HH:MM).
+- `--admin-token-stdin` string, required, read from stdin, a terminal asks for it: (required) The admin token (secret).
+- `--shelves` object, a list, required: (required) The shelves. a ShelfInput (must hold label, sections): JSON, @file or - for stdin (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--select`, `--force`, `--dry-run`, `--no-headers`.
+
+### `lib branch delete ID`
+
+Delete a branch.
+
+- `ID` or `--id` string: (required: the word ID or this flag) The branch's id.
+- `--force` bool: Delete even with loans.
+
+Asks before it runs; pass --force without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--cli-force`, `--dry-run`.
+
+### `lib branch list`
+
+Every branch.
+
+Formats: env, json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--select`, `--force`, `--dry-run`, `--no-headers`.
+
+### `lib catalog export`
+
+Export the catalog.
+
+- `--output` string: Where the server writes it.
+- `--all` bool: Every book, not only new ones.
+- `--jq` string: A filter the server applies.
+
+Formats: json, table, yaml.
+
+Runner flags: `--cli-output`, `--cli-jq`, `--force`, `--dry-run`.
+
+### `lib loan delete ID`
+
+Delete a loan.
+
+- `ID` or `--id` string: (required: the word ID or this flag) The loan's id.
+
+Asks before it runs; pass --force without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--force`, `--dry-run`.
+
+### `lib loan list`
+
+Loans, a page at a time.
+
+- `--offset` int: Skip this many.
+- `--status` enum: Only this status. one of ACTIVE|OVERDUE|RETURNED
+- `--since` time: Only loans since this time. a time (RFC 3339), a day or an age (7d)
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--select`, `--all`, `--limit`, `--force`, `--dry-run`, `--no-headers`.
+
+### `lib loan renew ID`
+
+Renew a member's loans until a day.
+
+- `ID` or `--id` string: (required: the word ID or this flag) The loan's id.
+- `--until` date, required: (required) The new due day. a day (YYYY-MM-DD) or an age (7d)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--force`, `--dry-run`.
+
+### `lib loan stats`
+
+Count loans
+
+- `--by` string, required: (required) count by. one of status|member
+- `--status` string: only loans of this status
+
+Formats: env, json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--force`, `--dry-run`, `--no-headers`.
+
+### `lib member get ID`
+
+One member.
+
+- `ID` or `--id` string: (required: the word ID or this flag) The member's id.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--select`, `--force`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `lib member list`
+
+Members, a page at a time.
+
+- `--first` int: Page size.
+- `--after` string: Start after this cursor.
+- `--limit` int: The most members the API returns in all.
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: ids, json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--select`, `--all`, `--cli-limit`, `--force`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `lib member register`
+
+Register a member.
+
+- `--name` string, required: (required) The member's name.
+- `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required) The first phrase.
+- `--role` enum: The role. one of READER|LIBRARIAN
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--select`, `--force`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `lib api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 70: card_expired
+- 130: interrupted

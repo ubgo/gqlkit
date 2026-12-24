@@ -25,6 +25,8 @@ type answer struct {
 	secrets []SecretField
 	// partial is the exit-11 error of an answer that came with errors.
 	partial *Error
+	// nullList says that v is a list that may be null.
+	nullList bool
 }
 
 // ask sends an operation. selectable says that --select applies to it.
@@ -70,7 +72,7 @@ func (c *Ctx) answerOf(op *operation, resp *Response, fields []SecretField) (*an
 		return nil, wrongAnswer("its data is no JSON")
 	}
 	c.run.secrets.keepSecrets(v, fields)
-	return &answer{v: v, secrets: fields, partial: partial}, nil
+	return &answer{v: v, secrets: fields, partial: partial, nullList: op.NullList}, nil
 }
 
 // lookup is ask for a query that is sent once a run.

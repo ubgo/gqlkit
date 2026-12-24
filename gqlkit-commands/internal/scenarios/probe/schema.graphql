@@ -40,7 +40,7 @@ input Thing {
 }
 input ReqThing { name: String! ident: ID! n: Int! c: Color! size: Size! tags: [String!]! note: String! = "none" }
 input PageIn { limit: Int = 5 offset: Int = 0 }
-input Login { user: String! passphrase: String! }
+input Login { user: String! phrase: String! }
 
 type Dim { w: Int h: Int }
 type Owner { id: ID! name: String }

@@ -31,12 +31,8 @@ type Scenario struct {
 	Name string
 	// App is the root command's name.
 	App string
-	// Schemas are the schema files; empty means schema.graphql.
-	Schemas []string
-	// Config and Opts are the generator's settings, for the summary and the
-	// probes; Schema, Output and Package are filled in.
-	Config commandgen.Config
-	Opts   []commandgen.Option
+	// List is the generated package Mount mounts.
+	List List
 	// Mount adds the generated commands to the root command.
 	Mount Mount
 	// Root adds the app's own commands and flags.
@@ -58,6 +54,30 @@ type Scenario struct {
 	// Probes run the generator with deliberate mistakes.
 	Probes []Probe
 	Steps  []Step
+}
+
+// List is one generated package of an app, as its gen.go settles it.
+type List struct {
+	// Dir is the package's folder and name; empty means cmdlist.
+	Dir string
+	// Config may leave Schema (schema.graphql), Output and Package empty.
+	Config commandgen.Config
+	Opts   []commandgen.Option
+}
+
+// Filled is the generator's config with the paths seen from the app's
+// folder.
+func (l List) Filled() commandgen.Config {
+	cfg := l.Config
+	if len(cfg.Schema) == 0 {
+		cfg.Schema = []string{"schema.graphql"}
+	}
+	cfg.Output = l.Dir
+	if cfg.Output == "" {
+		cfg.Output = "cmdlist"
+	}
+	cfg.Package = cfg.Output
+	return cfg
 }
 
 // Mount mounts one generated command list. r is the running step.

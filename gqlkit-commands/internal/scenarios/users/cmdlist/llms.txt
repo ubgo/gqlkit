@@ -1,0 +1,191 @@
+# acme
+
+> Users and teams
+
+Sign-in, the server address and the app's own flags are described by `acme --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations
+- `-n, --dry-run`: print the request and send nothing
+- `--show-secrets`: print secret fields unmasked
+- `--bare`: tables without a header row
+
+## Groups
+
+- `acme report`: Daily reports
+- `acme team`: Read and delete teams; alone it runs `acme team list`
+- `acme user`: Read and change users; alone it runs `acme user list`
+- `acme user-count`: Count users
+
+## Commands
+
+### `acme invite-user`
+
+Invite a user until a time.
+
+- `--email` string, required: (required) Where the invitation goes.
+- `--expires-at` time, required: (required) When the invitation ends. a time (RFC 3339), a day or an age (7d)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `acme report daily`
+
+The report of one day.
+
+- `--day` date, required: (required) The day. a day (YYYY-MM-DD) or an age (7d)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `acme team delete SLUG`
+
+Delete a team.
+
+- `SLUG` or `--slug` string: (required: the word SLUG or this flag) The team's slug.
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `acme team list`
+
+Every team.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--bare`.
+
+### `acme user create`
+
+Create a user.
+
+- `--input-json` object: the whole CreateUserInput: JSON, @file or - for stdin
+- `--name` string, required: (required) The user's name.
+- `--email` string: Where mail goes.
+- `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required) The first phrase.
+- `--role` enum: The role. one of ADMIN|MEMBER|VIEWER
+- `--address-json` object: The postal address. the whole AddressInput (must hold street, city): JSON, @file or - for stdin
+- `--phones` object, a list, required: (required) the phones. a PhoneInput (must hold number): JSON, @file or - for stdin (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--bare`.
+
+### `acme user delete ID`
+
+Delete a user.
+
+- `ID` or `--id` string: (required: the word ID or this flag) The user's id.
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `acme user get ID`
+
+One user.
+
+- `ID` or `--id` string: (required: the word ID or this flag) The user's id.
+
+Formats: card, env, json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--bare`.
+
+### `acme user list`
+
+List users, a page at a time.
+
+- `--offset` int: Skip this many users.
+- `--role` enum: Only this role. one of ADMIN|MEMBER|VIEWER
+- `--since` time: Only users created after this time. a time (RFC 3339), a day or an age (7d)
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: apikeys, env, json, keys, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--bare`.
+
+### `acme user set-key`
+
+Set a user's API key.
+
+- `--id` string, required: (required) The user's id.
+- `--key-stdin` string, required, read from stdin, a terminal asks for it: (required) The new key.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--bare`.
+
+### `acme user stats`
+
+Count users per role
+
+- `--by` string: count by. one of role|domain
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`, `--bare`.
+
+### `acme user-count get`
+
+How many users have a role.
+
+- `--role` enum: Only this role. one of ADMIN|MEMBER|VIEWER
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `acme api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 130: interrupted

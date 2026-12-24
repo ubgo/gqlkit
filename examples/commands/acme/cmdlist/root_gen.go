@@ -44,10 +44,9 @@ func echoCommand(app *commands.App, _ Code) *cobra.Command {
 }
 
 // FailOp is the request of `acme fail`.
-var FailOp = &commands.Operation[FailVars, string]{
+var FailOp = &commands.Operation[FailVars, *string]{
 	Command: "fail", Field: "fail", Kind: commands.KindQuery,
 	Document: "query($message: String, $code: String) { fail(message: $message, code: $code) }",
-	Nullable: true,
 }
 
 func failCommand(app *commands.App, _ Code) *cobra.Command {
@@ -107,10 +106,9 @@ func pingCommand(app *commands.App, _ Code) *cobra.Command {
 }
 
 // RequestHeaderOp is the request of `acme request-header`.
-var RequestHeaderOp = &commands.Operation[RequestHeaderVars, string]{
+var RequestHeaderOp = &commands.Operation[RequestHeaderVars, *string]{
 	Command: "request-header", Field: "requestHeader", Kind: commands.KindQuery,
 	Document: "query($name: String!) { requestHeader(name: $name) }",
-	Nullable: true,
 }
 
 func requestHeaderCommand(app *commands.App, _ Code) *cobra.Command {

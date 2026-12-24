@@ -1,0 +1,1085 @@
+{
+  "app": "clinic",
+  "summary": "Visits, pets and owners of a vet clinic",
+  "runnerFlags": [
+    {
+      "key": "output",
+      "flag": "output",
+      "short": "o",
+      "doc": "output format"
+    },
+    {
+      "key": "json",
+      "flag": "json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "key": "jq",
+      "flag": "jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "key": "select",
+      "flag": "select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "key": "all",
+      "flag": "all",
+      "doc": "follow every page"
+    },
+    {
+      "key": "limit",
+      "flag": "limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "key": "dry-run",
+      "flag": "dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "key": "show-secrets",
+      "flag": "show-secrets",
+      "doc": "print secret fields unmasked"
+    },
+    {
+      "key": "no-headers",
+      "flag": "no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "owner",
+      "summary": "Commands for owner"
+    },
+    {
+      "name": "pet",
+      "summary": "Commands for pet",
+      "runs": "pet list"
+    },
+    {
+      "name": "visit",
+      "aliases": [
+        "v"
+      ],
+      "summary": "Commands for visit",
+      "runs": "visit list"
+    }
+  ],
+  "commands": [
+    {
+      "name": "owner reset-phrase",
+      "kind": "mutation",
+      "operation": "resetPortalPhrase",
+      "summary": "Send the owner a new portal phrase.",
+      "positional": [
+        {
+          "word": "OWNER_ID",
+          "flag": "owner-id",
+          "arg": "ownerId",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "clinic",
+          "short": "c",
+          "arg": "clinicId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "clinic id (from the app when left out)"
+        },
+        {
+          "flag": "owner-id",
+          "arg": "ownerId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word OWNER_ID or this flag)"
+        },
+        {
+          "flag": "phrase-stdin",
+          "arg": "phrase",
+          "type": "String",
+          "kind": "string",
+          "doc": "",
+          "secret": true
+        }
+      ],
+      "filled": [
+        "clinicId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "PORTAL PHRASE"
+        ]
+      },
+      "returns": "Owner!"
+    },
+    {
+      "name": "pet create",
+      "kind": "mutation",
+      "operation": "createPet",
+      "summary": "Register a pet.",
+      "flags": [
+        {
+          "flag": "clinic",
+          "short": "c",
+          "arg": "clinicId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "clinic id (from the app when left out)"
+        },
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "PetInput!",
+          "kind": "object",
+          "doc": "the whole PetInput: JSON, @file or - for stdin",
+          "secret": true
+        },
+        {
+          "flag": "name",
+          "arg": "input.name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "species",
+          "arg": "input.species",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(default dog)",
+          "default": "dog"
+        },
+        {
+          "flag": "weight-kg",
+          "arg": "input.weightKg",
+          "type": "Float",
+          "kind": "float",
+          "doc": ""
+        },
+        {
+          "flag": "tags",
+          "arg": "input.tags",
+          "type": "[String!]",
+          "kind": "string",
+          "doc": "(repeat it)",
+          "repeat": true
+        },
+        {
+          "flag": "insurance-json",
+          "arg": "input.insurance",
+          "type": "InsuranceInput",
+          "kind": "object",
+          "doc": "the whole InsuranceInput: JSON, @file or - for stdin",
+          "secret": true
+        },
+        {
+          "flag": "insurance-company",
+          "arg": "input.insurance.company",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required with another field of insurance)"
+        },
+        {
+          "flag": "insurance-policy",
+          "arg": "input.insurance.policy",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required with another field of insurance)"
+        },
+        {
+          "flag": "insurance-pin-stdin",
+          "arg": "input.insurance.pin",
+          "type": "String",
+          "kind": "string",
+          "doc": "",
+          "secret": true
+        }
+      ],
+      "filled": [
+        "clinicId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "SPECIES",
+          "WEIGHT KG",
+          "CHIP"
+        ]
+      },
+      "returns": "Pet!"
+    },
+    {
+      "name": "pet list",
+      "kind": "query",
+      "operation": "pets",
+      "summary": "The pets of the clinic.",
+      "flags": [
+        {
+          "flag": "clinic",
+          "short": "c",
+          "arg": "clinicId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "clinic id (from the app when left out)"
+        },
+        {
+          "flag": "species",
+          "arg": "species",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "min-weight",
+          "arg": "minWeight",
+          "type": "Float",
+          "kind": "float",
+          "doc": ""
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start here"
+        }
+      ],
+      "filled": [
+        "clinicId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "SPECIES",
+          "WEIGHT KG",
+          "CHIP"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "[Pet!]!"
+    },
+    {
+      "name": "pet tag",
+      "kind": "mutation",
+      "operation": "tagPets",
+      "summary": "Tag pets.",
+      "positional": [
+        {
+          "word": "TAG",
+          "flag": "tag",
+          "arg": "tag",
+          "type": "String!",
+          "required": true
+        },
+        {
+          "word": "PET_IDS",
+          "flag": "pet-ids",
+          "arg": "petIds",
+          "type": "[ID!]!",
+          "required": true,
+          "list": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "clinic",
+          "short": "c",
+          "arg": "clinicId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "clinic id (from the app when left out)"
+        },
+        {
+          "flag": "tag",
+          "arg": "tag",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word TAG or this flag)"
+        },
+        {
+          "flag": "pet-ids",
+          "arg": "petIds",
+          "type": "[ID!]!",
+          "kind": "string",
+          "doc": "(required: the words PET_IDS or this flag, repeated)",
+          "repeat": true
+        },
+        {
+          "flag": "replace",
+          "arg": "replace",
+          "type": "String!",
+          "kind": "bool",
+          "doc": "(required) --replace is replace, --replace=false is merge",
+          "required": true,
+          "sends": {
+            "true": "replace",
+            "false": "merge"
+          }
+        }
+      ],
+      "filled": [
+        "clinicId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "SPECIES",
+          "WEIGHT KG",
+          "CHIP"
+        ]
+      },
+      "returns": "[Pet!]!"
+    },
+    {
+      "name": "report",
+      "kind": "query",
+      "operation": "stats",
+      "summary": "Money and visits between two times.",
+      "flags": [
+        {
+          "flag": "clinic",
+          "short": "c",
+          "arg": "clinicId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "clinic id (from the app when left out)"
+        },
+        {
+          "flag": "from",
+          "arg": "from",
+          "type": "Time!",
+          "kind": "time",
+          "doc": "(required) a time (RFC 3339), a day or an age (7d)",
+          "required": true
+        },
+        {
+          "flag": "to",
+          "arg": "to",
+          "type": "Time",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d)"
+        }
+      ],
+      "filled": [
+        "clinicId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "default": "yaml",
+        "columns": [
+          "VISITS",
+          "REVENUE CENTS"
+        ]
+      },
+      "returns": "Stats!"
+    },
+    {
+      "name": "visit cancel",
+      "kind": "mutation",
+      "operation": "cancelVisits",
+      "summary": "Cancel visits.",
+      "positional": [
+        {
+          "word": "IDS",
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]!",
+          "required": true,
+          "list": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "clinic",
+          "short": "c",
+          "arg": "clinicId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "clinic id (from the app when left out)"
+        },
+        {
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]!",
+          "kind": "string",
+          "doc": "(required: the words IDS or this flag, repeated)",
+          "repeat": true
+        },
+        {
+          "flag": "quiet",
+          "arg": "notify",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "sends the opposite of notify (default false)",
+          "sends": {
+            "true": false,
+            "false": true
+          },
+          "default": false
+        },
+        {
+          "flag": "reason",
+          "arg": "reason",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "filled": [
+        "clinicId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Cancel {ids}?",
+        "asks": "sometimes"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "visit doses",
+      "kind": "mutation",
+      "operation": "recordDoses",
+      "summary": "Record the doses given in a visit.",
+      "flags": [
+        {
+          "flag": "clinic",
+          "short": "c",
+          "arg": "clinicId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "clinic id (from the app when left out)"
+        },
+        {
+          "flag": "visit-id",
+          "arg": "visitId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "doses",
+          "arg": "doses",
+          "type": "[DoseInput!]!",
+          "kind": "object",
+          "doc": "(required) a DoseInput (must hold drug, mg): JSON, @file or - for stdin (repeat it)",
+          "required": true,
+          "repeat": true
+        }
+      ],
+      "filled": [
+        "clinicId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "AT",
+          "STATE",
+          "PRICE CENTS",
+          "NOTES",
+          "ACCESS CODE"
+        ]
+      },
+      "returns": "Visit!"
+    },
+    {
+      "name": "visit get",
+      "kind": "query",
+      "operation": "visit",
+      "summary": "One visit.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "clinic",
+          "short": "c",
+          "arg": "clinicId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "clinic id (from the app when left out)"
+        },
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "clinicId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "AT",
+          "STATE",
+          "PRICE CENTS",
+          "NOTES",
+          "ACCESS CODE"
+        ]
+      },
+      "returns": "Visit"
+    },
+    {
+      "name": "visit letter",
+      "kind": "mutation",
+      "operation": "attachLetter",
+      "summary": "Attach a letter to a visit.",
+      "positional": [
+        {
+          "word": "VISIT_ID",
+          "flag": "visit-id",
+          "arg": "visitId",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "clinic",
+          "short": "c",
+          "arg": "clinicId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "clinic id (from the app when left out)"
+        },
+        {
+          "flag": "visit-id",
+          "arg": "visitId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word VISIT_ID or this flag)"
+        },
+        {
+          "flag": "text",
+          "arg": "text",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) a file, or - for stdin",
+          "required": true,
+          "file": true
+        }
+      ],
+      "filled": [
+        "clinicId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "visit list",
+      "aliases": [
+        "ls"
+      ],
+      "kind": "query",
+      "operation": "visits",
+      "summary": "The visits of the clinic.",
+      "examples": [
+        "clinic visit list --since 7d --state done,no_show",
+        "clinic visit list --all --jq length"
+      ],
+      "flags": [
+        {
+          "flag": "clinic",
+          "short": "c",
+          "arg": "clinicId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "clinic id (from the app when left out)"
+        },
+        {
+          "flag": "state",
+          "arg": "state",
+          "type": "[VisitState!]",
+          "kind": "enum",
+          "doc": "of PLANNED|DONE|CANCELLED|NO_SHOW (repeat it, or split at commas)",
+          "repeat": true,
+          "choices": [
+            "PLANNED",
+            "DONE",
+            "CANCELLED",
+            "NO_SHOW"
+          ]
+        },
+        {
+          "flag": "since",
+          "arg": "since",
+          "type": "Time",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d)"
+        },
+        {
+          "flag": "until",
+          "arg": "until",
+          "type": "Time",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d)"
+        },
+        {
+          "flag": "order",
+          "arg": "order",
+          "type": "SortOrder",
+          "kind": "enum",
+          "doc": "one of NEWEST|OLDEST (default NEWEST)",
+          "choices": [
+            "NEWEST",
+            "OLDEST"
+          ],
+          "default": "NEWEST"
+        },
+        {
+          "flag": "cursor",
+          "arg": "cursor",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "filled": [
+        "clinicId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "AT",
+          "STATE",
+          "PRICE CENTS",
+          "NOTES",
+          "ACCESS CODE"
+        ]
+      },
+      "paging": {
+        "style": "cursor",
+        "items": "items",
+        "pageSize": 2,
+        "max": 2,
+        "maxItems": 10000
+      },
+      "returns": "VisitList!"
+    },
+    {
+      "name": "visit plan",
+      "kind": "mutation",
+      "operation": "planVisit",
+      "summary": "Plan a visit.",
+      "flags": [
+        {
+          "flag": "clinic",
+          "short": "c",
+          "arg": "clinicId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "clinic id (from the app when left out)"
+        },
+        {
+          "flag": "pet-id",
+          "arg": "petId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "at",
+          "arg": "at",
+          "type": "Time!",
+          "kind": "time",
+          "doc": "(required) a time (RFC 3339), a day or an age (7d)",
+          "required": true
+        },
+        {
+          "flag": "notes",
+          "arg": "notes",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "filled": [
+        "clinicId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "AT",
+          "STATE",
+          "PRICE CENTS",
+          "NOTES",
+          "ACCESS CODE"
+        ]
+      },
+      "returns": "Visit!"
+    },
+    {
+      "name": "visit purge",
+      "kind": "mutation",
+      "operation": "purgeVisits",
+      "summary": "Remove every visit older than a time.",
+      "flags": [
+        {
+          "flag": "clinic",
+          "short": "c",
+          "arg": "clinicId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "clinic id (from the app when left out)"
+        },
+        {
+          "flag": "before",
+          "arg": "before",
+          "type": "Time!",
+          "kind": "time",
+          "doc": "(required) a time (RFC 3339), a day or an age (7d)",
+          "required": true
+        },
+        {
+          "flag": "really",
+          "arg": "dryRun",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "sends the opposite of dryRun (default false)",
+          "sends": {
+            "true": false,
+            "false": true
+          },
+          "default": false
+        }
+      ],
+      "filled": [
+        "clinicId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Remove visits before {before}?",
+        "asks": "sometimes"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "whoami",
+      "kind": "query",
+      "operation": "whoami",
+      "summary": "The clinic of the key.",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "PORTAL PHRASE"
+        ]
+      },
+      "returns": "Owner!"
+    }
+  ],
+  "inputs": {
+    "DoseInput": {
+      "drug": "String!",
+      "mg": "Float!",
+      "times": "[Time!]"
+    },
+    "InsuranceInput": {
+      "company": "String!",
+      "policy": "String!",
+      "pin": "String"
+    },
+    "PetInput": {
+      "name": "String!",
+      "species": "String! = \"dog\"",
+      "weightKg": "Float",
+      "tags": "[String!]",
+      "insurance": "InsuranceInput"
+    }
+  },
+  "enums": {
+    "SortOrder": [
+      "NEWEST",
+      "OLDEST"
+    ],
+    "VisitState": [
+      "PLANNED",
+      "DONE",
+      "CANCELLED",
+      "NO_SHOW"
+    ]
+  },
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 71,
+      "name": "clinic_closed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
+}
