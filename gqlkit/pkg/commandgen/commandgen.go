@@ -165,7 +165,9 @@ func FilterArgs(f func(op *Operation, arg *ast.ArgumentDefinition) bool) Option 
 
 // FilterFields keeps the fields f returns true for in generated selections
 // and table columns (typ is the object, interface or union that holds
-// field). A command can still ask for a dropped field with --select.
+// field). A command can still ask for a dropped field with --select, and
+// one that its paging reads (a next cursor) is asked for all the same, with
+// a note in the summary.
 func FilterFields(f func(typ *ast.Definition, field *ast.FieldDefinition) bool) Option {
 	return func(o *options) { o.fieldFilter = append(o.fieldFilter, f) }
 }

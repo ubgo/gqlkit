@@ -100,7 +100,7 @@ A name `Naming` gives that is taken (by another command, a group or a built-in) 
 |---|---|
 | `Filter(func(op *Operation) bool)` | Keep the operations it returns true for. With several, all must. |
 | `FilterArgs(func(op *Operation, arg *ast.ArgumentDefinition) bool)` | Keep the arguments it returns true for. A dropped argument has no flag and is not sent (the server's default applies). Dropping a required argument with no default fails. |
-| `FilterFields(func(typ *ast.Definition, field *ast.FieldDefinition) bool)` | Keep the fields it returns true for in generated selections and default columns (`typ` holds the field). `--select` can still ask for a dropped field. |
+| `FilterFields(func(typ *ast.Definition, field *ast.FieldDefinition) bool)` | Keep the fields it returns true for in generated selections and default columns. `--select`, or [paging](paging.md) that reads it, still asks for a dropped field. |
 
 | `Operation` field | Meaning |
 |---|---|

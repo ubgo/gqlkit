@@ -44,8 +44,8 @@ func pagingArgs(p *commandspec.PagingSpec) []pagingPart {
 // pagingFits checks what the paging of a command reads and fills: the
 // document selects each path and what is there is of the kind the paging
 // takes, and each argument it names is one that can hold a position. A
-// path that is misspelt, or whose field a filter dropped, would answer
-// null, which reads as "no more pages": the list would be cut short
+// path that is misspelt, or that a hook's document leaves out, would
+// answer null, which reads as "no more pages": the list would be cut short
 // without a word.
 func (g *generator) pagingFits(c *commandspec.Command) []error {
 	p := c.Paging

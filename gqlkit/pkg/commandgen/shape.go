@@ -51,9 +51,12 @@ func (g *generator) applyShape(cmd *commandspec.Command, sh shape, sel string) {
 	if itemSel == "" && sh.itemType != nil {
 		itemSel = g.defaultSelection(sh.itemType)
 	}
-	fullSel := itemSel
+	fullSel := ""
 	if sh.wrap != nil {
-		fullSel = sh.wrap(itemSel)
+		fullSel = g.askDropped(g.ops[cmd].Field, sh.paging, sh.wrap(itemSel))
+	} else {
+		itemSel = g.askDropped(g.ops[cmd].Field, sh.paging, itemSel)
+		fullSel = itemSel
 	}
 	cmd.SelectPlaceholder = itemSel
 	cmd.Document = g.document(cmd.Kind, g.ops[cmd], fullSel)
