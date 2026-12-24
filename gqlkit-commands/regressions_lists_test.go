@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -160,30 +161,37 @@ func TestRegressionANullEndMark(t *testing.T) {
 	const limit = "limit"
 	for name, c := range map[string]struct {
 		style commands.Pager
-		marks string            // of a page that more pages follow
-		later map[string]string // what the page after it has instead, and the code
+		marks string   // of a page that more pages follow
+		cuts  []string // what the page after it has instead; "" is no mark at all
+		ends  []string
 	}{
-		"offset": {commands.OffsetPages{LimitVar: limit, OffsetVar: "at", Items: "rows", Total: "info.total", PageSize: 2, MaxItems: 100}, `"info":{"more":null,"next":null,"total":4}`, map[string]string{
-			`"info":{"more":true,"next":"x","total":null}`: commands.CodePagingCut, `"info":null`: commands.CodePagingCut, `"info":{"more":null,"next":null}`: commands.CodePagingCut, "": commands.CodePagingCut, `"info":{"more":null,"next":null,"total":4}`: "",
-		}},
-		"number": {commands.NumberPages{LimitVar: limit, PageVar: "at", Items: "rows", HasNext: "info.more", PageSize: 2, MaxItems: 100}, `"info":{"total":null,"next":null,"more":true}`, map[string]string{
-			`"info":{"total":null,"next":null,"more":null}`: commands.CodePagingCut, `"info":null`: commands.CodePagingCut, `"info":{"total":null,"next":null}`: commands.CodePagingCut, "": commands.CodePagingCut, `"info":{"total":null,"next":null,"more":false}`: "",
-		}},
-		"number of a count": {commands.NumberPages{LimitVar: limit, PageVar: "at", Items: "rows", TotalPages: "info.total", PageSize: 2, MaxItems: 100}, `"info":{"more":null,"next":null,"total":2}`, map[string]string{
-			`"info":{"more":true,"next":"x","total":null}`: commands.CodePagingCut, `"info":null`: commands.CodePagingCut, `"info":{"more":null,"next":null,"total":2}`: "",
-		}},
-		"relay": {commands.RelayPages{FirstVar: limit, AfterVar: "after", Items: "rows", PageSize: 2, MaxItems: 100}, `"pageInfo":{"hasNextPage":true,"endCursor":"a"}`, map[string]string{
-			`"pageInfo":null`: commands.CodePagingCut, `"pageInfo":{"hasNextPage":null,"endCursor":null}`: commands.CodePagingCut, `"pageInfo":{"endCursor":null}`: commands.CodePagingCut,
-			`"pageInfo":{"hasNextPage":true,"endCursor":null}`: commands.CodePagingCut, `"pageInfo":{"hasNextPage":false,"endCursor":null}`: "", "": commands.CodePagingCut,
-		}},
-		"cursor in an object": {commands.CursorPages{LimitVar: limit, CursorVar: "after", Items: "rows", Next: "info.next", PageSize: 2, MaxItems: 100}, `"info":{"total":null,"more":null,"next":"a"}`, map[string]string{
-			`"info":null`: commands.CodePagingCut, `"info":{"total":null,"more":null}`: commands.CodePagingCut, "": commands.CodePagingCut, `"info":{"total":null,"more":null,"next":null}`: "", `"info":{"total":null,"more":null,"next":""}`: "",
-		}},
-		"cursor": {commands.CursorPages{LimitVar: limit, CursorVar: "after", Items: "rows", Next: "next", PageSize: 2, MaxItems: 100}, `"next":"a"`, map[string]string{
-			`"next":null`: "", `"next":""`: "", "": commands.CodePagingCut,
-		}},
+		"offset": {
+			commands.OffsetPages{LimitVar: limit, OffsetVar: "at", Items: "rows", Total: "info.total", PageSize: 2, MaxItems: 100}, `"info":{"more":null,"next":null,"total":4}`,
+			[]string{`"info":{"more":true,"next":"x","total":null}`, `"info":null`, `"info":{"more":null,"next":null}`, ""}, []string{`"info":{"more":null,"next":null,"total":4}`},
+		},
+		"number": {
+			commands.NumberPages{LimitVar: limit, PageVar: "at", Items: "rows", HasNext: "info.more", PageSize: 2, MaxItems: 100}, `"info":{"more":true,"next":null,"total":null}`,
+			[]string{`"info":{"more":null,"next":null,"total":null}`, `"info":null`, `"info":{"next":null,"total":null}`, ""}, []string{`"info":{"more":false,"next":null,"total":null}`},
+		},
+		"number of a count": {
+			commands.NumberPages{LimitVar: limit, PageVar: "at", Items: "rows", TotalPages: "info.total", PageSize: 2, MaxItems: 100}, `"info":{"more":null,"next":null,"total":2}`,
+			[]string{`"info":{"more":true,"next":"x","total":null}`, `"info":null`}, []string{`"info":{"more":null,"next":null,"total":2}`},
+		},
+		"relay": {
+			commands.RelayPages{FirstVar: limit, AfterVar: "after", Items: "rows", PageSize: 2, MaxItems: 100}, `"pageInfo":{"hasNextPage":true,"endCursor":"a"}`,
+			[]string{`"pageInfo":null`, `"pageInfo":{"hasNextPage":null,"endCursor":null}`, `"pageInfo":{"endCursor":null}`, `"pageInfo":{"hasNextPage":true,"endCursor":null}`, ""}, []string{`"pageInfo":{"hasNextPage":false,"endCursor":null}`},
+		},
+		"cursor in an object": {
+			commands.CursorPages{LimitVar: limit, CursorVar: "after", Items: "rows", Next: "info.next", PageSize: 2, MaxItems: 100}, `"info":{"more":null,"next":"a","total":null}`,
+			[]string{`"info":null`, `"info":{"more":null,"total":null}`, ""}, []string{`"info":{"more":null,"next":null,"total":null}`, `"info":{"more":null,"next":"","total":null}`},
+		},
+		"cursor": {commands.CursorPages{LimitVar: limit, CursorVar: "after", Items: "rows", Next: "next", PageSize: 2, MaxItems: 100}, `"next":"a"`, []string{""}, []string{`"next":null`, `"next":""`}},
 	} {
-		for later, code := range c.later {
+		for i, later := range append(slices.Clone(c.cuts), c.ends...) {
+			code := ""
+			if i < len(c.cuts) {
+				code = commands.CodePagingCut
+			}
 			var out, errs strings.Builder
 			sent, others := 0, ""
 			for _, field := range []string{"pageInfo", "info", "next"} { // which the style does not read
