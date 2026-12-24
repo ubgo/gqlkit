@@ -162,3 +162,52 @@ func TestATimeAgreesWithItsChoices(t *testing.T) {
 		typedByEveryWay(t, "T", choices, s, "", "must be one of")
 	}
 }
+
+// TestAChoiceIsTheValueTyped (blind test 8, J82): with Choices low and HIGH of
+// `enum E { low Low HIGH }`, `Low`, a value the hook took away, was sent as
+// low. A word is a value of the enum first, then one of its Choices.
+func TestAChoiceIsTheValueTyped(t *testing.T) {
+	t.Parallel()
+	const no = "must be one of"
+	for _, tc := range []struct {
+		kind    string
+		choices []string
+		want    map[string]string
+	}{
+		{"E", nil, map[string]string{"low": "low", "Low": "Low", "LOW": "", "high": "HIGH", "mid": ""}},
+		{"E", []string{"low", "HIGH"}, map[string]string{"low": "low", "Low": "", "LOW": "", "high": "HIGH", "HIGH": "HIGH", "mid": ""}},
+		{"E", []string{"Low"}, map[string]string{"low": "", "Low": "Low", "lOW": "", "HIGH": "", "high": ""}},
+		{"S", []string{"low", "Low", "HIGH"}, map[string]string{"low": "low", "Low": "Low", "LOW": "", "high": "HIGH"}},
+		{"S", []string{"low", "HIGH"}, map[string]string{"low": "low", "Low": "low", "LOW": "low", "high": "HIGH", "mid": ""}},
+	} {
+		for s, want := range tc.want {
+			t.Run(tc.kind+" "+strings.Join(tc.choices, "|")+" "+s, func(t *testing.T) {
+				t.Parallel()
+				typedByEveryWay(t, tc.kind, tc.choices, s, want, no)
+			})
+		}
+	}
+}
+
+// TestLimitReadsAWholeNumberAsArgumentsDo (J81's class: one reader of a number
+// typed as text): --limit takes a sign, zeros and spaces around it, as a
+// whole-number argument does, and no other notation.
+func TestLimitReadsAWholeNumberAsArgumentsDo(t *testing.T) {
+	t.Parallel()
+	list := waysList(t)
+	for s, want := range map[string]any{"5": 5.0, "+5": 5.0, "007": 7.0, " 5 ": 5.0, "1e1": nil, "1_0": nil, "0x5": nil, "5.0": nil, "0": nil, "-1": nil, "99999999999999999999": nil} {
+		for _, args := range [][]string{{"books", "--limit=" + s}, {"probe-i", "--v=" + s}} {
+			if args[0] == "probe-i" && (s == "0" || s == "-1") {
+				continue // whole numbers, and no page size
+			}
+			r := runWays(t, list, &waysCall{}, "", args...)
+			got := r.sent["v"]
+			if args[0] == "books" {
+				got = r.sent["first"]
+			}
+			if got != want || (want == nil) != (r.code == commandspec.ExitUsage) {
+				t.Errorf("%v: exit %d, sent %v, want %v: %s", args, r.code, got, want, r.stderr)
+			}
+		}
+	}
+}

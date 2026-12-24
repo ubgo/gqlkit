@@ -270,6 +270,29 @@ func MatchChoice(choices []string, s string, fold bool) (string, bool) {
 	return found, found != ""
 }
 
+// plainScalars are GraphQL's own scalars, none of which is an enum.
+var plainScalars = []string{"String", "ID", "Int", "Float", "Boolean"}
+
+// wordChoice is the choice of argument a that a text or an enum's value
+// names. An enum's is read as a value of the enum first: Choices may leave
+// out one of two values that differ only in case, and that one is refused,
+// not sent as the other.
+func (l *List) wordChoice(a *Arg, s string) (string, bool) {
+	fold := IsTrue(l.Flags.Enums.CaseInsensitive)
+	if slices.Contains(a.Choices, s) || !fold {
+		return MatchChoice(a.Choices, s, false)
+	}
+	if name := NamedType(a.Type); !slices.Contains(plainScalars, name) {
+		if t := l.TypeNamed(name); t != nil && t.Kind == ArgEnum {
+			if v, ok := MatchChoice(t.Choices, s, true); ok {
+				return MatchChoice(a.Choices, v, false)
+			}
+			return "", false
+		}
+	}
+	return MatchChoice(a.Choices, s, true)
+}
+
 // TakesChoice is the choice of argument a that s, a text of its kind, names
 // (s itself where it has none), and whether there is one: a text's or an
 // enum's in any case where the list says so (MatchChoice), any other kind's
@@ -303,7 +326,7 @@ func TakesChoice(l *List, a *Arg, s string, now time.Time) (choice string, ok bo
 			return v == w
 		}
 	default:
-		return MatchChoice(a.Choices, s, IsTrue(l.Flags.Enums.CaseInsensitive))
+		return l.wordChoice(a, s)
 	}
 	for _, ch := range a.Choices {
 		if ch == s || same(ch) {

@@ -34,7 +34,7 @@ An empty item is refused, never dropped (`--levels "$UNSET"`, `a,,b`, `a,`), whe
 
 ## Numbers
 
-A number is sent with every digit typed. Forms JSON lacks are sent as the number meant:
+Numbers are sent with every digit typed. Forms JSON lacks are sent as the number meant:
 
 | Typed | Sent |
 |---|---|
@@ -43,13 +43,13 @@ A number is sent with every digit typed. Forms JSON lacks are sent as the number
 | `+1.5` | `1.5` |
 | `007` | `7` |
 
-`0x10` and `1_000` are refused, as is a number past 32 bits where the API's type is `Int`.
+`0x10` and `1_000` are refused, as is a number past 32 bits for an `Int`.
 
 ## Text
 
 Text is sent byte for byte, a NUL and a byte order mark in it included; a secret read from stdin loses one last newline, a file argument none. Text that is not UTF-8 is refused from every source, since JSON cannot carry it; convert it first (`iconv -f latin1 -t utf-8`). So is half of an emoji in JSON (`"\ud83d"`, as JavaScript's `slice` may leave). A byte order mark before JSON is skipped. JSON from stdin whose first character starts none is refused there, the rest unread, also while the stream stays open.
 
-An enum value or a choice is taken in any case (`--role admin` is `ADMIN`), unless the app turned that off. Written exactly it is that; `Low`, where the enum has both `low` and `LOW`, is refused.
+An enum value or a choice is taken in any case (`--role admin` is `ADMIN`), unless the app turned that off. Written exactly it is that; `Low`, of both `low` and `LOW`, is refused; so is a value the app left out.
 
 Reading stops at a limit, so `/dev/zero` cannot fill the memory: 4 MB (4194304 bytes) for a secret that is no JSON and a typed answer, 256 MB (268435456 bytes) for the rest. Longer input is exit 2.
 
