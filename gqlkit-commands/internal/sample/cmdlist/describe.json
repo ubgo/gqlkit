@@ -169,12 +169,12 @@
           "type": "[EventKind!]",
           "kind": "enum",
           "list": true,
+          "listForm": "repeat the flag, or separate with commas",
           "choices": [
             "CREATED",
             "SHARED",
             "DELETED"
           ],
-          "listForm": "repeat the flag, or separate with commas",
           "doc": "of CREATED|SHARED|DELETED (repeat it, or split at commas)"
         },
         {

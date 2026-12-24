@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// UpdateEnv, set to 1, makes CheckPage write the real outputs into the page
+// UpdateEnv is the variable that, set to 1, makes Page.Check write the real outputs into the page
 // instead of failing. Read the diff before you commit it.
 const UpdateEnv = "TRYIT_UPDATE"
 

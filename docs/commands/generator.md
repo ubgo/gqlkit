@@ -195,7 +195,7 @@ func errorCodes(m *commandgen.Model) error {
 		"UNAUTHENTICATED": commandspec.ExitUnauthenticated, "FORBIDDEN": commandspec.ExitForbidden,
 		"CONFLICT": commandspec.ExitConflict, "RATE_LIMITED": commandspec.ExitRateLimited,
 	}
-	m.Errors.Segment = map[string]int{"NOT_FOUND": commandspec.ExitNotFound} // todo.NOT_FOUND too
+	m.Errors.Segment = map[string]int{"NOT_FOUND": commandspec.ExitNotFound} // in any part of a dotted code
 	m.Errors.HTTP = map[string]int{"404": exitWrongEndpoint}
 	m.Errors.Exits = map[string]string{strconv.Itoa(exitWrongEndpoint): "wrong_endpoint"}
 	return nil

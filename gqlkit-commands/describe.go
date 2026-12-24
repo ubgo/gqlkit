@@ -52,14 +52,14 @@ func (a *App) described(words []string) (any, error) {
 	if err != nil || !ok {
 		return nil, internal("the description of the commands is no JSON")
 	}
-	if len(words) > 0 {
-		return a.describedOne(all, words)
-	}
 	if a.opts.Version != "" {
 		all.Set("version", a.opts.Version)
 	}
 	if own := cobraFlags(a.root.PersistentFlags(), "kind", nil); len(own) > 0 {
 		all.Set("appFlags", own)
+	}
+	if len(words) > 0 {
+		return a.describedOne(all, words)
 	}
 	return all, nil
 }
@@ -79,14 +79,12 @@ func (a *App) describedOne(all *output.Object, words []string) (any, error) {
 		one = a.describedCobra(cmd)
 	}
 	out := &output.Object{}
-	out.Set("app", all.Values["app"])
-	if a.opts.Version != "" {
-		out.Set("version", a.opts.Version)
-	}
+	copyKeys(out, all, "app", "version")
 	out.Set("command", one)
 	typesOf(all, one, out)
 	out.Set("exitCodes", all.Values["exitCodes"])
 	out.Set("subCodes", all.Values["subCodes"])
+	copyKeys(out, all, "appFlags")
 	return out, nil
 }
 

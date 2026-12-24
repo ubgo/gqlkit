@@ -217,8 +217,8 @@ An error beside a page's data is exit 11 too, with the server's code: the other 
 A part nobody named, one the schema does not have, or one of the wrong type fails the generation, and the message lists what there is:
 
 ```
-commandgen: hook: Paging.Items is empty, and the answer is no list itself; the answer's lists are rows [Report!]!
-commandgen: hook: Paging.Next next: CustomerPage! has no field "next"; the answer has nextCursor String
+commandgen: hook: command report list: Paging.Items is empty, and the answer is no list itself; the answer's lists are rows [Report!]!
+commandgen: hook: command customer list: Paging.Next next: CustomerPage! has no field "next"; the answer has nextCursor String
 ```
 
 ## Pitfalls

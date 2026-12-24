@@ -256,7 +256,7 @@ func TestExitCodes(t *testing.T) {
 }
 
 // TestStatsOfAListThatIsNotWhole: a page of the todos comes with an error, so
-// todo stats prints no count and ends with that error.
+// the command prints no count and ends with that error.
 func TestStatsOfAListThatIsNotWhole(t *testing.T) {
 	row := `{"id":"1","text":"a","done":false,"tags":[],"createdAt":"2026-01-02T03:04:05Z","user":{"id":"u1","name":"Alice","role":"USER"}}`
 	n := 0

@@ -477,7 +477,7 @@ func TestDescribe(t *testing.T) {
 	ends := `"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"locked","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}`
 	list := `"flags":[{"flag":"environment","short":"e","arg":"environmentId","type":"ID","kind":"string","doc":"(from the app when left out)"}],"filled":["projectId","environmentId"],"runnerFlags":[{"key":"output","flag":"output","short":"o"}`
 	for line, says := range map[string][]string{
-		"": {`"version":"1.2.3"`, `"appFlags":[{"flag":"project","kind":"string","doc":"the project"}`, `"widget get"`, `"flags":[{"flag":"-o, --output","doc":"output format"}`},
+		"": {`"version":"1.2.3"`, `"widget get"`, `"flags":[{"flag":"-o, --output","doc":"output format"}`},
 		// One command, by any of its names, with the types it takes alone.
 		"var list":        {`{"app":"acme","version":"1.2.3","command":{"name":"variable list","kind":"query","operation":"variables",`, list, `"confirm":null`, `"secretPaths":[".[].value"],"secrets":"mask"}`},
 		"variable":        {`"command":{"name":"variable","aliases":["variables","var"],"kind":"group","summary":"Variables of a project","commands":["export","import","list","set"],"runs":"variable list",` + list},
@@ -495,12 +495,12 @@ func TestDescribe(t *testing.T) {
 		if code := s.run(append([]string{"describe", "--json"}, strings.Fields(line)...)...); code != 0 {
 			t.Errorf("describe %s: exit %d: %s", line, code, s.stderr.String())
 		}
-		for _, text := range append(says, ends) {
+		for _, text := range append(says, ends, `"appFlags":[{"flag":"project","kind":"string","doc":"the project"}`) {
 			if !strings.Contains(s.stdout.String(), text) {
 				t.Errorf("describe %s does not say %s:\n%s", line, text, s.stdout.String())
 			}
 		}
-		if line != "" && (strings.Contains(s.stdout.String(), `"appFlags"`) || strings.Contains(s.stdout.String(), `"commands":[{`)) {
+		if line != "" && strings.Contains(s.stdout.String(), `"commands":[{`) {
 			t.Errorf("describe %s has more than one command: %s", line, s.stdout.String())
 		}
 	}

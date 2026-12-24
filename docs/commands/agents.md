@@ -110,7 +110,7 @@ $ acme user upsert --name Zed --dry-run
 
 ```console
 $ acme describe --json todo delete
-{"app":"acme","version":"dev","command":{"name":"todo delete","kind":"mutation","operation":"deleteTodo","summary":"Delete a todo","positional":["id"],"flags":[{"flag":"id","arg":"id","type":"ID","kind":"string","required":true,"doc":"(required: the word ID or this flag)","positional":1}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"}],"confirm":{"message":"Delete todo {id}?","asks":"always"},"output":{"formats":["json","table","yaml"]},"returns":"Boolean!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"wrong_endpoint","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+{"app":"acme","version":"dev","command":{"name":"todo delete","kind":"mutation","operation":"deleteTodo","summary":"Delete a todo","positional":["id"],"flags":[{"flag":"id","arg":"id","type":"ID","kind":"string","required":true,"doc":"(required: the word ID or this flag)","positional":1}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"}],"confirm":{"message":"Delete todo {id}?","asks":"always"},"output":{"formats":["json","table","yaml"]},"returns":"Boolean!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"wrong_endpoint","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]},"appFlags":[{"flag":"host","kind":"string","doc":"server URL (also ACME_HOST; default http://localhost:8081)"}]}
 ```
 
 | Key of a command | |
@@ -122,7 +122,7 @@ $ acme describe --json todo delete
 | `confirm` | `null`, or the question and whether it asks `always` or `sometimes`. |
 | `output`, `paging`, `returns` | Its formats, columns and secret fields; how it pages; the type of the answer. |
 
-`inputs` and `enums` hold the types its JSON flags take, `exitCodes` and `subCodes` the codes. The whole description also has `flags`, `groups`, `commands` and `appFlags`, the flags of the app's root.
+`inputs` and `enums` hold the types its JSON flags take, `exitCodes` and `subCodes` the codes, `appFlags` the flags of the app's root. The whole description also has `flags`, `groups` and `commands`.
 
 ## llms.txt
 
