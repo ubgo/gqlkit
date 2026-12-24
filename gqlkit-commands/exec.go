@@ -337,8 +337,9 @@ func (inv *invocation) flagGiven(flag string) bool {
 // confirm asks before a command that has a confirmation; without a
 // terminal and no --yes it stops with exit 10. A confirmation with Match
 // asks for its argument's value typed back (confirmMatch). --dry-run asks
-// nothing and shows the question with each request (printDryRun); a value given with --confirm is compared all the same, and also
-// where the condition does not ask: the caller named what may change.
+// nothing and shows the question with each request (dryConfirm); a value
+// given with --confirm is compared all the same, and also where the
+// condition does not ask: the caller named what may change.
 func (inv *invocation) confirm(c *commandspec.Command, cl *call) error {
 	a := c.MatchArg()
 	named := a != nil && inv.flagGiven(commandspec.FlagConfirm)
@@ -347,11 +348,10 @@ func (inv *invocation) confirm(c *commandspec.Command, cl *call) error {
 			return err
 		}
 	}
-	msg, need, err := inv.confirmMessage(c, cl)
 	if inv.g.dryRun {
-		inv.question = msg
-		return err // the real run fails there too
+		return inv.dryConfirm(c, cl, named)
 	}
+	msg, need, err := inv.confirmMessage(c, cl)
 	if err != nil || !need || named {
 		return err
 	}
@@ -500,7 +500,14 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 	if asks, err := confirmAsks(c, vars); err != nil || !asks && whole {
 		return "", false, err
 	}
-	msg := c.Confirm.Message
+	msg, _ := inv.confirmText(c, cl, vars)
+	return msg, true, nil
+}
+
+// confirmText is the question over the variables as the server acts on them
+// (asServed); stand says that a dry run's stand-in shows in it.
+func (inv *invocation) confirmText(c *commandspec.Command, cl *call, vars map[string]any) (msg string, stand bool) {
+	msg = c.Confirm.Message
 	if msg == "" {
 		msg = "Run " + c.Name + "?"
 	}
@@ -516,6 +523,7 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 			v = commandspec.NoValue
 		}
 		all[name] = v
+		stand = stand || inv.isPending(v) && strings.Contains(msg, "{"+name+"}")
 	}
-	return fill(msg, all), true, nil
+	return fill(msg, all), stand
 }

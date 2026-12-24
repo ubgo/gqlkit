@@ -24,12 +24,11 @@ Examples run `acme` ([`examples/commands/acme/`](../../examples/commands/acme/RE
 
 ## The short version
 
-- Sign in as the app says (`acme --help`); acme reads its token from `ACME_TOKEN`.
+- Sign in as `acme --help` says; acme reads `ACME_TOKEN`.
 - Pipe a secret argument to its `--<flag>-stdin` switch. `--<flag> VALUE` is refused.
 - Pass `--yes` to commands that ask; without it they exit 10, unsent. One with a `match` takes `--confirm <value>`; one that asks only `sometimes` may run at once: `--dry-run` first. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) all accept `-y`.
-- Stdout is JSON (piped `--all`: NDJSON), stderr's last line the JSON error.
-- Branch on the [exit code](#exit-codes).
-- `describe --json` lists every command; `--dry-run` shows a request.
+- Stdout is JSON (piped `--all`: NDJSON), stderr's last line the JSON error, with the [exit code](#exit-codes).
+- `describe --json` lists every command.
 
 ## It never waits for input
 
@@ -60,11 +59,11 @@ $ acme todo list --limit 1
 {"id":"1","text":"Try the ping query","done":false,"priority":null,"tags":["demo","ping"],"user":{"id":"1","name":"Alice","email":null,"role":"USER"},"createdAt":"2025-01-15T09:30:00Z","metadata":{"priority_label":"low","source":"seed"}}
 ```
 
-Only the schema or `--select` changes it. `--jq` runs once over the answer, under `--all` or `--limit` over the collected list (`--all --jq length` counts). A run stopped at `MaxItems` (in `llms.txt`) is exit 11: its count means "at least". Data goes to stdout, notes to stderr.
+Only the schema or `--select` changes it. `--jq` runs over the answer, under `--all` or `--limit` over the collected list (`--all --jq length` counts). A run stopped at `MaxItems` (in `llms.txt`) is exit 11: its count means "at least". Notes go to stderr.
 
 ## Errors are one JSON line
 
-Every failure, the app's own commands' too, ends stderr with: `{"code","message","exit","path","requestId"}` (the last two when known). `code` is the server's when there is one, else the runner's own (`usage`, ...):
+Every failure, an app command's too, ends stderr with: `{"code","message","exit","path","requestId"}` (the last two when known). `code` is the server's when there is one, else the runner's own (`usage`, ...):
 
 ```console
 $ acme fail --code todo.NOT_FOUND
@@ -82,15 +81,15 @@ $ acme todo creat --text hello
 {"code":"usage","message":"unknown command \"creat\" for acme todo; run `acme todo --help` to list them","exit":2}
 ```
 
-`commands.HTTPSender` keeps a proxy's non-GraphQL code and message. A panic in the app's code is exit 1, `internal`, without its stack. A custom command running a program may end with its exit code alone.
+`commands.HTTPSender` keeps a proxy's non-GraphQL code and message. A panic in the app's code is exit 1, `internal`, no stack. A command running a program may end with its exit code alone.
 
 ## Exit codes
 
-Every app has the same codes and maps its errors to them with [`Errors`](generator.md#errors); `describe --json` and `llms.txt` list them:
+Every app has these codes and maps its errors to them with [`Errors`](generator.md#errors); `describe --json` and `llms.txt` list them:
 
 | Exit | Name | When | What a caller does |
 |---|---|---|---|
-| 0 | `ok` | Success, or stdout's reader left early. | Read stdout. |
+| 0 | `ok` | Success, or stdout's reader left. | Read stdout. |
 | 1 | `api_error` | The API refused the request, or the answer is not GraphQL (any 2xx status) or has the wrong shape. Also `hook_failed` (an app hook) and `internal` (an app bug). | Read `message`. |
 | 2 | `usage` | A bad command line or input JSON (an unknown field, a wrong kind), a missing value, unreadable files or stdin, a prompt without a terminal, a secret in argv. | Fix it. |
 | 3 | `unauthenticated` | No token or token refused (HTTP 401 or a mapped code). | Sign in. |
@@ -107,7 +106,7 @@ Every app has the same codes and maps its errors to them with [`Errors`](generat
 | 130 | `interrupted` | Ctrl-C, at any time ([output](example-walkthrough.md#errors-and-exit-codes)); outside a shell, SIGINT. | Check a change `message` names. |
 | 128+n | | A program run by a custom command was killed by signal n. | |
 
-The runner never retries. A failure after a mutation was sent says so: `(the change had run)`, `(the change was sent and may have run)` or `(an earlier change had run)`. Check before you run it again.
+The runner never retries. A failure after a mutation was sent says so: `(the change had run)`, `(the change was sent and may have run)` or `(an earlier change had run)`. Check before a rerun.
 
 ## Discover commands with describe
 
@@ -139,15 +138,15 @@ Every command below prints JSON when piped; every error, the app's own commands'
 The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 ```
 
-Full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` matches the binary and its `Mount` options. A description with Markdown (headings, fences) is quoted, so each `### ` line is a command.
+[Full page](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` matches the binary and its `Mount` options. A description with Markdown (headings, fences) is quoted, so each `### ` line is a command.
 
 ### Which llms.txt to publish
 
-Publish `cmdlist/llms.txt` with the binary: it is `describe --llms` when `gen/main.go` gets the flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its commands and mask mode.
+Publish `cmdlist/llms.txt`: it is `describe --llms` when `gen/main.go` gets the flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its commands and mask mode.
 
 ### Ship it as an agent skill
 
-A skill is a `SKILL.md`: front matter, then `describe --llms`. Each release:
+A `SKILL.md` is front matter, then `describe --llms`. Each release:
 
 ```sh
 { printf '%s\n' --- 'name: acme' 'description: Run acme commands.' --- ''; acme describe --llms; } > skills/acme/SKILL.md
@@ -155,16 +154,16 @@ A skill is a `SKILL.md`: front matter, then `describe --llms`. Each release:
 
 ## Preview with --dry-run
 
-`--dry-run` prints one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`. Secret variables are redacted; `confirm` is the run's question; no URL or headers.
+`--dry-run` prints one JSON line, `{lookups?, operation, kind, document, variables, confirm?, confirmUnsure?}`, and never calls `Send`. Secret variables are redacted; `confirm` is the run's question.
 
-`lookups` holds each lookup a real run sends, once, with its `document`; its variable a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
+`lookups` holds each lookup a real run sends, once and in order, with its `document` and `variables`; what one finds is a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`. `confirmUnsure` lists what hangs on one: `asks` (it may not ask at all), `text` (`confirm` shows a stand-in), `match` (`--confirm` was not compared).
 
 ```console
 $ acme todo complete-all --dry-run
 {"operation":"completeAllTodos","kind":"mutation","document":"mutation { completeAllTodos }","variables":{},"confirm":"Mark every todo done?"}
 ```
 
-It runs no hooks and ignores `--jq`.
+No hooks run; `--jq` is ignored.
 
 ## Secrets
 

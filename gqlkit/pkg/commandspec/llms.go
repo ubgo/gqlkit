@@ -289,6 +289,9 @@ func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
 		asks, silent = "May ask before running ("+conditionText(c.Confirm)+")", " When it does not ask, it runs at once."
 		if dry := here(FlagDryRun); dry != "" {
 			silent += " " + dry + " shows the question, if it asks, and sends nothing."
+			if conditionLooksUp(c) {
+				silent += " With `asks` in its `confirmUnsure`, only the run knows whether it asks."
+			}
 		}
 	}
 	if a := c.MatchArg(); a != nil {
@@ -323,14 +326,6 @@ func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
 		p.w("Paged: %s.\n\n", strings.Join(paged, ", "))
 	}
 	p.scopedFlags(c, here)
-}
-
-// conditionText says when a conditional confirmation asks.
-func conditionText(c *Confirm) string {
-	if c.If != nil {
-		return ConfirmInCode + " decides"
-	}
-	return "only when the jq expression `" + strings.NewReplacer("\r", " ", "\n", " ").Replace(c.When) + "` is true of the variables, defaults included"
 }
 
 // scopedFlags lists the runner flags whose scope line cannot say whether
