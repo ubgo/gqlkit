@@ -3,10 +3,12 @@ package commands_test
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/sample/cmdlist"
 )
@@ -117,5 +119,59 @@ func TestRegressionDataWithAFailingStatus(t *testing.T) {
 	var e *commands.Error
 	if !errors.As(got, &e) || code != 11 || e.Exit != 11 || !done || !strings.Contains(e.Message, "HTTP 500") {
 		t.Errorf("Do gives %v and %v, exit %d", done, got, code)
+	}
+}
+
+// M11: a declared root flag for one value is given once, wherever it stands.
+func TestRegressionRootFlagTwice(t *testing.T) {
+	t.Parallel()
+	for line, want := range map[string]int{
+		"widget get w1 --workspace x --workspace y":                 2,
+		"widget get w1 --workspace x --workspace x":                 2,
+		"--workspace x widget get w1 --workspace=y":                 2,
+		"--workspace=x widget --workspace y get w1":                 2,
+		"--workspace x widget get w1":                               0,
+		"widget get --workspace w1 -- --workspace":                  0,
+		"widget create --workspace x --name --workspace":            0,
+		"widget get w1 --workspace x --retries 1 --retries 2":       0,
+		"run --project a -- tool --project b --project c":           0,
+		"api graphql --query {viewer{id}} --project a --project=b":  2,
+		"describe widget --json --workspace x --workspace y --json": 2,
+	} {
+		s := &session{t: t}
+		s.code = func(code *cmdlist.Code) {
+			code.RunCommand = func(c *commands.Ctx, _ cmdlist.RunInput) error { c.RootFlag("project"); return nil }
+		}
+		code := s.run(strings.Fields(line)...)
+		if code != want || want == 2 && (len(s.requests) > 0 || !strings.Contains(s.failure().Message, "is given twice")) {
+			t.Errorf("%s: exit %d, want %d: %s", line, code, want, s.stderr.String())
+		}
+	}
+}
+
+// M11: a declared switch may say the same twice, and a list takes every item.
+func TestRegressionRootSwitchAndListTwice(t *testing.T) {
+	t.Parallel()
+	for line, want := range map[string]int{
+		"go --live --live": 0, "go --live --live=TRUE": 0, "go --live -l": 0, "go --tag a --tag b": 0, "go --live --live=false": 2, "--live=false go -l": 2,
+	} {
+		root := &cobra.Command{Use: "acme"}
+		root.PersistentFlags().BoolP("live", "l", false, "")
+		root.PersistentFlags().StringSlice("tag", nil, "")
+		app, err := commands.New(root, commands.Settings{Name: "acme", RootFlags: []string{"live", "tag"}}, commands.Options{
+			Stdout: io.Discard, Stderr: io.Discard, Terminal: &commands.Terminal{},
+			Send: func(contextOf, cobraCommand, commands.Request) (*commands.Response, error) { return nil, nil },
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd := &cobra.Command{Use: "go", Args: commands.Words(0)}
+		app.Run(cmd, func(*commands.Ctx, []string) error { return nil })
+		if err := app.Add(cmd); err != nil {
+			t.Fatal(err)
+		}
+		if code := app.Execute(strings.Fields(line)); code != want {
+			t.Errorf("%s: exit %d, want %d", line, code, want)
+		}
 	}
 }

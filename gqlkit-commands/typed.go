@@ -54,16 +54,27 @@ func (c *Ctx) rootEmpty() error {
 // word too many" would not say why.
 func switchesFirst(cmd *cobra.Command) error {
 	if r, ok := cmd.Context().Value(runKey{}).(*run); ok {
-		return wordAfterSwitch(cmd, r.args)
+		return wordAfterSwitch(cmd, r.args, r.app.set.RootFlags)
 	}
 	return nil
 }
 
 // wordAfterSwitch refuses "--force true": a switch takes its value with = only,
-// so the word would be an argument of its own.
-func wordAfterSwitch(cmd *cobra.Command, args []string) error {
+// so the word would be an argument of its own. And it refuses one of root, the
+// app's own flags, given twice: pflag keeps the last and forgets the other.
+func wordAfterSwitch(cmd *cobra.Command, args, root []string) error {
+	given := map[string]string{}
 	for i := 0; i < len(args) && args[i] != "--"; i++ {
 		f, takesNext := lastFlag(cmd.Flags(), args[i])
+		if f != nil && slices.Contains(root, f.Name) {
+			_, value, _ := strings.Cut(args[i], "=")
+			value = cmpText(value, "true") // of a switch, which may say the same twice
+			before, twice := given[f.Name]
+			if _, list := f.Value.(pflag.SliceValue); twice && !list && (f.NoOptDefVal == "" || !strings.EqualFold(value, before)) {
+				return usage("--%s is given twice", f.Name)
+			}
+			given[f.Name] = value
+		}
 		if takesNext {
 			i++
 			continue

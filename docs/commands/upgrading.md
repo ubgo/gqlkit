@@ -98,7 +98,7 @@ Look through this list for the scripts that call your program.
 | A flag for one value given twice | the last one counts | exit 2 |
 | An empty ID, `todo get ""` | sent | exit 2 |
 | `api graphql --yes` | taken | exit 2, unless `--yes` is on every command |
-| A flag of the root in `m.RootFlags` that is not used, or empty | ignored | exit 2 |
+| A flag of the root in `m.RootFlags` that is not used, empty, or given twice | ignored | exit 2 |
 | A field the app fills, in `--input-json` | taken | exit 2 |
 | `--select` or `--jq` beside a template or key-value format | often blank output | exit 2; without `-o` they print JSON |
 | A field missing that the schema says is there | printed as empty | exit 1 |

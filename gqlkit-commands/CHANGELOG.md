@@ -63,6 +63,7 @@ Why: a program that reads a command line needs to know what it takes, what it se
 - A page that lacks a field the paging reads (`pageInfo`, the next cursor, has-next, the total, the list itself) is exit 1 under `--select` too. It was taken for the last page: a cut list with exit 0.
 - A change whose answer is broken (`null` where the schema allows none, no such field, a list) fails with the note that it may have run.
 - Whole data under a failing HTTP status prints and is exit 11, and the message names the status; `Do` gives the data and that error. It was exit 0.
+- A flag of the root named in `RootFlags` and given twice, also once before the command and once after, is exit 2; the last one counted.
 
 ## [0.1.2] — 2026-12-23
 
