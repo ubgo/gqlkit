@@ -169,3 +169,70 @@ func hintedTable(t *testing.T, at, sdl, name, answer string) bool {
 	}
 	return true
 }
+
+// TestAHintedTableCanBePaged (blind test 9, K6): the line of a table hint
+// stays right once a hook pages the list, before it or after: m.Page makes
+// the items the rows, which the line does too. Every list of a page x where
+// it is x the order of the two hooks prints the items.
+func TestAHintedTableCanBePaged(t *testing.T) {
+	t.Parallel()
+	for items, item := range hintItems {
+		t.Run(items, func(t *testing.T) {
+			t.Parallel()
+			name := "rows"
+			if strings.HasPrefix(items, "edges") {
+				name = "edges"
+			}
+			for _, nested := range []bool{false, true} {
+				list, inner, path := name+": "+item[0], "", "."+name
+				answer := fmt.Sprintf(`{%q:[%s,%s]`, name, fmt.Sprintf(item[2], "k1"), fmt.Sprintf(item[2], "k2"))
+				if nested {
+					list, inner, path, answer = "data: Data", "type Data { "+list+" }", ".data."+name, `{"data":`+answer+"}"
+				}
+				sdl := strings.Join([]string{"type Page { meta: Meta " + list + " }", inner, item[1], "type Meta { nextToken: String total: Int }", "type Query { search(first: Int, startingAfter: String): Page! }"}, "\n")
+				page := func(items string) commandgen.Option {
+					return hook(func(m *commandgen.Model) error {
+						m.App.Name = "acme"
+						return m.Page(m.Field("search"), commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: "first", Cursor: "startingAfter", Next: ".meta.nextToken", Items: items})
+					})
+				}
+				res, err := buildWith(t, sdl, commandgen.Config{}, hook(func(m *commandgen.Model) error { m.App.Name = "acme"; return nil }))
+				if err != nil {
+					t.Fatal(err)
+				}
+				line := ""
+				for _, h := range res.Summary.Hints {
+					if _, l, ok := strings.Cut(h.Text, " in a hook: "); ok && h.Kind == commandgen.HintTable {
+						line = l
+					}
+				}
+				if line == "" {
+					if !nested && items != "edges of objects" {
+						t.Errorf("no line for\n%s", sdl)
+					}
+					continue // the hint names the lists the command does not select
+				}
+				table := hook(func(m *commandgen.Model) error { return actOnHint(m, "search", line) })
+				if from := hintFrom.FindStringSubmatch(line); from != nil && strings.Trim(from[1]+from[2], `"`) != path {
+					// Its rows are below the list's items: paged by the list,
+					// it would read a row where there is none.
+					if _, err := buildWith(t, sdl, commandgen.Config{}, table, page(path)); err == nil || !strings.Contains(err.Error(), "in m.Page") {
+						t.Errorf("nested %v: %s, paged by %s: %v, want what to do", nested, line, path, err)
+					}
+					path = strings.Trim(from[1]+from[2], `"`)
+				}
+				for order, hooks := range map[string][]commandgen.Option{"the line, then the page": {table, page(path)}, "the page, then the line": {page(path), table}} {
+					if _, err := buildWith(t, sdl, commandgen.Config{}, hooks...); err != nil {
+						t.Errorf("nested %v, %s: %s: %v", nested, order, line, err)
+						continue
+					}
+					e := newEnv(t, genListWith(t, sdl, commandgen.Config{}, hooks...))
+					e.fake.on("search", answer+`,"meta":{"nextToken":"c10","total":23}}`)
+					if r := e.run("", "search", "-o", "table", "--limit", "2"); r.code != 0 || !strings.Contains(r.stdout, "k1") || !strings.Contains(r.stdout, "k2") || strings.Contains(r.stdout, "c10") {
+						t.Errorf("nested %v, %s: %s: exit %d, not the items: %q %s", nested, order, line, r.code, r.stdout, r.stderr)
+					}
+				}
+			}
+		})
+	}
+}

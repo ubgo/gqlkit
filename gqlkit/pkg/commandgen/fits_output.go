@@ -106,6 +106,9 @@ func (g *generator) outputFits(c *commandspec.Command) []error {
 	if o == nil || !sendsDocument(c) {
 		return nil
 	}
+	if err := pagedRows(c); err != nil {
+		return one(err)
+	}
 	printed := g.printed(c)
 	var errs []error
 	if row, err := rowsAt("Output.From", o.From, printed); err != nil {
@@ -128,6 +131,25 @@ func (g *generator) outputFits(c *commandspec.Command) []error {
 		return softened(errs, "an after hook or the wrapper must add it")
 	}
 	return errs
+}
+
+// pagedRows settles the From of a command that paging gives its rows: one
+// that names the items as paging does is those rows, and one that reads the
+// items of the paged list would read each row for the answer it was in.
+func pagedRows(c *commandspec.Command) error {
+	if c.Paging == nil || c.Output.From == "" {
+		return nil
+	}
+	from, items := c.Output.From, c.Paging.Items
+	switch rest, below := strings.CutPrefix(from, "["+items); {
+	case fieldPath.MatchString(from):
+	case from == items:
+		c.Output.From = ""
+		dropEmptyOutput(c)
+	case below && fieldPath.MatchString(items) && (strings.HasPrefix(rest, "[") || strings.HasPrefix(rest, " ")):
+		return fmt.Errorf("Output.From %s reads the items of %s, and paging makes those the rows: page by it instead, with Items: %q in m.Page, or take From out", from, items, from)
+	}
+	return nil
 }
 
 // sendsDocument reports whether the runner sends the command's document
