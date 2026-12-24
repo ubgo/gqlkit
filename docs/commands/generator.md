@@ -276,7 +276,7 @@ func widgetDeleteCommand(app *commands.App, code Code) *cobra.Command {
 }
 ```
 
-Never edit these files. Commit them: the git diff is the review of a hook or a schema change.
+Never edit these files. Commit them: the git diff reviews a hook or a schema change.
 
 ## The types
 
