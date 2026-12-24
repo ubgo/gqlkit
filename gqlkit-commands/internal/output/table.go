@@ -15,7 +15,7 @@ import (
 // Column is one column of a table: a jq path in a row, or a function of the app.
 type Column struct {
 	Title, Path string
-	Cell        func(row map[string]any) string
+	Cell        func(row any) (string, error)
 }
 
 // displayWidth measures text in terminal columns: a CJK character or an emoji
@@ -30,7 +30,7 @@ func writeTable(w io.Writer, v any, cols []Column, o Options) error {
 	if len(rows) > 0 && !slices.ContainsFunc(rows, isObject) {
 		return writePlain(w, rows)
 	}
-	if o.PlainColumns || len(cols) == 0 || !fits(rows, o.ColumnKeys) {
+	if o.PlainColumns || len(cols) == 0 {
 		cols = plainColumns(rows)
 		if len(cols) == 0 && len(rows) > 0 {
 			return ErrNoColumns
@@ -91,43 +91,6 @@ func writeLines(w io.Writer, lines [][]string, cols int) error {
 	return nil
 }
 
-// fits is whether every row has the fields the columns were made for.
-func fits(rows []any, keys []string) bool {
-	for _, r := range rows {
-		obj, ok := asObject(r)
-		if !ok {
-			return r == nil
-		}
-		for _, k := range keys {
-			if _, has := obj.Values[k]; !has {
-				return false
-			}
-		}
-	}
-	return true
-}
-
-// SharedKeys are the fields every row of an answer has.
-func SharedKeys(v any, o Options) []string {
-	v, err := under(v, o)
-	if err != nil {
-		return nil
-	}
-	var shared []string
-	first := true
-	for _, r := range rowsOf(v) {
-		obj, ok := asObject(r)
-		switch {
-		case !ok:
-		case first:
-			shared, first = slices.Clone(obj.Keys), false
-		default:
-			shared = slices.DeleteFunc(shared, func(k string) bool { _, has := obj.Values[k]; return !has })
-		}
-	}
-	return shared
-}
-
 // plainColumns are the fields of the rows that hold no object and no list, in
 // the order they first appear: rows of several types show the fields of each.
 func plainColumns(rows []any) []Column {
@@ -149,7 +112,8 @@ func plainColumns(rows []any) []Column {
 	return cols
 }
 
-// title is a field's name as a title: "createdAt" is "CREATED AT".
+// title is a field's name as a title: "firstName" is "FIRST NAME" and
+// "createdAt" is "CREATED".
 func title(field string) string {
 	var b strings.Builder
 	var before rune
@@ -162,7 +126,11 @@ func title(field string) string {
 		}
 		before = r
 	}
-	return strings.TrimSpace(b.String())
+	text := strings.TrimSpace(b.String())
+	if short := strings.TrimSuffix(text, " AT"); short != "" {
+		return short
+	}
+	return text
 }
 
 // text is one cell. A row that is the mask, or null, has it for every column.
@@ -172,7 +140,7 @@ func (c Column) text(row any, o Options) (string, error) {
 		return Text(row), nil
 	}
 	if c.Cell != nil {
-		return c.app(ForGo(obj).(map[string]any), o), nil
+		return c.Cell(obj)
 	}
 	if name, ok := strings.CutPrefix(c.Path, "."); ok {
 		if v, has := obj.Values[strings.Trim(name, `"`)]; has {
@@ -188,20 +156,6 @@ func (c Column) text(row any, o Options) (string, error) {
 		texts[i] = cell(x, o.Now)
 	}
 	return strings.Join(texts, ","), nil
-}
-
-// app is what a function of the app makes of a row. One that panics because the
-// mask stands where it takes an object gives the mask: the request has run.
-func (c Column) app(row map[string]any, o Options) (text string) {
-	defer func() {
-		if p := recover(); p != nil {
-			if o.Mask == "" || !holds(row, o.Mask) {
-				panic(p)
-			}
-			text = o.Mask
-		}
-	}()
-	return c.Cell(row)
 }
 
 // cell is a value in a table; a time is how long ago it was.

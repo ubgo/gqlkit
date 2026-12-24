@@ -18,8 +18,6 @@ var (
 	dotenvKey = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.-]*$`)
 )
 
-var fieldPath = regexp.MustCompile(`^\.[A-Za-z_][A-Za-z0-9_]*$`)
-
 type pair struct {
 	key, value string
 	null       bool
@@ -87,24 +85,27 @@ func readPair(row any, f Format, o Options) (pair, error) {
 	return p, checkPair(p, f)
 }
 
-// readField is what a jq path finds in a row, as text.
+// readField is the field at a path ("owner.name") in a row, as text. One that
+// is not there is no empty value. Where a masked object stands in the way it is
+// the mask.
 func readField(row any, path string, o Options) (text string, null bool, err error) {
-	// A field that --jq dropped is no empty value.
-	if obj, isObj := asObject(row); isObj && fieldPath.MatchString(path) {
-		if _, has := obj.Values[path[1:]]; !has {
-			return "", false, fmt.Errorf("a row has no field %s", path[1:])
+	v := row
+	for _, name := range strings.Split(path, ".") {
+		if v == nil {
+			return "", true, nil
+		}
+		if o.Mask != "" && v == o.Mask {
+			return o.Mask, false, nil
+		}
+		obj, ok := asObject(v)
+		if !ok {
+			return "", false, fmt.Errorf("a row has no object to read %s from", path)
+		}
+		if v, ok = obj.Values[name]; !ok {
+			return "", false, fmt.Errorf("a row has no field %s", path)
 		}
 	}
-	res, err := pathIn(row, path, o)
-	switch {
-	case err != nil:
-		return "", false, err
-	case len(res) > 1:
-		return "", false, fmt.Errorf("a row has several values at %s, and a key or its value is one", path)
-	case len(res) == 0 || res[0] == nil:
-		return "", true, nil
-	}
-	return Text(res[0]), false, nil
+	return Text(v), v == nil, nil
 }
 
 func checkPair(p pair, f Format) error {

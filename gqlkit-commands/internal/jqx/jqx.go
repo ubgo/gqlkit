@@ -3,10 +3,8 @@ package jqx
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"math/big"
 	"reflect"
 	"strings"
 	"sync"
@@ -112,24 +110,4 @@ func unknownFormat(v reflect.Value) string {
 		}
 	}
 	return ""
-}
-
-// maxExact is the largest whole number up to which a float64 holds every one.
-const maxExact = 1 << 53
-
-// Number is a JSON number for Go code: a float64, or an int or *big.Int for a
-// whole number a float64 would round (an id above 2^53).
-func Number(n json.Number) any {
-	f, err := n.Float64()
-	if err != nil {
-		return n.String()
-	}
-	i, whole := new(big.Int).SetString(n.String(), 10)
-	switch {
-	case !whole, i.IsInt64() && i.Int64() >= -maxExact && i.Int64() <= maxExact:
-		return f
-	case i.IsInt64():
-		return int(i.Int64())
-	}
-	return i
 }

@@ -1,0 +1,99 @@
+package commands
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"log/slog"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+)
+
+// Secret is a secret argument or a secret field of an answer. However it is
+// printed, logged or encoded it reads [redacted]; only Reveal gives its text,
+// for a program or a file that needs it. Ctx.Show gives what may be printed.
+type Secret struct {
+	text string
+	// number says that the server knows it as a number or a switch, no text.
+	number bool
+	// open: the command may show it, or it is no secret beside its When field.
+	open bool
+}
+
+// Reveal is the real text.
+func (s Secret) Reveal() string { return s.text }
+
+// IsZero is whether there is no text.
+func (s Secret) IsZero() bool { return s.text == "" }
+
+// String hides the secret.
+func (Secret) String() string { return redacted }
+
+// GoString hides the secret from %#v.
+func (Secret) GoString() string { return redacted }
+
+// Format hides the secret from every verb.
+func (Secret) Format(f fmt.State, _ rune) { _, _ = io.WriteString(f, redacted) }
+
+// MarshalJSON hides the secret.
+func (Secret) MarshalJSON() ([]byte, error) { return output.Marshal(redacted) }
+
+// MarshalText hides the secret.
+func (Secret) MarshalText() ([]byte, error) { return []byte(redacted), nil }
+
+// LogValue hides the secret from log/slog.
+func (Secret) LogValue() slog.Value { return slog.StringValue(redacted) }
+
+// sealed is how a secret of an answer is given to its Go type: with what the
+// answer beside it says.
+type sealed struct {
+	Value json.RawMessage `json:"$secret"`
+	Open  bool            `json:"$open"`
+}
+
+// UnmarshalJSON reads a text, a number or a switch.
+func (s *Secret) UnmarshalJSON(b []byte) error {
+	var in sealed
+	if json.Unmarshal(b, &in) == nil && in.Value != nil {
+		b = in.Value
+	}
+	v, err := output.Decode(b)
+	if err != nil {
+		return err
+	}
+	switch v.(type) {
+	case nil:
+		*s = Secret{}
+		return nil
+	case *output.Object, []any:
+		return fmt.Errorf("a secret is a text or a number")
+	}
+	_, isText := v.(string)
+	*s = Secret{text: output.Text(v), number: !isText, open: in.Open}
+	return nil
+}
+
+// Show is the text of a secret this command may print: the real one when its
+// operation shows its secrets, when the answer says that it is none, or with
+// --show-secrets; else the mask. In the mask mode it is always the mask.
+func (c *Ctx) Show(s Secret) string {
+	if c.MaskSecrets() || !s.open && !c.flags.showSecrets.on() {
+		return c.Mask()
+	}
+	return s.Reveal()
+}
+
+// MarkSecret hides text in everything this run prints but answers, and gives it
+// as a Secret.
+func (c *Ctx) MarkSecret(text string) Secret {
+	c.run.secrets.add(text)
+	return Secret{text: text}
+}
+
+// sent is the value a request sends for a secret.
+func (s Secret) sent() any {
+	if s.number {
+		return json.Number(s.Reveal())
+	}
+	return s.Reveal()
+}

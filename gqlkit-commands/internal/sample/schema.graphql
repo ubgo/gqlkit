@@ -10,6 +10,8 @@ enum Visibility { PUBLIC PRIVATE }
 enum ImportMode { MERGE REPLACE }
 
 type Query {
+  "The workspace of the token."
+  workspace: Workspace!
   "The signed-in user."
   viewer: User!
   "One widget by id"
@@ -18,6 +20,8 @@ type Query {
   widgets(workspaceId: ID!, filter: WidgetFilter, first: Int, after: String): WidgetConnection!
   "Jobs of a workspace"
   jobs(workspaceId: ID!, state: JobState, limit: Int, offset: Int): JobPage!
+  "Accounts of every source"
+  accountSources(workspaceId: ID!): [AccountSource!]!
   "What happened in a workspace"
   events(filter: EventFilter, page: PageInput): EventPage!
   "Every report"
@@ -41,6 +45,8 @@ type Mutation {
   importVariables(projectId: ID!, items: [VariableInput!]!, mode: ImportMode = MERGE): [Variable!]!
 }
 
+type Workspace { id: ID! name: String! }
+
 type User { id: ID! name: String! apiToken: String! }
 
 type Widget { id: ID! name: String! color: Color owner: User createdAt: Time! tags: [String!]! }
@@ -50,6 +56,10 @@ type PageInfo { hasNextPage: Boolean! endCursor: String }
 type Job { id: ID! state: JobState! progress: Float }
 type JobPage { rows: [Job!]! page: PageFacts! }
 type PageFacts { total: Int! limit: Int! offset: Int! }
+
+type AccountSource { source: Source! accounts: [Account!]! }
+type Source { id: ID! name: String! }
+type Account { id: ID! name: String! createdAt: Time! }
 
 type Event { id: ID! kind: EventKind! at: Time! }
 type EventPage { items: [Event!]! next: String }

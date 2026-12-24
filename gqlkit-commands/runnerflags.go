@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -23,6 +22,8 @@ type ownFlag struct {
 	text   string
 	given  bool
 	toggle bool
+	// wrong is why the flag cannot be meant; said once the command runs.
+	wrong string
 }
 
 func (f *ownFlag) String() string { return f.text }
@@ -35,14 +36,15 @@ func (f *ownFlag) Type() string {
 
 func (f *ownFlag) Set(text string) error {
 	if f.toggle {
-		on, err := strconv.ParseBool(text)
+		on, err := readBool(text)
 		if err != nil {
-			return errors.New("it is true or false")
+			f.wrong = err.Error()
+			return nil
 		}
 		text = strconv.FormatBool(on)
 	}
-	if f.given && f.text != text {
-		return errors.New("it is given twice")
+	if f.given && (!f.toggle || f.text != text) {
+		f.wrong = "is given twice"
 	}
 	f.text, f.given = text, true
 	return nil
@@ -165,6 +167,11 @@ func (a *App) everywhere() {
 
 // check refuses what the runner's flags cannot mean, before anything is sent.
 func (f *runnerFlags) check(a *App) error {
+	for _, x := range []*ownFlag{&f.output, &f.format, &f.json, &f.jq, &f.sel, &f.showSecrets, &f.noHeaders, &f.dryRun, &f.yes} {
+		if x.wrong != "" {
+			return usage("--%s %s", x.name, x.wrong)
+		}
+	}
 	if f.out == nil {
 		return nil
 	}

@@ -24,25 +24,21 @@ type Format struct {
 	Columns    []Column
 	// Template is a template's text.
 	Template string
-	// Style, Key and Value are a key-value format's: Key and Value are jq over
-	// a row.
+	// Style, Key and Value are a key-value format's: Key and Value are paths of
+	// fields in a row.
 	Style, Key, Value string
-	Render            func(w io.Writer, data any) error
+	Render            func(w io.Writer, rows []any) error
 }
 
 // Options says how one value is written.
 type Options struct {
 	Context context.Context
-	// Rows is jq from an answer to its rows, for every format but JSON and YAML.
-	// It is left alone where the answer lacks the first field it reads: jq has
-	// taken the rows out already.
+	// Rows is jq from the value to its rows, for every format but JSON and YAML.
+	// "" is the value itself.
 	Rows string
 	// PlainColumns makes a table's columns from its rows' plain fields: --select
-	// asked for other fields than the columns read.
+	// or --jq gave them other fields than the columns read.
 	PlainColumns bool
-	// ColumnKeys are the fields a row had before --jq. Rows that lack one of
-	// them have other fields than the columns read, as with PlainColumns.
-	ColumnKeys []string
 	// Pretty indents JSON.
 	Pretty    bool
 	NoHeaders bool
@@ -82,7 +78,7 @@ func (f Format) Write(w io.Writer, v any, o Options) error {
 	case commandspec.FormatTemplate:
 		err = writeTemplate(&out, v, f)
 	case commandspec.FormatGo:
-		if err = f.Render(&out, v); err != nil {
+		if err = f.Render(&out, rowsOf(v)); err != nil {
 			err = fmt.Errorf("the format %s: %w", f.Name, err)
 		}
 	default:
@@ -99,26 +95,21 @@ func (f Format) Write(w io.Writer, v any, o Options) error {
 	return err
 }
 
-// firstField is the field a path of rows starts with.
-var firstField = regexp.MustCompile(`^\[?\.([A-Za-z_][A-Za-z0-9_]*)`)
+// plainPath is a path that needs no jq: walked by hand it keeps the order of the
+// keys.
+var plainPath = regexp.MustCompile(`^\.[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$`)
 
 // under is the part of v that holds the rows.
 func under(v any, o Options) (any, error) {
-	m := firstField.FindStringSubmatch(o.Rows)
-	obj, ok := asObject(v)
-	if m == nil || !ok {
+	switch {
+	case o.Rows == "", o.Rows == ".", v == nil:
 		return v, nil
-	}
-	if _, has := obj.Values[m[1]]; !has {
-		return v, nil
-	}
-	// A plain path is walked by hand, which keeps the order of the keys.
-	if o.Rows == "."+m[1] {
-		return orEmpty(obj.Values[m[1]]), nil
+	case plainPath.MatchString(o.Rows):
+		return orEmpty(At(v, o.Rows[1:])), nil
 	}
 	res, err := jqx.Run(o.Context, o.Rows, Plain(v))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("the rows cannot be read: %w", err)
 	}
 	if len(res) == 1 {
 		return orEmpty(res[0]), nil

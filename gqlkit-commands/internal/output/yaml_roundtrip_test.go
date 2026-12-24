@@ -160,7 +160,7 @@ func TestYAMLReadsBack(t *testing.T) {
 		// The key-value format's yaml style, the text as key and value.
 		var b bytes.Buffer
 		row := []any{map[string]any{"k": s, "v": s}}
-		if err := (Format{Kind: commandspec.FormatKeyValue, Style: commandspec.KVYAML, Key: ".k", Value: ".v"}).Write(&b, row, Options{Context: t.Context()}); err != nil {
+		if err := (Format{Kind: commandspec.FormatKeyValue, Style: commandspec.KVYAML, Key: "k", Value: "v"}).Write(&b, row, Options{Context: t.Context()}); err != nil {
 			t.Fatal(err)
 		}
 		texts, want = append(texts, b.String()), append(want, jsonOf(t, []any{map[string]any{s: s}}))

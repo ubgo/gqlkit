@@ -1,0 +1,145 @@
+package commands
+
+import (
+	"encoding/json"
+	"fmt"
+	"math/big"
+	"reflect"
+	"strings"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+)
+
+// misfit says where a decoded answer cannot be read into a Go type: a field that
+// is missing or null and may not be, or a value of another kind. Go would read
+// the first as an empty value without a word. "" is a fit.
+//
+// A field may be null where its type is a pointer or its tag says omitzero.
+func misfit(v any, t reflect.Type, at string) string {
+	wrong := func(kind string) string { return at + " is " + kindOf(v) + ", and must be " + kind }
+	if t.Kind() == reflect.Pointer {
+		if v == nil {
+			return ""
+		}
+		return misfit(v, t.Elem(), at)
+	}
+	switch {
+	case t == rawType:
+		return ""
+	case v == nil:
+		return at + " is null, and must not be"
+	case t == secretType:
+		switch v.(type) {
+		case *output.Object, []any:
+			return wrong("a plain value")
+		}
+		return ""
+	case t == reflect.TypeFor[ID]():
+		if _, ok := v.(json.Number); ok {
+			return ""
+		}
+	case t == reflect.TypeFor[json.Number]():
+		if _, ok := v.(json.Number); !ok {
+			return wrong("a number")
+		}
+		return ""
+	}
+	switch t.Kind() {
+	case reflect.String:
+		if _, ok := v.(string); !ok {
+			return wrong("a text")
+		}
+	case reflect.Bool:
+		if _, ok := v.(bool); !ok {
+			return wrong("true or false")
+		}
+	case reflect.Int:
+		n, _ := v.(json.Number)
+		if i, ok := new(big.Int).SetString(n.String(), 10); !ok || !i.IsInt64() {
+			return wrong("a whole number")
+		}
+	case reflect.Slice:
+		list, ok := v.([]any)
+		if !ok {
+			return wrong("a list")
+		}
+		for i, x := range list {
+			if x == nil && t.Elem().Kind() == reflect.Slice {
+				continue
+			}
+			if why := misfit(x, t.Elem(), fmt.Sprintf("%s[%d]", at, i)); why != "" {
+				return why
+			}
+		}
+	case reflect.Struct:
+		o, ok := v.(*output.Object)
+		if !ok {
+			return wrong("an object")
+		}
+		return misfitField(o, t, at)
+	}
+	return ""
+}
+
+func misfitField(o *output.Object, t reflect.Type, at string) string {
+	for i := range t.NumField() {
+		f := t.Field(i)
+		name, options, _ := strings.Cut(f.Tag.Get("json"), ",")
+		x, has := o.Values[name]
+		nullable := strings.Contains(options, "omitzero")
+		switch {
+		case nullable && x == nil:
+			continue
+		case !has:
+			return at + " has no field " + name
+		}
+		if why := misfit(x, f.Type, at+"."+name); why != "" {
+			return why
+		}
+	}
+	return ""
+}
+
+func kindOf(v any) string {
+	switch v.(type) {
+	case nil:
+		return "null"
+	case string:
+		return "a text"
+	case bool:
+		return "true or false"
+	case []any:
+		return "a list"
+	case *output.Object:
+		return "an object"
+	}
+	return "a number"
+}
+
+// readInto is a decoded answer as its Go type, its secret fields sealed with
+// whether they may be shown.
+func readInto[R any](v any, secrets []SecretField, show bool) (out R, err error) {
+	if why := misfit(v, reflect.TypeFor[R](), "data"); why != "" {
+		return out, wrongAnswer(why)
+	}
+	for _, f := range secrets {
+		v = eachSecret(v, f, func(x any, public bool) any { return seal(x, public || show) })
+	}
+	raw, err := output.Marshal(v)
+	if err == nil {
+		err = json.Unmarshal(raw, &out)
+	}
+	if err != nil {
+		return out, wrongAnswer(err.Error())
+	}
+	return out, nil
+}
+
+// seal is what Secret.UnmarshalJSON reads.
+func seal(v any, open bool) any {
+	return &output.Object{Keys: []string{"$secret", "$open"}, Values: map[string]any{"$secret": v, "$open": open}}
+}
+
+func wrongAnswer(why string) error {
+	return &Error{Code: CodeAPIError, Message: "the answer is not what was asked for: " + why, Exit: ExitAPIError}
+}

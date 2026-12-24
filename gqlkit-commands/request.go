@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -13,18 +14,31 @@ import (
 	"github.com/vektah/gqlparser/v2/parser"
 )
 
-// ErrDryRun is what Ctx.Lookup returns on a dry run. Return it as it is: the
-// request printed then says that the value is looked up.
-var ErrDryRun = errors.New("a dry run looks nothing up")
+// ErrDryRun is what Do, Run and Lookup return on a dry run, which sends
+// nothing. Return it as it is: the program then ends with exit 0.
+var ErrDryRun = errors.New("a dry run sends nothing")
 
-// Do sends a generated operation. A nil Result with a nil error is a dry run,
-// which printed the request. An answer that came with data and errors is a
-// Result and the exit-11 error, so whoever checks err alone stops.
-func (c *Ctx) Do(op *Operation, vars map[string]any) (*Result, error) {
-	req := Request{Command: op.Command, Operation: op.Field, Kind: op.Kind, Document: op.Document, Variables: vars, Sensitive: op.Sensitive}
+// answer is the value of an operation's root field.
+type answer struct {
+	v any
+	// secrets are its secret fields: the operation's, or --select's.
+	secrets []SecretField
+	// partial is the exit-11 error of an answer that came with errors.
+	partial *Error
+}
+
+// ask sends an operation. selectable says that --select applies to it.
+func (c *Ctx) ask(op *operation, vars map[string]any, selectable bool) (*answer, error) {
+	if err := c.ready(); err != nil {
+		return nil, err
+	}
+	raw, err := output.Marshal(vars)
+	if err != nil {
+		return nil, internal("the variables are no JSON: %v", err)
+	}
+	req := Request{Command: op.Command, Operation: op.Field, Kind: op.Kind, Document: op.Document, Variables: raw, Sensitive: op.Sensitive}
 	fields := op.Secrets
-	if c.flags.sel.given && c.flags.out.spec.Op == op {
-		var err error
+	if selectable && c.flags.sel.given {
 		if req.Document, err = selecting(op, c.flags.sel.text); err != nil {
 			return nil, err
 		}
@@ -34,39 +48,66 @@ func (c *Ctx) Do(op *Operation, vars map[string]any) (*Result, error) {
 		fields = below(fields, op.Field)
 	}
 	if c.DryRun() {
-		return nil, c.printRequest(req)
+		if err := c.run.printRequest(req); err != nil {
+			return nil, err
+		}
+		return nil, ErrDryRun
 	}
 	resp, err := c.send(req)
 	if err != nil {
 		return nil, err
 	}
+	return c.answerOf(op, resp, fields)
+}
+
+func (c *Ctx) answerOf(op *operation, resp *Response, fields []SecretField) (*answer, error) {
 	raw, partial, err := c.app.rootValue(op, resp)
 	if err != nil {
 		return nil, err
 	}
-	res, err := c.newResult(op, raw, fields)
-	if err != nil {
-		return nil, err
-	}
-	if partial != nil {
-		return res, partial
-	}
-	return res, nil
-}
-
-func (c *Ctx) newResult(op *Operation, raw json.RawMessage, fields []SecretField) (*Result, error) {
 	v, err := output.Decode(raw)
 	if err != nil {
-		return nil, internal("the answer is no JSON: %v", err)
+		return nil, wrongAnswer("its data is no JSON")
 	}
 	c.run.secrets.keepSecrets(v, fields)
-	res := &Result{raw: raw, op: op, secrets: fields, shown: raw}
-	if c.masks(op != nil && op.ShowSecrets, JSON) {
-		if res.shown, err = output.Marshal(maskIn(v, fields, c.app.set.Mask)); err != nil {
-			return nil, internal("the answer is no JSON: %v", err)
-		}
+	return &answer{v: v, secrets: fields, partial: partial}, nil
+}
+
+// lookup is ask for a query that is sent once a run.
+func (c *Ctx) lookup(op *operation, vars map[string]any) (*answer, error) {
+	if op.Kind != KindQuery {
+		return nil, internal("a lookup only reads, and %s is a %s", op.Command, op.Kind)
 	}
-	return res, nil
+	raw, err := output.Marshal(vars)
+	if err != nil {
+		return nil, internal("the variables are no JSON: %v", err)
+	}
+	line, err := output.Marshal(struct {
+		Document  string          `json:"document"`
+		Variables json.RawMessage `json:"variables"`
+	}{op.Document, raw})
+	if err != nil {
+		return nil, internal("the variables are no JSON: %v", err)
+	}
+	key := string(line)
+	if c.DryRun() {
+		c.run.planning.Lock()
+		defer c.run.planning.Unlock()
+		if !slices.Contains(c.run.planned, key) {
+			c.run.planned = append(c.run.planned, key)
+		}
+		return nil, ErrDryRun
+	}
+	c.run.looking.Lock()
+	defer c.run.looking.Unlock()
+	resp, known := c.run.lookups[key]
+	if !known {
+		if resp, err = c.send(Request{Command: "lookup", Operation: op.Field, Kind: op.Kind, Document: op.Document, Variables: raw}); err != nil {
+			return nil, err
+		}
+		c.run.lookups[key] = resp
+	}
+	return c.answerOf(op, resp, op.Secrets)
 }
 
 // below are the paths that lead through a root field, from its value.
@@ -81,7 +122,7 @@ func below(fields []SecretField, root string) []SecretField {
 }
 
 // selecting is an operation's document with other fields asked for.
-func selecting(op *Operation, selection string) (string, error) {
+func selecting(op *operation, selection string) (string, error) {
 	doc, err := parser.ParseQuery(&ast.Source{Input: op.Document})
 	if err != nil || len(doc.Operations) != 1 {
 		return "", internal("the document of %s cannot be read", op.Command)
@@ -118,6 +159,9 @@ func (c *Ctx) send(req Request) (*Response, error) {
 		r.change.Store(changeSent)
 	}
 	resp, err := c.app.opts.Send(r.ctx, c.Cmd, req)
+	if err == nil && resp == nil {
+		err = internal("Options.Send gave no answer and no error")
+	}
 	var unsent *notSent
 	switch {
 	case err != nil && errors.As(err, &unsent):
@@ -134,10 +178,7 @@ func (c *Ctx) send(req Request) (*Response, error) {
 		}
 		return nil, &Error{Code: CodeUnavailable, Message: err.Error(), Exit: ExitUnavailable}
 	}
-	if resp == nil {
-		return nil, internal("Options.Send gave no answer and no error")
-	}
-	return resp, nil
+	return resp, asAsked(req.Document, resp)
 }
 
 // hasData is whether an answer has a root field that is not null.
@@ -169,7 +210,7 @@ func (a *App) answerError(resp *Response) *Error {
 	} else {
 		first := resp.Errors[0]
 		e.Message, e.Path = first.Message, first.Path
-		e.Code, _ = first.Extensions["code"].(string)
+		e.Code = first.Code
 		if more := len(resp.Errors) - 1; more > 0 {
 			e.Message += fmt.Sprintf(" (and %d more)", more)
 		}
@@ -221,10 +262,13 @@ func (a *App) exitFor(code string, status int) int {
 }
 
 // rootValue is the value of an operation's root field.
-func (a *App) rootValue(op *Operation, resp *Response) (raw json.RawMessage, partial *Error, err error) {
+func (a *App) rootValue(op *operation, resp *Response) (raw json.RawMessage, partial *Error, err error) {
 	failed := a.answerError(resp)
 	if failed != nil && !hasData(resp) {
 		return nil, nil, failed
+	}
+	if op.Field == "" {
+		return resp.Data, failed, nil
 	}
 	var data map[string]json.RawMessage
 	if json.Unmarshal(resp.Data, &data) != nil || data[op.Field] == nil {
@@ -236,113 +280,34 @@ func (a *App) rootValue(op *Operation, resp *Response) (raw json.RawMessage, par
 	return data[op.Field], failed, nil
 }
 
-// Query sends a document of the app's own and decodes the answer's data into
-// out (when not nil). A dry run prints the request and leaves out as it is.
-func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
-	req, err := c.ownRequest(doc, vars)
-	if err != nil {
-		return err
-	}
-	req.Command = c.app.nameOf(c.Cmd)
-	if c.DryRun() {
-		return c.printRequest(req)
-	}
-	resp, err := c.send(req)
-	if err != nil {
-		return err
-	}
-	return c.decode(req, resp, out)
-}
-
-// Lookup is Query for a value a command needs: one query, sent once a run for
-// the same document and variables. A dry run lists it and returns ErrDryRun.
-func (c *Ctx) Lookup(doc string, vars map[string]any, out any) error {
-	req, err := c.ownRequest(doc, vars)
-	if err != nil {
-		return err
-	}
-	if req.Kind != KindQuery {
-		return internal("a lookup only reads, and this document holds a mutation")
-	}
-	req.Command = "lookup"
-	if c.DryRun() {
-		c.run.planning.Lock()
-		defer c.run.planning.Unlock()
-		c.run.planned = append(c.run.planned, map[string]any{"document": req.Document, "variables": req.Variables})
-		return ErrDryRun
-	}
-	key, err := output.Marshal([]any{doc, vars})
-	if err != nil {
-		return internal("the variables of a lookup are no JSON: %v", err)
-	}
-	c.run.looking.Lock()
-	defer c.run.looking.Unlock()
-	resp, known := c.run.lookups[string(key)]
-	if !known {
-		if resp, err = c.send(req); err != nil {
-			return err
-		}
-		c.run.lookups[string(key)] = resp
-	}
-	return c.decode(req, resp, out)
-}
-
-// ownRequest is a request with a document of the app's own.
-func (c *Ctx) ownRequest(doc string, vars map[string]any) (Request, error) {
-	q, err := parser.ParseQuery(&ast.Source{Input: doc})
-	if err != nil {
-		return Request{}, internal("a document of the app cannot be read: %v", err)
-	}
-	if len(q.Operations) != 1 {
-		return Request{}, internal("a document of the app holds %d operations, and a request is one", len(q.Operations))
-	}
-	return Request{Kind: string(q.Operations[0].Operation), Document: doc, Variables: vars}, nil
-}
-
-// decode reads the data of an answer, whose secret fields are secrets of the
-// run.
-func (c *Ctx) decode(req Request, resp *Response, out any) error {
-	failed := c.app.answerError(resp)
-	if failed != nil && !hasData(resp) {
-		return failed
-	}
-	fields, _ := c.app.set.secretsOf(req.Document)
-	if v, err := output.Decode(resp.Data); err == nil {
-		c.run.secrets.keepSecrets(v, fields)
-	}
-	if out != nil {
-		if err := json.Unmarshal(resp.Data, out); err != nil {
-			return internal("the answer does not fit the Go value it is read into: %v", err)
-		}
-	}
-	if failed != nil {
-		return failed
-	}
-	return nil
-}
-
 // printRequest is a dry run: the request as one line of JSON, its secrets
-// hidden.
-func (c *Ctx) printRequest(req Request) error {
-	vars := req.Variables
-	if vars == nil {
-		vars = map[string]any{}
-	}
+// hidden. Without a document it is what a handler looked up before it ended.
+func (r *run) printRequest(req Request) error {
 	line := &output.Object{}
-	c.run.planning.Lock()
-	if len(c.run.planned) > 0 {
-		line.Set("lookups", c.run.planned)
+	r.planning.Lock()
+	if len(r.planned) > 0 {
+		lookups := make([]json.RawMessage, len(r.planned))
+		for i, p := range r.planned {
+			lookups[i] = json.RawMessage(p)
+		}
+		line.Set("lookups", lookups)
 	}
 	if req.Operation != "" {
 		line.Set("operation", req.Operation)
 	}
-	line.Set("kind", req.Kind)
-	line.Set("document", req.Document)
-	line.Set("variables", vars)
-	if c.run.question != "" {
-		line.Set("confirm", c.run.question)
+	if req.Document != "" {
+		line.Set("kind", req.Kind)
+		line.Set("document", req.Document)
+		line.Set("variables", req.Variables)
 	}
-	c.run.planning.Unlock()
+	if r.question != "" {
+		line.Set("confirm", r.question)
+	}
+	if r.unsure {
+		line.Set("confirmUnsure", true)
+	}
+	r.planShown = true
+	r.planning.Unlock()
 	raw, err := output.Marshal(line)
 	if err != nil {
 		return internal("the variables are no JSON: %v", err)
@@ -351,5 +316,19 @@ func (c *Ctx) printRequest(req Request) error {
 	if err != nil {
 		return internal("the variables are no JSON: %v", err)
 	}
-	return JSON.f.Write(c.run.out, c.run.secrets.hideIn(plain), output.Options{})
+	return JSON.f.Write(r.out, r.secrets.hideIn(plain), output.Options{})
+}
+
+// endDryRun is the end of a run that sent nothing on purpose.
+func (r *run) endDryRun(err error) error {
+	if !errors.Is(err, ErrDryRun) {
+		return err
+	}
+	if !r.dry {
+		return internal("the app says that it is a dry run, and it is not")
+	}
+	if len(r.planned) > 0 && !r.planShown {
+		return r.printRequest(Request{})
+	}
+	return nil
 }

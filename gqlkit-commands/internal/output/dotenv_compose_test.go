@@ -32,7 +32,7 @@ func envFile(t *testing.T, style string, texts []string) string {
 		rows[i] = map[string]any{"k": fmt.Sprintf("V%d", i), "v": s}
 	}
 	var b strings.Builder
-	if err := (Format{Kind: commandspec.FormatKeyValue, Key: ".k", Value: ".v", Style: style}).Write(&b, rows, Options{Context: t.Context()}); err != nil {
+	if err := (Format{Kind: commandspec.FormatKeyValue, Key: "k", Value: "v", Style: style}).Write(&b, rows, Options{Context: t.Context()}); err != nil {
 		t.Fatal(err)
 	}
 	return b.String()
@@ -115,7 +115,7 @@ func TestEnvStylesRefuseAZeroByte(t *testing.T) {
 	t.Parallel()
 	for _, style := range []string{commandspec.KVDotenv, commandspec.KVShell} {
 		var b strings.Builder
-		err := (Format{Kind: commandspec.FormatKeyValue, Key: ".k", Value: ".v", Style: style}).Write(&b, []any{map[string]any{"k": "A", "v": "a\x00b"}}, Options{Context: t.Context()})
+		err := (Format{Kind: commandspec.FormatKeyValue, Key: "k", Value: "v", Style: style}).Write(&b, []any{map[string]any{"k": "A", "v": "a\x00b"}}, Options{Context: t.Context()})
 		if err == nil || b.Len() > 0 || strings.Contains(err.Error(), "a\x00b") {
 			t.Errorf("%q: %v, wrote %q", style, err, b.String())
 		}

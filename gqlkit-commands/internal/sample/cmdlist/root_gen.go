@@ -90,7 +90,7 @@ func statusCommand(app *commands.App, code Code) *cobra.Command {
 }
 
 // WhoamiOp is the request of `acme whoami`.
-var WhoamiOp = &commands.Operation{
+var WhoamiOp = &commands.Operation[WhoamiVars, WhoamiResult]{
 	Command: "whoami", Field: "viewer", Kind: commands.KindQuery,
 	Document:  "query { viewer { id name apiToken } }",
 	Selection: "id name apiToken",
@@ -102,7 +102,7 @@ var WhoamiOp = &commands.Operation{
 func whoamiCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "whoami", Short: "The signed-in user.", Args: commands.Words(0)}
 	out := app.Output(cmd, commands.OutputSpec{
-		Op: WhoamiOp, Select: true, Secrets: true,
+		Select: true, Secrets: true,
 		Formats: []commands.Format{
 			commands.JSON,
 			commands.Table(
@@ -113,13 +113,13 @@ func whoamiCommand(app *commands.App, code Code) *cobra.Command {
 			commands.YAML,
 		},
 	})
+	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
-		vars := commands.Vars{}
+		var vars WhoamiVars
 
-		res, err := commands.Wrap(c, code.Whoami, func() (*commands.Result, error) {
-			return c.Do(WhoamiOp, vars)
+		return commands.Wrap(c, WhoamiArgs{}, code.Whoami, func() error {
+			return commands.Run(c, out, WhoamiOp, vars)
 		})
-		return out.Print(c, res, err)
 	})
 	return cmd
 }

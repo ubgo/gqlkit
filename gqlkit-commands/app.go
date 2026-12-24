@@ -13,9 +13,6 @@ import (
 	"golang.org/x/term"
 )
 
-// errStub is what a part of the contract returns until it is written.
-var errStub = errors.New("commands: not written yet")
-
 // App is a generated command list on an app's root command.
 type App struct {
 	root *cobra.Command
@@ -43,13 +40,18 @@ func New(root *cobra.Command, set Settings, opts Options) (*App, error) {
 	if opts.Now == nil {
 		opts.Now = time.Now
 	}
+	for _, name := range set.RootFlags {
+		if root.PersistentFlags().Lookup(name) == nil {
+			return nil, fmt.Errorf("commands: RootFlags names --%s, and the root has no such persistent flag", name)
+		}
+	}
 	root.SilenceErrors, root.SilenceUsage = true, true
 	root.SetFlagErrorFunc(flagError)
 	return &App{root: root, set: set, opts: opts, flags: map[*cobra.Command]*runnerFlags{}}, nil
 }
 
 // CheckCode refuses a generated Code struct with a nil function, naming it.
-func CheckCode(code any) error {
+func CheckCode[C any](code C) error {
 	v := reflect.ValueOf(code)
 	var missing []string
 	for i := range v.NumField() {
@@ -128,6 +130,9 @@ func (a *App) Group(name, summary string, aliases ...string) *cobra.Command {
 func (a *App) Run(cmd *cobra.Command, run func(c *Ctx, words []string) error) {
 	cmd.RunE = func(cmd *cobra.Command, words []string) error {
 		c := a.run.newCtx(cmd)
+		if err := c.typedRight(); err != nil {
+			return err
+		}
 		if err := c.flags.check(a); err != nil {
 			return err
 		}
@@ -140,13 +145,13 @@ func (a *App) Execute(args []string) int {
 	ctx, done := interruptible()
 	defer done()
 	defer catchSigpipe()()
-	a.run = newRun(ctx, a)
+	a.run = newRun(ctx, a, args)
 	a.root.SetArgs(args)
 	a.root.SetIn(a.run.in)
 	a.root.SetOut(a.run.out)
 	a.root.SetErr(a.opts.Stderr)
 	a.everywhere()
-	return a.run.finish(a.execute())
+	return a.run.finish(a.run.endDryRun(a.execute()))
 }
 
 func (a *App) execute() (err error) {
@@ -181,6 +186,9 @@ func (a *App) nameOf(cmd *cobra.Command) string {
 // Words accepts at most n words after the command's name.
 func Words(n int) cobra.PositionalArgs {
 	return func(cmd *cobra.Command, words []string) error {
+		if err := switchesFirst(cmd); err != nil {
+			return err
+		}
 		switch {
 		case len(words) <= n:
 			return nil
@@ -192,11 +200,16 @@ func Words(n int) cobra.PositionalArgs {
 }
 
 // AnyWords accepts any number of words: the last positional argument is a list.
-func AnyWords() cobra.PositionalArgs { return cobra.ArbitraryArgs }
+func AnyWords() cobra.PositionalArgs {
+	return func(cmd *cobra.Command, _ []string) error { return switchesFirst(cmd) }
+}
 
 // WordsThenCommand accepts at most n words, then "--" and another command.
 func WordsThenCommand(n int) cobra.PositionalArgs {
 	return func(cmd *cobra.Command, words []string) error {
+		if err := switchesFirst(cmd); err != nil {
+			return err
+		}
 		if at := cmd.ArgsLenAtDash(); at >= 0 {
 			words = words[:at]
 		}

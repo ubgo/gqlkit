@@ -80,18 +80,21 @@ func standsFor(fields []*ast.Field, name string) bool {
 // maskIn is a copy of v, a decoded answer, with its secret fields as mask.
 func maskIn(v any, fields []SecretField, mask string) any {
 	for _, f := range fields {
-		v = eachSecret(v, f, func(any) any { return mask })
+		v = eachSecret(v, f, func(x any, public bool) any {
+			if public || x == nil {
+				return x
+			}
+			return mask
+		})
 	}
 	return v
 }
 
 // eachSecret is v with what change makes of each value a secret field has.
-func eachSecret(v any, f SecretField, change func(v any) any) any {
-	if v == nil {
-		return nil
-	}
+// public says that the field's When is false beside it.
+func eachSecret(v any, f SecretField, change func(v any, public bool) any) any {
 	if f.Path == "" {
-		return change(v)
+		return change(v, false)
 	}
 	switch t := v.(type) {
 	case []any:
@@ -101,16 +104,29 @@ func eachSecret(v any, f SecretField, change func(v any) any) any {
 		}
 		return out
 	case *output.Object:
-		key, rest, _ := strings.Cut(f.Path, ".")
+		key, rest, nested := strings.Cut(f.Path, ".")
 		x, ok := t.Values[key]
-		if !ok || rest == "" && f.When != "" && t.Values[f.When] == false {
+		if !ok {
 			return v
 		}
 		out := &output.Object{Values: map[string]any{}}
 		for _, k := range t.Keys {
 			out.Set(k, t.Values[k])
 		}
-		out.Set(key, eachSecret(x, SecretField{Path: rest, When: f.When}, change))
+		if nested {
+			out.Set(key, eachSecret(x, SecretField{Path: rest, When: f.When}, change))
+			return out
+		}
+		public := f.When != "" && t.Values[f.When] == false
+		if list, isList := x.([]any); isList {
+			items := make([]any, len(list))
+			for i, item := range list {
+				items[i] = change(item, public)
+			}
+			out.Set(key, items)
+			return out
+		}
+		out.Set(key, change(x, public))
 		return out
 	}
 	return v
@@ -120,8 +136,8 @@ func eachSecret(v any, f SecretField, change func(v any) any) any {
 // error may quote one.
 func (s *secretSet) keepSecrets(v any, fields []SecretField) {
 	var texts []string
-	var leaves func(v any) any
-	leaves = func(v any) any {
+	var leaves func(v any)
+	leaves = func(v any) {
 		switch t := v.(type) {
 		case nil, bool:
 		case []any:
@@ -135,10 +151,14 @@ func (s *secretSet) keepSecrets(v any, fields []SecretField) {
 		default:
 			texts = append(texts, output.Text(v))
 		}
-		return v
 	}
 	for _, f := range fields {
-		eachSecret(v, f, leaves)
+		eachSecret(v, f, func(x any, public bool) any {
+			if !public {
+				leaves(x)
+			}
+			return x
+		})
 	}
 	s.add(texts...)
 }

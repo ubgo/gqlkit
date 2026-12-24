@@ -1,18 +1,48 @@
 package commands
 
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"maps"
+	"reflect"
+	"strings"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
 // Pager is how an API hands out a long list: one of the four structs below.
 //
 // The ...Var names are arguments, or fields of an input object
-// ("page.limit"). Items, Next, Total, HasNext and TotalPages are paths of fields in
-// the root field's value ("page.next"); a path goes through lists
+// ("page.limit"). Items, Next, Total, HasNext and TotalPages are paths of
+// fields in the root field's value ("page.next"); a path goes through lists
 // ("edges.node"). Items "" is the answer itself.
 //
 // PageSize is what a page is asked for when nobody says, Max the most the API
 // takes (0: no limit), and MaxItems where a run without --limit stops.
 type Pager interface{ pager() pages }
 
-// pages is what the paging loop asks of a style.
-type pages interface{}
+// pages is a style with the parts every style has; step says after each page
+// where the next one starts.
+type pages struct {
+	limitVar, positionVar, items string
+	pageSize, max, maxItems      int
+	// start is the position of the first page when nobody says; nil sends none.
+	start any
+	// sameSize asks every page in one size: where page N starts depends on it.
+	sameSize bool
+	step     func(page any, rows int, position any) (next any, more moreState, err error)
+}
+
+// moreState is whether more items follow a page.
+type moreState int
+
+const (
+	ended   moreState = iota
+	unsaid            // the answer does not say: the next page does
+	follows           // the server said so
+)
 
 // PageRequest is what the person asked for.
 type PageRequest struct {
@@ -51,10 +81,129 @@ type NumberPages struct {
 	PageSize, Max, MaxItems int
 }
 
-func (OffsetPages) pager() pages { return nil }
-func (CursorPages) pager() pages { return nil }
-func (RelayPages) pager() pages  { return nil }
-func (NumberPages) pager() pages { return nil }
+func (p OffsetPages) pager() pages {
+	return pages{
+		limitVar: p.LimitVar, positionVar: p.OffsetVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems, start: p.Start,
+		step: func(page any, rows int, position any) (any, moreState, error) {
+			at, err := wholeAt(position, "")
+			if err != nil {
+				return nil, ended, err
+			}
+			next := *at + rows
+			total, err := wholeAt(page, p.Total)
+			switch {
+			case err != nil:
+				return nil, ended, err
+			case p.Total != "" && total != nil && next < *total:
+				return next, follows, nil
+			case p.Total != "" && total != nil, rows == 0:
+				return nil, ended, nil
+			}
+			return next, unsaid, nil
+		},
+	}
+}
+
+func (p CursorPages) pager() pages {
+	return pages{
+		limitVar: p.LimitVar, positionVar: p.CursorVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems,
+		step: func(page any, _ int, _ any) (any, moreState, error) { return cursorAt(page, p.Next, ended) },
+	}
+}
+
+func (p RelayPages) pager() pages {
+	return pages{
+		limitVar: p.FirstVar, positionVar: p.AfterVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems,
+		step: func(page any, _ int, _ any) (any, moreState, error) {
+			more, err := boolAt(page, "pageInfo.hasNextPage")
+			if err != nil || more != nil && !*more {
+				return nil, ended, err
+			}
+			state := ended // neither field says that more follow
+			if more != nil {
+				state = follows
+			}
+			return cursorAt(page, "pageInfo.endCursor", state)
+		},
+	}
+}
+
+func (p NumberPages) pager() pages {
+	return pages{
+		limitVar: p.LimitVar, positionVar: p.PageVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems, start: p.Start, sameSize: true,
+		step: func(page any, rows int, position any) (any, moreState, error) {
+			at, err := wholeAt(position, "")
+			if err != nil {
+				return nil, ended, err
+			}
+			next := *at + 1
+			more, err := boolAt(page, p.HasNext)
+			if err != nil {
+				return nil, ended, err
+			}
+			total, err := wholeAt(page, p.TotalPages)
+			if err != nil {
+				return nil, ended, err
+			}
+			switch {
+			case p.HasNext != "" && more != nil && *more, p.TotalPages != "" && total != nil && next < p.Start+*total:
+				return next, follows, nil
+			case p.HasNext != "" && more != nil, p.TotalPages != "" && total != nil, rows == 0:
+				return nil, ended, nil
+			}
+			return next, unsaid, nil
+		},
+	}
+}
+
+// cursorAt is the next cursor of a page; none leaves state.
+func cursorAt(page any, path string, state moreState) (any, moreState, error) {
+	switch next := output.Plain(output.At(page, path)).(type) {
+	case nil:
+		return nil, state, nil
+	case string:
+		if next == "" {
+			return nil, state, nil
+		}
+		return next, follows, nil
+	case json.Number:
+		return next, follows, nil
+	}
+	return nil, ended, wrongPage(path, "a cursor")
+}
+
+func boolAt(page any, path string) (*bool, error) {
+	switch v := output.At(page, path).(type) {
+	case nil:
+		return nil, nil
+	case bool:
+		return &v, nil
+	default:
+		if path == "" {
+			return nil, nil
+		}
+		return nil, wrongPage(path, "true or false")
+	}
+}
+
+func wholeAt(page any, path string) (*int, error) {
+	v := output.At(page, path)
+	if v == nil {
+		return nil, nil
+	}
+	n, err := readInt(output.Text(v))
+	if err != nil {
+		if _, isPage := v.(*output.Object); isPage && path == "" {
+			return nil, nil
+		}
+		return nil, wrongPage(path, "a whole number")
+	}
+	return &n, nil
+}
+
+func wrongPage(path, kind string) error {
+	return &Error{Code: CodeAPIError, Message: "the page's " + cmpText(path, "answer") + " is not " + kind, Exit: ExitAPIError}
+}
 
 // Pages sends the request and prints the answer. With neither --limit nor
 // --all it is one request, printed as the server answers. --limit N prints the
@@ -63,6 +212,259 @@ func (NumberPages) pager() pages { return nil }
 //
 // What vars hold at the size and position arguments is the page size and
 // where the run starts.
-func (o *Output) Pages(c *Ctx, op *Operation, vars map[string]any, p Pager, req PageRequest) error {
-	return errStub
+func Pages[V, R any](c *Ctx, _ *Output, op *Operation[V, R], vars V, p Pager, req PageRequest) error {
+	limit, limited, err := req.Limit.Get()
+	if err != nil {
+		return err
+	}
+	all, _, err := req.All.Get()
+	if err != nil {
+		return err
+	}
+	o := operation(*op)
+	sent, err := varsOf(c, o.Document, vars)
+	if err != nil {
+		return err
+	}
+	if !limited && !all {
+		return c.runOnce(&o, sent, reflect.TypeFor[R]())
+	}
+	w := &walk{c: c, op: &o, answer: reflect.TypeFor[R](), pages: p.pager(), vars: sent, limited: limited, seen: map[string]bool{}}
+	w.most = w.maxItems
+	if limited {
+		w.most = limit
+	}
+	if err := w.begin(); err != nil {
+		return err
+	}
+	return w.run()
+}
+
+// walk is one run through the pages.
+type walk struct {
+	pages
+	c      *Ctx
+	op     *operation
+	answer reflect.Type
+	vars   map[string]any
+
+	format Format
+	// stream prints each page's items as they come.
+	stream bool
+	// size is the page size to ask for; 0 leaves it to the API.
+	size     int
+	position any
+	// most is where the run stops; limited whether --limit set it.
+	most    int
+	limited bool
+
+	kept  []any
+	count int
+	// idle are the pages in a row that gave no item.
+	idle int
+	seen map[string]bool
+	// partial is the first error of a page that came with data, or why the
+	// pages could not be followed to their end.
+	partial error
+}
+
+// maxIdle is how many pages in a row may give no item: a server that filters
+// after it cut the pages gives some, a broken one gives them for ever.
+const maxIdle = 100
+
+func (w *walk) begin() error {
+	c := w.c
+	var err error
+	if w.format, err = c.flags.out.format(c.app, c.flags); err != nil {
+		return err
+	}
+	w.stream = w.format.f.Kind == commandspec.FormatJSON && !c.flags.jq.given && !c.app.terminal().Out
+	w.size = w.pageSize
+	given := valueAt(w.vars, w.limitVar)
+	if w.limitVar == "" {
+		w.size = 0
+	}
+	if given != nil && w.limitVar != "" {
+		size, err := readInt(output.Text(given))
+		if err != nil || size < 1 {
+			return usage("the page size (%s) must be 1 or more", w.limitVar)
+		}
+		w.size = size
+	}
+	if w.max > 0 {
+		w.size = min(w.size, w.max)
+	}
+	w.position = valueAt(w.vars, w.positionVar)
+	if w.sameSize {
+		switch {
+		case given != nil: // where the run starts depends on it
+		case w.position != nil:
+			w.size = 0 // "page 3" means the third of the API's own pages
+		default:
+			w.size = min(w.size, w.most)
+		}
+	}
+	if w.position == nil {
+		w.position = w.start
+	}
+	return nil
+}
+
+func (w *walk) run() error {
+	for {
+		page, err := w.next()
+		if err != nil {
+			return err // items printed stay, collected ones do not print
+		}
+		done, err := w.take(page)
+		if err != nil {
+			return err // items printed stay, collected ones do not print
+		}
+		if done {
+			break
+		}
+	}
+	if !w.stream {
+		if w.kept == nil {
+			w.kept = []any{}
+		}
+		if err := w.c.show(w.kept, w.format, ""); err != nil {
+			return err
+		}
+	}
+	return w.partial
+}
+
+// next asks for the next page.
+func (w *walk) next() (*answer, error) {
+	vars := w.vars
+	if w.size > 0 {
+		size := w.size
+		if !w.sameSize {
+			// Past the most, one more item tells whether any follow.
+			size = min(size, max(w.most-w.count, 1))
+		}
+		vars = withAt(vars, w.limitVar, size)
+	}
+	if w.position != nil {
+		vars = withAt(vars, w.positionVar, w.position)
+	}
+	a, err := w.c.ask(w.op, vars, true)
+	if err != nil {
+		return nil, err
+	}
+	if a.partial != nil && w.partial == nil {
+		w.partial = a.partial
+	}
+	return a, w.c.fits(a, w.answer)
+}
+
+// withAt is vars with v at a path; what is on the way is copied.
+func withAt(vars map[string]any, path string, v any) map[string]any {
+	out := maps.Clone(vars)
+	if out == nil {
+		out = map[string]any{}
+	}
+	name, rest, nested := strings.Cut(path, ".")
+	if nested {
+		inner, _ := out[name].(map[string]any)
+		v = withAt(inner, rest, v)
+	}
+	out[name] = v
+	return out
+}
+
+// take prints or keeps a page's items, and finds where the next page starts.
+func (w *walk) take(a *answer) (done bool, err error) {
+	page, shown := a.v, a.v
+	if w.c.masks(w.op.ShowSecrets, w.format) {
+		shown = maskIn(page, a.secrets, w.c.Mask())
+	}
+	items, ok := output.ListAt(shown, w.items)
+	if !ok {
+		return true, wrongPage(cmpText(w.items, "answer"), "a list")
+	}
+	left := w.most - w.count
+	kept := items[:min(len(items), left)]
+	w.count += len(kept)
+	if err := w.keep(kept); err != nil {
+		return true, err
+	}
+	next, more, err := w.step(page, len(items), w.position)
+	if err != nil {
+		return true, err
+	}
+	return w.follow(next, more, len(items), len(items) > len(kept)), nil
+}
+
+func (w *walk) keep(items []any) error {
+	if !w.stream {
+		w.kept = append(w.kept, items...)
+		return nil
+	}
+	var text bytes.Buffer
+	for _, x := range items {
+		if err := JSON.f.Write(&text, x, output.Options{}); err != nil {
+			return w.c.printError(err)
+		}
+	}
+	_, err := w.c.run.out.Write(text.Bytes())
+	return w.c.printError(err)
+}
+
+// follow decides whether another page is asked for. rows are those the server
+// sent, over says that some of them were past the most.
+func (w *walk) follow(next any, more moreState, rows int, over bool) (done bool) {
+	if w.count >= w.most {
+		switch {
+		case w.limited:
+			return true
+		case over || more == follows:
+			w.cut(CodePagingCapped, "stopped at %d items, the most one run collects, and more follow; pass --%s N to read up to N", w.count, w.limitName())
+			return true
+		}
+	}
+	w.idle++
+	if rows > 0 {
+		w.idle = 0
+	}
+	switch {
+	case more == ended:
+		return true
+	case next == nil:
+		w.cut(CodePagingCut, "the server says that more items follow and gives no way to read them; stopped after %d", w.count)
+		return true
+	case rows == 0 && w.start != nil:
+		// By count or by number an empty page is past the end, whatever it says.
+		w.cut(CodePagingCut, "the server says that more items follow and sent an empty page; stopped after %d", w.count)
+		return true
+	case w.idle >= maxIdle:
+		w.cut(CodePagingCut, "%d pages in a row had no item; stopped after %d", maxIdle, w.count)
+		return true
+	}
+	if w.start == nil {
+		w.seen[output.Text(w.position)] = true
+		if key := output.Text(next); w.seen[key] {
+			w.cut(CodePagingLoop, "the server gave a next cursor it had already given; stopped after %d items instead of reading the same pages again", w.count)
+			return true
+		}
+	}
+	w.position = next
+	return false
+}
+
+func (w *walk) limitName() string {
+	name, _ := w.c.app.nameOn(w.c.Cmd, FlagLimit)
+	return cmpText(name, FlagLimit)
+}
+
+func (w *walk) cut(code, format string, args ...any) {
+	if w.partial != nil {
+		return
+	}
+	var e *Error
+	if errors.As(internal(format, args...), &e) {
+		e.Code, e.Exit = code, ExitPartial
+		w.partial = e
+	}
 }

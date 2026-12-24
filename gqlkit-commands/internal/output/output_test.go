@@ -31,7 +31,7 @@ func TestFormats(t *testing.T) {
 	id, owner := Column{Title: "ID", Path: ".id"}, Column{Title: "OWNER", Path: ".owner.name"}
 	tmpl := func(text string) Format { return Format{Name: "t", Kind: commandspec.FormatTemplate, Template: text} }
 	kv := func(style string) Format {
-		return Format{Kind: commandspec.FormatKeyValue, Style: style, Key: ".k", Value: ".v"}
+		return Format{Kind: commandspec.FormatKeyValue, Style: style, Key: "k", Value: "v"}
 	}
 	js := Format{Kind: commandspec.FormatJSON}
 	for name, c := range map[string]struct {
@@ -48,9 +48,8 @@ func TestFormats(t *testing.T) {
 		"table of edges":              {table(id), `{"edges":[{"node":{"id":"1"}}]}`, "ID\n1\n", Options{Rows: "[.edges[].node]"}},
 		"table, digits and times":     {table(Column{Title: "N", Path: ".n"}, Column{Title: "AT", Path: ".at"}), `{"n":1234567890123456789.50,"at":"2026-01-08T12:00:00Z"}`, "N                       AT\n1234567890123456789.50  2d ago\n", Options{}},
 		"table without headers":       {table(id), `[{"id":"1"}]`, "1\n", Options{NoHeaders: true}},
-		"table, rows jq changed":      {table(id, owner), `[{"id":"1","n":2}]`, "ID  N\n1   2\n", Options{ColumnKeys: []string{"id", "owner"}}},
-		"table, rows jq filtered":     {table(id, owner), `[{"id":"1","owner":{"name":"Bo"}}]`, "ID  OWNER\n1   Bo\n", Options{ColumnKeys: []string{"id", "owner"}}},
-		"table, --select":             {table(id), `[{"id":"1","createdAt":"x","o":{}}]`, "ID  CREATED AT\n1   x\n", Options{PlainColumns: true}},
+		"key-value of an owner":       {Format{Kind: commandspec.FormatKeyValue, Style: commandspec.KVPlain, Key: "o.k", Value: "o.v"}, `[{"o":{"k":"A","v":"1"}}]`, "A=1\n", Options{}},
+		"table, --select":             {table(id), `[{"id":"1","createdAt":"x","o":{}}]`, "ID  CREATED\n1   x\n", Options{PlainColumns: true}},
 		"table of texts":              {table(id), `["a","b"]`, "a\nb\n", Options{}},
 		"table of one number":         {table(id), `1.50`, "1.50\n", Options{}},
 		"table keeps one line":        {table(id), `[{"id":"a\nb\u001b[2J\u202e"}]`, "ID\na b[2J\n", Options{}},
@@ -77,20 +76,20 @@ func TestFormats(t *testing.T) {
 func TestFormatsRefuse(t *testing.T) {
 	t.Parallel()
 	kv := func(style, key string) Format {
-		return Format{Kind: commandspec.FormatKeyValue, Style: style, Key: key, Value: ".v"}
+		return Format{Kind: commandspec.FormatKeyValue, Style: style, Key: key, Value: "v"}
 	}
 	for name, c := range map[string]struct {
 		f            Format
 		answer, says string
 	}{
-		"a command for a shell": {kv(commandspec.KVShell, ".k"), `[{"k":"A","v":"1"},{"k":"x;rm","v":"1"}]`, "not a name"},
-		"a missing key":         {kv(commandspec.KVDotenv, ".k"), `[{"v":"1"}]`, "no field k"},
-		"a null key":            {kv(commandspec.KVDotenv, ".k"), `[{"k":null,"v":"1"}]`, "null or missing"},
-		"a value jq dropped":    {kv(commandspec.KVDotenv, ".k"), `[{"k":"A"}]`, "no field v"},
+		"a command for a shell": {kv(commandspec.KVShell, "k"), `[{"k":"A","v":"1"},{"k":"x;rm","v":"1"}]`, "not a name"},
+		"a missing key":         {kv(commandspec.KVDotenv, "k"), `[{"v":"1"}]`, "no field k"},
+		"a null key":            {kv(commandspec.KVDotenv, "k"), `[{"k":null,"v":"1"}]`, "null or missing"},
+		"a value jq dropped":    {kv(commandspec.KVDotenv, "k"), `[{"k":"A"}]`, "no field v"},
 		"a template's field":    {Format{Kind: commandspec.FormatTemplate, Template: "{{.a}}"}, `{"b":1}`, "no entry"},
-		"a key twice":           {kv(commandspec.KVJSON, ".k"), `[{"k":"A","v":"1"},{"k":"A","v":"2"}]`, "two rows"},
-		"a masked key":          {kv(commandspec.KVJSON, ".k"), `[{"k":"***","v":"1"}]`, "masked"},
-		"two values":            {kv(commandspec.KVJSON, ".k[]"), `[{"k":["a","b"],"v":"1"}]`, "several"},
+		"a key twice":           {kv(commandspec.KVJSON, "k"), `[{"k":"A","v":"1"},{"k":"A","v":"2"}]`, "two rows"},
+		"a masked key":          {kv(commandspec.KVJSON, "k"), `[{"k":"***","v":"1"}]`, "masked"},
+		"a key in a text":       {kv(commandspec.KVJSON, "k.a"), `[{"k":"secret-value","v":"1"}]`, "no object"},
 		"rows of objects":       {table(), `[{"o":{}}]`, "no plain fields"},
 		"a path over a text":    {table(Column{Title: "A", Path: ".a.b"}), `[{"a":"secret-value"}]`, "does not fit"},
 		"a template's range":    {Format{Kind: commandspec.FormatTemplate, Template: "x{{range .a}}{{end}}"}, `{"a":"secret-value"}`, "range"},
@@ -108,20 +107,17 @@ func TestFormatsRefuse(t *testing.T) {
 	}
 }
 
-func TestGoFormatAndColumns(t *testing.T) {
+func TestGoFormat(t *testing.T) {
 	t.Parallel()
-	f := Format{Name: "ids", Kind: commandspec.FormatGo, Render: func(w io.Writer, v any) error {
-		b, err := Marshal(v)
+	f := Format{Name: "ids", Kind: commandspec.FormatGo, Render: func(w io.Writer, rows []any) error {
+		b, err := Marshal(rows)
 		_, _ = w.Write(b)
 		return err
 	}}
-	got, err := write(t, f, `{"rows":[{"b":1,"a":2}]}`, Options{Rows: ".rows"})
-	if err != nil || got != `[{"b":1,"a":2}]` {
-		t.Errorf("got %q, %v", got, err)
-	}
-	owner := Column{Title: "O", Cell: func(row map[string]any) string { return row["o"].(map[string]any)["n"].(string) }}
-	if got, err = write(t, table(owner), `[{"o":"***"}]`, Options{Mask: "***"}); err != nil || got != "O\n***\n" {
-		t.Errorf("a masked object in a Go column: %q, %v", got, err)
+	for answer, want := range map[string]string{`{"rows":[{"b":1,"a":2}]}`: `[{"b":1,"a":2}]`, `null`: `null`} {
+		if got, err := write(t, f, answer, Options{Rows: ".rows"}); err != nil || got != want {
+			t.Errorf("%s: got %q, %v", answer, got, err)
+		}
 	}
 }
 

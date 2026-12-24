@@ -23,13 +23,22 @@ Each command's section names the ones it takes.
 
 ## Groups
 
-- `acme event`: What happened
-- `acme job`: Background jobs
-- `acme report`: Reports
+- `acme account`: Accounts; alone it runs `acme account list`
+- `acme event`: What happened; alone it runs `acme event list`
+- `acme job`: Background jobs; alone it runs `acme job list`
+- `acme report`: Reports; alone it runs `acme report list`
 - `acme variable` (also `variables`, `var`): Variables of a project; alone it runs `acme variable list`
-- `acme widget`: Widgets
+- `acme widget`: Widgets; alone it runs `acme widget list`
 
 ## Commands
+
+### `acme account list`
+
+Accounts of every source
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
 
 ### `acme event list`
 

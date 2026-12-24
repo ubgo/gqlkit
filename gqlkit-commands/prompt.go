@@ -50,7 +50,7 @@ func (c *Ctx) Confirm(question string) error {
 	}
 	c.run.asking.Lock()
 	defer c.run.asking.Unlock()
-	c.ask(question + " [y/N] ")
+	c.pose(question + " [y/N] ")
 	answer, err := c.awaitLine()
 	if err != nil {
 		return err
@@ -62,16 +62,16 @@ func (c *Ctx) Confirm(question string) error {
 	return refuse("The answer was no.")
 }
 
-// ask writes a question, with the run's secrets hidden and nothing in it that
+// pose writes a question, with the run's secrets hidden and nothing in it that
 // would act on the terminal.
-func (c *Ctx) ask(question string) {
+func (c *Ctx) pose(question string) {
 	_, _ = fmt.Fprint(c.Stderr, output.Visible(c.run.secrets.hide(question)))
 }
 
 // awaitLine reads a line from stdin. At its end without one the terminal gets
 // the line break the person did not type.
 func (c *Ctx) awaitLine() (string, error) {
-	line, err := c.await(func() (string, error) {
+	line, err := c.run.await(func() (string, error) {
 		var b []byte
 		for len(b) <= maxAnswer {
 			x, err := c.run.in.ReadByte()
@@ -94,7 +94,7 @@ func (c *Ctx) awaitLine() (string, error) {
 
 // await is read's result, or the end of the run: a read from a terminal or a
 // pipe knows no context.
-func (c *Ctx) await(read func() (string, error)) (string, error) {
+func (r *run) await(read func() (string, error)) (string, error) {
 	type result struct {
 		text string
 		err  error
@@ -102,82 +102,106 @@ func (c *Ctx) await(read func() (string, error)) (string, error) {
 	done := make(chan result, 1)
 	go func() { text, err := read(); done <- result{text, err} }()
 	select {
-	case r := <-done:
-		return r.text, r.err
-	case <-c.run.ctx.Done():
-		return "", c.run.ctx.Err()
+	case got := <-done:
+		return got.text, got.err
+	case <-r.ctx.Done():
+		return "", r.ctx.Err()
 	}
 }
 
 // ReadSecret reads a secret from stdin when fromStdin is true (the value of a
 // flag like --key-stdin), else from a prompt that shows nothing typed.
-func (c *Ctx) ReadSecret(prompt string, fromStdin bool) (string, error) {
+func (c *Ctx) ReadSecret(prompt string, fromStdin bool) (Secret, error) {
 	if fromStdin {
-		return c.stdinSecret("the secret")
+		return c.run.stdinSecret("the secret")
 	}
 	if !c.prompts() {
-		return "", usage("there is no terminal to ask for a secret: %s", strings.TrimRight(prompt, ": "))
+		return Secret{}, usage("there is no terminal to ask for a secret: %s", strings.TrimRight(prompt, ": "))
 	}
 	return c.promptSecret(prompt)
 }
 
 // stdinSecret is all of stdin but one last line break. by is what reads it.
-func (c *Ctx) stdinSecret(by string) (string, error) {
-	text, err := c.readStdin(by, maxAnswer)
+func (r *run) stdinSecret(by string) (Secret, error) {
+	text, err := r.readStdin(by, maxAnswer)
 	if err != nil {
-		return "", err
+		return Secret{}, r.inputError(by, err)
 	}
 	text = strings.TrimSuffix(strings.TrimSuffix(text, "\n"), "\r")
-	c.run.secrets.add(text)
+	r.secrets.add(text)
 	if strings.TrimSpace(text) == "" {
-		return "", usage("%s: stdin is empty", by)
+		return Secret{}, usage("%s: stdin is empty", by)
 	}
-	return text, nil
+	return Secret{text: text}, nil
 }
 
 // readStdin is all of stdin, for one reader: two would each get a part.
-func (c *Ctx) readStdin(by string, limit int64) (string, error) {
-	c.run.asking.Lock()
-	defer c.run.asking.Unlock()
-	if c.run.inTaken != "" {
-		return "", usage("%s and %s both read stdin; give one of them another way", c.run.inTaken, by)
+func (r *run) readStdin(by string, limit int64) (string, error) {
+	r.asking.Lock()
+	defer r.asking.Unlock()
+	if r.inTaken != "" {
+		return "", usage("%s and %s both read stdin; give one of them another way", r.inTaken, by)
 	}
-	c.run.inTaken = by
-	return c.await(func() (string, error) { return readText(c.run.in, by, limit) })
+	r.inTaken = by
+	return r.await(func() (string, error) { return readText(r.in, limit) })
+}
+
+// inputError is why an input could not be read, as exit 2; Ctrl-C stays what
+// it is.
+func (r *run) inputError(by string, err error) error {
+	var e *Error
+	if r.ctx.Err() != nil || errors.As(err, &e) {
+		return err
+	}
+	return usage("%s %v", by, err)
+}
+
+// readFile is the text of a file, or of stdin for "-". Its errors follow the
+// name of the flag.
+func (r *run) readFile(path string) (string, error) {
+	if path == "-" {
+		return r.readStdin("the input", maxInput)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return "", fmt.Errorf("cannot be read: %w", err)
+	}
+	defer func() { _ = f.Close() }()
+	return r.await(func() (string, error) { return readText(f, maxInput) })
 }
 
 // readText is all of a stream, which must be text: JSON carries UTF-8 only, and
 // Go would send another character for every other byte without a word.
-func readText(from io.Reader, by string, limit int64) (string, error) {
+func readText(from io.Reader, limit int64) (string, error) {
 	b, err := io.ReadAll(io.LimitReader(from, limit+1))
 	switch {
 	case err != nil:
-		return "", usage("%s cannot be read: %v", by, err)
+		return "", fmt.Errorf("cannot be read: %w", err)
 	case int64(len(b)) > limit:
-		return "", usage("%s is longer than %d bytes", by, limit)
+		return "", fmt.Errorf("is longer than %d bytes", limit)
 	case !utf8.Valid(b):
-		return "", usage("%s is not UTF-8 text; convert it first", by)
+		return "", errors.New("is not UTF-8 text; convert it first")
 	}
 	return string(b), nil
 }
 
 // promptSecret asks for a secret, which must not be blank.
-func (c *Ctx) promptSecret(prompt string) (string, error) {
+func (c *Ctx) promptSecret(prompt string) (Secret, error) {
 	c.run.asking.Lock()
 	defer c.run.asking.Unlock()
-	c.ask(strings.TrimRight(prompt, " ") + " ")
+	c.pose(strings.TrimRight(prompt, " ") + " ")
 	text, err := c.awaitHidden()
 	if err != nil {
-		return "", err
+		return Secret{}, err
 	}
 	c.run.secrets.add(text)
 	switch {
 	case strings.TrimSpace(text) == "":
-		return "", usage("nothing was typed for: %s", strings.TrimRight(prompt, ": "))
+		return Secret{}, usage("nothing was typed for: %s", strings.TrimRight(prompt, ": "))
 	case !utf8.ValidString(text):
-		return "", usage("what was typed is not UTF-8 text")
+		return Secret{}, usage("what was typed is not UTF-8 text")
 	}
-	return text, nil
+	return Secret{text: text}, nil
 }
 
 // awaitHidden reads a line with nothing shown.
@@ -193,7 +217,7 @@ func (c *Ctx) awaitHidden() (string, error) {
 	}
 	restore := func() { _ = term.Restore(fd, before) }
 	defer whenKilled(restore)()
-	text, err := c.await(func() (string, error) { return readKeys(f) })
+	text, err := c.run.await(func() (string, error) { return readKeys(f) })
 	restore()
 	_, _ = fmt.Fprintln(c.Stderr)
 	switch {

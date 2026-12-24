@@ -14,6 +14,8 @@ import (
 type run struct {
 	app     *App
 	ctx     context.Context
+	args    []string
+	dry     bool // --dry-run
 	out     *stdout
 	secrets secretSet
 	// change is what became of the run's last mutation (changeNone, ...).
@@ -30,22 +32,32 @@ type run struct {
 
 	// plan is what a dry run has to say beside the request.
 	planning sync.Mutex
-	planned  []any
+	planned  []string // the lookups a real run sends, as JSON
 	question string
+	// unsure: the app could not say whether the question is asked.
+	unsure bool
+	// awaited are the paths of values a lookup would give.
+	awaited []string
+	// planShown: the plan was printed with a request.
+	planShown bool
+	// rootRead are the root flags the app's Go has read.
+	rootRead map[string]bool
 
 	printing sync.Mutex
 	printed  bool
 }
 
-func newRun(ctx context.Context, a *App) *run {
-	r := &run{app: a, lookups: map[string]*Response{}, in: bufio.NewReader(a.opts.Stdin)}
+func newRun(ctx context.Context, a *App, args []string) *run {
+	r := &run{app: a, args: args, lookups: map[string]*Response{}, rootRead: map[string]bool{}, in: bufio.NewReader(a.opts.Stdin)}
 	r.ctx = context.WithValue(ctx, runKey{}, r)
 	r.out = &stdout{ctx: r.ctx, w: a.opts.Stdout}
 	return r
 }
 
 func (r *run) newCtx(cmd *cobra.Command) *Ctx {
-	return &Ctx{Context: r.ctx, Cmd: cmd, Stdin: r.in, Stdout: r.out, Stderr: r.app.opts.Stderr, app: r.app, run: r, flags: r.app.flagsOf(cmd)}
+	f := r.app.flagsOf(cmd)
+	r.dry = f.dryRun.on()
+	return &Ctx{Context: r.ctx, Cmd: cmd, Stdin: r.in, Stdout: r.out, Stderr: r.app.opts.Stderr, app: r.app, run: r, flags: f}
 }
 
 // note tells the person something that is no failure.

@@ -1,11 +1,11 @@
 package commands
 
 import (
-	"os"
 	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
@@ -40,7 +40,8 @@ func (a *App) describeCommand() *cobra.Command {
 }
 
 // described is the whole description, or with the words of a command or a group
-// only the commands under that name.
+// only the commands under that name. The generator cannot know the flags of the
+// app's root, so they are added here.
 func (a *App) described(words []string) (any, error) {
 	v, err := output.Decode(a.set.Describe)
 	all, ok := v.(*output.Object)
@@ -49,6 +50,23 @@ func (a *App) described(words []string) (any, error) {
 	}
 	if a.opts.Version != "" {
 		all.Set("version", a.opts.Version)
+	}
+	var own []any
+	a.root.PersistentFlags().VisitAll(func(f *pflag.Flag) {
+		if f.Hidden {
+			return
+		}
+		flag := &output.Object{}
+		flag.Set("flag", f.Name)
+		if f.Shorthand != "" {
+			flag.Set("short", f.Shorthand)
+		}
+		flag.Set("kind", f.Value.Type())
+		flag.Set("doc", f.Usage)
+		own = append(own, flag)
+	})
+	if own != nil {
+		all.Set("appFlags", own)
 	}
 	if len(words) == 0 {
 		return all, nil
@@ -104,7 +122,11 @@ func (a *App) apiCommand() *cobra.Command {
 		if err := in.read(vars, secret, query.given); err != nil {
 			return err
 		}
-		return c.sendRaw(Request{Command: a.nameOf(cmd), Kind: string(in.op.Operation), Document: doc, Variables: in.vars})
+		raw, err := output.Marshal(in.vars)
+		if err != nil {
+			return internal("the variables are no JSON: %v", err)
+		}
+		return c.sendRaw(Request{Command: a.nameOf(cmd), Kind: string(in.op.Operation), Document: doc, Variables: raw})
 	})
 	api.AddCommand(cmd)
 	return api
@@ -117,25 +139,19 @@ func (c *Ctx) rawDocument(query, file ownFlag) (string, error) {
 	case query.given:
 		return query.text, nil
 	}
-	return c.readFile(file.text, "--file")
-}
-
-// readFile is the text of a file, or of stdin for "-".
-func (c *Ctx) readFile(path, by string) (string, error) {
-	if path == "-" {
-		return c.readStdin(by, maxInput)
-	}
-	f, err := os.Open(path)
+	doc, err := c.run.readFile(file.text)
 	if err != nil {
-		return "", usage("%s: %v", by, err)
+		return "", c.run.inputError("--file", err)
 	}
-	defer func() { _ = f.Close() }()
-	return c.await(func() (string, error) { return readText(f, by, maxInput) })
+	return doc, nil
 }
 
 func (c *Ctx) sendRaw(req Request) error {
+	if err := c.ready(); err != nil {
+		return err
+	}
 	if c.DryRun() {
-		return c.printRequest(req)
+		return c.run.printRequest(req)
 	}
 	fields, err := c.app.set.secretsOf(req.Document)
 	if err != nil {
@@ -145,19 +161,15 @@ func (c *Ctx) sendRaw(req Request) error {
 	if err != nil {
 		return err
 	}
-	failed := c.app.answerError(resp)
-	if failed != nil && !hasData(resp) {
-		return failed
-	}
-	res, err := c.newResult(nil, resp.Data, fields)
+	a, err := c.answerOf(&operation{}, resp, fields)
 	if err != nil {
 		return err
 	}
-	if err := c.Print(res); err != nil {
+	if err := c.printAnswer(a.v, fields, false); err != nil {
 		return err
 	}
-	if failed != nil {
-		return failed
+	if a.partial != nil {
+		return a.partial
 	}
 	return nil
 }
@@ -195,11 +207,11 @@ func (in *rawInput) read(given []string, secret ownFlag, inline bool) error {
 	if !secret.given {
 		return nil
 	}
-	text, err := in.c.stdinSecret("--" + secret.name)
+	text, err := in.c.run.stdinSecret("--" + secret.name)
 	if err != nil {
 		return err
 	}
-	in.vars[secret.text], err = in.value(secret.text, text)
+	in.vars[secret.text], err = in.value(secret.text, output.Text(text.sent()))
 	return err
 }
 
