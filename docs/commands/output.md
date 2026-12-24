@@ -85,6 +85,8 @@ $ acme-env variable list --project widgets --select 'key environments { name }' 
 {"environments":[{"name":"production"},{"name":"staging"}],"key":"API_URL"}
 ```
 
+An expression reads the answer alone: `$ENV`, `env`, `input` and `debug` are exit 2. Let the shell put a value in: `--jq '.[] | select(.id == "'"$ID"'")'`.
+
 Both go with `json`, `yaml` and `table`. A table then shows the plain fields of the rows it gets, not the command's columns.
 
 ## Step 3 — Choose columns and add formats

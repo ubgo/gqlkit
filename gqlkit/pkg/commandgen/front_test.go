@@ -232,6 +232,8 @@ func TestConflicts(t *testing.T) {
 		{"C11 age", arg("widgets", "since", func(a *spec) { a.Default = "7d" }), []string{"since: Default", "is an age", "m.Fill"}},
 		{"C11 blank ID", set("widget", "id", " "), []string{"id: Set", "is empty"}},
 		{"C12 column", out("widget", commandspec.CommandOutput{Columns: commandspec.Columns("nme")}), []string{"widget get", "Output.Columns: NME", ".nme", "a row has color, id, name"}},
+		{"P29 column of the environment", out("widget", commandspec.CommandOutput{Columns: commandspec.Columns("ID=$ENV.ID")}), []string{"widget get", "$ENV"}},
+		{"P29 rows of the environment", out("names", commandspec.CommandOutput{From: `[env]`, Columns: commandspec.Columns("name")}), []string{"name list", "$ENV"}},
 		{"C12 nested column", out("widget", commandspec.CommandOutput{Columns: commandspec.Columns("owner.nme")}), []string{".owner.nme"}},
 		{"C12 From", out("widgets", commandspec.CommandOutput{From: "row"}), []string{`Output.From ".row"`, "no such field"}},
 		{"C12 From finds none", out("widgets", commandspec.CommandOutput{From: `.rows | map(select(.color == "GREEN"))`}), []string{"finds no rows"}},

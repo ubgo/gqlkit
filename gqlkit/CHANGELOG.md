@@ -51,6 +51,7 @@ Why: an author of hooks finds a mistake when the code is generated, not when som
 
 ### Fixed
 
+- A column or `From` that reads `$ENV` or `env` fails the generation; it was empty in every run.
 - Help, `describe` and `llms.txt` say what a command does: `@file` or `-` alone for JSON that can hold a secret, `-o json` only where that flag is, what a pipe gets where a command has a default format, UTC and full times for days, the API's own text of a page limit, the whole path in "another field of input.style", and that a bare group runs its list.
 - `describe --json` gives a `--<name>-stdin` flag as the switch it is, with `stdin` and `requiredWithoutTerminal`, and `requiredWhen` for a field its object needs.
 - The usage line of a command that runs a program has `[flags]` before `--`. An argument called `_` has the flag `--arg`, or `--arg-json` for an object.

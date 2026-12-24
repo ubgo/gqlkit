@@ -626,6 +626,8 @@ Most of these bugs were in a text, in help or in the look of the output. The fil
 | Second blind test of the rewrite, P13: a null `pageInfo`, `hasNextPage` or parent of a cursor, and a total that became null, ended a list with exit 0. | `TestRegressionANullEndMark` (every style); `probe` steps F60 |
 | Second blind test of the rewrite, P14: a lookup that failed with a status and data had exit 1. | `TestRegressionTheStatusOfALookup`; `vault` steps P14 |
 | Second blind test of the rewrite, P16: a null in a template printed `<no value>`. | `internal/output` `TestRegressionNullInATemplate` |
+| Second blind test of the rewrite, P29: `$ENV` and `env` in `--jq` were empty, so a filter on a shell variable found nothing, with exit 0. | `internal/jqx` `TestRegressionNothingFromOutside` (every function of the jq library that may read from outside); `gqlkit/pkg/commandgen` `TestConflicts` (P29); `bits` steps |
+| Second blind test of the rewrite, list L: a byte order mark at the start of stdin stayed in the secret. | `TestRegressionASecretWithAByteOrderMark` |
 
 ## Promises that are broken
 

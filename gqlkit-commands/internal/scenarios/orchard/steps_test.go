@@ -41,7 +41,7 @@ func orchardRuns() []h.Step {
 			h.V("'key value'").Never("api.example.com"), h.V("'key value secret'").Shows("https://api.example.com"), h.V("'key value secret: key'"), h.V("'key value secret: __typename'"), h.V("'key secret: value value: secret'"), h.V("'key v: value s: secret'")),
 		h.Ln("ok: in a document of the user's own", `api graphql --query '{ settings(orchardId: "o") { key v: value secret } }'`).Exits(0).Shows(mask, "https://api.example.com"),
 		h.Ln("ok: a selection that leaves its place", "tree get t1 --select 'id } x: me { id'").Exits(2).Sends(),
-		h.Ln("ok: jq reads no environment", "tag list --jq").Each(h.V("env").Exits(0).Prints("{}\n"), h.V("'$ENV'").Exits(0).Prints("{}\n"), h.V("input").Exits(2), h.V("debug").Exits(2)),
+		h.Ln("ok: jq reads no environment", "tag list --jq").Each(h.V("env"), h.V("'$ENV'"), h.V("input"), h.V("debug")).Exits(2).Sends(),
 		h.Ln("ok: a token shown once", "access-key create --name ci --jq .token").Reveal().Exits(0).Prints(`"«token»"` + "\n"),
 
 		h.Ln("ok: every page, in each style", "").Exits(0).Each(

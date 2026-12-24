@@ -1263,13 +1263,21 @@ request 1: query($levels: [Level!], $x: Level, $o: Level, $name: String! = "all"
 ## ok: jq that reads no more than the answer
 $ bits items --jq
 + env
-  exit 0
-  | {}
-  request 1 variables: null
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq: $ENV and env are not allowed: let the shell put the value into the expression","exit":2}
++ '.[]|select(.id==$ENV.ID)'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq: $ENV and env are not allowed: let the shell put the value into the expression","exit":2}
 + input
   exit 2
   stderr:
   | {"code":"usage","message":"--jq: input(s)/0 is not allowed","exit":2}
++ '"m"|modulemeta'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq: modulemeta: it fails whatever it is given, so an argument is wrong","exit":2}
 
 ## J48: a document with two operations
 $ bits api graphql --query

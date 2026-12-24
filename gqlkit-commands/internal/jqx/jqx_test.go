@@ -52,6 +52,43 @@ func TestCheckNamesAWrongArgument(t *testing.T) {
 	}
 }
 
+// P29: $ENV was empty without a word, so a filter on it found nothing, exit 0.
+// What reads something beside the answer is refused, by any way to name it.
+func TestRegressionNothingFromOutside(t *testing.T) {
+	t.Parallel()
+	for _, expr := range []string{
+		`$ENV`, `env`, `.[] | select(.id == $ENV.ID)`, `env.ID`, `"\($ENV.ID)"`, `{$ENV}`, `def f: env; f`, `if . then env else 1 end`, `try $ENV.A catch 1`, `(env)?`, `. as $env | $ENV`,
+		`input`, `inputs`, `[inputs]`, `debug`, `debug("x")`, `input_filename`, `input_line_number`, `get_search_list`, `stderr`, `"m" | modulemeta`, `import "m" as m; .`, `include "m"; .`,
+	} {
+		if err := Check(t.Context(), expr); err == nil {
+			t.Errorf("%s is not refused", expr)
+		}
+	}
+	for _, expr := range []string{`.env`, `{env: 1}`, `.ENV`, `"$ENV"`, `def env: 1; env`, `. as $ENV | $ENV`, `. as $env | $env`, `now`, `builtins`, `def modulemeta: 1; modulemeta`} {
+		if err := Check(t.Context(), expr); err != nil {
+			t.Errorf("%s is refused: %v", expr, err)
+		}
+	}
+	// A function that a newer gojq brings is looked at before it is let in.
+	names, err := Run(t.Context(), `builtins[] | select(test("env|input|module|debug|stderr|file|search_|exec|http|read|loc"))`, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range names {
+		name, args, _ := strings.Cut(name.(string), "/")
+		if name == "localtime" || name == "strflocaltime" { // the zone of the machine, as jq has it
+			continue
+		}
+		call := name
+		if args == "1" {
+			call += "(1)"
+		}
+		if Check(t.Context(), call) == nil {
+			t.Errorf("%s/%s may read something from outside", name, args)
+		}
+	}
+}
+
 // The reason of a failure is whole, and has nothing of the answer.
 func TestReasonIsWhole(t *testing.T) {
 	t.Parallel()

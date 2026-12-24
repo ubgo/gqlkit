@@ -53,6 +53,33 @@ func TestRegressionNextAfterAFailure(t *testing.T) {
 	}
 }
 
+// L: a file saved with a byte order mark gave a secret that starts with it, and
+// a sign-in that fails for no reason one can see. A text is sent as it is.
+func TestRegressionASecretWithAByteOrderMark(t *testing.T) {
+	t.Parallel()
+	const mark = "\ufeff"
+	for stdin, want := range map[string]string{
+		mark + sentinel: sentinel, mark + sentinel + "\r\n": sentinel, mark + mark + sentinel: mark + sentinel, sentinel + mark: sentinel + mark, mark + "\n": "", mark: "",
+	} {
+		for _, line := range []string{
+			"widget create --name A --signing-key-stdin", "api graphql --query mutation($v:String){createWidget(input:{signingKey:$v}){id}} --var-stdin v",
+		} {
+			s := &session{t: t, stdin: strings.NewReader(stdin)}
+			code, sent := s.run(append(strings.Fields(line), "--jq=1")...), ""
+			for _, a := range s.sent() {
+				sent += jsonText(a.Variables)
+			}
+			if want == "" && (code != 2 || sent != "" || !strings.Contains(s.failure().Message, "stdin is empty")) || want != "" && (code != 0 || !strings.Contains(sent, `:`+jsonText(want))) {
+				t.Errorf("%s with %q: exit %d, sent %q: %s", line, stdin, code, sent, s.stderr.String())
+			}
+		}
+	}
+	s := &session{t: t}
+	if code := s.run("widget", "create", "--name="+mark+"A"); code != 0 || !strings.Contains(jsonText(s.sent()[0].Variables), jsonText(mark+"A")) {
+		t.Errorf("a text: exit %d, %s", code, s.stderr.String())
+	}
+}
+
 // P10: "0d" was the day of London: in New York it was tomorrow from 19:00 on.
 func TestRegressionTheDayOfTheClock(t *testing.T) {
 	t.Parallel()

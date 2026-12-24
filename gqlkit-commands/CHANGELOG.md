@@ -60,6 +60,8 @@ Why: a program that reads a command line needs to know what it takes, what it se
 
 ### Fixed
 
+- `$ENV`, `env` and `modulemeta` in `--jq` are exit 2 before anything is sent, as `input` is. `$ENV` was empty, so `select(.id == $ENV.ID)` found nothing, with exit 0.
+- A byte order mark at the start of stdin is no part of a secret.
 - An age on a day (`0d`, `7d`) counts in the zone of the app's clock and by the calendar. It counted in UTC, so `0d` was tomorrow in New York in the evening.
 - A lookup that failed with an HTTP status and gave data all the same ends with the exit code of the status, not with 1.
 - A second `next()` in a wrapper gives the error of the first when that failed. It said that `next` was called twice, and the reason was lost.

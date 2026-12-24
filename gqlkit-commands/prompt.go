@@ -143,13 +143,14 @@ func (c *Ctx) ReadSecret(prompt string, fromStdin bool) (Secret, error) {
 	return c.promptSecret(prompt)
 }
 
-// stdinSecret is all of stdin but one last line break. by is what reads it.
+// stdinSecret is all of stdin but a byte order mark, which some editors and
+// shells put first, and one last line break. by is what reads it.
 func (r *run) stdinSecret(by string) (Secret, error) {
 	text, err := r.readStdin(by, maxAnswer)
 	if err != nil {
 		return Secret{}, r.inputError(by, err)
 	}
-	text = strings.TrimSuffix(strings.TrimSuffix(text, "\n"), "\r")
+	text = strings.TrimSuffix(strings.TrimSuffix(strings.TrimPrefix(text, byteOrderMark), "\n"), "\r")
 	r.secrets.add(text)
 	if strings.TrimSpace(text) == "" {
 		return Secret{}, usage("%s: stdin is empty", by)

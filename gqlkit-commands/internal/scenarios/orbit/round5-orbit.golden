@@ -1195,13 +1195,13 @@ stderr:
 ## ok: --jq has no environment and no way to print a masked value
 $ orbit project get a
 + --jq env
-  exit 0
-  | {}
-  request 1 variables: {"slug":"a"}
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq: $ENV and env are not allowed: let the shell put the value into the expression","exit":2}
 + --jq '$ENV.HOME'
-  exit 0
-  | null
-  request 1 variables: {"slug":"a"}
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq: $ENV and env are not allowed: let the shell put the value into the expression","exit":2}
 + --jq 'error(.deployKey)'
   exit 12
   stderr:

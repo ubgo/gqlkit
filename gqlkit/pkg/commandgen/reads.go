@@ -225,9 +225,13 @@ func runJQ(expr string, v any) ([]any, error) {
 	if err != nil {
 		return nil, fmt.Errorf("it is no jq: %w", err)
 	}
-	code, err := gojq.Compile(q)
+	outside := false // gojq asks for the environment where the program reads it
+	code, err := gojq.Compile(q, gojq.WithEnvironLoader(func() []string { outside = true; return nil }))
 	if err != nil {
 		return nil, err
+	}
+	if outside {
+		return nil, errors.New("it reads the environment ($ENV or env), which the library does not give")
 	}
 	var out []any
 	for iter := code.Run(v); len(out) < 10000; {
