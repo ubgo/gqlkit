@@ -140,7 +140,7 @@ Create a widget
 - `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN, default PUBLIC
 - `--tags` list of string, repeat the flag
 - `--meta` JSON, @file or -
-- `--input-json` must hold parts[].label when parts is given, JSON, @file or -: The whole WidgetInput; field flags override its fields
+- `--input-json` must hold parts[].label when input.parts is given, JSON, @file or -: The whole WidgetInput; field flags override its fields
 
 Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
@@ -194,7 +194,7 @@ Update a widget
 - `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN, default PUBLIC
 - `--tags` list of string, repeat the flag
 - `--meta` JSON, @file or -
-- `--input-json` must hold parts[].label when parts is given, JSON, @file or -: The whole WidgetInput; field flags override its fields
+- `--input-json` must hold parts[].label when input.parts is given, JSON, @file or -: The whole WidgetInput; field flags override its fields
 
 Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 

@@ -101,25 +101,40 @@ func jsonText(v any) string {
 // (Arg.Needs), and when: always, or only where the optional object above
 // it is given.
 type Need struct {
+	// Field is where the field is inside the JSON ("tls.privateKey").
 	Field string `json:"field"`
-	// When is the nearest object above the field that may be left out, as
-	// a path like Field ("auth.tls"), or the argument's name when the
+	// When is the nearest object above the field that may be left out, by
+	// its full path from the argument as RequiredWhen gives it
+	// ("auth.tls" of the argument auth), or the argument's name when the
 	// argument itself is optional; "" when the field is always needed. A
 	// Field with [] is needed in each item of that list.
 	When string `json:"when,omitempty"`
 }
 
 // NeedsOf is the Needs of a whole-object or JSON argument with the
-// condition of each. An object above a field is always sent when the
-// object is itself in Needs, or a field below it sends it: a required
-// field flag, or one the app fills on every run (alwaysSends).
+// condition of each, but those another way of the command gives (givenApart):
+// that one says when it is needed, and the JSON may leave the field out. An
+// object above a field is always sent when the object is itself in Needs, or
+// a field below it sends it: a required field flag, or one the app fills on
+// every run (alwaysSends).
 func NeedsOf(l *List, whole *Arg) []Need {
 	var out []Need
 	c := commandOf(l, whole)
 	for _, n := range whole.Needs {
+		if givenApart(c, whole, n) {
+			continue
+		}
 		out = append(out, Need{Field: n, When: l.whenNeeded(c, whole, n)})
 	}
 	return out
+}
+
+// givenApart reports whether a field of a whole object has a flag, a word or
+// a source of its own on c.
+func givenApart(c *Command, whole *Arg, path string) bool {
+	return c != nil && slices.ContainsFunc(c.Args, func(f *Arg) bool {
+		return f.Var == whole.Var && f.Field == path && (f.Flag != "" && !f.HiddenFlag || f.Positional > 0 || f.Source != nil)
+	})
 }
 
 // RequiredWhen is the optional object that makes a field's own flag
@@ -176,15 +191,11 @@ func (l *List) neededWhen(c *Command, a *Arg) (when string, needed bool) {
 	if a.Required && at(whole.sentDefault(), a.Field) == nil {
 		return "", true
 	}
-	when = l.whenNeeded(c, whole, a.Field)
-	if when != "" && when != whole.Name {
-		when = whole.Name + "." + when
-	}
-	return when, true
+	return l.whenNeeded(c, whole, a.Field), true
 }
 
 // whenNeeded is the object that has to be given for its field at path to be
-// needed: the nearest one not always sent (sentWhen), or the argument where
+// needed, by its full path from the argument: the nearest one not always sent (sentWhen), or the argument where
 // its own default holds the field, since JSON given in its place does not.
 func (l *List) whenNeeded(c *Command, whole *Arg, path string) string {
 	when := l.sentWhen(c, whole, path)
@@ -195,13 +206,20 @@ func (l *List) whenNeeded(c *Command, whole *Arg, path string) string {
 }
 
 // sentWhen is the nearest object above a field path that is not always
-// sent, "" when every one is (Need.When).
+// sent, "" when every one is (Need.When), by its full path from the argument:
+// the one place that makes this path.
 func (l *List) sentWhen(c *Command, whole *Arg, path string) string {
 	parts := strings.Split(path, ".")
 	for i := len(parts) - 1; i > 0; i-- {
 		above := strings.TrimRight(strings.Join(parts[:i], "."), "[]")
 		if !slices.Contains(whole.Needs, above) && !sentByFlag(c, whole, above) && !l.alwaysSends(c, whole, above) {
-			return above
+			if above == "" {
+				return "" // the argument is a list: every item needs it
+			}
+			if above[0] == '[' {
+				return whole.Name + above // items[].tags
+			}
+			return whole.Name + "." + above
 		}
 	}
 	if l.alwaysSends(c, whole, "") {

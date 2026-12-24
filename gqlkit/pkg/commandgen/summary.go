@@ -172,10 +172,7 @@ func neededNotes(l *commandspec.List, c *commandspec.Command) []string {
 		}
 		fields := map[string][]string{} // by the object they go with
 		for _, n := range commandspec.NeedsOf(l, a) {
-			// A field under an optional object may have its own flag.
-			if !slices.ContainsFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == n.Field && f.Flag != "" }) {
-				fields[n.When] = append(fields[n.When], a.Name+"."+n.Field)
-			}
+			fields[n.When] = append(fields[n.When], a.Name+"."+n.Field)
 		}
 		flag := "--" + a.Flag
 		if a.Secret {
@@ -186,12 +183,8 @@ func neededNotes(l *commandspec.List, c *commandspec.Command) []string {
 			if len(fields[when]) == 1 {
 				is, it = "is required", "it"
 			}
-			switch when {
-			case "":
-			case a.Name:
-				is += " when " + a.Name + " is given"
-			default:
-				is += " when " + a.Name + "." + when + " is given"
+			if when != "" {
+				is += " when " + when + " is given"
 			}
 			out = append(out, fmt.Sprintf("%s: %s %s and only %s gives %s", c.Name, strings.Join(fields[when], ", "), is, flag, it))
 		}

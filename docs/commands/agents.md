@@ -106,20 +106,20 @@ Every app has these codes and maps its errors to them with [`Errors`](generator.
 | 130 | `interrupted` | Ctrl-C, at any time ([output](example-walkthrough.md#errors-and-exit-codes)); outside a shell, SIGINT. | Check a change `message` names. |
 | 128+n | | A program run by a custom command was killed by signal n. | |
 
-The runner never retries. A failure after a mutation was sent says so: `(the change had run)`, `(the change was sent and may have run)` or `(an earlier change had run)`. Check before a rerun.
+The runner never retries. A failure after a mutation says so: `(the change had run)`, `(the change was sent and may have run)` or `(an earlier change had run)`. Check before rerunning.
 
 ## Discover commands with describe
 
-`describe --json` prints every command (kind, operation, confirmation, formats, columns, paging), the app's translation flags, values, groups and exit codes. A command's `flags` are its own, each with a `kind`; `runnerFlags` its translation flags (`key`: the name in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias:
+`describe --json` prints every command (kind, operation, confirmation, formats, columns, paging), the app's translation flags, values, groups and exit codes. A command's `flags` are its own, with a `kind`; `runnerFlags` the runner's (`key`: the name in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias:
 
 ```console
 $ acme describe --json todo stats
 {"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"wrong_endpoint","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 ```
 
-A secret shows as its `--<flag>-stdin` switch: `valueKind`, `"secret": true`, `requiredWithoutTerminal`. Positionals are under `positional`. Hidden commands and `HiddenFlag` arguments are only here (`"hidden": true`).
+A secret is its `--<flag>-stdin` switch: `valueKind`, `"secret": true`, `requiredWithoutTerminal`. Positionals are under `positional`. Hidden commands and `HiddenFlag` arguments are only here (`"hidden": true`).
 
-A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` what each value sends. `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. [`defaultWhen`](input.md#what-a-flag-left-out-means) has those that count once the object `when` is given (`byJSON`: by JSON); any field flag drops one with `replacedByFields`. `needs` are fields its JSON needs; `needsWhen` and `requiredWhen` count once their object is given or filled. `listForm` says how a list is given, `items` what a list of lists holds. `inputs` has each input type's fields, `enums` their enums' values (with COMMAND, 50 types; `inputsMore` counts the rest). A `required` value, or argument it fills, needs its flag or the app's settings; `orFlags` give what it fills instead, `argDefaults` is its default. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code).
+A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` what each value sends. `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. [`defaultWhen`](input.md#what-a-flag-left-out-means) has those that count once the object `when` is given (`byJSON`: by JSON); any field flag drops one with `replacedByFields`. `needs` are fields its JSON needs, by their path inside it; `needsWhen` and `requiredWhen` count once their object is given or filled, a path from the argument (`o.auth`). `listForm` says how a list is given, `items` what a list of lists holds. `inputs` has each input type's fields, `enums` their enums' values (with COMMAND, 50 types; `inputsMore` counts the rest). A `required` value, or argument it fills, needs its flag or the app's settings; `orFlags` give what it fills instead, `argDefaults` is its default. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code).
 
 COMMAND is a generated command, a group (`kind` `group`; `runs`: its list), `describe`, `api graphql` (`builtin`), or the app's own, cobra's (`app`). A group shows its `commands` and what its list command takes.
 
@@ -138,7 +138,7 @@ Every command below prints JSON when piped; every error, the app's own commands'
 The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 ```
 
-[Full page](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` matches the binary and its `Mount` options. A description with Markdown (headings, fences) is quoted, so each `### ` line is a command.
+[Full page](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` matches the binary. A description with Markdown (headings, fences) is quoted, so each `### ` line is a command.
 
 ### Which llms.txt to publish
 

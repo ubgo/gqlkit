@@ -66,7 +66,7 @@ Create a widget.
 - `--price_cents` int, required: Price in cents.
 - `--width` int, required when input.size is given: Width in millimetres.
 - `--height` int, required when input.size is given: Height in millimetres.
-- `--input_json` must hold size.height, size.width when size is given, JSON, @file or -: The whole WidgetInput; field flags override its fields
+- `--input_json` JSON, @file or -: The whole WidgetInput; field flags override its fields
 
 Scoped runner flags here: `--select`, `--no-headers`.
 

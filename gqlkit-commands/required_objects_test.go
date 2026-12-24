@@ -320,7 +320,7 @@ type Mutation { createUser(input: NewUser!): User! }
 	if help := e.run("", "user", "create", "--help").stdout; !strings.Contains(help, want) {
 		t.Errorf("help does not say %q:\n%s", want, help)
 	}
-	if js := e.run("", "describe", "--json", "user", "create").stdout; !strings.Contains(js, `"needs":["phones","phones[].number"],"needsWhen":[{"field":"phones[].tags[].label","when":"phones[].tags"}]`) {
+	if js := e.run("", "describe", "--json", "user", "create").stdout; !strings.Contains(js, `"needs":["phones","phones[].number"],"needsWhen":[{"field":"phones[].tags[].label","when":"input.phones[].tags"}]`) {
 		t.Errorf("describe --json lacks the item fields:\n%s", js)
 	}
 	if s := llmsSection(e.run("", "describe", "--llms").stdout, "acme", "user create"); !strings.Contains(s, want) {
@@ -401,8 +401,8 @@ type Mutation { putMany(inputs: [SizeInput!]!): Boolean putMatrix(m: [[SizeInput
 		needs   []string
 		js      string
 	}{
-		{"put-many", []string{"must hold [].w", "must hold [].tags[].label when [].tags is given"}, `"needs":["[].w"],"needsWhen":[{"field":"[].tags[].label","when":"[].tags"}]`},
-		{"put-matrix", []string{"must hold [][].w", "must hold [][].tags[].label when [][].tags is given"}, `"needs":["[][].w"],"needsWhen":[{"field":"[][].tags[].label","when":"[][].tags"}]`},
+		{"put-many", []string{"must hold [].w", "must hold [].tags[].label when inputs[].tags is given"}, `"needs":["[].w"],"needsWhen":[{"field":"[].tags[].label","when":"inputs[].tags"}]`},
+		{"put-matrix", []string{"must hold [][].w", "must hold [][].tags[].label when m[][].tags is given"}, `"needs":["[][].w"],"needsWhen":[{"field":"[][].tags[].label","when":"m[][].tags"}]`},
 	} {
 		help, page := e.run("", tc.command, "--help").stdout, llmsSection(e.run("", "describe", "--llms").stdout, "acme", tc.command)
 		for _, need := range tc.needs {
