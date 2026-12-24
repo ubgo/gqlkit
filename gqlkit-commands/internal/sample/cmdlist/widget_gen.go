@@ -6,18 +6,17 @@ import (
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/sample/columns"
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/sample/rules"
 )
 
-// widgetCommands is `acme widget`.
-func widgetCommands(app *commands.App, code Code) *cobra.Command {
+// widgetGroup is `acme widget`.
+func widgetGroup(app *commands.App, code Code) *cobra.Command {
 	group := app.Group("widget", "Widgets")
 	group.AddCommand(
-		widgetCreate(app, code),
-		widgetDelete(app, code),
-		widgetGet(app, code),
-		widgetList(app, code),
-		widgetShare(app, code),
+		widgetCreateCommand(app, code),
+		widgetDeleteCommand(app, code),
+		widgetGetCommand(app, code),
+		widgetListCommand(app, code),
+		widgetShareCommand(app, code),
 	)
 	return group
 }
@@ -25,13 +24,14 @@ func widgetCommands(app *commands.App, code Code) *cobra.Command {
 // WidgetCreateOp is the request of `acme widget create`.
 var WidgetCreateOp = &commands.Operation{
 	Command: "widget create", Field: "createWidget", Kind: commands.KindMutation,
-	Document:  "mutation($input: CreateWidgetInput!) { createWidget(input: $input) { id name color owner { id name } createdAt tags } }",
-	Selection: "id name color owner { id name } createdAt tags",
+	Document:   "mutation($input: CreateWidgetInput!) { createWidget(input: $input) { id name color owner { id name } createdAt tags } }",
+	Selection:  "id name color owner { id name } createdAt tags",
+	SecretVars: []string{"input.signingKey"},
 }
 
-func widgetCreate(app *commands.App, code Code) *cobra.Command {
+func widgetCreateCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "create", Short: "Create a widget", Args: commands.Words(0)}
-	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole CreateWidgetInput: JSON, @file or - for stdin").Secrets("signingKey")
+	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole CreateWidgetInput: JSON, @file or - for stdin").NotNull().Secrets("signingKey")
 	nameFlag := commands.StringFlag(cmd, "name", "(required)")
 	colorFlag := commands.EnumFlag(cmd, "color", "one of RED|BLUE (default RED)", "RED", "BLUE")
 	styleJSONFlag := commands.JSONFlag(cmd, "style-json", "the whole StyleInput: JSON, @file or - for stdin")
@@ -55,57 +55,52 @@ func widgetCreate(app *commands.App, code Code) *cobra.Command {
 	})
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
 		vars := commands.Vars{}
-		input, err := inputJSONFlag.Object("input")
+		inputObject, err := inputJSONFlag.Object("input")
 		if err != nil {
 			return err
 		}
-		if err := nameFlag.Into(input, "name"); err != nil {
+		if err := nameFlag.Into(inputObject, "name"); err != nil {
 			return err
 		}
-		if err := colorFlag.Into(input, "color"); err != nil {
+		if err := colorFlag.Into(inputObject, "color"); err != nil {
 			return err
 		}
-		if err := styleJSONFlag.Into(input, "style"); err != nil {
+		if err := styleJSONFlag.Into(inputObject, "style"); err != nil {
 			return err
 		}
-		if err := styleWidthFlag.Into(input, "style.width"); err != nil {
+		if err := styleWidthFlag.Into(inputObject, "style.width"); err != nil {
 			return err
 		}
-		if err := styleBorderFlag.Into(input, "style.border"); err != nil {
+		if err := styleBorderFlag.Into(inputObject, "style.border"); err != nil {
 			return err
 		}
 		if signingKeyFlag.Given() {
-			if err := signingKeyFlag.Into(c, input, "signingKey"); err != nil {
+			if err := signingKeyFlag.Into(c, inputObject, "signingKey"); err != nil {
 				return err
 			}
 		}
-		if err := metadataFlag.Into(input, "metadata"); err != nil {
+		if err := metadataFlag.Into(inputObject, "metadata"); err != nil {
 			return err
 		}
-		if err := partsFlag.Into(input, "parts"); err != nil {
+		if err := partsFlag.Into(inputObject, "parts"); err != nil {
 			return err
 		}
-		if err := input.Set("source", "cli"); err != nil {
+		if err := inputObject.Set("source", "cli"); err != nil {
 			return err
 		}
-		if !input.Has("name") {
+		if !inputObject.Has("name") {
 			return commands.Missing("--name (or name in --input-json)")
 		}
-		if err := input.Check(checkCreateWidgetInput, "workspaceId"); err != nil {
+		if err := inputObject.Check(checkCreateWidgetInput, "workspaceId"); err != nil {
 			return err
 		}
-		if !input.Has("workspaceId") {
-			if err := commands.Fill(c, input, "workspaceId", code.WorkspaceID); err != nil {
-				return err
-			}
+		if err := commands.Fill(c, inputObject, "workspaceId", code.WorkspaceID); err != nil {
+			return err
 		}
-		vars["input"] = input.Map()
+		vars["input"] = inputObject.Map()
 
 		res, err := c.Do(WidgetCreateOp, vars)
-		if err != nil {
-			return err
-		}
-		return out.Print(c, res)
+		return out.Print(c, res, err)
 	})
 	return cmd
 }
@@ -116,7 +111,20 @@ var WidgetDeleteOp = &commands.Operation{
 	Document: "mutation($workspaceId: ID!, $id: ID!, $force: Boolean) { deleteWidget(workspaceId: $workspaceId, id: $id, force: $force) }",
 }
 
-func widgetDelete(app *commands.App, code Code) *cobra.Command {
+// WidgetDeleteArgs is what `acme widget delete` sends, with the schema's
+// defaults of what is left out.
+type WidgetDeleteArgs struct {
+	WorkspaceID string `json:"workspaceId"`
+	ID          string `json:"id"`
+	// Force is false by default.
+	Force *bool `json:"force"`
+}
+
+func widgetDeleteDefaults(vars map[string]any) {
+	commands.Default(vars, "force", false)
+}
+
+func widgetDeleteCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "delete ID", Short: "Delete a widget", Args: commands.Words(1)}
 	idFlag := commands.IDFlag(cmd, "id", "(required: the word ID or this flag)")
 	forceFlag := commands.BoolFlag(cmd, "force", "(default false)")
@@ -142,20 +150,21 @@ func widgetDelete(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 
-		if rules.IsLive(commands.WithDefaults(vars, map[string]any{"force": false})) {
-			workspace, err := commands.Value(c, "workspace", code.WorkspaceName)
+		ask, err := commands.When(c, vars, widgetDeleteDefaults, code.IsLive)
+		if err != nil {
+			return err
+		}
+		if ask {
+			workspaceWord, err := commands.Value(c, "workspace", code.WorkspaceName)
 			if err != nil {
 				return err
 			}
-			if err := c.Confirm(commands.Text("Delete ", vars["id"], " from ", workspace, "?")); err != nil {
+			if err := c.Confirm(commands.Text("Delete ", vars["id"], " from ", workspaceWord, "?")); err != nil {
 				return err
 			}
 		}
 		res, err := c.Do(WidgetDeleteOp, vars)
-		if err != nil {
-			return err
-		}
-		return out.Print(c, res)
+		return out.Print(c, res, err)
 	})
 	return cmd
 }
@@ -168,7 +177,7 @@ var WidgetGetOp = &commands.Operation{
 	Nullable:  true,
 }
 
-func widgetGet(app *commands.App, code Code) *cobra.Command {
+func widgetGetCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{
 		Use: "get ID", Short: "One widget by id", Args: commands.Words(1),
 		Example: "  acme widget get w1\n  acme widget get w1 -o card",
@@ -203,10 +212,7 @@ func widgetGet(app *commands.App, code Code) *cobra.Command {
 		}
 
 		res, err := c.Do(WidgetGetOp, vars)
-		if err != nil {
-			return err
-		}
-		return out.Print(c, res)
+		return out.Print(c, res, err)
 	})
 	return cmd
 }
@@ -218,7 +224,7 @@ var WidgetListOp = &commands.Operation{
 	Selection: "id name color owner { id name } createdAt tags", SelectAt: "nodes",
 }
 
-func widgetList(app *commands.App, code Code) *cobra.Command {
+func widgetListCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "Widgets of a workspace, newest first", Args: commands.Words(0)}
 	filterJSONFlag := commands.JSONFlag(cmd, "filter-json", "the whole WidgetFilter: JSON, @file or - for stdin")
 	colorFlag := commands.EnumFlag(cmd, "color", "one of RED|BLUE", "RED", "BLUE")
@@ -245,21 +251,21 @@ func widgetList(app *commands.App, code Code) *cobra.Command {
 	})
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
 		vars := commands.Vars{}
-		filter, err := filterJSONFlag.Object("filter")
+		filterObject, err := filterJSONFlag.Object("filter")
 		if err != nil {
 			return err
 		}
-		if err := colorFlag.Into(filter, "color"); err != nil {
+		if err := colorFlag.Into(filterObject, "color"); err != nil {
 			return err
 		}
-		if err := tagsFlag.Into(filter, "tags"); err != nil {
+		if err := tagsFlag.Into(filterObject, "tags"); err != nil {
 			return err
 		}
-		if err := createdAfterFlag.Into(filter, "createdAfter"); err != nil {
+		if err := createdAfterFlag.Into(filterObject, "createdAfter"); err != nil {
 			return err
 		}
-		if filter.Given() {
-			if err := filter.Check(checkWidgetFilter); err != nil {
+		if filterObject.Given() {
+			if err := filterObject.Check(checkWidgetFilter); err != nil {
 				return err
 			}
 		}
@@ -272,13 +278,13 @@ func widgetList(app *commands.App, code Code) *cobra.Command {
 		if err := commands.Fill(c, vars, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
-		if filter.Given() {
-			if !filter.Has("teamId") {
-				if err := commands.FillOptional(c, filter, "teamId", code.TeamID); err != nil {
+		if filterObject.Given() {
+			if !filterObject.Has("teamId") {
+				if err := commands.FillOptional(c, filterObject, "teamId", code.TeamID); err != nil {
 					return err
 				}
 			}
-			vars["filter"] = filter.Map()
+			vars["filter"] = filterObject.Map()
 		}
 
 		return out.Pages(c, WidgetListOp, vars, commands.RelayPages{
@@ -296,7 +302,7 @@ var WidgetShareOp = &commands.Operation{
 	Selection: "id name color owner { id name } createdAt tags",
 }
 
-func widgetShare(app *commands.App, _ Code) *cobra.Command {
+func widgetShareCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "share ID [TAGS...]", Short: "Share a widget by link", Args: commands.AnyWords()}
 	idFlag := commands.IDFlag(cmd, "id", "(required: the word ID or this flag)")
 	publicFlag := commands.SwitchFlag(cmd, "public", "--public is PUBLIC, --public=false is PRIVATE", "PUBLIC", "PRIVATE")
@@ -304,6 +310,7 @@ func widgetShare(app *commands.App, _ Code) *cobra.Command {
 	notifyFlag := commands.InvertFlag(cmd, "notify", "sends the opposite of silent")
 	daysFlag := commands.IntFlag(cmd, "days", "(default 7)")
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(the words TAGS or this flag, repeated)"))
+	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{
 		Op: WidgetShareOp, Select: true, Secrets: true,
 		Formats: []commands.Format{
@@ -350,11 +357,11 @@ func widgetShare(app *commands.App, _ Code) *cobra.Command {
 			vars["days"] = 7
 		}
 
-		res, err := c.Do(WidgetShareOp, vars)
-		if err != nil {
+		if err := c.Confirm(commands.Text("Share ", vars["id"], "?")); err != nil {
 			return err
 		}
-		return out.Print(c, res)
+		res, err := c.Do(WidgetShareOp, vars)
+		return out.Print(c, res, err)
 	})
 	return cmd
 }

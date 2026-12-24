@@ -99,7 +99,7 @@ var WhoamiOp = &commands.Operation{
 	},
 }
 
-func whoami(app *commands.App, code Code) *cobra.Command {
+func whoamiCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "whoami", Short: "The signed-in user.", Args: commands.Words(0)}
 	out := app.Output(cmd, commands.OutputSpec{
 		Op: WhoamiOp, Select: true, Secrets: true,
@@ -119,10 +119,7 @@ func whoami(app *commands.App, code Code) *cobra.Command {
 		res, err := commands.Wrap(c, code.Whoami, func() (*commands.Result, error) {
 			return c.Do(WhoamiOp, vars)
 		})
-		if err != nil {
-			return err
-		}
-		return out.Print(c, res)
+		return out.Print(c, res, err)
 	})
 	return cmd
 }

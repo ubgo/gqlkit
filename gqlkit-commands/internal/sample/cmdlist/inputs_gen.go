@@ -20,6 +20,14 @@ func checkCreateWidgetInput(o map[string]any, at string) error {
 	})
 }
 
+// checkEventFilter checks an EventFilter.
+func checkEventFilter(o map[string]any, at string) error {
+	return commands.CheckFields(o, at, commands.Fields{
+		"workspaceId": commands.CheckID,
+		"kinds":       commands.CheckList(commands.NotNull(commands.CheckEnum("CREATED", "SHARED", "DELETED"))),
+	})
+}
+
 // checkPageInput checks a PageInput.
 func checkPageInput(o map[string]any, at string) error {
 	return commands.CheckFields(o, at, commands.Fields{
@@ -51,6 +59,17 @@ func checkVariableInput(o map[string]any, at string) error {
 		"value":  commands.Required(commands.CheckString),
 		"secret": commands.CheckBool,
 	})
+}
+
+// VariableInputValue is a VariableInput in a condition. Secrets are not in it.
+type VariableInputValue struct {
+	Key string `json:"key"`
+	// Secret is false by default.
+	Secret *bool `json:"secret"`
+}
+
+func defaultVariableInput(o map[string]any) {
+	commands.Default(o, "secret", false)
 }
 
 // checkWidgetFilter checks a WidgetFilter.

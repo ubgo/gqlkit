@@ -1,6 +1,9 @@
 package commands
 
-import "encoding/json"
+import (
+	"bytes"
+	"encoding/json"
+)
 
 // Operation is the request of one generated command.
 type Operation struct {
@@ -16,6 +19,9 @@ type Operation struct {
 	Selection, SelectAt string
 	// Nullable says that null means there is no such thing: exit 5.
 	Nullable bool
+	// SecretVars are the variables, or fields of them, that are secrets:
+	// "input.token", through lists.
+	SecretVars []string
 	// Secrets are the secret fields Document asks for.
 	Secrets []SecretField
 	// ShowSecrets prints them unmasked (but in a table): the command is made
@@ -35,23 +41,30 @@ type SecretField struct {
 	When string
 }
 
-// Result is an operation's answer.
+// Result is an operation's answer: the root field's value.
 type Result struct {
-	// Raw is the root field's value as JSON, with real values.
-	Raw json.RawMessage
+	raw json.RawMessage
 	op  *Operation
-	// partial is the error of an answer that came with data and errors.
-	partial *Error
+	// secrets are the secret fields of raw: the operation's, or --select's.
+	secrets []SecretField
+	// shown is raw as the command may show it.
+	shown json.RawMessage
 }
 
-// Decode reads the answer into out.
-func (r *Result) Decode(out any) error { return json.Unmarshal(r.Raw, out) }
+// Decode reads the answer into out as the command may show it: a secret field
+// is the mask unless Print would show it. A number read into an any is a
+// json.Number, with every digit.
+func (r *Result) Decode(out any) error { return decodeInto(r.shown, out) }
 
-// Partial is the exit-11 error of an answer that came with errors, or nil.
-// Print returns it once the data is printed.
-func (r *Result) Partial() error {
-	if r.partial == nil {
-		return nil
+// DecodeSecrets is Decode with the real values, for a command that hands them
+// to a program instead of printing them.
+func (r *Result) DecodeSecrets(out any) error { return decodeInto(r.raw, out) }
+
+func decodeInto(raw json.RawMessage, out any) error {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	if err := dec.Decode(out); err != nil {
+		return internal("the answer does not fit the Go value it is read into: %v", err)
 	}
-	return r.partial
+	return nil
 }

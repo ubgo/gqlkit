@@ -7,11 +7,11 @@ import (
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
 
-// eventCommands is `acme event`.
-func eventCommands(app *commands.App, code Code) *cobra.Command {
+// eventGroup is `acme event`.
+func eventGroup(app *commands.App, code Code) *cobra.Command {
 	group := app.Group("event", "What happened")
 	group.AddCommand(
-		eventList(app, code),
+		eventListCommand(app, code),
 	)
 	return group
 }
@@ -19,12 +19,13 @@ func eventCommands(app *commands.App, code Code) *cobra.Command {
 // EventListOp is the request of `acme event list`.
 var EventListOp = &commands.Operation{
 	Command: "event list", Field: "events", Kind: commands.KindQuery,
-	Document:  "query($workspaceId: ID!, $kinds: [EventKind!], $page: PageInput) { events(workspaceId: $workspaceId, kinds: $kinds, page: $page) { items { id kind at } next } }",
+	Document:  "query($filter: EventFilter, $page: PageInput) { events(filter: $filter, page: $page) { items { id kind at } next } }",
 	Selection: "id kind at", SelectAt: "items",
 }
 
-func eventList(app *commands.App, code Code) *cobra.Command {
+func eventListCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "What happened in a workspace", Args: commands.Words(0)}
+	filterJSONFlag := commands.JSONFlag(cmd, "filter-json", "the whole EventFilter: JSON, @file or - for stdin")
 	kindsFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "kinds", "of CREATED|SHARED|DELETED (repeat it, or split at commas)", "CREATED", "SHARED", "DELETED"))
 	pageJSONFlag := commands.JSONFlag(cmd, "page-json", "the whole PageInput: JSON, @file or - for stdin")
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
@@ -45,25 +46,33 @@ func eventList(app *commands.App, code Code) *cobra.Command {
 	})
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
 		vars := commands.Vars{}
-		if err := kindsFlag.Into(vars, "kinds"); err != nil {
-			return err
-		}
-		page, err := pageJSONFlag.Object("page")
+		filterObject, err := filterJSONFlag.Object("filter")
 		if err != nil {
 			return err
 		}
-		if err := afterFlag.Into(page, "after"); err != nil {
+		if err := kindsFlag.Into(filterObject, "kinds"); err != nil {
 			return err
 		}
-		if page.Given() {
-			if err := page.Check(checkPageInput); err != nil {
+		if err := filterObject.Check(checkEventFilter, "workspaceId"); err != nil {
+			return err
+		}
+		pageObject, err := pageJSONFlag.Object("page")
+		if err != nil {
+			return err
+		}
+		if err := afterFlag.Into(pageObject, "after"); err != nil {
+			return err
+		}
+		if pageObject.Given() {
+			if err := pageObject.Check(checkPageInput); err != nil {
 				return err
 			}
-			vars["page"] = page.Map()
+			vars["page"] = pageObject.Map()
 		}
-		if err := commands.Fill(c, vars, "workspaceId", code.WorkspaceID); err != nil {
+		if err := commands.Fill(c, filterObject, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
+		vars["filter"] = filterObject.Map()
 
 		return out.Pages(c, EventListOp, vars, commands.CursorPages{
 			LimitVar: "page.limit", CursorVar: "page.after", Next: "next", Items: "items",

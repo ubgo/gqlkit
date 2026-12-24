@@ -17,8 +17,12 @@ type Code struct {
 	EnvironmentID func(*commands.Ctx) (string, error)
 	// InitCommand runs `acme init`.
 	InitCommand func(*commands.Ctx, InitInput) error
+	// IsLive says when `acme widget delete` asks.
+	IsLive func(WidgetDeleteArgs) bool
 	// ProjectID gives projectId: 4 commands.
 	ProjectID func(*commands.Ctx) (string, error)
+	// ReplacesAll says when `acme variable import` asks.
+	ReplacesAll func(VariableImportArgs) bool
 	// RunCommand runs `acme run`.
 	RunCommand func(*commands.Ctx, RunInput) error
 	// StatusCommand runs `acme status`.
@@ -27,7 +31,7 @@ type Code struct {
 	TeamID func(*commands.Ctx) (string, error)
 	// Whoami runs around `acme whoami`.
 	Whoami func(*commands.Ctx, func() (*commands.Result, error)) (*commands.Result, error)
-	// WorkspaceID gives workspaceId, input.workspaceId: 6 commands.
+	// WorkspaceID gives workspaceId, filter.workspaceId, input.workspaceId: 6 commands.
 	WorkspaceID func(*commands.Ctx) (string, error)
 	// WorkspaceName gives {workspace} in the question of `acme widget delete`.
 	WorkspaceName func(*commands.Ctx) (string, error)
@@ -53,6 +57,7 @@ var settings = commands.Settings{
 		"value":    "secret",
 	},
 	SecretInputs: []string{"signingKey", "value"},
+	RootFlags:    []string{"project", "workspace"},
 	RawAPI:       true,
 	Describe:     describe,
 	Llms:         llms,
@@ -68,15 +73,15 @@ func Mount(root *cobra.Command, code Code, opts commands.Options) (*commands.App
 		return nil, err
 	}
 	if err := app.Add(
-		eventCommands(app, code),
+		eventGroup(app, code),
 		initCommand(app, code),
-		jobCommands(app, code),
-		reportCommands(app, code),
+		jobGroup(app, code),
+		reportGroup(app, code),
 		runCommand(app, code),
 		statusCommand(app, code),
-		variableCommands(app, code),
-		whoami(app, code),
-		widgetCommands(app, code),
+		variableGroup(app, code),
+		whoamiCommand(app, code),
+		widgetGroup(app, code),
 	); err != nil {
 		return nil, err
 	}

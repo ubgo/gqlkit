@@ -1,0 +1,144 @@
+package commands
+
+import (
+	"strings"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
+)
+
+// secretsOf are the secret fields a document asks for, as paths from the
+// answer's data, by the names of the fields in the schema whatever their alias.
+// A condition counts only where its field is there under its own name: with an
+// alias another field could stand in for it.
+func (s Settings) secretsOf(document string) ([]SecretField, error) {
+	doc, err := parser.ParseQuery(&ast.Source{Input: document})
+	if err != nil {
+		return nil, err
+	}
+	var out []SecretField
+	var walk func(set ast.SelectionSet, at string, depth int)
+	walk = func(set ast.SelectionSet, at string, depth int) {
+		fields := fieldsOf(doc, set, nil)
+		if depth > maxDepth {
+			return // a fragment that holds itself, which a server refuses
+		}
+		for _, f := range fields {
+			path := strings.TrimPrefix(at+"."+f.Alias, ".")
+			when, secret := s.Secrets[f.Name]
+			if !secret {
+				walk(f.SelectionSet, path, depth+1)
+				continue
+			}
+			if !standsFor(fields, when) {
+				when = ""
+			}
+			out = append(out, SecretField{Path: path, When: when})
+		}
+	}
+	for _, op := range doc.Operations {
+		walk(op.SelectionSet, "", 0)
+	}
+	return out, nil
+}
+
+const maxDepth = 100
+
+// fieldsOf are the fields of a selection, those of its fragments in place.
+func fieldsOf(doc *ast.QueryDocument, set ast.SelectionSet, in []string) []*ast.Field {
+	var out []*ast.Field
+	for _, sel := range set {
+		switch s := sel.(type) {
+		case *ast.Field:
+			out = append(out, s)
+		case *ast.InlineFragment:
+			out = append(out, fieldsOf(doc, s.SelectionSet, in)...)
+		case *ast.FragmentSpread:
+			if f := doc.Fragments.ForName(s.Name); f != nil && len(in) < maxDepth {
+				out = append(out, fieldsOf(doc, f.SelectionSet, append(in, s.Name))...)
+			}
+		}
+	}
+	return out
+}
+
+// standsFor is whether the key name of an answer can only be the field name.
+func standsFor(fields []*ast.Field, name string) bool {
+	found := false
+	for _, f := range fields {
+		if f.Alias == name {
+			if f.Name != name {
+				return false
+			}
+			found = true
+		}
+	}
+	return found
+}
+
+// maskIn is a copy of v, a decoded answer, with its secret fields as mask.
+func maskIn(v any, fields []SecretField, mask string) any {
+	for _, f := range fields {
+		v = eachSecret(v, f, func(any) any { return mask })
+	}
+	return v
+}
+
+// eachSecret is v with what change makes of each value a secret field has.
+func eachSecret(v any, f SecretField, change func(v any) any) any {
+	if v == nil {
+		return nil
+	}
+	if f.Path == "" {
+		return change(v)
+	}
+	switch t := v.(type) {
+	case []any:
+		out := make([]any, len(t))
+		for i, x := range t {
+			out[i] = eachSecret(x, f, change)
+		}
+		return out
+	case *output.Object:
+		key, rest, _ := strings.Cut(f.Path, ".")
+		x, ok := t.Values[key]
+		if !ok || rest == "" && f.When != "" && t.Values[f.When] == false {
+			return v
+		}
+		out := &output.Object{Values: map[string]any{}}
+		for _, k := range t.Keys {
+			out.Set(k, t.Values[k])
+		}
+		out.Set(key, eachSecret(x, SecretField{Path: rest, When: f.When}, change))
+		return out
+	}
+	return v
+}
+
+// keepSecrets makes the secret values of an answer secrets of the run: a later
+// error may quote one.
+func (s *secretSet) keepSecrets(v any, fields []SecretField) {
+	var texts []string
+	var leaves func(v any) any
+	leaves = func(v any) any {
+		switch t := v.(type) {
+		case nil, bool:
+		case []any:
+			for _, x := range t {
+				leaves(x)
+			}
+		case *output.Object:
+			for _, x := range t.Values {
+				leaves(x)
+			}
+		default:
+			texts = append(texts, output.Text(v))
+		}
+		return v
+	}
+	for _, f := range fields {
+		eachSecret(v, f, leaves)
+	}
+	s.add(texts...)
+}

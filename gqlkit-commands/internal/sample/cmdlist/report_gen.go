@@ -7,12 +7,12 @@ import (
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
 
-// reportCommands is `acme report`.
-func reportCommands(app *commands.App, code Code) *cobra.Command {
+// reportGroup is `acme report`.
+func reportGroup(app *commands.App, code Code) *cobra.Command {
 	group := app.Group("report", "Reports")
 	group.AddCommand(
-		reportList(app, code),
-		reportRender(app, code),
+		reportListCommand(app, code),
+		reportRenderCommand(app, code),
 	)
 	return group
 }
@@ -24,7 +24,7 @@ var ReportListOp = &commands.Operation{
 	Selection: "id name", SelectAt: "rows",
 }
 
-func reportList(app *commands.App, _ Code) *cobra.Command {
+func reportListCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "Every report", Args: commands.Words(0)}
 	pageNoFlag := commands.IntFlag(cmd, "page-no", "start at this page")
 	pageSizeFlag := commands.IntFlag(cmd, "page-size", "the page size")
@@ -65,7 +65,7 @@ var ReportRenderOp = &commands.Operation{
 	Document: "query($id: ID!, $output: String!) { renderReport(id: $id, output: $output) }",
 }
 
-func reportRender(app *commands.App, _ Code) *cobra.Command {
+func reportRenderCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "render ID", Short: "One report in a file format of the server", Args: commands.Words(1)}
 	idFlag := commands.IDFlag(cmd, "id", "(required: the word ID or this flag)")
 	outputFlag := commands.StringFlag(cmd, "output", "(required)")
@@ -92,10 +92,7 @@ func reportRender(app *commands.App, _ Code) *cobra.Command {
 		}
 
 		res, err := c.Do(ReportRenderOp, vars)
-		if err != nil {
-			return err
-		}
-		return out.Print(c, res)
+		return out.Print(c, res, err)
 	})
 	return cmd
 }

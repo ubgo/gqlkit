@@ -7,6 +7,7 @@ enum Color { RED BLUE }
 enum JobState { RUNNING DONE FAILED }
 enum EventKind { CREATED SHARED DELETED }
 enum Visibility { PUBLIC PRIVATE }
+enum ImportMode { MERGE REPLACE }
 
 type Query {
   "The signed-in user."
@@ -18,7 +19,7 @@ type Query {
   "Jobs of a workspace"
   jobs(workspaceId: ID!, state: JobState, limit: Int, offset: Int): JobPage!
   "What happened in a workspace"
-  events(workspaceId: ID!, kinds: [EventKind!], page: PageInput): EventPage!
+  events(filter: EventFilter, page: PageInput): EventPage!
   "Every report"
   reports(pageNo: Int, pageSize: Int): ReportPage!
   "One report in a file format of the server"
@@ -37,7 +38,7 @@ type Mutation {
   "Set a variable"
   setVariable(projectId: ID!, key: String!, value: String!): Variable!
   "Set many variables"
-  importVariables(projectId: ID!, items: [VariableInput!]!): [Variable!]!
+  importVariables(projectId: ID!, items: [VariableInput!]!, mode: ImportMode = MERGE): [Variable!]!
 }
 
 type User { id: ID! name: String! apiToken: String! }
@@ -59,6 +60,7 @@ type ReportPage { rows: [Report!]! totalPages: Int! }
 type Variable { key: String! value: String! secret: Boolean! }
 
 input PageInput { limit: Int after: String }
+input EventFilter { workspaceId: ID kinds: [EventKind!] }
 input WidgetFilter { teamId: ID color: Color tags: [String!] createdAfter: Time }
 
 input CreateWidgetInput {

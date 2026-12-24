@@ -1,5 +1,17 @@
 package commands
 
+import (
+	"errors"
+	"fmt"
+	"os/exec"
+	"strings"
+	"syscall"
+
+	"github.com/spf13/cobra"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
 // Error is a failure with its exit code: one JSON line on stderr. The line
 // never shows a secret of the run.
 type Error struct {
@@ -19,16 +31,169 @@ func Exit(code int, errCode, message string) error {
 	return &Error{Code: errCode, Message: message, Exit: code}
 }
 
+// silent ends the program with an exit code and no error line.
+type silent int
+
+func (s silent) Error() string { return fmt.Sprintf("exit %d", int(s)) }
+
 // SilentExit ends the program with an exit code and prints nothing.
-func SilentExit(code int) error { return errStub }
+func SilentExit(code int) error {
+	if code == ExitOK {
+		return nil
+	}
+	return silent(code)
+}
 
 // PassExit passes the exit code of a program the app ran (*exec.ExitError) on
-// silently. Any other error is returned as it is.
-func PassExit(err error) error { return errStub }
+// silently, as a shell gives it: 128 and the number of the signal that killed
+// it. Any other error is returned as it is.
+func PassExit(err error) error {
+	var child *exec.ExitError
+	if !errors.As(err, &child) {
+		return err
+	}
+	if ws, ok := child.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
+		return silent(128 + int(ws.Signal()))
+	}
+	return silent(child.ExitCode())
+}
 
 // Missing is the exit-2 error for something the person must give: "--name".
-func Missing(what string) error {
-	return &Error{Code: CodeUsage, Message: "missing " + what, Exit: ExitUsage}
+func Missing(what string) error { return usage("missing %s", what) }
+
+func usage(format string, args ...any) error {
+	return &Error{Code: CodeUsage, Message: fmt.Sprintf(format, args...), Exit: ExitUsage}
+}
+
+// internal is a mistake of the program itself.
+func internal(format string, args ...any) error {
+	return &Error{Code: CodeInternal, Message: fmt.Sprintf(format, args...), Exit: ExitAPIError}
+}
+
+// finish is the one way out of a run: it gives the exit code of err and writes
+// its line. Nothing else in this package writes an error.
+func (r *run) finish(err error) int {
+	if r.out.closed.Load() {
+		return ExitOK // the reader of stdout has what it wanted (| head)
+	}
+	if failed := r.out.failed.Load(); failed != nil && r.ctx.Err() == nil {
+		err = &Error{Code: CodeOutputFailed, Message: "the output could not be written: " + (*failed).Error(), Exit: ExitOutputFailed}
+	}
+	e := r.asError(err)
+	if e == nil {
+		return ExitOK
+	}
+	var quiet silent
+	if errors.As(err, &quiet) && r.ctx.Err() == nil {
+		return exitCode(int(quiet))
+	}
+	line := *e
+	line.Exit = exitCode(e.Exit)
+	line.Message = r.secrets.hide(cmpText(e.Message, "an error without a message")) + r.changeNote()
+	line.RequestID = r.secrets.hide(e.RequestID)
+	line.Path = nil
+	for _, step := range e.Path {
+		if name, ok := step.(string); ok {
+			step = r.secrets.hide(name)
+		}
+		line.Path = append(line.Path, step)
+	}
+	if _, known := codes[e.Code]; !known {
+		line.Code = r.secrets.hide(cmpText(e.Code, CodeAPIError))
+	}
+	r.writeLine(line)
+	return line.Exit
+}
+
+func (r *run) writeLine(line Error) {
+	b, err := output.Marshal(line)
+	if err != nil { // a path of a sender's own that is no JSON
+		line.Path = nil
+		b, _ = output.Marshal(line)
+	}
+	text := output.EscapeControls(string(b)) + "\n"
+	if r.app.terminal().Err {
+		text = r.app.set.Name + ": " + output.OneLine(line.Message) + "\n" + text
+	}
+	_, _ = r.app.opts.Stderr.Write([]byte(text))
+}
+
+// codes are the error codes this package gives, which no secret changes.
+var codes = func() map[string]bool {
+	known := map[string]bool{CodeInternal: true, CodePagingLoop: true, CodePagingCut: true, CodePagingCapped: true}
+	for _, name := range commandspec.ExitNames {
+		known[name] = true
+	}
+	return known
+}()
+
+func cmpText(text, otherwise string) string {
+	if strings.TrimSpace(text) == "" {
+		return otherwise
+	}
+	return text
+}
+
+// exitCode is a code a shell can give; 0 would call a failure a success.
+func exitCode(code int) int {
+	const most = 255
+	if code <= ExitOK || code > most {
+		return ExitAPIError
+	}
+	return code
+}
+
+// asError is err as an Error; nil when there is none.
+func (r *run) asError(err error) *Error {
+	var e *Error
+	switch {
+	case err == nil:
+		return nil
+	case r.ctx.Err() != nil:
+		return &Error{Code: CodeInterrupted, Message: "interrupted", Exit: ExitInterrupted}
+	case errors.As(err, &e):
+		return e // a nil *Error of the app is no error
+	case commandLine(err):
+		return &Error{Code: CodeUsage, Message: err.Error(), Exit: ExitUsage}
+	}
+	return &Error{Code: CodeAPIError, Message: err.Error(), Exit: ExitAPIError}
+}
+
+// commandLine is whether err is cobra's about the command line. It has no type
+// for these.
+func commandLine(err error) bool {
+	for _, start := range []string{"unknown command ", "required flag(s) ", "if any flags in the group ", "at least one of the flags in the group "} {
+		if strings.HasPrefix(err.Error(), start) {
+			return true
+		}
+	}
+	return false
+}
+
+// changeNote says what became of a change the run sent before it failed, since
+// running it again may do it twice.
+func (r *run) changeNote() string {
+	switch r.change.Load() {
+	case changeSent:
+		return " (the change was sent and may have run)"
+	case changeRan:
+		return " (the change had run)"
+	}
+	return ""
+}
+
+// What is known of the last mutation of a run.
+const (
+	changeNone int32 = iota
+	changeSent
+	changeRan
+)
+
+// flagError is pflag's error for a flag as exit 2. A cluster of short flags is
+// not repeated: a value may stand in it.
+func flagError(_ *cobra.Command, err error) error {
+	text, _, _ := strings.Cut(err.Error(), " in -")
+	return usage("%s", text)
 }
 
 // GraphQLError is one error of an answer.

@@ -30,25 +30,25 @@ func (o *Object) Given() bool { return o.given }
 // Has is whether a field is there, null too. path is below the object.
 func (o *Object) Has(path string) bool { return false }
 
-// Map is the object.
+// Map is the object; nil, which is null, when the person gave null.
 func (o *Object) Map() map[string]any { return o.fields }
 
-// Set puts a value of the app's own at path; exit 2 when the JSON has one there.
+// Set puts a value the command fixes at path; exit 2 when the JSON has one
+// there.
 func (o *Object) Set(path string, x any) error { return errStub }
 
-// Check runs the generated check of the object's type. later are the fields the
-// app fills after it, so that a wrong command line never costs a lookup: they
-// may still be missing.
-func (o *Object) Check(check func(o map[string]any, at string) error, later ...string) error {
+// Check runs the generated check of the object's type. filled are the fields
+// the app gives after it, so that a wrong command line never costs a lookup:
+// they may be missing, and are exit 2 when the JSON has them.
+func (o *Object) Check(check func(o map[string]any, at string) error, filled ...string) error {
 	return errStub
 }
 
-func (o *Object) put(path string, x any, from string) error { return errStub }
+// MayLack says that a required field may be missing in Check without being
+// refused when given: it has a flag, and the app gives it when nobody does.
+func (o *Object) MayLack(path string) {}
 
-// WithDefaults is a copy of vars with the schema's defaults of what was left
-// out, by path, for a condition that must see what the server acts on. The
-// default of an input object's field counts only where the object is there.
-func WithDefaults(vars, defaults map[string]any) map[string]any { return nil }
+func (o *Object) put(path string, x any, from string) error { return errStub }
 
 // Text joins the parts of a question; a value stands as a person typed it.
 func Text(parts ...any) string { return "" }

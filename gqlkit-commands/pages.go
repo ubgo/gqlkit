@@ -3,7 +3,7 @@ package commands
 // Pager is how an API hands out a long list: one of the four structs below.
 //
 // The ...Var names are arguments, or fields of an input object
-// ("page.limit"). Items, Next, HasNext and TotalPages are paths of fields in
+// ("page.limit"). Items, Next, Total, HasNext and TotalPages are paths of fields in
 // the root field's value ("page.next"); a path goes through lists
 // ("edges.node"). Items "" is the answer itself.
 //
@@ -20,9 +20,11 @@ type PageRequest struct {
 	All   *Flag[bool]
 }
 
-// OffsetPages count items: the run ends on a page shorter than asked.
+// OffsetPages count the rows received. The run ends at Total, the path of the
+// number of all rows, or without one on an empty page: a short page may only
+// mean that the server caps the page size.
 type OffsetPages struct {
-	LimitVar, OffsetVar, Items string
+	LimitVar, OffsetVar, Items, Total string
 	// Start is the schema's default of OffsetVar.
 	Start                   int
 	PageSize, Max, MaxItems int
@@ -41,7 +43,7 @@ type RelayPages struct {
 }
 
 // NumberPages count pages. HasNext or TotalPages says where they end; without
-// either a page shorter than asked does, which needs LimitVar.
+// either an empty page does.
 type NumberPages struct {
 	PageVar, LimitVar, HasNext, TotalPages, Items string
 	// Start is the number of the first page.

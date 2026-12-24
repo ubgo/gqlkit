@@ -2,7 +2,7 @@
 
 > Widgets of a workspace
 
-Sign-in, the server address and the app's own flags are described by `acme --help`.
+Sign-in, the server address and the app's own flags are described by `acme --help`; this page cannot know them.
 Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
 Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 
@@ -35,6 +35,7 @@ Each command's section names the ones it takes.
 
 What happened in a workspace
 
+- `--filter-json` object: the whole EventFilter: JSON, @file or - for stdin
 - `--kinds` enum, a list: of CREATED|SHARED|DELETED (repeat it, or split at commas)
 - `--page-json` object: the whole PageInput: JSON, @file or - for stdin
 - `--after` string: start after this cursor
@@ -124,8 +125,9 @@ Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
 Set many variables
 
 - `--items` object, a list, required: (required) a VariableInput: @file or - for stdin, it holds a secret (repeat it)
+- `--mode` enum: one of MERGE|REPLACE (default MERGE)
 
-Asks before it runs; pass --yes without a terminal (else exit 10).
+May ask before it runs; pass --yes without a terminal (else exit 10).
 
 Formats: json, table, yaml.
 
@@ -233,6 +235,8 @@ Share a widget by link
 - `--notify` bool: sends the opposite of silent
 - `--days` int: (default 7)
 - `TAGS` or `--tags` string, a list: (the words TAGS or this flag, repeated)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
 
 Formats: json, table, yaml.
 

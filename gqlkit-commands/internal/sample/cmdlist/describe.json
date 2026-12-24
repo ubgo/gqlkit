@@ -91,8 +91,15 @@
       "summary": "What happened in a workspace",
       "flags": [
         {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "EventFilter",
+          "kind": "object",
+          "doc": "the whole EventFilter: JSON, @file or - for stdin"
+        },
+        {
           "flag": "kinds",
-          "arg": "kinds",
+          "arg": "filter.kinds",
           "type": "[EventKind!]",
           "kind": "enum",
           "doc": "of CREATED|SHARED|DELETED (repeat it, or split at commas)",
@@ -119,7 +126,7 @@
         }
       ],
       "filled": [
-        "workspaceId"
+        "filter.workspaceId"
       ],
       "runnerFlags": [
         "output",
@@ -434,6 +441,18 @@
           "secret": true,
           "required": true,
           "repeat": true
+        },
+        {
+          "flag": "mode",
+          "arg": "mode",
+          "type": "ImportMode",
+          "kind": "enum",
+          "doc": "one of MERGE|REPLACE (default MERGE)",
+          "choices": [
+            "MERGE",
+            "REPLACE"
+          ],
+          "default": "MERGE"
         }
       ],
       "filled": [
@@ -450,8 +469,8 @@
         "no-headers"
       ],
       "confirm": {
-        "message": "Set these variables?",
-        "asks": "always"
+        "message": "Replace every variable?",
+        "asks": "sometimes"
       },
       "output": {
         "formats": [
@@ -1001,6 +1020,10 @@
         "show-secrets",
         "no-headers"
       ],
+      "confirm": {
+        "message": "Share {id}?",
+        "asks": "always"
+      },
       "output": {
         "formats": [
           "json",
@@ -1027,6 +1050,10 @@
       "metadata": "JSON",
       "parts": "[PartInput!]",
       "source": "String"
+    },
+    "EventFilter": {
+      "workspaceId": "ID",
+      "kinds": "[EventKind!]"
     },
     "PageInput": {
       "limit": "Int",
@@ -1061,6 +1088,10 @@
       "CREATED",
       "SHARED",
       "DELETED"
+    ],
+    "ImportMode": [
+      "MERGE",
+      "REPLACE"
     ],
     "JobState": [
       "RUNNING",

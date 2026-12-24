@@ -7,11 +7,11 @@ import (
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
 
-// jobCommands is `acme job`.
-func jobCommands(app *commands.App, code Code) *cobra.Command {
+// jobGroup is `acme job`.
+func jobGroup(app *commands.App, code Code) *cobra.Command {
 	group := app.Group("job", "Background jobs")
 	group.AddCommand(
-		jobList(app, code),
+		jobListCommand(app, code),
 	)
 	return group
 }
@@ -23,7 +23,7 @@ var JobListOp = &commands.Operation{
 	Selection: "id state progress", SelectAt: "rows",
 }
 
-func jobList(app *commands.App, code Code) *cobra.Command {
+func jobListCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "Jobs of a workspace", Args: commands.Words(0)}
 	stateFlag := commands.EnumFlag(cmd, "state", "one of RUNNING|DONE|FAILED", "RUNNING", "DONE", "FAILED")
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
@@ -55,7 +55,7 @@ func jobList(app *commands.App, code Code) *cobra.Command {
 		}
 
 		return out.Pages(c, JobListOp, vars, commands.OffsetPages{
-			LimitVar: "limit", OffsetVar: "offset", Items: "rows",
+			LimitVar: "limit", OffsetVar: "offset", Items: "rows", Total: "page.total",
 			PageSize: 100, Max: 200, MaxItems: 10000,
 		}, commands.PageRequest{Limit: limitFlag, All: allFlag})
 	})

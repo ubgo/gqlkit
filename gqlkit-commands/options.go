@@ -100,6 +100,9 @@ type Settings struct {
 	// SecretInputs are the names of the secret arguments and input fields,
 	// which api graphql takes from stdin or a file only.
 	SecretInputs []string
+	// RootFlags are the flags of the app's root that its Go reads with
+	// Ctx.RootFlag. One typed for a command that does not read it is exit 2.
+	RootFlags []string
 	// RawAPI adds the command `api graphql`.
 	RawAPI bool
 	// Describe is what `describe` prints and Llms what `describe --llms`
