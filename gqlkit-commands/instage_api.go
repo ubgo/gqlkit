@@ -119,10 +119,6 @@ func (inv *invocation) stdinVarText(object bool) (string, error) {
 	return trimNewline(text), err
 }
 
-// varKinds are the kinds of GraphQL's built-in scalars, as a variable of
-// that type is read.
-var varKinds = map[string]string{"String": commandspec.ArgString, idType: commandspec.ArgString, intType: commandspec.ArgInt, "Float": commandspec.ArgFloat, "Boolean": commandspec.ArgBool}
-
 // admitVarTypes admits each of vars whose type the document declares as
 // a type the list knows (a built-in scalar, an enum, a custom scalar with
 // a kind, an input object of List.Inputs, or a list of one) as a field of
@@ -194,7 +190,7 @@ func declaredVars(q *ast.QueryDocument) map[string]*ast.VariableDefinition {
 // (List.TypeNamed), else (known is false) as JSON, for the server to check.
 func (inv *invocation) varLeaf(vd *ast.VariableDefinition) (leaf *commandspec.Arg, known bool) {
 	name := vd.Type.Name()
-	leaf = &commandspec.Arg{Name: vd.Variable, Kind: varKinds[name]}
+	leaf = &commandspec.Arg{Name: vd.Variable, Kind: commandspec.ScalarKind(name)}
 	switch t := inv.choices.named(name); {
 	case leaf.Kind != "":
 	case inv.list.Inputs[name] != nil:

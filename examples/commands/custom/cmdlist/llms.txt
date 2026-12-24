@@ -25,7 +25,7 @@ Every command under Commands takes each flag below where its note says (no note:
 
 ## Values
 
-Shared settings, filled from (first wins): flag, the app's own settings, default, lookup.
+Shared settings, filled from (first wins): flag, the app's own settings, default, lookup. What a flag takes, where it is more than plain text, is said here, or by a command where that differs.
 
 - `me`: the signed-in user's id (from the API) (only from the app's own settings)
 - `project`: project slug (--project, default "main")

@@ -97,16 +97,17 @@ func followNeeds(t *testing.T, levels int, all []shape) {
 		for _, op := range []string{"must", "may"} {
 			name := fmt.Sprintf("%s%03d", op, i)
 			id := fmt.Sprintf("flatten %d %s %s", levels, op, s.name())
+			type flag struct {
+				Flag         string             `json:"flag"`
+				Arg          string             `json:"arg"`
+				Required     bool               `json:"required"`
+				RequiredWhen string             `json:"requiredWhen"`
+				Needs        []string           `json:"needs"`
+				NeedsWhen    []commandspec.Need `json:"needsWhen"`
+			}
 			var d struct {
 				Command struct {
-					Flags []struct {
-						Flag         string             `json:"flag"`
-						Arg          string             `json:"arg"`
-						Required     bool               `json:"required"`
-						RequiredWhen string             `json:"requiredWhen"`
-						Needs        []string           `json:"needs"`
-						NeedsWhen    []commandspec.Need `json:"needsWhen"`
-					} `json:"flags"`
+					Flags []flag `json:"flags"`
 				} `json:"command"`
 			}
 			if err := json.Unmarshal([]byte(e.run("", "describe", "--json", name).stdout), &d); err != nil {
@@ -122,7 +123,14 @@ func followNeeds(t *testing.T, levels int, all []shape) {
 					always = append(always, f.Needs...)
 					groups := map[string][]string{}
 					for _, n := range f.NeedsWhen {
-						when[n.When] = append(when[n.When], n.Field)
+						w, ok := fromInput(n.When)
+						if !ok {
+							t.Errorf("%s: needsWhen's %q is no path from the argument", id, n.When)
+						}
+						if slices.ContainsFunc(d.Command.Flags, func(o flag) bool { return o.Arg == "input."+n.Field }) {
+							t.Errorf("%s: %s has a flag of its own, and the JSON must hold it", id, n.Field)
+						}
+						when[w] = append(when[w], n.Field)
 						groups[n.When] = append(groups[n.When], n.Field)
 					}
 					if f.Needs != nil {
@@ -134,7 +142,10 @@ func followNeeds(t *testing.T, levels int, all []shape) {
 				} else if f.Required {
 					always = append(always, field)
 				} else if f.RequiredWhen != "" {
-					w := strings.TrimPrefix(f.RequiredWhen, "input.")
+					w, ok := fromInput(f.RequiredWhen)
+					if !ok {
+						t.Errorf("%s: requiredWhen's %q is no path from the argument", id, f.RequiredWhen)
+					}
 					when[w] = append(when[w], field)
 					texts = append(texts, "required when "+f.RequiredWhen+" is given")
 				}
@@ -192,6 +203,99 @@ func followNeeds(t *testing.T, levels int, all []shape) {
 	}
 	if conditional == 0 {
 		t.Fatal("no conditional field was walked")
+	}
+}
+
+// fromInput is where an object a condition names is inside the argument
+// input ("input" for the argument itself); ok is false for a path that does
+// not start at the argument.
+func fromInput(when string) (path string, ok bool) {
+	if when == "input" {
+		return when, true
+	}
+	return strings.CutPrefix(when, "input.")
+}
+
+// TestAPathStartsAtItsArgument (blind test 9, K23): arguments, objects and
+// fields that share their names (auth is an argument, a field of another one
+// and a field of itself) × Flatten 0 to 3. Every path of "needsWhen" and
+// "requiredWhen" starts with its own argument's name, help, llms.txt and the
+// generator's notes print that very path, and a field with a flag of its own
+// is in no "must hold".
+//
+// Before, needsWhen counted its paths inside the argument, so "tls" was the
+// field auth.tls on one line and the argument tls on the next. The shapes of
+// TestNeedsConditionsFollowed have one argument, whose name no field has, and
+// the test took both bases for one.
+func TestAPathStartsAtItsArgument(t *testing.T) {
+	t.Parallel()
+	const sdl = `input L { x: String! } input A { user: String! tls: L auth: L list: [L!] } input O { name: String! auth: A }
+type Query { q(o: O, auth: A, tls: String, list: [A!]): Int w(o: O!, auth: A!): Int }`
+	for _, levels := range []int{0, 1, 2, 3} {
+		t.Run(fmt.Sprintf("flatten %d", levels), func(t *testing.T) {
+			t.Parallel()
+			res, err := buildWith(t, sdl, commandgen.Config{InputObjects: commandgen.InputObjects{Flatten: &levels, Prefix: true}}, hook(func(m *commandgen.Model) error {
+				m.App.Name = "acme"
+				return nil
+			}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			e := newEnv(t, listJSON(t, res.Model.List))
+			page := e.run("", "describe", "--llms").stdout
+			paths, described := 0, map[string]bool{}
+			for _, name := range []string{"q", "w"} {
+				help, section := e.run("", name, "--help").stdout, llmsSection(page, "acme", name)
+				var d struct {
+					Command struct {
+						Flags []struct {
+							Flag, Arg, RequiredWhen string
+							NeedsWhen               []commandspec.Need
+						}
+					}
+				}
+				if err := json.Unmarshal([]byte(e.run("", "describe", "--json", name).stdout), &d); err != nil {
+					t.Fatal(err)
+				}
+				own := map[string]bool{}
+				for _, f := range d.Command.Flags {
+					own[f.Arg] = true
+				}
+				said := func(arg, text, when string) {
+					paths++
+					described[name+": "+when] = true
+					if when != arg && !strings.HasPrefix(when, arg+".") && !strings.HasPrefix(when, arg+"[]") {
+						t.Errorf("%s: %q is a path of the argument %s and does not start with it", name, when, arg)
+					}
+					if !strings.Contains(help, text+" when "+when+" is given") || !strings.Contains(section, text+" when "+when+" is given") {
+						t.Errorf("%s: help or llms.txt does not say %q when %q is given:\n%s\n%s", name, text, when, help, section)
+					}
+				}
+				for _, f := range d.Command.Flags {
+					arg, _, _ := strings.Cut(f.Arg, ".")
+					if f.RequiredWhen != "" {
+						said(arg, "required", f.RequiredWhen)
+					}
+					for _, n := range f.NeedsWhen {
+						said(arg, n.Field, n.When)
+						if own[f.Arg+"."+n.Field] {
+							t.Errorf("%s: --%s must hold %s, which has a flag of its own", name, f.Flag, n.Field)
+						}
+					}
+				}
+			}
+			if paths < 8 {
+				t.Fatalf("%d paths were read", paths)
+			}
+			for _, note := range res.Summary.Notes {
+				name, rest, _ := strings.Cut(note, ": ")
+				if _, rest, ok := strings.Cut(rest, " when "); ok {
+					if when, _, _ := strings.Cut(rest, " is given"); !described[name+": "+when] {
+						t.Errorf("no page says when %q is given, as this note does: %s", when, note)
+					}
+				}
+			}
+		})
 	}
 }
 

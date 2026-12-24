@@ -66,7 +66,7 @@ func letterFlag(cmd *cobra.Command, f *pflag.Flag, args []string) []string {
 
 // noFileCompletion tells the shell not to offer file names for a flag the
 // runner mounted that takes no file: an argument of any kind but a file,
-// JSON or input object (date and time ones included), a value, a custom
+// JSON or input object (date and time ones included), a value of one, a custom
 // flag that is no plain string or list, every translation flag and
 // describe's; nor after a command or group that takes no word. A flag that already completes (choices, -o's formats)
 // keeps its own. The app's own flags are left alone. Run calls it only
@@ -108,7 +108,7 @@ func mapValues(m map[string]string) []string {
 
 // takesFile reports whether a flag the runner mounted on cc takes a file
 // path, so shell completion offers file names: a File argument, a JSON or
-// input-object argument (a path, @path or -), api graphql's --file, and a
+// input-object argument (a path, @path or -), a value that fills one, api graphql's --file, and a
 // custom command's string or list flag without choices (the runner cannot
 // tell it is no path).
 func (inv *invocation) takesFile(cc *cobra.Command, flag string) bool {
@@ -125,6 +125,12 @@ func (inv *invocation) takesFile(cc *cobra.Command, flag string) bool {
 	for _, a := range c.Args {
 		if a.Flag == flag {
 			return fileKind(a)
+		}
+	}
+	for _, name := range c.Values {
+		if v := inv.list.Values[name]; v != nil && commandspec.OrDefault(v.Flag, "") == flag {
+			t := commandspec.ValueTakes(commandspec.FactsOf(inv.list, c), name)
+			return t != nil && fileKind(t)
 		}
 	}
 	if c.Custom != nil {

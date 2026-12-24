@@ -406,7 +406,7 @@ $ repro thing --select
 $ repro 
 + describe --json service
   exit 0
-  | {"app":"repro","version":"v1.0.0","command":{"name":"service","kind":"group","summary":"Commands for service","commands":["list"],"runs":"service list","flags":[],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"values":[{"name":"project","flag":"project","default":"web","doc":"project slug"}],"confirm":null,"output":{"formats":["json","line","table","yaml"]},"returns":"Int"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+  | {"app":"repro","version":"v1.0.0","command":{"name":"service","kind":"group","summary":"Commands for service","commands":["list"],"runs":"service list","flags":[],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"values":[{"name":"project","flag":"project","default":"web","doc":"project slug","type":"ID","kind":"string"}],"confirm":null,"output":{"formats":["json","line","table","yaml"]},"returns":"Int"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 + service --help
   exit 0
   | Commands for service
@@ -432,7 +432,7 @@ $ repro
 $ repro describe --json services
 exit: 0
 stdout:
-  | {"app":"repro","version":"v1.0.0","command":{"name":"services","kind":"query","operation":"services","summary":"Run the services query","flags":[],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"values":[{"name":"project","flag":"project","default":"web","doc":"project slug"}],"confirm":null,"output":{"formats":["json","line","table","yaml"]},"returns":"Int"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+  | {"app":"repro","version":"v1.0.0","command":{"name":"services","kind":"query","operation":"services","summary":"Run the services query","flags":[],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"values":[{"name":"project","flag":"project","default":"web","doc":"project slug","type":"ID","kind":"string"}],"confirm":null,"output":{"formats":["json","line","table","yaml"]},"returns":"Int"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## I28: a variable the hook takes out
 $ repro drop --id 1 --force

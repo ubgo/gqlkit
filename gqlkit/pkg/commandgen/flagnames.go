@@ -80,21 +80,70 @@ func (g *generator) checkFlags(cmd *commandspec.Command) error {
 // so a clash costs no other flag its name, and again once the secret
 // fields are known, which give a command --show-secrets.
 func (g *generator) yieldFlags(cmd *commandspec.Command) {
-	in := commandspec.MountInput{List: g.list, Command: cmd, Flags: g.cfg.Flags, ClashPrefix: g.cfg.ClashPrefix}
-	g.yielded[cmd] = append(g.yielded[cmd], commandspec.YieldFlags(in, nil)...)
+	g.yielded[cmd] = append(g.yielded[cmd], commandspec.YieldFlags(g.mountInput(cmd), nil)...)
 }
 
-// noteFlags notes the arguments whose flag yielded and the ones that keep a
-// translation flag's name.
+// noteFlags notes the arguments whose flag yielded, and each name and short
+// form of the runner's that a flag of the command has: what MountFlags found,
+// so no kind of flag is left out. A value is on many commands: noteValueFlags
+// notes it once.
 func (g *generator) noteFlags(cmd *commandspec.Command) {
 	for _, y := range g.yielded[cmd] {
 		g.notes = append(g.notes, fmt.Sprintf("command %s: --%s is %s, so the word %s alone gives the argument %s (set its Flag in a hook to add another)", cmd.Name, y.Flag, y.By, commandspec.EnvName(y.Arg.Name), y.Arg.Name))
 	}
-	for _, a := range cmd.Args {
-		if a.Flag != "" && g.isTranslationName(a.Flag) {
-			g.notes = append(g.notes, fmt.Sprintf("command %s: --%s is the API's argument %s, sent as given; the runner adds no --%s here (where it needs one, it is --%s%s)", cmd.Name, a.Flag, a.Name, a.Flag, g.clashPrefix(), a.Flag))
+	note := func(format string, args ...any) {
+		g.notes = append(g.notes, "command "+cmd.Name+": "+fmt.Sprintf(format, args...))
+	}
+	for _, f := range commandspec.MountFlags(g.mountInput(cmd)).Flags {
+		beside := fmt.Sprintf("the runner adds no --%s here (where it needs one, it is --%s%s)", f.AppName, g.clashPrefix(), f.AppName)
+		if arg, ok := strings.CutPrefix(f.NameOwner, "argument "); ok {
+			note("--%s is the API's argument %s, sent as given; %s", f.AppName, arg, beside)
+		} else if f.NameOwner != "" && !strings.HasPrefix(f.NameOwner, valueOwner) {
+			note("--%s is its own flag (%s); %s", f.AppName, f.NameOwner, beside)
+		}
+		if f.Mounted && f.ShortOwner != "" && !strings.HasPrefix(f.ShortOwner, valueOwner) {
+			note("-%s is the short form of its own flag (%s), so --%s has none here (set another in a hook to keep it)", f.AppShort, f.ShortOwner, f.Name)
 		}
 	}
+}
+
+// valueOwner starts the owner of a value's flag (MountedFlag.NameOwner).
+const valueOwner = "value "
+
+// noteValueFlags notes each value whose flag or short form is one of the
+// runner's, once, with the commands that take it.
+func (g *generator) noteValueFlags() {
+	on := map[string][]string{} // the commands, by the note's two parts
+	for _, c := range g.list.Commands {
+		for _, f := range commandspec.MountFlags(g.mountInput(c)).Flags {
+			if strings.HasPrefix(f.NameOwner, valueOwner) {
+				key := fmt.Sprintf("%s: --%s is its flag on %%s; the runner adds no --%s there (where it needs one, it is --%s%s)", f.NameOwner, f.AppName, f.AppName, g.clashPrefix(), f.AppName)
+				on[key] = append(on[key], c.Name)
+			}
+			if f.Mounted && strings.HasPrefix(f.ShortOwner, valueOwner) {
+				key := fmt.Sprintf("%s: -%s is its short form on %%s, where --%s has none (give the value another Short to keep it)", f.ShortOwner, f.AppShort, f.Name)
+				on[key] = append(on[key], c.Name)
+			}
+		}
+	}
+	for text, names := range on {
+		g.notes = append(g.notes, fmt.Sprintf(text, commandNames(names)))
+	}
+}
+
+// commandNames names a few commands and counts the rest.
+func commandNames(names []string) string {
+	const most = 5
+	slices.Sort(names)
+	if more := len(names) - most; more > 0 {
+		return fmt.Sprintf("%s and %d more", strings.Join(names[:most], ", "), more)
+	}
+	return strings.Join(names, ", ")
+}
+
+// mountInput is a command as the app will mount it.
+func (g *generator) mountInput(cmd *commandspec.Command) commandspec.MountInput {
+	return commandspec.MountInput{List: g.list, Command: cmd, Flags: g.cfg.Flags, ClashPrefix: g.cfg.ClashPrefix}
 }
 
 // byHook reports whether a hook named the argument's flag: it changed
@@ -153,18 +202,6 @@ func (g *generator) hookFlags(cmd *commandspec.Command) (map[string]bool, error)
 		return nil, errors.New(strings.Join(errs, "\n"))
 	}
 	return seen, nil
-}
-
-// isTranslationName reports whether f is the name of a translation flag
-// as the app mounts it (Config.Flags: a renamed flag has its new name, one
-// turned off has none).
-func (g *generator) isTranslationName(f string) bool {
-	for _, key := range commandspec.GlobalFlagValues {
-		if name, _, on := commandspec.FlagFor(g.cfg.Flags, key); on && name == f {
-			return true
-		}
-	}
-	return false
 }
 
 // clashPrefix is Config.ClashPrefix or its default.

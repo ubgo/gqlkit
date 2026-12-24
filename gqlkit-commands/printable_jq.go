@@ -206,7 +206,7 @@ func (s rowShape) leafType(path, gql string) string {
 	switch {
 	case listed && len(fields) == 0:
 		return commandspec.ScalarEnum
-	case varKinds[typ] != "":
+	case commandspec.ScalarKind(typ) != "":
 		return typ
 	}
 	return s.types.scalars[path]

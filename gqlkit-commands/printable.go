@@ -108,7 +108,7 @@ func answerShape(l *commandspec.List, c *commandspec.Command, doc string) rowSha
 		if sh.types != nil && sh.types.scalars[""] == commandspec.ScalarEnum {
 			sh.typ = commandspec.ScalarEnum
 		}
-		sh.scalar = (varKinds[sh.typ] != "" || sh.typ == commandspec.ScalarEnum) && !sh.nested
+		sh.scalar = (commandspec.ScalarKind(sh.typ) != "" || sh.typ == commandspec.ScalarEnum) && !sh.nested
 		sh.known = sh.scalar || sh.nested
 	}
 	return sh

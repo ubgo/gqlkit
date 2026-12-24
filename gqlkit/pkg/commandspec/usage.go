@@ -97,10 +97,20 @@ func ArgNotes(c *CommandFacts, a *Arg) []string {
 		// are not what the person gives.
 		return appendNotes(notes, switchNote(a, defaults), defaultNote(c, a, defaults))
 	}
+	return append(notes, takesNotes(c, a, ListForm(l, a), JSONForm(l, a), defaultNote(c, a, defaults))...)
+}
+
+// takesNotes say what a flag that is no switch takes, one function for an
+// argument's own flag and for that of a value filling it (ValueTakesNotes):
+// its choices, how its list and its JSON are given (listForm, jsonForm), its
+// default, and that it names a file, or takes a time or JSON.
+func takesNotes(c *CommandFacts, a *Arg, listForm, jsonForm, byDefault string) []string {
+	l := c.list
+	var notes []string
 	if len(a.Choices) > 0 {
 		notes = append(notes, ChoicesNote(a.Choices))
 	}
-	notes = appendNotes(notes, itemsNote(a), ListForm(l, a), defaultNote(c, a, defaults))
+	notes = appendNotes(notes, itemsNote(a), listForm, byDefault)
 	if a.File {
 		notes = append(notes, "a file path, or - for stdin")
 	}
@@ -112,8 +122,8 @@ func ArgNotes(c *CommandFacts, a *Arg) []string {
 		// The stdin note names the value.
 	case a.Kind == ArgObject || a.Kind == ArgJSON:
 		text := "JSON"
-		if form := JSONForm(l, a); form != "" {
-			text += ": " + form
+		if jsonForm != "" {
+			text += ": " + jsonForm
 		}
 		if ref := OrDefault(l.Flags.FileRef, ""); ref != "" {
 			notes = append(notes, text+", "+ref+"file or -")

@@ -275,7 +275,7 @@ func docExits() []docExit {
 			{"agents.md", "Command-line mistakes are "}, {"llms.txt", "an unknown flag or a wrong argument count is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(func(e *env) { e.flags = map[string]FlagName{commandspec.FlagJQ: {Off: true}} }, "order", "get", "o1", "--jq", "."), claims: []docClaim{
-			{"agents.md", "any other is refused with "},
+			{"agents.md", "any other is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "api", "graphql", "--query", "query A { a } query B { b }"), claims: []docClaim{
 			{"agents.md", "two operations are "},
@@ -318,7 +318,7 @@ func docExits() []docExit {
 			{"generator.md", "(two naming different formats: "}, {"output.md", "(both naming different formats is "},
 		}},
 		{exit: commandspec.ExitAPIError, file: "stand_in_test.go", holds: "r.code != commandspec.ExitAPIError", claims: []docClaim{
-			{"values.md", "Your own `ErrDryRun` in a real run is "},
+			{"values.md", "Your own in a real run is "},
 		}},
 		{exit: commandspec.ExitAPIError, file: "confirm_when_test.go", holds: "line.Code != commandspec.CodeInternal || r.code != commandspec.ExitAPIError", claims: []docClaim{
 			{"generator.md", "failing when run is "},
@@ -511,7 +511,7 @@ func docExits() []docExit {
 			{"runner.md", "with neither, the "},
 		}},
 		{exit: commandspec.ExitAPIError, run: docRun(nil, func(*Ctx) error { panic("boom") }, "", "run", "--size", "s"), claims: []docClaim{
-			{"agents.md", "A panic in the app's code "},
+			{"agents.md", "An app's panic "},
 			{"llms.txt", "A panic in the app's code "},
 		}},
 		{exit: 1, file: "../gqlkit/pkg/schemagql/schemagql_test.go", holds: `"did not match any files"`, claims: []docClaim{

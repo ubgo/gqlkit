@@ -209,10 +209,17 @@ func (g *generator) flagTaken(c *commandspec.Command, flag string) bool {
 
 // sourcesFit notes a value that fills an argument of the command, itself
 // or through a lookup, but whose flag is another one of the command: only
-// the app's own settings (Options.Value) can give it then. It refuses a value
+// the app's own settings (Options.Value) can give it then. It notes one that
+// fills arguments with no text in common, and refuses a value
 // whose flag would name a file for one argument and be the text for another.
 func (g *generator) sourcesFit(c *commandspec.Command) []error {
 	errs := readingsFit(g.list, c)
+	facts := commandspec.FactsOf(g.list, c)
+	for _, name := range c.Values {
+		if commandspec.OrDefault(g.list.Values[name].Flag, "") != "" && commandspec.NothingFits(facts, name) {
+			errs = append(errs, softError{fmt.Errorf("the value %s fills %s, which take no text in common", name, commandspec.FilledNames(facts, name)), "a run that takes it for them all is refused; fill one from another value"})
+		}
+	}
 	for _, name := range g.list.ValuesUsed(c) {
 		v := g.list.Values[name]
 		shared := func(a *commandspec.Arg) bool { return g.list.SharesFlag(a, name) }
