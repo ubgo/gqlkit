@@ -24,6 +24,11 @@ var ProposalApproveOp = &commands.Operation[ProposalApproveVars, ProposalApprove
 	Command: "proposal approve", Field: "approveProposal", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $dryRun: Boolean, $note: String) { approveProposal(id: $id, dryRun: $dryRun, note: $note) { id title pi { id name email role } hours approved budget { currency amount } } }",
 	Selection: "id title pi { id name email role } hours approved budget { currency amount }",
+	Samples: []string{
+		`{"approved":true,"budget":{"amount":7,"currency":"abc"},"hours":7,"id":"abc","pi":{"email":"abc","id":"abc","name":"abc","role":"abc"},"title":"abc"}`,
+		`{"approved":false,"budget":{"amount":0,"currency":"abc"},"hours":0,"id":7,"pi":{"email":"abc","id":7,"name":"abc","role":"abc"},"title":"abc"}`,
+		`{"approved":true,"budget":{"amount":7,"currency":"abc"},"hours":7,"id":"abc","pi":{"email":null,"id":"abc","name":"abc","role":null},"title":"abc"}`,
+	},
 }
 
 func proposalApproveCommand(app *commands.App, _ Code) *cobra.Command {
@@ -59,6 +64,9 @@ func proposalApproveCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Note, err = noteFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ProposalApproveOp); err != nil {
 			return err
 		}
 
@@ -119,6 +127,11 @@ var ProposalSubmitOp = &commands.Operation[ProposalSubmitVars, ProposalSubmitRes
 	Command: "proposal submit", Field: "submitProposal", Kind: commands.KindMutation,
 	Document:  "mutation($input: ProposalInput!) { submitProposal(input: $input) { id title pi { id name email role } hours approved budget { currency amount } } }",
 	Selection: "id title pi { id name email role } hours approved budget { currency amount }",
+	Samples: []string{
+		`{"approved":true,"budget":{"amount":7,"currency":"abc"},"hours":7,"id":"abc","pi":{"email":"abc","id":"abc","name":"abc","role":"abc"},"title":"abc"}`,
+		`{"approved":false,"budget":{"amount":0,"currency":"abc"},"hours":0,"id":7,"pi":{"email":"abc","id":7,"name":"abc","role":"abc"},"title":"abc"}`,
+		`{"approved":true,"budget":{"amount":7,"currency":"abc"},"hours":7,"id":"abc","pi":{"email":null,"id":"abc","name":"abc","role":null},"title":"abc"}`,
+	},
 }
 
 func proposalSubmitCommand(app *commands.App, _ Code) *cobra.Command {
@@ -170,6 +183,9 @@ func proposalSubmitCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[ProposalInput](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ProposalSubmitOp); err != nil {
 			return err
 		}
 

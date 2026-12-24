@@ -13,6 +13,7 @@ import (
 var MoveInvoiceOp = &commands.Operation[MoveInvoiceVars, *bool]{
 	Command: "move-invoice", Field: "move_invoice", Kind: commands.KindMutation,
 	Document: "mutation($tenant_id: Int!, $number: Int!, $to: Int!) { move_invoice(tenant_id: $tenant_id, number: $number, to: $to) }",
+	Samples:  []string{"true", "false"},
 }
 
 func moveInvoiceCommand(app *commands.App, code Code) *cobra.Command {
@@ -47,6 +48,9 @@ func moveInvoiceCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.To, _, err = toFlag.Get(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, MoveInvoiceOp); err != nil {
+			return err
+		}
 		if !tenantFlag.Given() {
 			if vars.TenantID, err = commands.Fill(c, "tenant_id", code.TenantID); err != nil {
 				return err
@@ -62,6 +66,7 @@ func moveInvoiceCommand(app *commands.App, code Code) *cobra.Command {
 var RebuildSearchIndexOp = &commands.Operation[RebuildSearchIndexVars, *json.Number]{
 	Command: "rebuild-search-index", Field: "rebuild_search_index", Kind: commands.KindMutation,
 	Document: "mutation($tables: [String!]) { rebuild_search_index(tables: $tables) }",
+	Samples:  []string{"7", "0"},
 }
 
 func rebuildSearchIndexCommand(app *commands.App, _ Code) *cobra.Command {
@@ -80,6 +85,9 @@ func rebuildSearchIndexCommand(app *commands.App, _ Code) *cobra.Command {
 		var vars RebuildSearchIndexVars
 		var err error
 		if vars.Tables, _, err = tablesFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, RebuildSearchIndexOp); err != nil {
 			return err
 		}
 

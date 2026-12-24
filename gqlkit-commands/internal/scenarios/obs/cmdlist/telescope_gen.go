@@ -136,6 +136,11 @@ var TelescopeMoveOp = &commands.Operation[TelescopeMoveVars, TelescopeMoveResult
 	Command: "telescope move", Field: "moveTelescope", Kind: commands.KindMutation,
 	Document:  "mutation($siteId: ID!, $id: ID!, $domeId: ID!) { moveTelescope(siteId: $siteId, id: $id, domeId: $domeId) { id name band apertureM online owner { id name email role } dome { id name heightM } installedOn accessKey } }",
 	Selection: "id name band apertureM online owner { id name email role } dome { id name heightM } installedOn accessKey",
+	Samples: []string{
+		`{"accessKey":"abc","apertureM":7,"band":"RADIO","dome":{"heightM":7,"id":"abc","name":"abc"},"id":"abc","installedOn":"2026-01-31T12:00:00Z","name":"abc","online":true,"owner":{"email":"abc","id":"abc","name":"abc","role":"abc"}}`,
+		`{"accessKey":"abc","apertureM":0,"band":"XRAY","dome":{"heightM":0,"id":7,"name":"abc"},"id":7,"installedOn":"2026-01-31T12:00:00Z","name":"abc","online":false,"owner":{"email":"abc","id":7,"name":"abc","role":"abc"}}`,
+		`{"accessKey":null,"apertureM":7,"band":"RADIO","dome":{"heightM":null,"id":"abc","name":"abc"},"id":"abc","installedOn":null,"name":"abc","online":true,"owner":null}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "accessKey"},
 	},
@@ -177,6 +182,9 @@ func telescopeMoveCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.ID = idValue
 		if vars.DomeID, _, err = domeIDFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, TelescopeMoveOp); err != nil {
 			return err
 		}
 		if !siteFlag.Given() {

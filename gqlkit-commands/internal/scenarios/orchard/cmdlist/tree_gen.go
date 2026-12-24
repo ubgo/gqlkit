@@ -41,7 +41,6 @@ func treeCardCommand(app *commands.App, code Code) *cobra.Command {
 	orchardIDFlag := commands.IDFlag(cmd, "orchard-id", "orchard id (from the app when left out)")
 	idFlag := commands.IDFlag(cmd, "id", "(required: the word ID or this flag)")
 	out := app.Output(cmd, commands.OutputSpec{
-		Select: true, Secrets: true,
 		Formats: []commands.Format{
 			commands.JSON,
 			commands.Table(
@@ -255,6 +254,11 @@ var TreePlantOp = &commands.Operation[TreePlantVars, TreePlantResult]{
 	Command: "tree plant", Field: "plantTree", Kind: commands.KindMutation,
 	Document:  "mutation($input: PlantInput!) { plantTree(input: $input) { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } }",
 	Selection: "id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta",
+	Samples: []string{
+		`{"heightCm":7,"id":"abc","name":"abc","note":"abc","pin":"abc","plantedAt":"2026-01-31T12:00:00Z","price":7,"sensor":{"code":7,"id":"abc","key":"abc","label":"abc","online":true},"species":"APPLE","tags":["abc"]}`,
+		`{"heightCm":0,"id":7,"name":"abc","note":"abc","pin":"abc","plantedAt":"2026-01-31T12:00:00Z","price":0,"sensor":{"code":0,"id":7,"key":"abc","label":"abc","online":false},"species":"CHERRY","tags":["abc"]}`,
+		`{"heightCm":null,"id":"abc","meta":null,"name":"abc","note":null,"pin":"abc","plantedAt":"2026-01-31T12:00:00Z","price":null,"sensor":null,"species":"APPLE","tags":["abc"]}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "pin"},
 		{Path: "sensor.key"},
@@ -337,6 +341,9 @@ func treePlantCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[PlantInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, TreePlantOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, TreePlantOp, vars)
 	})
@@ -347,6 +354,7 @@ func treePlantCommand(app *commands.App, code Code) *cobra.Command {
 var TreePruneOp = &commands.Operation[TreePruneVars, *int]{
 	Command: "tree prune", Field: "pruneTrees", Kind: commands.KindMutation,
 	Document: "mutation($orchardId: ID!, $olderThanDays: Int! = 30, $species: Species) { pruneTrees(orchardId: $orchardId, olderThanDays: $olderThanDays, species: $species) }",
+	Samples:  []string{"7", "0"},
 }
 
 func treePruneCommand(app *commands.App, code Code) *cobra.Command {
@@ -376,6 +384,9 @@ func treePruneCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Species, err = speciesFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, TreePruneOp); err != nil {
+			return err
+		}
 		if !orchardIDFlag.Given() {
 			if vars.OrchardID, err = commands.Fill(c, "orchardId", code.OrchardID); err != nil {
 				return err
@@ -397,6 +408,7 @@ func treePruneCommand(app *commands.App, code Code) *cobra.Command {
 var TreeRemoveOp = &commands.Operation[TreeRemoveVars, bool]{
 	Command: "tree remove", Field: "removeTree", Kind: commands.KindMutation,
 	Document: "mutation($orchardId: ID!, $id: ID!) { removeTree(orchardId: $orchardId, id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func treeRemoveCommand(app *commands.App, code Code) *cobra.Command {
@@ -427,6 +439,9 @@ func treeRemoveCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, TreeRemoveOp); err != nil {
+			return err
+		}
 		if !orchardIDFlag.Given() {
 			if vars.OrchardID, err = commands.Fill(c, "orchardId", code.OrchardID); err != nil {
 				return err

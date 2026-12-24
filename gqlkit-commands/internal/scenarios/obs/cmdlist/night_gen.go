@@ -25,6 +25,11 @@ var NightCloseOp = &commands.Operation[NightCloseVars, NightCloseResult]{
 	Command: "night close", Field: "closeNight", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $reason: String!) { closeNight(id: $id, reason: $reason) { id date state opensAt notes telescope { id name band apertureM online owner { id name email role } dome { id name heightM } installedOn accessKey } frames } }",
 	Selection: "id date state opensAt notes telescope { id name band apertureM online owner { id name email role } dome { id name heightM } installedOn accessKey } frames",
+	Samples: []string{
+		`{"date":"2026-01-31T12:00:00Z","frames":7,"id":"abc","notes":"abc","opensAt":"2026-01-31T12:00:00Z","state":"PLANNED","telescope":{"accessKey":"abc","apertureM":7,"band":"RADIO","dome":{"heightM":7,"id":"abc","name":"abc"},"id":"abc","installedOn":"2026-01-31T12:00:00Z","name":"abc","online":true,"owner":{"email":"abc","id":"abc","name":"abc","role":"abc"}}}`,
+		`{"date":"2026-01-31T12:00:00Z","frames":0,"id":7,"notes":"abc","opensAt":"2026-01-31T12:00:00Z","state":"CLOSED","telescope":{"accessKey":"abc","apertureM":0,"band":"XRAY","dome":{"heightM":0,"id":7,"name":"abc"},"id":7,"installedOn":"2026-01-31T12:00:00Z","name":"abc","online":false,"owner":{"email":"abc","id":7,"name":"abc","role":"abc"}}}`,
+		`{"date":"2026-01-31T12:00:00Z","frames":7,"id":"abc","notes":null,"opensAt":"2026-01-31T12:00:00Z","state":"PLANNED","telescope":{"accessKey":null,"apertureM":7,"band":"RADIO","dome":{"heightM":null,"id":"abc","name":"abc"},"id":"abc","installedOn":null,"name":"abc","online":true,"owner":null}}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "telescope.accessKey"},
 	},
@@ -68,6 +73,9 @@ func nightCloseCommand(app *commands.App, code Code) *cobra.Command {
 		}
 
 		return commands.Wrap(c, NightCloseArgs{ID: vars.ID, Reason: vars.Reason}, code.NightClose, func() error {
+			if err := commands.Fits(c, NightCloseOp); err != nil {
+				return err
+			}
 			return commands.Run(c, out, NightCloseOp, vars)
 		})
 	})
@@ -199,6 +207,11 @@ var NightOpenOp = &commands.Operation[NightOpenVars, NightOpenResult]{
 	Command: "night open", Field: "openNight", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $at: DateTime) { openNight(id: $id, at: $at) { id date state opensAt notes telescope { id name band apertureM online owner { id name email role } dome { id name heightM } installedOn accessKey } frames } }",
 	Selection: "id date state opensAt notes telescope { id name band apertureM online owner { id name email role } dome { id name heightM } installedOn accessKey } frames",
+	Samples: []string{
+		`{"date":"2026-01-31T12:00:00Z","frames":7,"id":"abc","notes":"abc","opensAt":"2026-01-31T12:00:00Z","state":"PLANNED","telescope":{"accessKey":"abc","apertureM":7,"band":"RADIO","dome":{"heightM":7,"id":"abc","name":"abc"},"id":"abc","installedOn":"2026-01-31T12:00:00Z","name":"abc","online":true,"owner":{"email":"abc","id":"abc","name":"abc","role":"abc"}}}`,
+		`{"date":"2026-01-31T12:00:00Z","frames":0,"id":7,"notes":"abc","opensAt":"2026-01-31T12:00:00Z","state":"CLOSED","telescope":{"accessKey":"abc","apertureM":0,"band":"XRAY","dome":{"heightM":0,"id":7,"name":"abc"},"id":7,"installedOn":"2026-01-31T12:00:00Z","name":"abc","online":false,"owner":{"email":"abc","id":7,"name":"abc","role":"abc"}}}`,
+		`{"date":"2026-01-31T12:00:00Z","frames":7,"id":"abc","notes":null,"opensAt":"2026-01-31T12:00:00Z","state":"PLANNED","telescope":{"accessKey":null,"apertureM":7,"band":"RADIO","dome":{"heightM":null,"id":"abc","name":"abc"},"id":"abc","installedOn":null,"name":"abc","online":true,"owner":null}}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "telescope.accessKey"},
 	},
@@ -235,6 +248,9 @@ func nightOpenCommand(app *commands.App, _ Code) *cobra.Command {
 		}
 		vars.ID = idValue
 		if vars.At, err = atFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, NightOpenOp); err != nil {
 			return err
 		}
 

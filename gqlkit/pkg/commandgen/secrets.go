@@ -137,7 +137,7 @@ func asksPlainly(set ast.SelectionSet, name string) bool {
 // masks is whether a command may print a masked field, by its own selection
 // or with --select, so that --show-secrets does something.
 func (g *generator) masks(c *commandspec.Command) bool {
-	if added(c) || len(g.list.Secrets.Fields) == 0 {
+	if added(c) || ownRequest(c) || len(g.list.Secrets.Fields) == 0 {
 		return false
 	}
 	// A command made to print its secrets masks them in a table all the same.

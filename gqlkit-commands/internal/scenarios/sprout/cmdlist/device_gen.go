@@ -57,6 +57,10 @@ var DevicePairOp = &commands.Operation[DevicePairVars, DevicePairResult]{
 	Command: "device pair", Field: "pairDevice", Kind: commands.KindMutation,
 	Document:  "mutation($name: String!, $phrase: String!) { pairDevice(name: $name, phrase: $phrase) { id name pairingCode } }",
 	Selection: "id name pairingCode",
+	Samples: []string{
+		`{"id":"abc","name":"abc","pairingCode":"abc"}`,
+		`{"id":7,"name":"abc","pairingCode":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "pairingCode"},
 	},
@@ -96,6 +100,9 @@ func devicePairCommand(app *commands.App, _ Code) *cobra.Command {
 			return phraseFlag.Missing()
 		}
 		vars.Phrase = phraseValue
+		if err := commands.Fits(c, DevicePairOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, DevicePairOp, vars)
 	})

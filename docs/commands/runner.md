@@ -156,6 +156,8 @@ func aroundDelete(c *commands.Ctx, args cmdlist.WidgetDeleteArgs, next func() er
 
 Leave `next` out and nothing is sent. Call it twice and the second call is an error, so a change is never sent twice. A wrapper does not see the answer, and a paged command takes none: write a command of your own for that.
 
+`--select` and `--show-secrets` change the request of `next`, not one the wrapper sends itself with `commands.Do`. Say so in the hook with `OwnRequest: true`, and the command has neither flag. Without it, `Do` before `next` is exit 2 while one of them is typed. A `commands.Lookup` is not concerned.
+
 ## Write a command in Go
 
 Declare it in a hook ([the fields](generator.md#commands-written-in-go)), and `go run ./gen` adds its function to `Code` with a typed input. `widget exists ID` gets `WidgetExistsInput{ID string}`:

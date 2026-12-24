@@ -13,6 +13,7 @@ import (
 var ActOp = &commands.Operation[ActVars, *int]{
 	Command: "act", Field: "act", Kind: commands.KindMutation,
 	Document: "mutation($id: ID, $n: Int, $level: Level, $at: Time, $tags: [String!], $loose: Loose) { act(id: $id, n: $n, level: $level, at: $at, tags: $tags, loose: $loose) }",
+	Samples:  []string{"7", "0"},
 }
 
 func actCommand(app *commands.App, code Code) *cobra.Command {
@@ -54,6 +55,9 @@ func actCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Loose, err = looseFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, ActOp); err != nil {
+			return err
+		}
 
 		args := ActArgs{ID: vars.ID, N: vars.N, Level: vars.Level, At: vars.At, Tags: vars.Tags, Loose: vars.Loose}
 		if commands.When(c, args.withDefaults(), code.NIsFive) {
@@ -70,6 +74,7 @@ func actCommand(app *commands.App, code Code) *cobra.Command {
 var ActOnOp = &commands.Operation[ActOnVars, *int]{
 	Command: "act-on", Field: "act", Kind: commands.KindMutation,
 	Document: "mutation($id: ID, $n: Int, $level: Level, $at: Time, $tags: [String!], $loose: Loose) { act(id: $id, n: $n, level: $level, at: $at, tags: $tags, loose: $loose) }",
+	Samples:  []string{"7", "0"},
 }
 
 func actOnCommand(app *commands.App, code Code) *cobra.Command {
@@ -109,6 +114,9 @@ func actOnCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Loose, err = looseFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ActOnOp); err != nil {
 			return err
 		}
 
@@ -153,6 +161,7 @@ func blobsCommand(app *commands.App, _ Code) *cobra.Command {
 var DeleteUserOp = &commands.Operation[DeleteUserVars, int]{
 	Command: "delete-user", Field: "deleteUser", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $ticket: Ticket) { deleteUser(id: $id, ticket: $ticket) }",
+	Samples:  []string{"7", "0"},
 }
 
 func deleteUserCommand(app *commands.App, _ Code) *cobra.Command {
@@ -203,6 +212,9 @@ func deleteUserCommand(app *commands.App, _ Code) *cobra.Command {
 				return err
 			}
 			vars.Ticket = &ticketValue
+		}
+		if err := commands.Fits(c, DeleteUserOp); err != nil {
+			return err
 		}
 
 		ticketNoteWord := "(none)"
@@ -582,6 +594,7 @@ func placesCommand(app *commands.App, _ Code) *cobra.Command {
 var PurgeOp = &commands.Operation[PurgeVars, *int]{
 	Command: "purge", Field: "purge", Kind: commands.KindMutation,
 	Document: "mutation($levels: [Level!]) { purge(levels: $levels) }",
+	Samples:  []string{"7", "0"},
 }
 
 func purgeCommand(app *commands.App, _ Code) *cobra.Command {
@@ -602,6 +615,9 @@ func purgeCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Levels, _, err = levelsFlag.Get(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, PurgeOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, PurgeOp, vars)
 	})
@@ -613,6 +629,7 @@ var RunJobsOp = &commands.Operation[RunJobsVars, []json.RawMessage]{
 	Command: "run-jobs", Field: "runJobs", Kind: commands.KindMutation,
 	Document:   "mutation { runJobs }",
 	NullAnswer: true,
+	Samples:    []string{"[]", "[null]"},
 }
 
 func runJobsCommand(app *commands.App, _ Code) *cobra.Command {
@@ -628,6 +645,9 @@ func runJobsCommand(app *commands.App, _ Code) *cobra.Command {
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
 		var vars RunJobsVars
+		if err := commands.Fits(c, RunJobsOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, RunJobsOp, vars)
 	})
@@ -855,6 +875,7 @@ func underCommand(app *commands.App, _ Code) *cobra.Command {
 var WipeOp = &commands.Operation[WipeVars, int]{
 	Command: "wipe", Field: "wipe", Kind: commands.KindMutation,
 	Document: "mutation($opts: Opts) { wipe(opts: $opts) }",
+	Samples:  []string{"7", "0"},
 }
 
 func wipeCommand(app *commands.App, _ Code) *cobra.Command {
@@ -893,6 +914,9 @@ func wipeCommand(app *commands.App, _ Code) *cobra.Command {
 				return err
 			}
 			vars.Opts = &optsValue
+		}
+		if err := commands.Fits(c, WipeOp); err != nil {
+			return err
 		}
 
 		optsDaysWord := "0"

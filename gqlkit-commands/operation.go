@@ -1,8 +1,12 @@
 package commands
 
 import (
+	"context"
 	"reflect"
+	"strings"
+	"time"
 
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 )
 
@@ -28,6 +32,9 @@ type operation struct {
 	// NullAnswer says that the answer is a list or JSON of any shape that may be
 	// null, which their Go types do not say.
 	NullAnswer bool
+	// Samples are made-up answers of a mutation, which tell a --jq that can fit
+	// none before anything is sent.
+	Samples []string
 	// Secrets are the secret fields Document asks for.
 	Secrets []SecretField
 	// ShowSecrets prints them unmasked (but in a table): the command is made
@@ -52,6 +59,9 @@ type SecretField struct {
 // request and returns ErrDryRun, which a handler returns as it is.
 func Do[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
 	o := operation(*op)
+	if c.wrapping != nil && !c.wrapping.Load() && (c.flags.sel.given || c.flags.showSecrets.given) {
+		return out, usage("%s takes no --%s and no --%s: its wrapper sends a request of its own (a hook says so with Custom.OwnRequest)", c.app.nameOf(c.Cmd), FlagSelect, FlagShowSecrets)
+	}
 	sent, err := varsOf(c, o.Document, vars)
 	if err != nil {
 		return out, err
@@ -125,10 +135,26 @@ func (c *Ctx) runOnce(op *operation, vars map[string]any, answer reflect.Type) e
 	if err := c.printAnswer(a.v, a.secrets, op.ShowSecrets); err != nil {
 		return err
 	}
-	if a.partial != nil {
-		return a.partial
+	return orNil(a.partial)
+}
+
+// Fits refuses a --jq that fits no answer of a mutation, before it is sent: its
+// result would be lost once the change ran. --select asks for another answer,
+// which is not looked at.
+func Fits[V, R any](c *Ctx, op *Operation[V, R]) error {
+	if !c.flags.jq.given || c.flags.sel.given {
+		return nil
 	}
-	return nil
+	ctx, stop := context.WithTimeout(c.run.ctx, time.Second) // it may never end
+	defer stop()
+	var err error
+	for _, text := range op.Samples {
+		v, _ := output.Decode([]byte(text))
+		if err = jqx.Misfit(ctx, c.flags.jq.text, output.Plain(c.masked(v, op.Secrets, op.ShowSecrets, c.format())), strings.Contains(text, ":null")); err == nil {
+			return nil
+		}
+	}
+	return usage("--%s fits no answer of this command: %v", c.flags.jq.name, err)
 }
 
 // fits refuses an answer with a hole where the schema allows none. One that
@@ -159,28 +185,18 @@ func Print[T any](c *Ctx, v T) error {
 	if err != nil {
 		return internal("the value to print is no JSON: %v", err)
 	}
-	f, err := c.flags.out.format(c.app, c.flags)
-	if err != nil {
-		return err
-	}
-	return c.show(tree, f, "")
+	return c.show(tree, c.format(), "")
 }
 
 // printAnswer writes an answer in the chosen format, its secret fields masked
 // unless the command, or the person, shows them.
 func (c *Ctx) printAnswer(v any, fields []SecretField, show bool) error {
-	f, err := c.flags.out.format(c.app, c.flags)
-	if err != nil {
-		return err
-	}
-	if c.masks(show, f) {
-		v = maskIn(v, fields, c.Mask())
-	}
+	f := c.format()
 	rows := ""
 	if out := c.flags.out; out != nil {
 		rows = out.spec.Rows
 	}
-	return c.show(v, f, rows)
+	return c.show(c.masked(v, fields, show, f), f, rows)
 }
 
 // rowAs reads what a table's column or a Go format of the app gets.

@@ -20,6 +20,9 @@ func (p *plan) command(f *goFile, c *commandspec.Command) {
 	p.function(f, c)
 }
 
+// maxOnOneLine is where a list of texts gets a line for each.
+const maxOnOneLine = 60
+
 // operation writes the request.
 func (p *plan) operation(f *goFile, c *commandspec.Command) {
 	g := p.g
@@ -44,6 +47,16 @@ func (p *plan) operation(f *goFile, c *commandspec.Command) {
 	}
 	if p.nullAnswer(c) {
 		f.p("NullAnswer: true,")
+	}
+	if samples := g.samples(c); len(samples) > 0 {
+		for i := range samples {
+			samples[i] = quotedText(samples[i])
+		}
+		one, end := strings.Join(samples, ", "), ""
+		if len(one) > maxOnOneLine {
+			one, end = "\n"+strings.Join(samples, ",\n"), ",\n"
+		}
+		f.p("Samples: []string{%s%s},", one, end)
 	}
 	secretFields(f, g.secretPaths(g.rootOf(c)))
 	var shows []string

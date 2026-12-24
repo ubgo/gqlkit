@@ -66,6 +66,9 @@ func (p *plan) function(f *goFile, c *commandspec.Command) {
 	f.p("var vars %s", p.vars[c].name)
 	start := f.body.Len()
 	w.readAll()
+	if !wrapped(c) {
+		w.fits()
+	}
 	for _, fill := range w.fills {
 		fill()
 	}
@@ -79,6 +82,13 @@ func (p *plan) function(f *goFile, c *commandspec.Command) {
 		f.body.WriteString(rest)
 	}
 	f.p("})\nreturn cmd\n}\n")
+}
+
+// fits writes the check of --jq against the made-up answers.
+func (w *fn) fits() {
+	if len(w.g.samples(w.c)) > 0 {
+		w.try(fmt.Sprintf("commands.Fits(c, %s)", w.ops[w.c]))
+	}
 }
 
 // usesCode is whether a command's function calls the app's Go.

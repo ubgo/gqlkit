@@ -22,6 +22,7 @@ func bedGroup(app *commands.App, code Code) *cobra.Command {
 var BedEmptyOp = &commands.Operation[BedEmptyVars, *int]{
 	Command: "bed empty", Field: "emptyBed", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $hard: Boolean) { emptyBed(id: $id, hard: $hard) }",
+	Samples:  []string{"7", "0"},
 }
 
 func bedEmptyCommand(app *commands.App, code Code) *cobra.Command {
@@ -49,6 +50,9 @@ func bedEmptyCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.ID = idValue
 		if vars.Hard, err = hardFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, BedEmptyOp); err != nil {
 			return err
 		}
 

@@ -130,6 +130,7 @@ func variableListCommand(app *commands.App, code Code) *cobra.Command {
 var VariableSetOp = &commands.Operation[VariableSetVars, bool]{
 	Command: "variable set", Field: "setVariable", Kind: commands.KindMutation,
 	Document: "mutation($projectId: ID!, $key: String!, $value: String!, $env: Env! = PROD, $secret: Boolean) { setVariable(projectId: $projectId, key: $key, value: $value, env: $env, secret: $secret) }",
+	Samples:  []string{"true", "false"},
 }
 
 func variableSetCommand(app *commands.App, code Code) *cobra.Command {
@@ -174,6 +175,9 @@ func variableSetCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Secret, err = secretFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, VariableSetOp); err != nil {
 			return err
 		}
 		if !projectIDFlag.Given() {

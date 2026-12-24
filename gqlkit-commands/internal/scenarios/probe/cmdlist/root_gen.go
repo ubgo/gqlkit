@@ -204,6 +204,7 @@ func defCommand(app *commands.App, _ Code) *cobra.Command {
 var DelOp = &commands.Operation[DelVars, *bool]{
 	Command: "del", Field: "del", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!) { del(id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func delCommand(app *commands.App, _ Code) *cobra.Command {
@@ -229,6 +230,9 @@ func delCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, DelOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("Delete " + commands.Word(c, "id", vars.ID) + "?"); err != nil {
 			return err
@@ -243,6 +247,11 @@ var DelNullOp = &commands.Operation[DelNullVars, *DelNullResult]{
 	Command: "del-null", Field: "delNull", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!) { delNull(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }",
 	Selection: "id name price big at day tags dim { w h } owner { id name } active meta color owners { id name }",
+	Samples: []string{
+		`{"active":true,"at":"2026-01-31T12:00:00Z","big":7,"color":"RED","day":"2026-01-31","dim":{"h":7,"w":7},"id":"abc","name":"abc","owner":{"id":"abc","name":"abc"},"owners":[{"id":"abc","name":"abc"}],"price":7,"tags":["abc"]}`,
+		`{"active":false,"at":"2026-01-31T12:00:00Z","big":0,"color":"deep_blue","day":"2026-01-31","dim":{"h":0,"w":0},"id":7,"name":"abc","owner":{"id":7,"name":"abc"},"owners":[{"id":7,"name":"abc"}],"price":0,"tags":["abc"]}`,
+		`{"active":null,"at":null,"big":null,"color":null,"day":null,"dim":null,"id":"abc","meta":null,"name":null,"owner":null,"owners":null,"price":null,"tags":null}`,
+	},
 }
 
 func delNullCommand(app *commands.App, _ Code) *cobra.Command {
@@ -273,6 +282,9 @@ func delNullCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--id")
 		}
 		if vars.ID, _, err = idFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, DelNullOp); err != nil {
 			return err
 		}
 
@@ -834,6 +846,7 @@ func jsonCommand(app *commands.App, _ Code) *cobra.Command {
 var LoginOp = &commands.Operation[LoginVars, *bool]{
 	Command: "login", Field: "login", Kind: commands.KindMutation,
 	Document: "mutation($input: Login!, $pin: String) { login(input: $input, pin: $pin) }",
+	Samples:  []string{"true", "false"},
 }
 
 func loginCommand(app *commands.App, _ Code) *cobra.Command {
@@ -873,6 +886,9 @@ func loginCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Pin, err = pinFlag.Optional(c); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, LoginOp); err != nil {
 			return err
 		}
 
@@ -2026,6 +2042,11 @@ var PutOp = &commands.Operation[PutVars, *PutResult]{
 	Command: "put", Field: "put", Kind: commands.KindMutation,
 	Document:  "mutation($input: Thing!) { put(input: $input) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }",
 	Selection: "id name price big at day tags dim { w h } owner { id name } active meta color owners { id name }",
+	Samples: []string{
+		`{"active":true,"at":"2026-01-31T12:00:00Z","big":7,"color":"RED","day":"2026-01-31","dim":{"h":7,"w":7},"id":"abc","name":"abc","owner":{"id":"abc","name":"abc"},"owners":[{"id":"abc","name":"abc"}],"price":7,"tags":["abc"]}`,
+		`{"active":false,"at":"2026-01-31T12:00:00Z","big":0,"color":"deep_blue","day":"2026-01-31","dim":{"h":0,"w":0},"id":7,"name":"abc","owner":{"id":7,"name":"abc"},"owners":[{"id":7,"name":"abc"}],"price":0,"tags":["abc"]}`,
+		`{"active":null,"at":null,"big":null,"color":null,"day":null,"dim":null,"id":"abc","meta":null,"name":null,"owner":null,"owners":null,"price":null,"tags":null}`,
+	},
 }
 
 func putCommand(app *commands.App, _ Code) *cobra.Command {
@@ -2184,6 +2205,9 @@ func putCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[Thing](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, PutOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, PutOp, vars)
 	})
@@ -2194,6 +2218,7 @@ func putCommand(app *commands.App, _ Code) *cobra.Command {
 var PutManyOp = &commands.Operation[PutManyVars, *bool]{
 	Command: "put-many", Field: "putMany", Kind: commands.KindMutation,
 	Document: "mutation($inputs: [Size!]!) { putMany(inputs: $inputs) }",
+	Samples:  []string{"true", "false"},
 }
 
 func putManyCommand(app *commands.App, _ Code) *cobra.Command {
@@ -2223,6 +2248,9 @@ func putManyCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Inputs, err = commands.Decode[[]Size](inputsObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, PutManyOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, PutManyOp, vars)
 	})
@@ -2233,6 +2261,7 @@ func putManyCommand(app *commands.App, _ Code) *cobra.Command {
 var PutMatrixOp = &commands.Operation[PutMatrixVars, *bool]{
 	Command: "put-matrix", Field: "putMatrix", Kind: commands.KindMutation,
 	Document: "mutation($m: [[Size!]!]!) { putMatrix(m: $m) }",
+	Samples:  []string{"true", "false"},
 }
 
 func putMatrixCommand(app *commands.App, _ Code) *cobra.Command {
@@ -2262,6 +2291,9 @@ func putMatrixCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.M, err = commands.Decode[[][]Size](mObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, PutMatrixOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, PutMatrixOp, vars)
 	})
@@ -2272,6 +2304,7 @@ func putMatrixCommand(app *commands.App, _ Code) *cobra.Command {
 var PutOptOp = &commands.Operation[PutOptVars, *bool]{
 	Command: "put-opt", Field: "putOpt", Kind: commands.KindMutation,
 	Document: "mutation($input: Size, $inputs: [Size!]) { putOpt(input: $input, inputs: $inputs) }",
+	Samples:  []string{"true", "false"},
 }
 
 func putOptCommand(app *commands.App, _ Code) *cobra.Command {
@@ -2334,6 +2367,9 @@ func putOptCommand(app *commands.App, _ Code) *cobra.Command {
 				return err
 			}
 		}
+		if err := commands.Fits(c, PutOptOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, PutOptOp, vars)
 	})
@@ -2345,6 +2381,11 @@ var PutReqOp = &commands.Operation[PutReqVars, *PutReqResult]{
 	Command: "put-req", Field: "putReq", Kind: commands.KindMutation,
 	Document:  "mutation($input: ReqThing!) { putReq(input: $input) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }",
 	Selection: "id name price big at day tags dim { w h } owner { id name } active meta color owners { id name }",
+	Samples: []string{
+		`{"active":true,"at":"2026-01-31T12:00:00Z","big":7,"color":"RED","day":"2026-01-31","dim":{"h":7,"w":7},"id":"abc","name":"abc","owner":{"id":"abc","name":"abc"},"owners":[{"id":"abc","name":"abc"}],"price":7,"tags":["abc"]}`,
+		`{"active":false,"at":"2026-01-31T12:00:00Z","big":0,"color":"deep_blue","day":"2026-01-31","dim":{"h":0,"w":0},"id":7,"name":"abc","owner":{"id":7,"name":"abc"},"owners":[{"id":7,"name":"abc"}],"price":0,"tags":["abc"]}`,
+		`{"active":null,"at":null,"big":null,"color":null,"day":null,"dim":null,"id":"abc","meta":null,"name":null,"owner":null,"owners":null,"price":null,"tags":null}`,
+	},
 }
 
 func putReqCommand(app *commands.App, _ Code) *cobra.Command {
@@ -2424,6 +2465,9 @@ func putReqCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[ReqThing](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, PutReqOp); err != nil {
 			return err
 		}
 

@@ -24,6 +24,11 @@ var PlanFreeOp = &commands.Operation[PlanFreeVars, *PlanFreeResult]{
 	Command: "plan free", Field: "planFree", Kind: commands.KindMutation,
 	Document:  "mutation($apply: Boolean, $mode: Mode) { planFree(apply: $apply, mode: $mode) { id name } }",
 	Selection: "id name",
+	Samples: []string{
+		`{"id":"abc","name":"abc"}`,
+		`{"id":7,"name":"abc"}`,
+		`{"id":"abc","name":null}`,
+	},
 }
 
 func planFreeCommand(app *commands.App, _ Code) *cobra.Command {
@@ -52,6 +57,9 @@ func planFreeCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Mode, err = replaceFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, PlanFreeOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("apply " + commands.Word(c, "apply", vars.Apply, "(none)") + " mode " + commands.Word(c, "mode", vars.Mode, "(none)") + "?"); err != nil {
 			return err
@@ -66,6 +74,11 @@ var PlanNeedsOp = &commands.Operation[PlanNeedsVars, *PlanNeedsResult]{
 	Command: "plan needs", Field: "planNeeds", Kind: commands.KindMutation,
 	Document:  "mutation($apply: Boolean!, $mode: Mode!) { planNeeds(apply: $apply, mode: $mode) { id name } }",
 	Selection: "id name",
+	Samples: []string{
+		`{"id":"abc","name":"abc"}`,
+		`{"id":7,"name":"abc"}`,
+		`{"id":"abc","name":null}`,
+	},
 }
 
 func planNeedsCommand(app *commands.App, _ Code) *cobra.Command {
@@ -100,6 +113,9 @@ func planNeedsCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Mode, _, err = replaceFlag.Get(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, PlanNeedsOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("apply " + commands.Word(c, "apply", vars.Apply) + " mode " + commands.Word(c, "mode", vars.Mode) + "?"); err != nil {
 			return err
@@ -114,6 +130,11 @@ var PlanSetOp = &commands.Operation[PlanSetVars, *PlanSetResult]{
 	Command: "plan set", Field: "planSet", Kind: commands.KindMutation,
 	Document:  "mutation($apply: Boolean, $mode: Mode) { planSet(apply: $apply, mode: $mode) { id name } }",
 	Selection: "id name",
+	Samples: []string{
+		`{"id":"abc","name":"abc"}`,
+		`{"id":7,"name":"abc"}`,
+		`{"id":"abc","name":null}`,
+	},
 }
 
 func planSetCommand(app *commands.App, _ Code) *cobra.Command {
@@ -142,6 +163,9 @@ func planSetCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Mode, err = replaceFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, PlanSetOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("apply " + commands.Word(c, "apply", vars.Apply, "true") + " mode " + commands.Word(c, "mode", vars.Mode, "REPLACE") + "?"); err != nil {
 			return err
@@ -156,6 +180,11 @@ var PlanWholeOp = &commands.Operation[PlanWholeVars, *PlanWholeResult]{
 	Command: "plan whole", Field: "planWhole", Kind: commands.KindMutation,
 	Document:  "mutation($o: Whole) { planWhole(o: $o) { id name } }",
 	Selection: "id name",
+	Samples: []string{
+		`{"id":"abc","name":"abc"}`,
+		`{"id":7,"name":"abc"}`,
+		`{"id":"abc","name":null}`,
+	},
 }
 
 func planWholeCommand(app *commands.App, _ Code) *cobra.Command {
@@ -201,6 +230,9 @@ func planWholeCommand(app *commands.App, _ Code) *cobra.Command {
 				return err
 			}
 			vars.O = &oValue
+		}
+		if err := commands.Fits(c, PlanWholeOp); err != nil {
+			return err
 		}
 
 		oApplyWord := "false"

@@ -83,6 +83,10 @@ var SensorRotateOp = &commands.Operation[SensorRotateVars, SensorRotateResult]{
 	Command: "sensor rotate", Field: "rotateSensor", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $key: String!) { rotateSensor(id: $id, key: $key) { id label key code online } }",
 	Selection: "id label key code online",
+	Samples: []string{
+		`{"code":7,"id":"abc","key":"abc","label":"abc","online":true}`,
+		`{"code":0,"id":7,"key":"abc","label":"abc","online":false}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "key"},
 		{Path: "code"},
@@ -127,6 +131,9 @@ func sensorRotateCommand(app *commands.App, _ Code) *cobra.Command {
 			return keyFlag.Missing()
 		}
 		vars.Key = keyValue
+		if err := commands.Fits(c, SensorRotateOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("Rotate the key of " + commands.Word(c, "id", vars.ID) + "?"); err != nil {
 			return err

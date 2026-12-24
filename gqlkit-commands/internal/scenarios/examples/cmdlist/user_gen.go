@@ -97,6 +97,11 @@ var UserUpsertOp = &commands.Operation[UserUpsertVars, UserUpsertResult]{
 	Command: "user upsert", Field: "upsertUser", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID, $name: String!, $email: String, $role: Role) { upsertUser(id: $id, name: $name, email: $email, role: $role) { id name email role } }",
 	Selection: "id name email role",
+	Samples: []string{
+		`{"email":"abc","id":"abc","name":"abc","role":"ADMIN"}`,
+		`{"email":"abc","id":7,"name":"abc","role":"GUEST"}`,
+		`{"email":null,"id":"abc","name":"abc","role":"ADMIN"}`,
+	},
 }
 
 func userUpsertCommand(app *commands.App, _ Code) *cobra.Command {
@@ -139,6 +144,9 @@ func userUpsertCommand(app *commands.App, _ Code) *cobra.Command {
 		}
 		if vars.Role == nil {
 			vars.Role = commands.Ptr(RoleGuest)
+		}
+		if err := commands.Fits(c, UserUpsertOp); err != nil {
+			return err
 		}
 
 		return commands.Run(c, out, UserUpsertOp, vars)

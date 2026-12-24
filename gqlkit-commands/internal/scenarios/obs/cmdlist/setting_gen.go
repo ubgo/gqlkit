@@ -23,6 +23,7 @@ func settingGroup(app *commands.App, code Code) *cobra.Command {
 var SettingDeleteOp = &commands.Operation[SettingDeleteVars, int]{
 	Command: "setting delete", Field: "deleteSettings", Kind: commands.KindMutation,
 	Document: "mutation($siteId: ID!, $keys: [String!]!) { deleteSettings(siteId: $siteId, keys: $keys) }",
+	Samples:  []string{"7", "0"},
 }
 
 func settingDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -53,6 +54,9 @@ func settingDeleteCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("KEYS (or --keys)")
 		}
 		vars.Keys = keysValue
+		if err := commands.Fits(c, SettingDeleteOp); err != nil {
+			return err
+		}
 		if !siteFlag.Given() {
 			if vars.SiteID, err = commands.Fill(c, "siteId", code.SiteID); err != nil {
 				return err
@@ -121,6 +125,11 @@ var SettingSetOp = &commands.Operation[SettingSetVars, SettingSetResult]{
 	Command: "setting set", Field: "setSetting", Kind: commands.KindMutation,
 	Document:  "mutation($siteId: ID!, $key: String!, $value: String!) { setSetting(siteId: $siteId, key: $key, value: $value) { key value secret } }",
 	Selection: "key value secret",
+	Samples: []string{
+		`{"key":"abc","secret":true,"value":"abc"}`,
+		`{"key":"abc","secret":false,"value":"abc"}`,
+		`{"key":"abc","secret":true,"value":null}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "value", When: "secret"},
 	},
@@ -166,6 +175,9 @@ func settingSetCommand(app *commands.App, code Code) *cobra.Command {
 			return valueFlag.Missing()
 		}
 		vars.Value = valueValue
+		if err := commands.Fits(c, SettingSetOp); err != nil {
+			return err
+		}
 		if !siteFlag.Given() {
 			if vars.SiteID, err = commands.Fill(c, "siteId", code.SiteID); err != nil {
 				return err

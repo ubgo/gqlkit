@@ -23,6 +23,11 @@ var ManifestImportOp = &commands.Operation[ManifestImportVars, ManifestImportRes
 	Command: "manifest import", Field: "importManifest", Kind: commands.KindMutation,
 	Document:  "mutation($harborId: ID!, $csv: String!, $dryRun: Boolean) { importManifest(harborId: $harborId, csv: $csv, dryRun: $dryRun) { ok id message warnings } }",
 	Selection: "ok id message warnings",
+	Samples: []string{
+		`{"id":"abc","message":"abc","ok":true,"warnings":["abc"]}`,
+		`{"id":7,"message":"abc","ok":false,"warnings":["abc"]}`,
+		`{"id":null,"message":null,"ok":true,"warnings":null}`,
+	},
 }
 
 func manifestImportCommand(app *commands.App, code Code) *cobra.Command {
@@ -59,6 +64,9 @@ func manifestImportCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.Csv = csvValue
 		if vars.DryRun, err = dryRunFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ManifestImportOp); err != nil {
 			return err
 		}
 		if !harborFlag.Given() {

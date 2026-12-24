@@ -24,6 +24,10 @@ var PetCreateOp = &commands.Operation[PetCreateVars, PetCreateResult]{
 	Command: "pet create", Field: "createPet", Kind: commands.KindMutation,
 	Document:  "mutation($clinicId: ID!, $input: PetInput!) { createPet(clinicId: $clinicId, input: $input) { id name species weightKg tags owner { id name portalPhrase } chip } }",
 	Selection: "id name species weightKg tags owner { id name portalPhrase } chip",
+	Samples: []string{
+		`{"chip":"abc","id":"abc","name":"abc","owner":{"id":"abc","name":"abc","portalPhrase":"abc"},"species":"abc","tags":["abc"],"weightKg":7}`,
+		`{"chip":"abc","id":7,"name":"abc","owner":{"id":7,"name":"abc","portalPhrase":"abc"},"species":"abc","tags":["abc"],"weightKg":0}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "owner.portalPhrase"},
 	},
@@ -107,6 +111,9 @@ func petCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[PetInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, PetCreateOp); err != nil {
+			return err
+		}
 		if !clinicFlag.Given() {
 			if vars.ClinicID, err = commands.Fill(c, "clinicId", code.ClinicID); err != nil {
 				return err
@@ -186,6 +193,10 @@ var PetTagOp = &commands.Operation[PetTagVars, []PetTagRow]{
 	Command: "pet tag", Field: "tagPets", Kind: commands.KindMutation,
 	Document:  "mutation($clinicId: ID!, $tag: String!, $petIds: [ID!]!, $replace: String!) { tagPets(clinicId: $clinicId, tag: $tag, petIds: $petIds, replace: $replace) { id name species weightKg tags owner { id name portalPhrase } chip } }",
 	Selection: "id name species weightKg tags owner { id name portalPhrase } chip",
+	Samples: []string{
+		`[{"chip":"abc","id":"abc","name":"abc","owner":{"id":"abc","name":"abc","portalPhrase":"abc"},"species":"abc","tags":["abc"],"weightKg":7}]`,
+		`[{"chip":"abc","id":7,"name":"abc","owner":{"id":7,"name":"abc","portalPhrase":"abc"},"species":"abc","tags":["abc"],"weightKg":0}]`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "owner.portalPhrase"},
 	},
@@ -239,6 +250,9 @@ func petTagCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("--replace")
 		}
 		if vars.Replace, _, err = replaceFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, PetTagOp); err != nil {
 			return err
 		}
 		if !clinicFlag.Given() {

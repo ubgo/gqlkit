@@ -21,6 +21,10 @@ var TokenCreateOp = &commands.Operation[TokenCreateVars, TokenCreateResult]{
 	Command: "token create", Field: "createToken", Kind: commands.KindMutation,
 	Document:  "mutation($label: String!, $scopes: [String!]) { createToken(label: $label, scopes: $scopes) { id label token createdAt scopes } }",
 	Selection: "id label token createdAt scopes",
+	Samples: []string{
+		`{"createdAt":"2026-01-31T12:00:00Z","id":"abc","label":"abc","scopes":["abc"],"token":"abc"}`,
+		`{"createdAt":"2026-01-31T12:00:00Z","id":7,"label":"abc","scopes":["abc"],"token":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "token"},
 	},
@@ -55,6 +59,9 @@ func tokenCreateCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Scopes, _, err = scopesFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, TokenCreateOp); err != nil {
 			return err
 		}
 

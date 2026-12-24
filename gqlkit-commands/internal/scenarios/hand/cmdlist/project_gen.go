@@ -27,6 +27,11 @@ var ProjectCreateOp = &commands.Operation[ProjectCreateVars, ProjectCreateResult
 	Command: "project create", Field: "createProject", Kind: commands.KindMutation,
 	Document:  "mutation($slug: String!, $name: String, $team: String!, $labels: Labels, $budget: Money) { createProject(slug: $slug, name: $name, team: $team, labels: $labels, budget: $budget) { id slug name team { slug title members { id login name role lastSeen } } envs labels archived createdAt budget } }",
 	Selection: "id slug name team { slug title members { id login name role lastSeen } } envs labels archived createdAt budget",
+	Samples: []string{
+		`{"archived":true,"createdAt":"2026-01-31T12:00:00Z","envs":["DEV"],"id":"abc","name":"abc","slug":"abc","team":{"members":[{"id":"abc","lastSeen":"2026-01-31T12:00:00Z","login":"abc","name":"abc","role":"owner"}],"slug":"abc","title":"abc"}}`,
+		`{"archived":false,"createdAt":"2026-01-31T12:00:00Z","envs":["PROD"],"id":7,"name":"abc","slug":"abc","team":{"members":[{"id":7,"lastSeen":"2026-01-31T12:00:00Z","login":"abc","name":"abc","role":"guest"}],"slug":"abc","title":"abc"}}`,
+		`{"archived":true,"budget":null,"createdAt":"2026-01-31T12:00:00Z","envs":["DEV"],"id":"abc","labels":null,"name":"abc","slug":"abc","team":{"members":[{"id":"abc","lastSeen":null,"login":"abc","name":null,"role":"owner"}],"slug":"abc","title":"abc"}}`,
+	},
 }
 
 func projectCreateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -77,6 +82,9 @@ func projectCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Budget, err = budgetFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, ProjectCreateOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, ProjectCreateOp, vars)
 	})
@@ -87,6 +95,7 @@ func projectCreateCommand(app *commands.App, _ Code) *cobra.Command {
 var ProjectDeleteOp = &commands.Operation[ProjectDeleteVars, bool]{
 	Command: "project delete", Field: "deleteProject", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $purge: Boolean, $keepBackupsDays: Int) { deleteProject(id: $id, purge: $purge, keepBackupsDays: $keepBackupsDays) }",
+	Samples:  []string{"true", "false"},
 }
 
 func projectDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -128,6 +137,9 @@ func projectDeleteCommand(app *commands.App, code Code) *cobra.Command {
 			}
 		}
 		return commands.Wrap(c, args, code.ProjectDelete, func() error {
+			if err := commands.Fits(c, ProjectDeleteOp); err != nil {
+				return err
+			}
 			return commands.Run(c, out, ProjectDeleteOp, vars)
 		})
 	})

@@ -22,6 +22,10 @@ var ConnectionCreateOp = &commands.Operation[ConnectionCreateVars, ConnectionCre
 	Command: "connection create", Field: "createConnection", Kind: commands.KindMutation,
 	Document:  "mutation($input: ConnectionInput!) { createConnection(input: $input) { id name url } }",
 	Selection: "id name url",
+	Samples: []string{
+		`{"id":"abc","name":"abc","url":"abc"}`,
+		`{"id":7,"name":"abc","url":"abc"}`,
+	},
 }
 
 func connectionCreateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -105,6 +109,9 @@ func connectionCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[ConnectionInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, ConnectionCreateOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, ConnectionCreateOp, vars)
 	})
@@ -116,6 +123,10 @@ var ConnectionImportOp = &commands.Operation[ConnectionImportVars, ConnectionImp
 	Command: "connection import", Field: "importConnection", Kind: commands.KindMutation,
 	Document:  "mutation($input: ConnectionInput!) { importConnection(input: $input) { id name url } }",
 	Selection: "id name url",
+	Samples: []string{
+		`{"id":"abc","name":"abc","url":"abc"}`,
+		`{"id":7,"name":"abc","url":"abc"}`,
+	},
 }
 
 func connectionImportCommand(app *commands.App, _ Code) *cobra.Command {
@@ -197,6 +208,9 @@ func connectionImportCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[ConnectionInput](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ConnectionImportOp); err != nil {
 			return err
 		}
 

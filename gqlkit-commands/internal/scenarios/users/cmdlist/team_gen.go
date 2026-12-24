@@ -22,6 +22,7 @@ func teamGroup(app *commands.App, code Code) *cobra.Command {
 var TeamDeleteOp = &commands.Operation[TeamDeleteVars, bool]{
 	Command: "team delete", Field: "deleteTeam", Kind: commands.KindMutation,
 	Document: "mutation($slug: String!) { deleteTeam(slug: $slug) }",
+	Samples:  []string{"true", "false"},
 }
 
 func teamDeleteCommand(app *commands.App, _ Code) *cobra.Command {
@@ -47,6 +48,9 @@ func teamDeleteCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("SLUG (or --slug)")
 		}
 		vars.Slug = slugValue
+		if err := commands.Fits(c, TeamDeleteOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("Delete team " + commands.Word(c, "slug", vars.Slug) + "?"); err != nil {
 			return err

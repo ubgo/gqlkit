@@ -150,6 +150,7 @@ func itemsCommand(app *commands.App, _ Code) *cobra.Command {
 var KeepOp = &commands.Operation[KeepVars, *bool]{
 	Command: "keep", Field: "keep", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $word: String) { keep(id: $id, word: $word) }",
+	Samples:  []string{"true", "false"},
 }
 
 func keepCommand(app *commands.App, _ Code) *cobra.Command {
@@ -177,6 +178,9 @@ func keepCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Word, err = wordFlag.Optional(c); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, KeepOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, KeepOp, vars)
 	})
@@ -199,6 +203,7 @@ func passCommand(app *commands.App, code Code) *cobra.Command {
 var PutOp = &commands.Operation[PutVars, *bool]{
 	Command: "put", Field: "put", Kind: commands.KindMutation,
 	Document: "mutation($text: String, $list: [String!], $obj: Json) { put(text: $text, list: $list, obj: $obj) }",
+	Samples:  []string{"true", "false"},
 }
 
 func putCommand(app *commands.App, _ Code) *cobra.Command {
@@ -225,6 +230,9 @@ func putCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Obj, err = objFlag.Raw(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, PutOp); err != nil {
 			return err
 		}
 
@@ -262,6 +270,11 @@ var RenameOp = &commands.Operation[RenameVars, *RenameResult]{
 	Command: "rename", Field: "rename", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $name: String!) { rename(id: $id, name: $name) { id name } }",
 	Selection: "id name",
+	Samples: []string{
+		`{"id":"abc","name":"abc"}`,
+		`{"id":7,"name":"abc"}`,
+		`{"id":"abc","name":null}`,
+	},
 }
 
 func renameCommand(app *commands.App, _ Code) *cobra.Command {
@@ -293,6 +306,9 @@ func renameCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--name")
 		}
 		if vars.Name, _, err = nameFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, RenameOp); err != nil {
 			return err
 		}
 

@@ -24,6 +24,7 @@ func projectGroup(app *commands.App, code Code) *cobra.Command {
 var ProjectDeleteOp = &commands.Operation[ProjectDeleteVars, bool]{
 	Command: "project delete", Field: "deleteProject", Kind: commands.KindMutation,
 	Document: "mutation($slug: String!) { deleteProject(slug: $slug) }",
+	Samples:  []string{"true", "false"},
 }
 
 func projectDeleteCommand(app *commands.App, _ Code) *cobra.Command {
@@ -49,6 +50,9 @@ func projectDeleteCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("SLUG (or --slug)")
 		}
 		vars.Slug = slugValue
+		if err := commands.Fits(c, ProjectDeleteOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("Delete project " + commands.Word(c, "slug", vars.Slug) + "?"); err != nil {
 			return err
@@ -167,6 +171,11 @@ var ProjectSetPinOp = &commands.Operation[ProjectSetPinVars, ProjectSetPinResult
 	Command: "project set-pin", Field: "setPin", Kind: commands.KindMutation,
 	Document:  "mutation($slug: String!, $pin: String!) { setPin(slug: $slug, pin: $pin) { id slug name pin ratio meta codes deployKey matrix environments { id name deployKey variables { key value secret note updatedAt } } variables { key value secret note updatedAt environment { id name deployKey } } owner { id name email } } }",
 	Selection: "id slug name pin ratio meta codes deployKey matrix environments { id name deployKey variables { key value secret note updatedAt } } variables { key value secret note updatedAt environment { id name deployKey } } owner { id name email }",
+	Samples: []string{
+		`{"codes":["abc"],"deployKey":"abc","environments":[{"deployKey":"abc","id":"abc","name":"abc","variables":[{"key":"abc","note":"abc","secret":true,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}]}],"id":"abc","matrix":[["abc"]],"name":"abc","owner":{"email":"abc","id":"abc","name":"abc"},"pin":7,"ratio":7,"slug":"abc","variables":[{"environment":{"deployKey":"abc","id":"abc","name":"abc"},"key":"abc","note":"abc","secret":true,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}]}`,
+		`{"codes":["abc"],"deployKey":"abc","environments":[{"deployKey":"abc","id":7,"name":"abc","variables":[{"key":"abc","note":"abc","secret":false,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}]}],"id":7,"matrix":[["abc"]],"name":"abc","owner":{"email":"abc","id":7,"name":"abc"},"pin":0,"ratio":0,"slug":"abc","variables":[{"environment":{"deployKey":"abc","id":7,"name":"abc"},"key":"abc","note":"abc","secret":false,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}]}`,
+		`{"codes":["abc"],"deployKey":"abc","environments":[{"deployKey":"abc","id":"abc","name":"abc","variables":[{"key":"abc","note":null,"secret":true,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}]}],"id":"abc","matrix":[["abc"]],"meta":null,"name":"abc","owner":{"email":"abc","id":"abc","name":"abc"},"pin":7,"ratio":7,"slug":"abc","variables":[{"environment":null,"key":"abc","note":null,"secret":true,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}]}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "pin"},
 		{Path: "ratio"},
@@ -220,6 +229,9 @@ func projectSetPinCommand(app *commands.App, _ Code) *cobra.Command {
 			return pinFlag.Missing()
 		}
 		vars.Pin = pinValue
+		if err := commands.Fits(c, ProjectSetPinOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, ProjectSetPinOp, vars)
 	})

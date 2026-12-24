@@ -11,6 +11,7 @@ import (
 var LoginOp = &commands.Operation[LoginVars, string]{
 	Command: "login", Field: "login", Kind: commands.KindMutation,
 	Document: "mutation($input: LoginInput!) { login(input: $input) }",
+	Samples:  []string{`"abc"`},
 }
 
 func loginCommand(app *commands.App, _ Code) *cobra.Command {
@@ -46,6 +47,9 @@ func loginCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[LoginInput](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, LoginOp); err != nil {
 			return err
 		}
 

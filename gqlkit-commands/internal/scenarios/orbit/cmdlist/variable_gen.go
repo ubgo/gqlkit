@@ -26,6 +26,7 @@ func variableGroup(app *commands.App, code Code) *cobra.Command {
 var VariableDeleteOp = &commands.Operation[VariableDeleteVars, bool]{
 	Command: "variable delete", Field: "deleteVariable", Kind: commands.KindMutation,
 	Document: "mutation($project: String!, $key: String!) { deleteVariable(project: $project, key: $key) }",
+	Samples:  []string{"true", "false"},
 }
 
 func variableDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -64,6 +65,9 @@ func variableDeleteCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		return commands.Wrap(c, VariableDeleteArgs{Project: vars.Project, Key: vars.Key}, code.VariableDelete, func() error {
+			if err := commands.Fits(c, VariableDeleteOp); err != nil {
+				return err
+			}
 			return commands.Run(c, out, VariableDeleteOp, vars)
 		})
 	})
@@ -290,6 +294,11 @@ var VariableSetOp = &commands.Operation[VariableSetVars, VariableSetResult]{
 	Command: "variable set", Field: "setVariable", Kind: commands.KindMutation,
 	Document:  "mutation($project: String!, $input: VariableInput!) { setVariable(project: $project, input: $input) { key value secret note updatedAt environment { id name deployKey } } }",
 	Selection: "key value secret note updatedAt environment { id name deployKey }",
+	Samples: []string{
+		`{"environment":{"deployKey":"abc","id":"abc","name":"abc"},"key":"abc","note":"abc","secret":true,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}`,
+		`{"environment":{"deployKey":"abc","id":7,"name":"abc"},"key":"abc","note":"abc","secret":false,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}`,
+		`{"environment":null,"key":"abc","note":null,"secret":true,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "value", When: "secret"},
 		{Path: "environment.deployKey"},
@@ -352,6 +361,9 @@ func variableSetCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[VariableInput](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, VariableSetOp); err != nil {
 			return err
 		}
 

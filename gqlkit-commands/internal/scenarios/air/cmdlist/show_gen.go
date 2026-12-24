@@ -29,6 +29,11 @@ var ShowCopyOp = &commands.Operation[ShowCopyVars, *ShowCopyResult]{
 	Command: "show copy", Field: "copyShow", Kind: commands.KindMutation,
 	Document:  "mutation($fromStationId: ID!, $toStationId: ID!, $id: ID!) { copyShow(fromStationId: $fromStationId, toStationId: $toStationId, id: $id) { id title genre host { id name email } airsAt minutes streamKey } }",
 	Selection: "id title genre host { id name email } airsAt minutes streamKey",
+	Samples: []string{
+		`{"airsAt":"2026-01-31T12:00:00Z","genre":"NEWS","host":{"email":"abc","id":"abc","name":"abc"},"id":"abc","minutes":7,"streamKey":"abc","title":"abc"}`,
+		`{"airsAt":"2026-01-31T12:00:00Z","genre":"TALK","host":{"email":"abc","id":7,"name":"abc"},"id":7,"minutes":0,"streamKey":"abc","title":"abc"}`,
+		`{"airsAt":null,"genre":null,"host":null,"id":"abc","minutes":null,"streamKey":null,"title":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "streamKey"},
 	},
@@ -78,6 +83,9 @@ func showCopyCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, ShowCopyOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, ShowCopyOp, vars)
 	})
@@ -89,6 +97,11 @@ var ShowCreateOp = &commands.Operation[ShowCreateVars, *ShowCreateResult]{
 	Command: "show create", Field: "createShow", Kind: commands.KindMutation,
 	Document:  "mutation($networkId: ID!, $input: NewShow) { createShow(networkId: $networkId, input: $input) { id title genre host { id name email } airsAt minutes streamKey } }",
 	Selection: "id title genre host { id name email } airsAt minutes streamKey",
+	Samples: []string{
+		`{"airsAt":"2026-01-31T12:00:00Z","genre":"NEWS","host":{"email":"abc","id":"abc","name":"abc"},"id":"abc","minutes":7,"streamKey":"abc","title":"abc"}`,
+		`{"airsAt":"2026-01-31T12:00:00Z","genre":"TALK","host":{"email":"abc","id":7,"name":"abc"},"id":7,"minutes":0,"streamKey":"abc","title":"abc"}`,
+		`{"airsAt":null,"genre":null,"host":null,"id":"abc","minutes":null,"streamKey":null,"title":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "streamKey"},
 	},
@@ -141,6 +154,9 @@ func showCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if !inputObject.Has("minutes") {
 			inputValue.Minutes = commands.Some(60)
 		}
+		if err := commands.Fits(c, ShowCreateOp); err != nil {
+			return err
+		}
 		if vars.NetworkID, err = commands.Fill(c, "networkId", code.NetworkID); err != nil {
 			return err
 		}
@@ -160,6 +176,7 @@ func showCreateCommand(app *commands.App, code Code) *cobra.Command {
 var ShowDeleteOp = &commands.Operation[ShowDeleteVars, bool]{
 	Command: "show delete", Field: "deleteShow", Kind: commands.KindMutation,
 	Document: "mutation($networkId: ID!, $id: ID!, $reason: String) { deleteShow(networkId: $networkId, id: $id, reason: $reason) }",
+	Samples:  []string{"true", "false"},
 }
 
 func showDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -187,6 +204,9 @@ func showDeleteCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.ID = idValue
 		if vars.Reason, err = reasonFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ShowDeleteOp); err != nil {
 			return err
 		}
 		if vars.NetworkID, err = commands.Fill(c, "networkId", code.NetworkID); err != nil {
@@ -259,6 +279,11 @@ var ShowHostOp = &commands.Operation[ShowHostVars, *ShowHostResult]{
 	Command: "show host", Field: "hostShow", Kind: commands.KindMutation,
 	Document:  "mutation($networkId: ID!, $id: ID!, $hostId: ID!) { hostShow(networkId: $networkId, id: $id, hostId: $hostId) { id title genre host { id name email } airsAt minutes streamKey } }",
 	Selection: "id title genre host { id name email } airsAt minutes streamKey",
+	Samples: []string{
+		`{"airsAt":"2026-01-31T12:00:00Z","genre":"NEWS","host":{"email":"abc","id":"abc","name":"abc"},"id":"abc","minutes":7,"streamKey":"abc","title":"abc"}`,
+		`{"airsAt":"2026-01-31T12:00:00Z","genre":"TALK","host":{"email":"abc","id":7,"name":"abc"},"id":7,"minutes":0,"streamKey":"abc","title":"abc"}`,
+		`{"airsAt":null,"genre":null,"host":null,"id":"abc","minutes":null,"streamKey":null,"title":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "streamKey"},
 	},
@@ -293,6 +318,9 @@ func showHostCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, ShowHostOp); err != nil {
+			return err
+		}
 		if vars.NetworkID, err = commands.Fill(c, "networkId", code.NetworkID); err != nil {
 			return err
 		}
@@ -431,6 +459,11 @@ var ShowUpdateOp = &commands.Operation[ShowUpdateVars, *ShowUpdateResult]{
 	Command: "show update", Field: "updateShow", Kind: commands.KindMutation,
 	Document:  "mutation($networkId: ID!, $id: ID!, $patch: ShowPatch!) { updateShow(networkId: $networkId, id: $id, patch: $patch) { id title genre host { id name email } airsAt minutes streamKey } }",
 	Selection: "id title genre host { id name email } airsAt minutes streamKey",
+	Samples: []string{
+		`{"airsAt":"2026-01-31T12:00:00Z","genre":"NEWS","host":{"email":"abc","id":"abc","name":"abc"},"id":"abc","minutes":7,"streamKey":"abc","title":"abc"}`,
+		`{"airsAt":"2026-01-31T12:00:00Z","genre":"TALK","host":{"email":"abc","id":7,"name":"abc"},"id":7,"minutes":0,"streamKey":"abc","title":"abc"}`,
+		`{"airsAt":null,"genre":null,"host":null,"id":"abc","minutes":null,"streamKey":null,"title":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "streamKey"},
 	},
@@ -497,6 +530,9 @@ func showUpdateCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Patch, err = commands.Decode[ShowPatch](patchObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ShowUpdateOp); err != nil {
 			return err
 		}
 		if vars.NetworkID, err = commands.Fill(c, "networkId", code.NetworkID); err != nil {

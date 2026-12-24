@@ -30,6 +30,11 @@ var ProductAddMediaOp = &commands.Operation[ProductAddMediaVars, ProductAddMedia
 	Command: "product add-media", Field: "productMediaAdd", Kind: commands.KindMutation,
 	Document:  "mutation($productId: ID!, $media: [MediaInput!]!) { productMediaAdd(productId: $productId, media: $media) { product { id displayName handle title vendor price { amount currency } tags media { __typename ... on Image { id url alt } ... on Video { id url seconds } } publishedOn metadata } userErrors { message field code } } }",
 	Selection: "product { id displayName handle title vendor price { amount currency } tags media { __typename ... on Image { id url alt } ... on Video { id url seconds } } publishedOn metadata } userErrors { message field code }",
+	Samples: []string{
+		`{"product":{"displayName":"abc","handle":"abc","id":"abc","media":[{"__typename":"abc","alt":"abc","id":"abc","seconds":7}],"price":{"currency":"USD"},"publishedOn":"2026-01-31","tags":["abc"],"title":"abc","vendor":"abc"},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"product":{"displayName":"abc","handle":"abc","id":7,"media":[{"__typename":"abc","alt":"abc","id":7,"seconds":0}],"price":{"currency":"INR"},"publishedOn":"2026-01-31","tags":["abc"],"title":"abc","vendor":"abc"},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"product":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
+	},
 }
 
 func productAddMediaCommand(app *commands.App, _ Code) *cobra.Command {
@@ -71,6 +76,9 @@ func productAddMediaCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Media, err = commands.Decode[[]MediaInput](mediaObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, ProductAddMediaOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, ProductAddMediaOp, vars)
 	})
@@ -82,6 +90,11 @@ var ProductCreateOp = &commands.Operation[ProductCreateVars, ProductCreateResult
 	Command: "product create", Field: "productCreate", Kind: commands.KindMutation,
 	Document:  "mutation($input: ProductInput!) { productCreate(input: $input) { product { id displayName handle title vendor price { amount currency } tags media { __typename ... on Image { id url alt } ... on Video { id url seconds } } publishedOn metadata } userErrors { message field code } } }",
 	Selection: "product { id displayName handle title vendor price { amount currency } tags media { __typename ... on Image { id url alt } ... on Video { id url seconds } } publishedOn metadata } userErrors { message field code }",
+	Samples: []string{
+		`{"product":{"displayName":"abc","handle":"abc","id":"abc","media":[{"__typename":"abc","alt":"abc","id":"abc","seconds":7}],"price":{"currency":"USD"},"publishedOn":"2026-01-31","tags":["abc"],"title":"abc","vendor":"abc"},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"product":{"displayName":"abc","handle":"abc","id":7,"media":[{"__typename":"abc","alt":"abc","id":7,"seconds":0}],"price":{"currency":"INR"},"publishedOn":"2026-01-31","tags":["abc"],"title":"abc","vendor":"abc"},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"product":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
+	},
 }
 
 func productCreateCommand(app *commands.App, code Code) *cobra.Command {
@@ -155,6 +168,9 @@ func productCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[ProductInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, ProductCreateOp); err != nil {
+			return err
+		}
 
 		args := ProductCreateArgs{Input: vars.Input}
 		if commands.When(c, args.withDefaults(), code.PlainProduct) {
@@ -172,6 +188,11 @@ var ProductDeleteOp = &commands.Operation[ProductDeleteVars, ProductDeleteResult
 	Command: "product delete", Field: "productDelete", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!) { productDelete(id: $id) { product { id displayName handle title vendor price { amount currency } tags media { __typename ... on Image { id url alt } ... on Video { id url seconds } } publishedOn metadata } userErrors { message field code } } }",
 	Selection: "product { id displayName handle title vendor price { amount currency } tags media { __typename ... on Image { id url alt } ... on Video { id url seconds } } publishedOn metadata } userErrors { message field code }",
+	Samples: []string{
+		`{"product":{"displayName":"abc","handle":"abc","id":"abc","media":[{"__typename":"abc","alt":"abc","id":"abc","seconds":7}],"price":{"currency":"USD"},"publishedOn":"2026-01-31","tags":["abc"],"title":"abc","vendor":"abc"},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"product":{"displayName":"abc","handle":"abc","id":7,"media":[{"__typename":"abc","alt":"abc","id":7,"seconds":0}],"price":{"currency":"INR"},"publishedOn":"2026-01-31","tags":["abc"],"title":"abc","vendor":"abc"},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"product":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
+	},
 }
 
 func productDeleteCommand(app *commands.App, _ Code) *cobra.Command {
@@ -198,6 +219,9 @@ func productDeleteCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--id")
 		}
 		if vars.ID, _, err = idFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ProductDeleteOp); err != nil {
 			return err
 		}
 
@@ -386,6 +410,11 @@ var ProductPublishOp = &commands.Operation[ProductPublishVars, ProductPublishRes
 	Command: "product publish", Field: "productsPublish", Kind: commands.KindMutation,
 	Document:  "mutation($ids: [ID!]!, $on: Date) { productsPublish(ids: $ids, on: $on) { products { id displayName handle title vendor price { amount currency } tags media { __typename ... on Image { id url alt } ... on Video { id url seconds } } publishedOn metadata } job userErrors { message field code } } }",
 	Selection: "products { id displayName handle title vendor price { amount currency } tags media { __typename ... on Image { id url alt } ... on Video { id url seconds } } publishedOn metadata } job userErrors { message field code }",
+	Samples: []string{
+		`{"job":"abc","products":[{"displayName":"abc","handle":"abc","id":"abc","media":[{"__typename":"abc","alt":"abc","id":"abc","seconds":7}],"price":{"currency":"USD"},"publishedOn":"2026-01-31","tags":["abc"],"title":"abc","vendor":"abc"}],"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"job":7,"products":[{"displayName":"abc","handle":"abc","id":7,"media":[{"__typename":"abc","alt":"abc","id":7,"seconds":0}],"price":{"currency":"INR"},"publishedOn":"2026-01-31","tags":["abc"],"title":"abc","vendor":"abc"}],"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"job":null,"products":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
+	},
 }
 
 func productPublishCommand(app *commands.App, _ Code) *cobra.Command {
@@ -416,6 +445,9 @@ func productPublishCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.On, err = onFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, ProductPublishOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, ProductPublishOp, vars)
 	})
@@ -427,6 +459,11 @@ var ProductUpdateOp = &commands.Operation[ProductUpdateVars, ProductUpdateResult
 	Command: "product update", Field: "productUpdate", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $input: ProductInput!) { productUpdate(id: $id, input: $input) { product { id displayName handle title vendor price { amount currency } tags media { __typename ... on Image { id url alt } ... on Video { id url seconds } } publishedOn metadata } userErrors { message field code } } }",
 	Selection: "product { id displayName handle title vendor price { amount currency } tags media { __typename ... on Image { id url alt } ... on Video { id url seconds } } publishedOn metadata } userErrors { message field code }",
+	Samples: []string{
+		`{"product":{"displayName":"abc","handle":"abc","id":"abc","media":[{"__typename":"abc","alt":"abc","id":"abc","seconds":7}],"price":{"currency":"USD"},"publishedOn":"2026-01-31","tags":["abc"],"title":"abc","vendor":"abc"},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"product":{"displayName":"abc","handle":"abc","id":7,"media":[{"__typename":"abc","alt":"abc","id":7,"seconds":0}],"price":{"currency":"INR"},"publishedOn":"2026-01-31","tags":["abc"],"title":"abc","vendor":"abc"},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"product":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
+	},
 }
 
 func productUpdateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -505,6 +542,9 @@ func productUpdateCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[ProductInput](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ProductUpdateOp); err != nil {
 			return err
 		}
 

@@ -11,6 +11,7 @@ import (
 var AtStationOp = &commands.Operation[AtStationVars, *bool]{
 	Command: "at-station", Field: "atStation", Kind: commands.KindMutation,
 	Document: "mutation($stationId: ID!) { atStation(stationId: $stationId) }",
+	Samples:  []string{"true", "false"},
 }
 
 func atStationCommand(app *commands.App, code Code) *cobra.Command {
@@ -31,6 +32,9 @@ func atStationCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.StationID, _, err = stationFlag.Get(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, AtStationOp); err != nil {
+			return err
+		}
 		if !stationFlag.Given() {
 			if vars.StationID, err = commands.Fill(c, "stationId", code.StationOrHD); err != nil {
 				return err
@@ -46,6 +50,7 @@ func atStationCommand(app *commands.App, code Code) *cobra.Command {
 var AtStationOptOp = &commands.Operation[AtStationOptVars, *bool]{
 	Command: "at-station-opt", Field: "atStationOpt", Kind: commands.KindMutation,
 	Document: "mutation($stationId: ID) { atStationOpt(stationId: $stationId) }",
+	Samples:  []string{"true", "false"},
 }
 
 func atStationOptCommand(app *commands.App, code Code) *cobra.Command {
@@ -66,6 +71,9 @@ func atStationOptCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.StationID, err = stationFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, AtStationOptOp); err != nil {
+			return err
+		}
 		if vars.StationID == nil {
 			if vars.StationID, err = commands.FillOptional(c, "stationId", code.StationOrHD); err != nil {
 				return err
@@ -81,6 +89,7 @@ func atStationOptCommand(app *commands.App, code Code) *cobra.Command {
 var ClearOp = &commands.Operation[ClearVars, *bool]{
 	Command: "clear", Field: "clear", Kind: commands.KindMutation,
 	Document: "mutation($team: ID!) { clear(team: $team) }",
+	Samples:  []string{"true", "false"},
 }
 
 func clearCommand(app *commands.App, code Code) *cobra.Command {
@@ -97,6 +106,9 @@ func clearCommand(app *commands.App, code Code) *cobra.Command {
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
 		var vars ClearVars
 		var err error
+		if err := commands.Fits(c, ClearOp); err != nil {
+			return err
+		}
 		if vars.Team, err = commands.Fill(c, "team", code.TeamID); err != nil {
 			return err
 		}
@@ -110,6 +122,7 @@ func clearCommand(app *commands.App, code Code) *cobra.Command {
 var CreateUserOp = &commands.Operation[CreateUserVars, *string]{
 	Command: "create-user", Field: "createUser", Kind: commands.KindMutation,
 	Document: "mutation($name: String!, $org: ID) { createUser(name: $name, org: $org) }",
+	Samples:  []string{`"abc"`},
 }
 
 func createUserCommand(app *commands.App, code Code) *cobra.Command {
@@ -133,6 +146,9 @@ func createUserCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Name, _, err = nameFlag.Get(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, CreateUserOp); err != nil {
+			return err
+		}
 		if vars.Org, err = commands.FillOptional(c, "org", code.OrgID); err != nil {
 			return err
 		}
@@ -146,6 +162,7 @@ func createUserCommand(app *commands.App, code Code) *cobra.Command {
 var DelZoneOp = &commands.Operation[DelZoneVars, *bool]{
 	Command: "del-zone", Field: "delZone", Kind: commands.KindMutation,
 	Document: "mutation($zone: ID) { delZone(zone: $zone) }",
+	Samples:  []string{"true", "false"},
 }
 
 func delZoneCommand(app *commands.App, code Code) *cobra.Command {
@@ -166,6 +183,9 @@ func delZoneCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Zone, err = zoneFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, DelZoneOp); err != nil {
+			return err
+		}
 		if vars.Zone == nil {
 			if vars.Zone, err = commands.FillOptional(c, "zone", code.Zone); err != nil {
 				return err
@@ -181,6 +201,7 @@ func delZoneCommand(app *commands.App, code Code) *cobra.Command {
 var KeepOp = &commands.Operation[KeepVars, *bool]{
 	Command: "keep", Field: "keep", Kind: commands.KindMutation,
 	Document: "mutation($n: Int, $s: String, $l: [String!], $in: In) { keep(n: $n, s: $s, l: $l, in: $in) }",
+	Samples:  []string{"true", "false"},
 }
 
 func keepCommand(app *commands.App, _ Code) *cobra.Command {
@@ -231,6 +252,9 @@ func keepCommand(app *commands.App, _ Code) *cobra.Command {
 				return err
 			}
 			vars.In = &inValue
+		}
+		if err := commands.Fits(c, KeepOp); err != nil {
+			return err
 		}
 
 		return commands.Run(c, out, KeepOp, vars)
@@ -317,6 +341,7 @@ func listCrewCommand(app *commands.App, code Code) *cobra.Command {
 var MakeShowOp = &commands.Operation[MakeShowVars, *bool]{
 	Command: "make-show", Field: "makeShow", Kind: commands.KindMutation,
 	Document: "mutation($input: NewShow!) { makeShow(input: $input) }",
+	Samples:  []string{"true", "false"},
 }
 
 func makeShowCommand(app *commands.App, code Code) *cobra.Command {
@@ -351,6 +376,9 @@ func makeShowCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[NewShow](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, MakeShowOp); err != nil {
+			return err
+		}
 		if !inputObject.Has("stationId") {
 			inputStationID, err := commands.FillOptional(c, "input.stationId", code.StationID)
 			if err != nil {
@@ -368,6 +396,7 @@ func makeShowCommand(app *commands.App, code Code) *cobra.Command {
 var MakeShowOptOp = &commands.Operation[MakeShowOptVars, *bool]{
 	Command: "make-show-opt", Field: "makeShowOpt", Kind: commands.KindMutation,
 	Document: "mutation($input: NewShow) { makeShowOpt(input: $input) }",
+	Samples:  []string{"true", "false"},
 }
 
 func makeShowOptCommand(app *commands.App, code Code) *cobra.Command {
@@ -403,6 +432,9 @@ func makeShowOptCommand(app *commands.App, code Code) *cobra.Command {
 		if err != nil {
 			return err
 		}
+		if err := commands.Fits(c, MakeShowOptOp); err != nil {
+			return err
+		}
 		if !inputObject.Has("stationId") {
 			inputStationID, err := commands.FillOptional(c, "input.stationId", code.StationID)
 			if err != nil {
@@ -423,6 +455,7 @@ func makeShowOptCommand(app *commands.App, code Code) *cobra.Command {
 var MakeShowReqOp = &commands.Operation[MakeShowReqVars, *bool]{
 	Command: "make-show-req", Field: "makeShowReq", Kind: commands.KindMutation,
 	Document: "mutation($input: NewShowReq!) { makeShowReq(input: $input) }",
+	Samples:  []string{"true", "false"},
 }
 
 func makeShowReqCommand(app *commands.App, code Code) *cobra.Command {
@@ -458,6 +491,9 @@ func makeShowReqCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[NewShowReq](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, MakeShowReqOp); err != nil {
+			return err
+		}
 		if !inputObject.Has("stationId") {
 			if vars.Input.StationID, err = commands.Fill(c, "input.stationId", code.StationID); err != nil {
 				return err
@@ -473,6 +509,7 @@ func makeShowReqCommand(app *commands.App, code Code) *cobra.Command {
 var ManyZoneOp = &commands.Operation[ManyZoneVars, *bool]{
 	Command: "many-zone", Field: "manyZone", Kind: commands.KindMutation,
 	Document: "mutation($zone: ID!, $ids: [ID!]) { manyZone(zone: $zone, ids: $ids) }",
+	Samples:  []string{"true", "false"},
 }
 
 func manyZoneCommand(app *commands.App, code Code) *cobra.Command {
@@ -497,6 +534,9 @@ func manyZoneCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Ids, _, err = idsFlag.Get(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, ManyZoneOp); err != nil {
+			return err
+		}
 		if !zoneFlag.Given() {
 			if vars.Zone, err = commands.Fill(c, "zone", code.Zone); err != nil {
 				return err
@@ -512,6 +552,7 @@ func manyZoneCommand(app *commands.App, code Code) *cobra.Command {
 var MkOp = &commands.Operation[MkVars, *bool]{
 	Command: "mk", Field: "mk", Kind: commands.KindMutation,
 	Document: "mutation($org: ID!, $n: Int) { mk(org: $org, n: $n) }",
+	Samples:  []string{"true", "false"},
 }
 
 func mkCommand(app *commands.App, code Code) *cobra.Command {
@@ -532,6 +573,9 @@ func mkCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.N, err = nFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, MkOp); err != nil {
+			return err
+		}
 		if vars.Org, err = commands.Fill(c, "org", code.OrgID); err != nil {
 			return err
 		}
@@ -545,6 +589,7 @@ func mkCommand(app *commands.App, code Code) *cobra.Command {
 var MoveUserOp = &commands.Operation[MoveUserVars, *string]{
 	Command: "move-user", Field: "moveUser", Kind: commands.KindMutation,
 	Document: "mutation($name: String!, $org: ID) { moveUser(name: $name, org: $org) }",
+	Samples:  []string{`"abc"`},
 }
 
 func moveUserCommand(app *commands.App, code Code) *cobra.Command {
@@ -566,6 +611,9 @@ func moveUserCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("--name")
 		}
 		if vars.Name, _, err = nameFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, MoveUserOp); err != nil {
 			return err
 		}
 		if vars.Org, err = commands.FillOptional(c, "org", code.Target); err != nil {
@@ -650,6 +698,7 @@ func pairCommand(app *commands.App, code Code) *cobra.Command {
 var PostOp = &commands.Operation[PostVars, *bool]{
 	Command: "post", Field: "post", Kind: commands.KindMutation,
 	Document: "mutation($owner: ID!, $body: String) { post(owner: $owner, body: $body) }",
+	Samples:  []string{"true", "false"},
 }
 
 func postCommand(app *commands.App, _ Code) *cobra.Command {
@@ -677,6 +726,9 @@ func postCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Body, err = bodyFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, PostOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, PostOp, vars)
 	})
@@ -687,6 +739,7 @@ func postCommand(app *commands.App, _ Code) *cobra.Command {
 var RmOp = &commands.Operation[RmVars, *bool]{
 	Command: "rm", Field: "rm", Kind: commands.KindMutation,
 	Document: "mutation($project: ID!) { rm(project: $project) }",
+	Samples:  []string{"true", "false"},
 }
 
 func rmCommand(app *commands.App, code Code) *cobra.Command {
@@ -703,6 +756,9 @@ func rmCommand(app *commands.App, code Code) *cobra.Command {
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
 		var vars RmVars
 		var err error
+		if err := commands.Fits(c, RmOp); err != nil {
+			return err
+		}
 		if vars.Project, err = commands.Fill(c, "project", code.ProjectID); err != nil {
 			return err
 		}
@@ -716,6 +772,7 @@ func rmCommand(app *commands.App, code Code) *cobra.Command {
 var SaveBareOp = &commands.Operation[SaveBareVars, *string]{
 	Command: "save-bare", Field: "saveBare", Kind: commands.KindMutation,
 	Document: "mutation($name: String) { saveBare(name: $name) }",
+	Samples:  []string{`"abc"`},
 }
 
 func saveBareCommand(app *commands.App, _ Code) *cobra.Command {
@@ -736,6 +793,9 @@ func saveBareCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Name, err = nameFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SaveBareOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SaveBareOp, vars)
 	})
@@ -746,6 +806,7 @@ func saveBareCommand(app *commands.App, _ Code) *cobra.Command {
 var SaveFoundOp = &commands.Operation[SaveFoundVars, *string]{
 	Command: "save-found", Field: "saveFound", Kind: commands.KindMutation,
 	Document: "mutation($name: String, $org: ID) { saveFound(name: $name, org: $org) }",
+	Samples:  []string{`"abc"`},
 }
 
 func saveFoundCommand(app *commands.App, code Code) *cobra.Command {
@@ -766,6 +827,9 @@ func saveFoundCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Name, err = nameFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SaveFoundOp); err != nil {
+			return err
+		}
 		if vars.Org, err = commands.FillOptional(c, "org", code.TargetStation); err != nil {
 			return err
 		}
@@ -779,6 +843,7 @@ func saveFoundCommand(app *commands.App, code Code) *cobra.Command {
 var SaveNextOp = &commands.Operation[SaveNextVars, *string]{
 	Command: "save-next", Field: "saveNext", Kind: commands.KindMutation,
 	Document: "mutation($name: String, $org: ID) { saveNext(name: $name, org: $org) }",
+	Samples:  []string{`"abc"`},
 }
 
 func saveNextCommand(app *commands.App, code Code) *cobra.Command {
@@ -799,6 +864,9 @@ func saveNextCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Name, err = nameFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SaveNextOp); err != nil {
+			return err
+		}
 		if vars.Org, err = commands.FillOptional(c, "org", code.Target); err != nil {
 			return err
 		}
@@ -812,6 +880,7 @@ func saveNextCommand(app *commands.App, code Code) *cobra.Command {
 var SaveOwnOp = &commands.Operation[SaveOwnVars, *string]{
 	Command: "save-own", Field: "saveOwn", Kind: commands.KindMutation,
 	Document: "mutation($name: String, $org: ID) { saveOwn(name: $name, org: $org) }",
+	Samples:  []string{`"abc"`},
 }
 
 func saveOwnCommand(app *commands.App, _ Code) *cobra.Command {
@@ -836,6 +905,9 @@ func saveOwnCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Org, err = orgIDFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SaveOwnOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SaveOwnOp, vars)
 	})
@@ -846,6 +918,7 @@ func saveOwnCommand(app *commands.App, _ Code) *cobra.Command {
 var SignInOp = &commands.Operation[SignInVars, *string]{
 	Command: "sign-in", Field: "signIn", Kind: commands.KindMutation,
 	Document: "mutation($name: String!, $org: ID) { signIn(name: $name, org: $org) }",
+	Samples:  []string{`"abc"`},
 }
 
 func signInCommand(app *commands.App, _ Code) *cobra.Command {
@@ -873,6 +946,9 @@ func signInCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Org, err = orgIDFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SignInOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SignInOp, vars)
 	})
@@ -883,6 +959,7 @@ func signInCommand(app *commands.App, _ Code) *cobra.Command {
 var SwOp = &commands.Operation[SwVars, *bool]{
 	Command: "sw", Field: "sw", Kind: commands.KindMutation,
 	Document: "mutation($apply: Boolean!, $mode: Mode!) { sw(apply: $apply, mode: $mode) }",
+	Samples:  []string{"true", "false"},
 }
 
 func swCommand(app *commands.App, _ Code) *cobra.Command {
@@ -911,6 +988,9 @@ func swCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--replace")
 		}
 		if vars.Mode, _, err = replaceFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, SwOp); err != nil {
 			return err
 		}
 
@@ -989,6 +1069,7 @@ func twoCrewCommand(app *commands.App, code Code) *cobra.Command {
 var ZoneWordOp = &commands.Operation[ZoneWordVars, *bool]{
 	Command: "zone-word", Field: "zoneWord", Kind: commands.KindMutation,
 	Document: "mutation($zone: ID!) { zoneWord(zone: $zone) }",
+	Samples:  []string{"true", "false"},
 }
 
 func zoneWordCommand(app *commands.App, _ Code) *cobra.Command {
@@ -1013,6 +1094,9 @@ func zoneWordCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("ZONE (or --zone)")
 		}
 		vars.Zone = zoneValue
+		if err := commands.Fits(c, ZoneWordOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, ZoneWordOp, vars)
 	})

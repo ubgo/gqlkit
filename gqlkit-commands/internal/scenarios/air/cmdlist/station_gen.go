@@ -70,6 +70,7 @@ func stationGetCommand(app *commands.App, code Code) *cobra.Command {
 var StationImportOp = &commands.Operation[StationImportVars, int]{
 	Command: "station import", Field: "importPlaylist", Kind: commands.KindMutation,
 	Document: "mutation($stationId: ID, $data: String!, $options: JSON) { importPlaylist(stationId: $stationId, data: $data, options: $options) }",
+	Samples:  []string{"7", "0"},
 }
 
 func stationImportCommand(app *commands.App, code Code) *cobra.Command {
@@ -99,6 +100,9 @@ func stationImportCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Options, err = optionsFlag.Raw(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, StationImportOp); err != nil {
 			return err
 		}
 		if vars.StationID == nil {
@@ -165,6 +169,7 @@ func stationListCommand(app *commands.App, code Code) *cobra.Command {
 var StationMuteOp = &commands.Operation[StationMuteVars, *bool]{
 	Command: "station mute", Field: "setMuted", Kind: commands.KindMutation,
 	Document: "mutation($stationId: ID!, $muted: Boolean, $until: DateTime) { setMuted(stationId: $stationId, muted: $muted, until: $until) }",
+	Samples:  []string{"true", "false"},
 }
 
 func stationMuteCommand(app *commands.App, code Code) *cobra.Command {
@@ -200,6 +205,9 @@ func stationMuteCommand(app *commands.App, code Code) *cobra.Command {
 		}
 
 		return commands.Wrap(c, StationMuteArgs{StationID: vars.StationID, Muted: vars.Muted, Until: vars.Until}, code.StationMute, func() error {
+			if err := commands.Fits(c, StationMuteOp); err != nil {
+				return err
+			}
 			return commands.Run(c, out, StationMuteOp, vars)
 		})
 	})
@@ -210,6 +218,7 @@ func stationMuteCommand(app *commands.App, code Code) *cobra.Command {
 var StationSetKeyOp = &commands.Operation[StationSetKeyVars, *bool]{
 	Command: "station set-key", Field: "setStreamKey", Kind: commands.KindMutation,
 	Document: "mutation($stationId: ID!, $key: String!) { setStreamKey(stationId: $stationId, key: $key) }",
+	Samples:  []string{"true", "false"},
 }
 
 func stationSetKeyCommand(app *commands.App, code Code) *cobra.Command {
@@ -239,6 +248,9 @@ func stationSetKeyCommand(app *commands.App, code Code) *cobra.Command {
 			return keyFlag.Missing()
 		}
 		vars.Key = keyValue
+		if err := commands.Fits(c, StationSetKeyOp); err != nil {
+			return err
+		}
 		if !stationIDFlag.Given() {
 			if vars.StationID, err = commands.Fill(c, "stationId", code.StationID); err != nil {
 				return err

@@ -22,6 +22,11 @@ var ProductCreateOp = &commands.Operation[ProductCreateVars, *ProductCreateResul
 	Command: "product create", Field: "createProduct", Kind: commands.KindMutation,
 	Document:  "mutation($title: String) { createProduct(title: $title) { product { id name color paintedBy } userErrors { field message } } }",
 	Selection: "product { id name color paintedBy } userErrors { field message }",
+	Samples: []string{
+		`{"product":{"color":"abc","id":"abc","name":"abc","paintedBy":"abc"},"userErrors":[{"field":["abc"],"message":"abc"}]}`,
+		`{"product":{"color":"abc","id":7,"name":"abc","paintedBy":"abc"},"userErrors":[{"field":["abc"],"message":"abc"}]}`,
+		`{"product":null,"userErrors":[{"field":null,"message":"abc"}]}`,
+	},
 }
 
 func productCreateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -44,6 +49,9 @@ func productCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Title, err = titleFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, ProductCreateOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, ProductCreateOp, vars)
 	})
@@ -55,6 +63,11 @@ var ProductDeleteOp = &commands.Operation[ProductDeleteVars, *ProductDeleteResul
 	Command: "product delete", Field: "deleteProduct", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!) { deleteProduct(id: $id) { product { id name color paintedBy } userErrors { field message } } }",
 	Selection: "product { id name color paintedBy } userErrors { field message }",
+	Samples: []string{
+		`{"product":{"color":"abc","id":"abc","name":"abc","paintedBy":"abc"},"userErrors":[{"field":["abc"],"message":"abc"}]}`,
+		`{"product":{"color":"abc","id":7,"name":"abc","paintedBy":"abc"},"userErrors":[{"field":["abc"],"message":"abc"}]}`,
+		`{"product":null,"userErrors":[{"field":null,"message":"abc"}]}`,
+	},
 }
 
 func productDeleteCommand(app *commands.App, _ Code) *cobra.Command {
@@ -72,6 +85,9 @@ func productDeleteCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--id")
 		}
 		if vars.ID, _, err = idFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ProductDeleteOp); err != nil {
 			return err
 		}
 

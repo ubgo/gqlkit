@@ -25,6 +25,11 @@ var EventsDeleteManyOp = &commands.Operation[EventsDeleteManyVars, *EventsDelete
 	Command: "events delete-many", Field: "delete_events", Kind: commands.KindMutation,
 	Document:  "mutation($where: events_bool_exp!) { delete_events(where: $where) { affected_rows returning { id kind payload at } } }",
 	Selection: "affected_rows returning { id kind payload at }",
+	Samples: []string{
+		`{"affected_rows":7,"returning":[{"at":"2026-01-31T12:00:00Z","id":7,"kind":"abc"}]}`,
+		`{"affected_rows":0,"returning":[{"at":"2026-01-31T12:00:00Z","id":0,"kind":"abc"}]}`,
+		`{"affected_rows":7,"returning":[{"at":"2026-01-31T12:00:00Z","id":7,"kind":"abc","payload":null}]}`,
+	},
 }
 
 func eventsDeleteManyCommand(app *commands.App, code Code) *cobra.Command {
@@ -63,6 +68,9 @@ func eventsDeleteManyCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Where, err = commands.Decode[Events_bool_exp](whereObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, EventsDeleteManyOp); err != nil {
 			return err
 		}
 
@@ -123,6 +131,11 @@ var EventsInsertOp = &commands.Operation[EventsInsertVars, *EventsInsertResult]{
 	Command: "events insert", Field: "insert_events_one", Kind: commands.KindMutation,
 	Document:  "mutation($object: events_insert_input!) { insert_events_one(object: $object) { id kind payload at } }",
 	Selection: "id kind payload at",
+	Samples: []string{
+		`{"at":"2026-01-31T12:00:00Z","id":7,"kind":"abc"}`,
+		`{"at":"2026-01-31T12:00:00Z","id":0,"kind":"abc"}`,
+		`{"at":"2026-01-31T12:00:00Z","id":7,"kind":"abc","payload":null}`,
+	},
 }
 
 func eventsInsertCommand(app *commands.App, _ Code) *cobra.Command {
@@ -163,6 +176,9 @@ func eventsInsertCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Object, err = commands.Decode[Events_insert_input](objectObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, EventsInsertOp); err != nil {
 			return err
 		}
 

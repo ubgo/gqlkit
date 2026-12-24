@@ -23,6 +23,7 @@ var UserImportOp = &commands.Operation[UserImportVars, *UserImportResult]{
 	Command: "user import", Field: "importUser", Kind: commands.KindMutation,
 	Document:  "mutation($json: String) { importUser(json: $json) { id } }",
 	Selection: "id",
+	Samples:   []string{`{"id":"abc"}`, `{"id":7}`},
 }
 
 func userImportCommand(app *commands.App, _ Code) *cobra.Command {
@@ -44,6 +45,9 @@ func userImportCommand(app *commands.App, _ Code) *cobra.Command {
 		var vars UserImportVars
 		var err error
 		if vars.JSON, err = jsonFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, UserImportOp); err != nil {
 			return err
 		}
 

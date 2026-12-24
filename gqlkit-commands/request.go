@@ -90,13 +90,10 @@ func (c *Ctx) lookup(op *operation, vars map[string]any) (*answer, error) {
 	if err != nil {
 		return nil, internal("the variables are no JSON: %v", err)
 	}
-	line, err := output.Marshal(struct {
+	line, _ := output.Marshal(struct { // raw is JSON, so this is
 		Document  string          `json:"document"`
 		Variables json.RawMessage `json:"variables"`
 	}{op.Document, raw})
-	if err != nil {
-		return nil, internal("the variables are no JSON: %v", err)
-	}
 	key := string(line)
 	if c.DryRun() {
 		c.run.planning.Lock()
@@ -346,10 +343,7 @@ func (r *run) printRequest(req Request) error {
 	if err != nil {
 		return internal("the variables are no JSON: %v", err)
 	}
-	plain, err := output.Decode(raw)
-	if err != nil {
-		return internal("the variables are no JSON: %v", err)
-	}
+	plain, _ := output.Decode(raw)
 	return JSON.f.Write(r.out, r.secrets.hideIn(plain), output.Options{})
 }
 

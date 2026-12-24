@@ -62,6 +62,11 @@ var NoticeSendOp = &commands.Operation[NoticeSendVars, NoticeSendResult]{
 	Command: "notice send", Field: "sendNotice", Kind: commands.KindMutation,
 	Document:  "mutation($to: ID!, $text: String!, $level: Int) { sendNotice(to: $to, text: $text, level: $level) { id text to { id name email pin } level } }",
 	Selection: "id text to { id name email pin } level",
+	Samples: []string{
+		`{"id":"abc","level":7,"text":"abc","to":{"email":"abc","id":"abc","name":"abc","pin":"abc"}}`,
+		`{"id":7,"level":0,"text":"abc","to":{"email":"abc","id":7,"name":"abc","pin":"abc"}}`,
+		`{"id":"abc","level":null,"text":"abc","to":null}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "to.pin"},
 	},
@@ -101,6 +106,9 @@ func noticeSendCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Level, err = levelFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, NoticeSendOp); err != nil {
 			return err
 		}
 

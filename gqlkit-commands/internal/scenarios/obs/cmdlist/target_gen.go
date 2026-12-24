@@ -26,6 +26,11 @@ var TargetCreateOp = &commands.Operation[TargetCreateVars, TargetCreateResult]{
 	Command: "target create", Field: "createTarget", Kind: commands.KindMutation,
 	Document:  "mutation($input: TargetInput!) { createTarget(input: $input) { id name magnitude ra dec tags } }",
 	Selection: "id name magnitude ra dec tags",
+	Samples: []string{
+		`{"dec":"abc","id":"abc","magnitude":7,"name":"abc","ra":"abc","tags":["abc"]}`,
+		`{"dec":"abc","id":7,"magnitude":0,"name":"abc","ra":"abc","tags":["abc"]}`,
+		`{"dec":"abc","id":"abc","magnitude":null,"name":"abc","ra":"abc","tags":["abc"]}`,
+	},
 }
 
 func targetCreateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -80,6 +85,9 @@ func targetCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[TargetInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, TargetCreateOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, TargetCreateOp, vars)
 	})
@@ -90,6 +98,7 @@ func targetCreateCommand(app *commands.App, _ Code) *cobra.Command {
 var TargetDeleteOp = &commands.Operation[TargetDeleteVars, bool]{
 	Command: "target delete", Field: "deleteTarget", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $force: Boolean) { deleteTarget(id: $id, force: $force) }",
+	Samples:  []string{"true", "false"},
 }
 
 func targetDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -117,6 +126,9 @@ func targetDeleteCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.ID = idValue
 		if vars.Force, err = forceFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, TargetDeleteOp); err != nil {
 			return err
 		}
 
@@ -230,6 +242,11 @@ var TargetUpdateOp = &commands.Operation[TargetUpdateVars, TargetUpdateResult]{
 	Command: "target update", Field: "updateTarget", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $name: String, $magnitude: Float, $tags: [String!]) { updateTarget(id: $id, name: $name, magnitude: $magnitude, tags: $tags) { id name magnitude ra dec tags } }",
 	Selection: "id name magnitude ra dec tags",
+	Samples: []string{
+		`{"dec":"abc","id":"abc","magnitude":7,"name":"abc","ra":"abc","tags":["abc"]}`,
+		`{"dec":"abc","id":7,"magnitude":0,"name":"abc","ra":"abc","tags":["abc"]}`,
+		`{"dec":"abc","id":"abc","magnitude":null,"name":"abc","ra":"abc","tags":["abc"]}`,
+	},
 }
 
 func targetUpdateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -270,6 +287,9 @@ func targetUpdateCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Tags, _, err = tagsFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, TargetUpdateOp); err != nil {
 			return err
 		}
 

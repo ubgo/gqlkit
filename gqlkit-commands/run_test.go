@@ -297,6 +297,53 @@ func TestWrapperSendsOnce(t *testing.T) {
 	}
 }
 
+// --select and --show-secrets do not reach a request the wrapper sends itself,
+// which is refused while one of them is typed, unless next has used it.
+func TestAWrappersOwnRequest(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name  string
+		after bool // Do after next
+		args  []string
+		code  int
+		sent  int
+	}{
+		{"neither flag", false, nil, 0, 1},
+		{"--select", false, []string{"--select", "id"}, 2, 0},
+		{"--show-secrets", false, []string{"--show-secrets"}, 2, 0},
+		{"on a dry run", false, []string{"--select", "id", "--dry-run"}, 2, 0},
+		{"--select that next has used", true, []string{"--select", "id"}, 0, 2},
+	} {
+		s := &session{t: t, code: func(c *cmdlist.Code) {
+			c.Whoami = func(c *commands.Ctx, _ cmdlist.WhoamiArgs, next func() error) error {
+				if tc.after {
+					if err := next(); err != nil {
+						return err
+					}
+				}
+				_, err := commands.Do(c, cmdlist.WhoamiOp, cmdlist.WhoamiVars{})
+				return err
+			}
+		}}
+		code := s.run(append([]string{"whoami"}, tc.args...)...)
+		if code != tc.code || len(s.requests) != tc.sent || code == 2 && !strings.Contains(s.stderr.String(), "Custom.OwnRequest") {
+			t.Errorf("%s: exit %d, %d requests: %s", tc.name, code, len(s.requests), s.stderr.String())
+		}
+	}
+}
+
+// A --jq that never ends is no reason to refuse a change: it may end on the
+// real answer.
+func TestAnEndlessJQIsTriedForASecond(t *testing.T) {
+	t.Parallel()
+	s := &session{t: t, send: func(contextOf, cobraCommand, commands.Request) (*commands.Response, error) {
+		return nil, errors.New("sent")
+	}}
+	if code := s.run("widget", "delete", "w1", "--workspace", "w", "--yes", "--jq", "def f: f; f"); code != commands.ExitUnavailable {
+		t.Errorf("exit %d: %s", code, s.stderr.String())
+	}
+}
+
 // A handler's own requests: a dry run prints what it knows and sends nothing,
 // and a partial answer is the result and its error.
 func TestDo(t *testing.T) {

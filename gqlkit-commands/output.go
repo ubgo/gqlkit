@@ -87,6 +87,21 @@ func (c *Ctx) masks(show bool, f Format) bool {
 	return !show || f.f.Kind == commandspec.FormatTable
 }
 
+// masked is an answer as a format prints it, its secret fields masked where
+// masks says so.
+func (c *Ctx) masked(v any, fields []SecretField, show bool, f Format) any {
+	if c.masks(show, f) {
+		return maskIn(v, fields, c.Mask())
+	}
+	return v
+}
+
+// format is the format of the run; runnerFlags.check has refused a wrong one.
+func (c *Ctx) format() Format {
+	f, _ := c.flags.out.format(c.app, c.flags)
+	return f
+}
+
 // show writes a masked value: --jq, then the format. rows is jq to its rows;
 // what --jq gives are rows.
 func (c *Ctx) show(v any, f Format, rows string) error {

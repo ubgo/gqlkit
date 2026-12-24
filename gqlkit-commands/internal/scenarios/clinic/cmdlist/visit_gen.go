@@ -27,6 +27,7 @@ func visitGroup(app *commands.App, code Code) *cobra.Command {
 var VisitCancelOp = &commands.Operation[VisitCancelVars, int]{
 	Command: "visit cancel", Field: "cancelVisits", Kind: commands.KindMutation,
 	Document: "mutation($clinicId: ID!, $ids: [ID!]!, $notify: Boolean, $reason: String) { cancelVisits(clinicId: $clinicId, ids: $ids, notify: $notify, reason: $reason) }",
+	Samples:  []string{"7", "0"},
 }
 
 func visitCancelCommand(app *commands.App, code Code) *cobra.Command {
@@ -65,6 +66,9 @@ func visitCancelCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Reason, err = reasonFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, VisitCancelOp); err != nil {
+			return err
+		}
 		if !clinicFlag.Given() {
 			if vars.ClinicID, err = commands.Fill(c, "clinicId", code.ClinicID); err != nil {
 				return err
@@ -87,6 +91,11 @@ var VisitDosesOp = &commands.Operation[VisitDosesVars, VisitDosesResult]{
 	Command: "visit doses", Field: "recordDoses", Kind: commands.KindMutation,
 	Document:  "mutation($clinicId: ID!, $visitId: ID!, $doses: [DoseInput!]!) { recordDoses(clinicId: $clinicId, visitId: $visitId, doses: $doses) { id pet { id name species weightKg tags owner { id name portalPhrase } chip } at state priceCents notes accessCode } }",
 	Selection: "id pet { id name species weightKg tags owner { id name portalPhrase } chip } at state priceCents notes accessCode",
+	Samples: []string{
+		`{"accessCode":"abc","at":"2026-01-31T12:00:00Z","id":"abc","notes":"abc","pet":{"chip":"abc","id":"abc","name":"abc","owner":{"id":"abc","name":"abc","portalPhrase":"abc"},"species":"abc","tags":["abc"],"weightKg":7},"priceCents":7,"state":"PLANNED"}`,
+		`{"accessCode":"abc","at":"2026-01-31T12:00:00Z","id":7,"notes":"abc","pet":{"chip":"abc","id":7,"name":"abc","owner":{"id":7,"name":"abc","portalPhrase":"abc"},"species":"abc","tags":["abc"],"weightKg":0},"priceCents":0,"state":"NO_SHOW"}`,
+		`{"accessCode":"abc","at":"2026-01-31T12:00:00Z","id":"abc","notes":null,"pet":{"chip":"abc","id":"abc","name":"abc","owner":{"id":"abc","name":"abc","portalPhrase":"abc"},"species":"abc","tags":["abc"],"weightKg":7},"priceCents":7,"state":"PLANNED"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "pet.owner.portalPhrase"},
 		{Path: "accessCode"},
@@ -137,6 +146,9 @@ func visitDosesCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Doses, err = commands.Decode[[]DoseInput](dosesObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, VisitDosesOp); err != nil {
 			return err
 		}
 		if !clinicFlag.Given() {
@@ -211,6 +223,7 @@ func visitGetCommand(app *commands.App, code Code) *cobra.Command {
 var VisitLetterOp = &commands.Operation[VisitLetterVars, bool]{
 	Command: "visit letter", Field: "attachLetter", Kind: commands.KindMutation,
 	Document: "mutation($clinicId: ID!, $visitId: ID!, $text: String!) { attachLetter(clinicId: $clinicId, visitId: $visitId, text: $text) }",
+	Samples:  []string{"true", "false"},
 }
 
 func visitLetterCommand(app *commands.App, code Code) *cobra.Command {
@@ -245,6 +258,9 @@ func visitLetterCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("--text")
 		}
 		if vars.Text, _, err = textFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, VisitLetterOp); err != nil {
 			return err
 		}
 		if !clinicFlag.Given() {
@@ -340,6 +356,11 @@ var VisitPlanOp = &commands.Operation[VisitPlanVars, VisitPlanResult]{
 	Command: "visit plan", Field: "planVisit", Kind: commands.KindMutation,
 	Document:  "mutation($clinicId: ID!, $petId: ID!, $at: Time!, $notes: String) { planVisit(clinicId: $clinicId, petId: $petId, at: $at, notes: $notes) { id pet { id name species weightKg tags owner { id name portalPhrase } chip } at state priceCents notes accessCode } }",
 	Selection: "id pet { id name species weightKg tags owner { id name portalPhrase } chip } at state priceCents notes accessCode",
+	Samples: []string{
+		`{"accessCode":"abc","at":"2026-01-31T12:00:00Z","id":"abc","notes":"abc","pet":{"chip":"abc","id":"abc","name":"abc","owner":{"id":"abc","name":"abc","portalPhrase":"abc"},"species":"abc","tags":["abc"],"weightKg":7},"priceCents":7,"state":"PLANNED"}`,
+		`{"accessCode":"abc","at":"2026-01-31T12:00:00Z","id":7,"notes":"abc","pet":{"chip":"abc","id":7,"name":"abc","owner":{"id":7,"name":"abc","portalPhrase":"abc"},"species":"abc","tags":["abc"],"weightKg":0},"priceCents":0,"state":"NO_SHOW"}`,
+		`{"accessCode":"abc","at":"2026-01-31T12:00:00Z","id":"abc","notes":null,"pet":{"chip":"abc","id":"abc","name":"abc","owner":{"id":"abc","name":"abc","portalPhrase":"abc"},"species":"abc","tags":["abc"],"weightKg":7},"priceCents":7,"state":"PLANNED"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "pet.owner.portalPhrase"},
 		{Path: "accessCode"},
@@ -389,6 +410,9 @@ func visitPlanCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Notes, err = notesFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, VisitPlanOp); err != nil {
+			return err
+		}
 		if !clinicFlag.Given() {
 			if vars.ClinicID, err = commands.Fill(c, "clinicId", code.ClinicID); err != nil {
 				return err
@@ -404,6 +428,7 @@ func visitPlanCommand(app *commands.App, code Code) *cobra.Command {
 var VisitPurgeOp = &commands.Operation[VisitPurgeVars, int]{
 	Command: "visit purge", Field: "purgeVisits", Kind: commands.KindMutation,
 	Document: "mutation($clinicId: ID!, $before: Time!, $dryRun: Boolean) { purgeVisits(clinicId: $clinicId, before: $before, dryRun: $dryRun) }",
+	Samples:  []string{"7", "0"},
 }
 
 func visitPurgeCommand(app *commands.App, code Code) *cobra.Command {
@@ -434,6 +459,9 @@ func visitPurgeCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.DryRun, err = reallyFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, VisitPurgeOp); err != nil {
 			return err
 		}
 		if !clinicFlag.Given() {

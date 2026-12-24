@@ -20,6 +20,7 @@ func catalogGroup(app *commands.App, code Code) *cobra.Command {
 var CatalogExportOp = &commands.Operation[CatalogExportVars, string]{
 	Command: "catalog export", Field: "exportCatalog", Kind: commands.KindMutation,
 	Document: "mutation($output: String, $all: Boolean, $jq: String) { exportCatalog(output: $output, all: $all, jq: $jq) }",
+	Samples:  []string{`"abc"`},
 }
 
 func catalogExportCommand(app *commands.App, _ Code) *cobra.Command {
@@ -48,6 +49,9 @@ func catalogExportCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Jq, err = jqFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, CatalogExportOp); err != nil {
 			return err
 		}
 

@@ -23,6 +23,7 @@ func widgetGroup(app *commands.App, code Code) *cobra.Command {
 var WidgetDeleteOp = &commands.Operation[WidgetDeleteVars, *int]{
 	Command: "widget delete", Field: "deleteWidget", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!) { deleteWidget(id: $id) }",
+	Samples:  []string{"7", "0"},
 }
 
 func widgetDeleteCommand(app *commands.App, _ Code) *cobra.Command {
@@ -48,6 +49,9 @@ func widgetDeleteCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, WidgetDeleteOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("Delete " + commands.Word(c, "id", vars.ID) + "?"); err != nil {
 			return err

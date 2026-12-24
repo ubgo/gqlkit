@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"regexp"
 	"strings"
 	"sync"
 
@@ -16,6 +17,11 @@ import (
 // maps, slices, strings, bools and numbers. A json.Number keeps its digits. It
 // stops when ctx ends: an expression may never end itself.
 func Run(ctx context.Context, expr string, v any) ([]any, error) {
+	return run(ctx, expr, v, reason)
+}
+
+// run is Run with what why makes of a failure.
+func run(ctx context.Context, expr string, v any, why func(error) error) ([]any, error) {
 	code, err := compile(expr)
 	if err != nil {
 		return nil, err
@@ -38,8 +44,33 @@ func Run(ctx context.Context, expr string, v any) ([]any, error) {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
-		return nil, reason(failed)
+		return nil, why(failed)
 	}
+}
+
+var (
+	// chooses finds what lets a program end otherwise with other values, raises
+	// one that raises an error whatever they are.
+	chooses = regexp.MustCompile(`\b(if|and|or|select)\b|//`)
+	raises  = regexp.MustCompile(`^(\s*\.[\w.]*\s*\|)*\s*error\b`)
+	// ofValue is a failure of one value (tonumber of "abc"), where another of
+	// its type may do; one of the type has a colon: "cannot be applied to:".
+	ofValue = regexp.MustCompile(`applied to "|cannot (divide|modulo)`)
+	isNull  = regexp.MustCompile(`(: |and )null\b`)
+
+	errRaised = errors.New("the expression raised an error")
+)
+
+// Misfit is why expr fails over v, a made-up answer, and over any other of its
+// shape; nil where it works, or where that cannot be told. A null counts only
+// where the answer has nulls: else it is an item or a field v happens to lack.
+func Misfit(ctx context.Context, expr string, v any, nulls bool) error {
+	full := ""
+	_, err := run(ctx, expr, v, func(err error) error { full = err.Error(); return reason(err) })
+	if err == nil || ctx.Err() != nil || chooses.MatchString(expr) || ofValue.MatchString(full) || !nulls && isNull.MatchString(full) || errors.Is(err, errRaised) && !raises.MatchString(expr) {
+		return nil
+	}
+	return err
 }
 
 // Check is whether expr parses and names only functions and formats jq has.
@@ -53,7 +84,7 @@ func Check(expr string) error {
 func reason(err error) error {
 	var raised gojq.ValueError
 	if errors.As(err, &raised) {
-		return errors.New("the expression raised an error")
+		return errRaised
 	}
 	text, _, _ := strings.Cut(err.Error(), " (")
 	text, _, _ = strings.Cut(text, ` "`)
@@ -78,7 +109,7 @@ func compile(expr string) (*gojq.Code, error) {
 	}
 	// gojq finds an unknown @format only when a run comes to it, which is
 	// after the request.
-	if name := unknownFormat(reflect.ValueOf(q)); name != "" {
+	if name := unknownFormat(q); name != "" {
 		return nil, fmt.Errorf("format not defined: %s", name)
 	}
 	compiled.Store(expr, code)
@@ -87,58 +118,44 @@ func compile(expr string) (*gojq.Code, error) {
 
 const formats = " @text @json @html @uri @urid @csv @tsv @sh @base64 @base64d "
 
-func unknownFormat(v reflect.Value) string {
-	switch v.Kind() {
-	case reflect.Pointer:
-		if !v.IsNil() {
-			return unknownFormat(v.Elem())
+func unknownFormat(q *gojq.Query) (name string) {
+	each(reflect.ValueOf(q), func(x any) {
+		if t, is := x.(gojq.Term); is && t.Type == gojq.TermTypeFormat && name == "" && !strings.Contains(formats, " "+t.Format+" ") {
+			name = t.Format
 		}
-	case reflect.Slice:
-		for i := range v.Len() {
-			if name := unknownFormat(v.Index(i)); name != "" {
-				return name
-			}
-		}
-	case reflect.Struct:
-		if t, is := v.Interface().(gojq.Term); is && t.Type == gojq.TermTypeFormat && !strings.Contains(formats, " "+t.Format+" ") {
-			return t.Format
-		}
-		for i := range v.NumField() {
-			if name := unknownFormat(v.Field(i)); name != "" {
-				return name
-			}
-		}
-	}
-	return ""
+	})
+	return name
 }
 
 // Fields are the names a jq expression reads, as .live and .a.b, in order.
-func Fields(expr string) []string {
+func Fields(expr string) (names []string) {
 	q, err := gojq.Parse(expr)
 	if err != nil {
 		return nil
 	}
-	var names []string
-	var walk func(v reflect.Value)
-	walk = func(v reflect.Value) {
-		switch v.Kind() {
-		case reflect.Pointer:
-			if !v.IsNil() {
-				walk(v.Elem())
-			}
-		case reflect.Slice:
-			for i := range v.Len() {
-				walk(v.Index(i))
-			}
-		case reflect.Struct:
-			if x, is := v.Interface().(gojq.Index); is && x.Name != "" {
-				names = append(names, x.Name)
-			}
-			for i := range v.NumField() {
-				walk(v.Field(i))
-			}
+	each(reflect.ValueOf(q), func(x any) {
+		if i, is := x.(gojq.Index); is && i.Name != "" {
+			names = append(names, i.Name)
+		}
+	})
+	return names
+}
+
+// each calls do for every struct of a parsed expression, the outer ones first.
+func each(v reflect.Value, do func(x any)) {
+	switch v.Kind() {
+	case reflect.Pointer:
+		if !v.IsNil() {
+			each(v.Elem(), do)
+		}
+	case reflect.Slice:
+		for i := range v.Len() {
+			each(v.Index(i), do)
+		}
+	case reflect.Struct:
+		do(v.Interface())
+		for i := range v.NumField() {
+			each(v.Field(i), do)
 		}
 	}
-	walk(reflect.ValueOf(q))
-	return names
 }

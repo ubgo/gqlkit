@@ -49,6 +49,10 @@ var CreateConnectionOp = &commands.Operation[CreateConnectionVars, CreateConnect
 	Command: "create-connection", Field: "createConnection", Kind: commands.KindMutation,
 	Document:  "mutation($input: ConnectionInput!) { createConnection(input: $input) { id name url } }",
 	Selection: "id name url",
+	Samples: []string{
+		`{"id":"abc","name":"abc","url":"abc"}`,
+		`{"id":7,"name":"abc","url":"abc"}`,
+	},
 }
 
 func createConnectionCommand(app *commands.App, code Code) *cobra.Command {
@@ -102,6 +106,9 @@ func createConnectionCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[ConnectionInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, CreateConnectionOp); err != nil {
+			return err
+		}
 		if !inputObject.Has("name") {
 			if vars.Input.Name, err = commands.Fill(c, "input.name", code.Who); err != nil {
 				return err
@@ -118,6 +125,10 @@ var CreateTokenOp = &commands.Operation[CreateTokenVars, CreateTokenResult]{
 	Command: "create-token", Field: "createToken", Kind: commands.KindMutation,
 	Document:  "mutation($label: String!, $scopes: [String!]) { createToken(label: $label, scopes: $scopes) { id label token createdAt scopes } }",
 	Selection: "id label token createdAt scopes",
+	Samples: []string{
+		`{"createdAt":"2026-01-31T12:00:00Z","id":"abc","label":"abc","scopes":["abc"],"token":"abc"}`,
+		`{"createdAt":"2026-01-31T12:00:00Z","id":7,"label":"abc","scopes":["abc"],"token":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "token"},
 	},
@@ -151,6 +162,9 @@ func createTokenCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Scopes, _, err = scopesFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, CreateTokenOp); err != nil {
 			return err
 		}
 
@@ -241,6 +255,7 @@ func credentialsCommand(app *commands.App, _ Code) *cobra.Command {
 var DeleteProjectOp = &commands.Operation[DeleteProjectVars, bool]{
 	Command: "delete-project", Field: "deleteProject", Kind: commands.KindMutation,
 	Document: "mutation($slug: String!) { deleteProject(slug: $slug) }",
+	Samples:  []string{"true", "false"},
 }
 
 func deleteProjectCommand(app *commands.App, _ Code) *cobra.Command {
@@ -264,6 +279,9 @@ func deleteProjectCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Slug, _, err = slugFlag.Get(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, DeleteProjectOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, DeleteProjectOp, vars)
 	})
@@ -274,6 +292,7 @@ func deleteProjectCommand(app *commands.App, _ Code) *cobra.Command {
 var DeleteVariableOp = &commands.Operation[DeleteVariableVars, bool]{
 	Command: "delete-variable", Field: "deleteVariable", Kind: commands.KindMutation,
 	Document: "mutation($project: String!, $key: String!) { deleteVariable(project: $project, key: $key) }",
+	Samples:  []string{"true", "false"},
 }
 
 func deleteVariableCommand(app *commands.App, _ Code) *cobra.Command {
@@ -302,6 +321,9 @@ func deleteVariableCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--key")
 		}
 		if vars.Key, _, err = keyFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, DeleteVariableOp); err != nil {
 			return err
 		}
 
@@ -438,6 +460,10 @@ var ImportConnectionOp = &commands.Operation[ImportConnectionVars, ImportConnect
 	Command: "import-connection", Field: "importConnection", Kind: commands.KindMutation,
 	Document:  "mutation($input: ConnectionInput!) { importConnection(input: $input) { id name url } }",
 	Selection: "id name url",
+	Samples: []string{
+		`{"id":"abc","name":"abc","url":"abc"}`,
+		`{"id":7,"name":"abc","url":"abc"}`,
+	},
 }
 
 func importConnectionCommand(app *commands.App, _ Code) *cobra.Command {
@@ -493,6 +519,9 @@ func importConnectionCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[ConnectionInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, ImportConnectionOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, ImportConnectionOp, vars)
 	})
@@ -504,6 +533,10 @@ var ImportCredentialsOp = &commands.Operation[ImportCredentialsVars, []ImportCre
 	Command: "import-credentials", Field: "importCredentials", Kind: commands.KindMutation,
 	Document:  "mutation($payload: JSON!, $label: String) { importCredentials(payload: $payload, label: $label) { id label token createdAt scopes } }",
 	Selection: "id label token createdAt scopes",
+	Samples: []string{
+		`[{"createdAt":"2026-01-31T12:00:00Z","id":"abc","label":"abc","scopes":["abc"],"token":"abc"}]`,
+		`[{"createdAt":"2026-01-31T12:00:00Z","id":7,"label":"abc","scopes":["abc"],"token":"abc"}]`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "token"},
 	},
@@ -537,6 +570,9 @@ func importCredentialsCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Label, err = labelFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, ImportCredentialsOp); err != nil {
+			return err
+		}
 		if !payloadFlag.Given() {
 			if vars.Payload, err = commands.Fill(c, "payload", code.Payload); err != nil {
 				return err
@@ -553,6 +589,10 @@ var InvitePersonOp = &commands.Operation[InvitePersonVars, InvitePersonResult]{
 	Command: "invite-person", Field: "invitePerson", Kind: commands.KindMutation,
 	Document:  "mutation($email: String!, $role: Role! = MEMBER) { invitePerson(email: $email, role: $role) { id name email } }",
 	Selection: "id name email",
+	Samples: []string{
+		`{"email":"abc","id":"abc","name":"abc"}`,
+		`{"email":"abc","id":7,"name":"abc"}`,
+	},
 }
 
 func invitePersonCommand(app *commands.App, _ Code) *cobra.Command {
@@ -584,6 +624,9 @@ func invitePersonCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Role, err = roleFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, InvitePersonOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, InvitePersonOp, vars)
 	})
@@ -595,6 +638,10 @@ var LoginOp = &commands.Operation[LoginVars, LoginResult]{
 	Command: "login", Field: "login", Kind: commands.KindMutation,
 	Document:  "mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }",
 	Selection: "id token person { id name email }",
+	Samples: []string{
+		`{"id":"abc","person":{"email":"abc","id":"abc","name":"abc"},"token":"abc"}`,
+		`{"id":7,"person":{"email":"abc","id":7,"name":"abc"},"token":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "token"},
 	},
@@ -626,6 +673,9 @@ func loginCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Pin, _, err = pinFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, LoginOp); err != nil {
 			return err
 		}
 		if !pinFlag.Given() {
@@ -860,6 +910,11 @@ var SetPinOp = &commands.Operation[SetPinVars, SetPinResult]{
 	Command: "set-pin", Field: "setPin", Kind: commands.KindMutation,
 	Document:  "mutation($slug: String!, $pin: String!) { setPin(slug: $slug, pin: $pin) { id slug name pin ratio meta codes deployKey matrix environments { id name deployKey variables { key value secret note updatedAt } } variables { key value secret note updatedAt environment { id name deployKey } } owner { id name email } } }",
 	Selection: "id slug name pin ratio meta codes deployKey matrix environments { id name deployKey variables { key value secret note updatedAt } } variables { key value secret note updatedAt environment { id name deployKey } } owner { id name email }",
+	Samples: []string{
+		`{"codes":["abc"],"deployKey":"abc","environments":[{"deployKey":"abc","id":"abc","name":"abc","variables":[{"key":"abc","note":"abc","secret":true,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}]}],"id":"abc","matrix":[["abc"]],"name":"abc","owner":{"email":"abc","id":"abc","name":"abc"},"pin":7,"ratio":7,"slug":"abc","variables":[{"environment":{"deployKey":"abc","id":"abc","name":"abc"},"key":"abc","note":"abc","secret":true,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}]}`,
+		`{"codes":["abc"],"deployKey":"abc","environments":[{"deployKey":"abc","id":7,"name":"abc","variables":[{"key":"abc","note":"abc","secret":false,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}]}],"id":7,"matrix":[["abc"]],"name":"abc","owner":{"email":"abc","id":7,"name":"abc"},"pin":0,"ratio":0,"slug":"abc","variables":[{"environment":{"deployKey":"abc","id":7,"name":"abc"},"key":"abc","note":"abc","secret":false,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}]}`,
+		`{"codes":["abc"],"deployKey":"abc","environments":[{"deployKey":"abc","id":"abc","name":"abc","variables":[{"key":"abc","note":null,"secret":true,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}]}],"id":"abc","matrix":[["abc"]],"meta":null,"name":"abc","owner":{"email":"abc","id":"abc","name":"abc"},"pin":7,"ratio":7,"slug":"abc","variables":[{"environment":null,"key":"abc","note":null,"secret":true,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}]}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "deployKey"},
 		{Path: "environments.deployKey"},
@@ -902,6 +957,9 @@ func setPinCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Pin, _, err = pinFlag.Get(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SetPinOp); err != nil {
+			return err
+		}
 		if !pinFlag.Given() {
 			if vars.Pin, err = commands.Fill(c, "pin", code.Who); err != nil {
 				return err
@@ -918,6 +976,11 @@ var SetVariableOp = &commands.Operation[SetVariableVars, SetVariableResult]{
 	Command: "set-variable", Field: "setVariable", Kind: commands.KindMutation,
 	Document:  "mutation($project: String!, $input: VariableInput!) { setVariable(project: $project, input: $input) { key value secret note updatedAt environment { id name deployKey } } }",
 	Selection: "key value secret note updatedAt environment { id name deployKey }",
+	Samples: []string{
+		`{"environment":{"deployKey":"abc","id":"abc","name":"abc"},"key":"abc","note":"abc","secret":true,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}`,
+		`{"environment":{"deployKey":"abc","id":7,"name":"abc"},"key":"abc","note":"abc","secret":false,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}`,
+		`{"environment":null,"key":"abc","note":null,"secret":true,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "value"},
 		{Path: "environment.deployKey"},
@@ -982,6 +1045,9 @@ func setVariableCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[VariableInput](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, SetVariableOp); err != nil {
 			return err
 		}
 

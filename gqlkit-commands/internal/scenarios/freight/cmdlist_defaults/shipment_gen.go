@@ -27,6 +27,11 @@ var ShipmentCancelOp = &commands.Operation[ShipmentCancelVars, ShipmentCancelRes
 	Command: "shipment cancel", Field: "cancelShipment", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!) { cancelShipment(id: $id) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }",
 	Selection: "id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn",
+	Samples: []string{
+		`{"carrier":"FASTCO","createdOn":"2026-01-31","id":"abc","label":{"pdfToken":"abc","url":"abc"},"reference":"abc","shipper":{"__typename":"abc","apiToken":"abc","id":"abc","name":"abc"},"status":"DRAFT","trackingSecret":"abc"}`,
+		`{"carrier":"SEACO","createdOn":"2026-01-31","id":7,"label":{"pdfToken":"abc","url":"abc"},"reference":"abc","shipper":{"__typename":"abc","apiToken":"abc","id":7,"name":"abc"},"status":"CANCELLED","trackingSecret":"abc"}`,
+		`{"carrier":null,"createdOn":null,"id":"abc","label":null,"reference":"abc","shipper":null,"status":"DRAFT","trackingSecret":null}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "trackingSecret"},
 		{Path: "shipper.apiToken"},
@@ -69,6 +74,9 @@ func shipmentCancelCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		return commands.Wrap(c, ShipmentCancelArgs{ID: vars.ID}, code.ShipmentCancel, func() error {
+			if err := commands.Fits(c, ShipmentCancelOp); err != nil {
+				return err
+			}
 			return commands.Run(c, out, ShipmentCancelOp, vars)
 		})
 	})
@@ -80,6 +88,11 @@ var ShipmentCreateOp = &commands.Operation[ShipmentCreateVars, ShipmentCreateRes
 	Command: "shipment create", Field: "createShipment", Kind: commands.KindMutation,
 	Document:  "mutation($input: ShipmentInput!) { createShipment(input: $input) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }",
 	Selection: "id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn",
+	Samples: []string{
+		`{"carrier":"FASTCO","createdOn":"2026-01-31","id":"abc","label":{"pdfToken":"abc","url":"abc"},"reference":"abc","shipper":{"__typename":"abc","apiToken":"abc","id":"abc","name":"abc"},"status":"DRAFT","trackingSecret":"abc"}`,
+		`{"carrier":"SEACO","createdOn":"2026-01-31","id":7,"label":{"pdfToken":"abc","url":"abc"},"reference":"abc","shipper":{"__typename":"abc","apiToken":"abc","id":7,"name":"abc"},"status":"CANCELLED","trackingSecret":"abc"}`,
+		`{"carrier":null,"createdOn":null,"id":"abc","label":null,"reference":"abc","shipper":null,"status":"DRAFT","trackingSecret":null}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "trackingSecret"},
 		{Path: "shipper.apiToken"},
@@ -220,6 +233,9 @@ func shipmentCreateCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[ShipmentInput](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ShipmentCreateOp); err != nil {
 			return err
 		}
 

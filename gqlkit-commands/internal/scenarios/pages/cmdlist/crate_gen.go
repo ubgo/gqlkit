@@ -23,6 +23,11 @@ var CrateCreateOp = &commands.Operation[CrateCreateVars, *CrateCreateResult]{
 	Command: "crate create", Field: "createCrate", Kind: commands.KindMutation,
 	Document:  "mutation($name: String!) { createCrate(name: $name) { id codes } }",
 	Selection: "id codes",
+	Samples: []string{
+		`{"codes":["abc"],"id":"abc"}`,
+		`{"codes":["abc"],"id":7}`,
+		`{"codes":null,"id":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "codes"},
 	},
@@ -49,6 +54,9 @@ func crateCreateCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--name")
 		}
 		if vars.Name, _, err = nameFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, CrateCreateOp); err != nil {
 			return err
 		}
 

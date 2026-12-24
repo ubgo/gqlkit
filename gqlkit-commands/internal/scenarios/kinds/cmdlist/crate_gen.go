@@ -23,6 +23,7 @@ var CrateCreateOp = &commands.Operation[CrateCreateVars, *CrateCreateResult]{
 	Command: "crate create", Field: "createCrate", Kind: commands.KindMutation,
 	Document:  "mutation($archived: Boolean, $color: String) { createCrate(archived: $archived, color: $color) { id } }",
 	Selection: "id",
+	Samples:   []string{`{"id":"abc"}`, `{"id":7}`},
 }
 
 func crateCreateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -47,6 +48,9 @@ func crateCreateCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Color, err = colorFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, CrateCreateOp); err != nil {
 			return err
 		}
 

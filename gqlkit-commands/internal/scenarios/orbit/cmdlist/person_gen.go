@@ -21,6 +21,10 @@ var PersonInviteOp = &commands.Operation[PersonInviteVars, PersonInviteResult]{
 	Command: "person invite", Field: "invitePerson", Kind: commands.KindMutation,
 	Document:  "mutation($email: String!, $role: Role! = MEMBER) { invitePerson(email: $email, role: $role) { id name email } }",
 	Selection: "id name email",
+	Samples: []string{
+		`{"email":"abc","id":"abc","name":"abc"}`,
+		`{"email":"abc","id":7,"name":"abc"}`,
+	},
 }
 
 func personInviteCommand(app *commands.App, _ Code) *cobra.Command {
@@ -50,6 +54,9 @@ func personInviteCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Role, err = roleFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, PersonInviteOp); err != nil {
 			return err
 		}
 

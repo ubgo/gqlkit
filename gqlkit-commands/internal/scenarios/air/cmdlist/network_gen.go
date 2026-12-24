@@ -92,6 +92,7 @@ func networkGetCommand(app *commands.App, _ Code) *cobra.Command {
 var NetworkLinkOp = &commands.Operation[NetworkLinkVars, *bool]{
 	Command: "network link", Field: "linkPartner", Kind: commands.KindMutation,
 	Document: "mutation($networkId: ID!, $login: Login!) { linkPartner(networkId: $networkId, login: $login) }",
+	Samples:  []string{"true", "false"},
 }
 
 func networkLinkCommand(app *commands.App, code Code) *cobra.Command {
@@ -131,6 +132,9 @@ func networkLinkCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Login, err = commands.Decode[Login](loginObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, NetworkLinkOp); err != nil {
 			return err
 		}
 		if vars.NetworkID, err = commands.Fill(c, "networkId", code.NetworkID); err != nil {

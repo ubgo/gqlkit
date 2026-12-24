@@ -1068,9 +1068,7 @@
         "output",
         "json",
         "jq",
-        "select",
         "dry-run",
-        "show-secrets",
         "no-headers"
       ],
       "output": {

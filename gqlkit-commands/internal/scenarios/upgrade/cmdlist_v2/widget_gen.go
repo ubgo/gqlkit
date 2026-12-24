@@ -24,6 +24,10 @@ var WidgetCreateOp = &commands.Operation[WidgetCreateVars, WidgetCreateResult]{
 	Command: "widget create", Field: "createWidget", Kind: commands.KindMutation,
 	Document:  "mutation($input: WidgetInput!) { createWidget(input: $input) { id name ownerId } }",
 	Selection: "id name ownerId",
+	Samples: []string{
+		`{"id":"abc","name":"abc","ownerId":"abc"}`,
+		`{"id":7,"name":"abc","ownerId":7}`,
+	},
 }
 
 func widgetCreateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -66,6 +70,9 @@ func widgetCreateCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[WidgetInput](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, WidgetCreateOp); err != nil {
 			return err
 		}
 

@@ -18,6 +18,8 @@ Beside the flags of its own arguments, a command has flags of the library: for o
 
 A flag that takes one value is refused when it is given twice. `--select` and `--jq` change the fields, so they go with `json`, `yaml` and `table` only: a template or a key-value format reads fields of its own, and naming one beside them is exit 2 before anything is sent. With `--dry-run`, `--jq` is only checked: the request is printed as it is.
 
+Before a change is sent, `--jq` is tried on made-up answers of the command: one that can fit none (`.name | keys`, where the name is a text) is exit 2, since the answer would be lost after the change ran. What depends on the values, such as a name that is no number, is not known before. With `--select`, whose answer is another, this is not checked.
+
 ## Rename, shorten or turn them off
 
 The settings are part of the generation, in `Config.Flags`, by the flag's default name:

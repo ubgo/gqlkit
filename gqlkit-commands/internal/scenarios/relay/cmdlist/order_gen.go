@@ -27,6 +27,11 @@ var OrderCancelOp = &commands.Operation[OrderCancelVars, OrderCancelResult]{
 	Command: "order cancel", Field: "orderCancel", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $reason: String!, $refund: Boolean!, $restock: Boolean) { orderCancel(id: $id, reason: $reason, refund: $refund, restock: $restock) { order { id number status total { amount currency } customer { id displayName handle email phone numberOfOrders tags createdAt } lineItems { sku quantity } note createdAt closedOn } userErrors { message field code } } }",
 	Selection: "order { id number status total { amount currency } customer { id displayName handle email phone numberOfOrders tags createdAt } lineItems { sku quantity } note createdAt closedOn } userErrors { message field code }",
+	Samples: []string{
+		`{"order":{"closedOn":"2026-01-31","createdAt":"2026-01-31T12:00:00Z","customer":{"createdAt":"2026-01-31T12:00:00Z","displayName":"abc","email":"abc","handle":"abc","id":"abc","phone":"abc","tags":["abc"]},"id":"abc","lineItems":[{"quantity":7,"sku":"abc"}],"note":"abc","number":7,"status":"OPEN","total":{"currency":"USD"}},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"order":{"closedOn":"2026-01-31","createdAt":"2026-01-31T12:00:00Z","customer":{"createdAt":"2026-01-31T12:00:00Z","displayName":"abc","email":"abc","handle":"abc","id":7,"phone":"abc","tags":["abc"]},"id":7,"lineItems":[{"quantity":0,"sku":"abc"}],"note":"abc","number":0,"status":"DONE","total":{"currency":"INR"}},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"order":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
+	},
 }
 
 func orderCancelCommand(app *commands.App, code Code) *cobra.Command {
@@ -74,6 +79,9 @@ func orderCancelCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Restock, err = restockFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, OrderCancelOp); err != nil {
+			return err
+		}
 
 		args := OrderCancelArgs{ID: vars.ID, Reason: vars.Reason, Refund: vars.Refund, Restock: vars.Restock}
 		if commands.When(c, args.withDefaults(), code.Refunds) {
@@ -91,6 +99,11 @@ var OrderCloseOp = &commands.Operation[OrderCloseVars, OrderCloseResult]{
 	Command: "order close", Field: "orderClose", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $notify: Boolean) { orderClose(id: $id, notify: $notify) { order { id number status total { amount currency } customer { id displayName handle email phone numberOfOrders tags createdAt } lineItems { sku quantity } note createdAt closedOn } userErrors { message field code } } }",
 	Selection: "order { id number status total { amount currency } customer { id displayName handle email phone numberOfOrders tags createdAt } lineItems { sku quantity } note createdAt closedOn } userErrors { message field code }",
+	Samples: []string{
+		`{"order":{"closedOn":"2026-01-31","createdAt":"2026-01-31T12:00:00Z","customer":{"createdAt":"2026-01-31T12:00:00Z","displayName":"abc","email":"abc","handle":"abc","id":"abc","phone":"abc","tags":["abc"]},"id":"abc","lineItems":[{"quantity":7,"sku":"abc"}],"note":"abc","number":7,"status":"OPEN","total":{"currency":"USD"}},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"order":{"closedOn":"2026-01-31","createdAt":"2026-01-31T12:00:00Z","customer":{"createdAt":"2026-01-31T12:00:00Z","displayName":"abc","email":"abc","handle":"abc","id":7,"phone":"abc","tags":["abc"]},"id":7,"lineItems":[{"quantity":0,"sku":"abc"}],"note":"abc","number":0,"status":"DONE","total":{"currency":"INR"}},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"order":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
+	},
 }
 
 func orderCloseCommand(app *commands.App, _ Code) *cobra.Command {
@@ -121,6 +134,9 @@ func orderCloseCommand(app *commands.App, _ Code) *cobra.Command {
 		}
 		vars.ID = idValue
 		if vars.Notify, err = notifyFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, OrderCloseOp); err != nil {
 			return err
 		}
 
@@ -190,6 +206,11 @@ var OrderCreateOp = &commands.Operation[OrderCreateVars, OrderCreateResult]{
 	Command: "order create", Field: "orderCreate", Kind: commands.KindMutation,
 	Document:  "mutation($customerId: ID, $lineItems: [LineItemInput!]!, $note: String) { orderCreate(customerId: $customerId, lineItems: $lineItems, note: $note) { order { id number status total { amount currency } customer { id displayName handle email phone numberOfOrders tags createdAt } lineItems { sku quantity } note createdAt closedOn } userErrors { message field code } } }",
 	Selection: "order { id number status total { amount currency } customer { id displayName handle email phone numberOfOrders tags createdAt } lineItems { sku quantity } note createdAt closedOn } userErrors { message field code }",
+	Samples: []string{
+		`{"order":{"closedOn":"2026-01-31","createdAt":"2026-01-31T12:00:00Z","customer":{"createdAt":"2026-01-31T12:00:00Z","displayName":"abc","email":"abc","handle":"abc","id":"abc","phone":"abc","tags":["abc"]},"id":"abc","lineItems":[{"quantity":7,"sku":"abc"}],"note":"abc","number":7,"status":"OPEN","total":{"currency":"USD"}},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"order":{"closedOn":"2026-01-31","createdAt":"2026-01-31T12:00:00Z","customer":{"createdAt":"2026-01-31T12:00:00Z","displayName":"abc","email":"abc","handle":"abc","id":7,"phone":"abc","tags":["abc"]},"id":7,"lineItems":[{"quantity":0,"sku":"abc"}],"note":"abc","number":0,"status":"DONE","total":{"currency":"INR"}},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"order":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
+	},
 }
 
 func orderCreateCommand(app *commands.App, code Code) *cobra.Command {
@@ -231,6 +252,9 @@ func orderCreateCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Note, err = noteFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, OrderCreateOp); err != nil {
 			return err
 		}
 

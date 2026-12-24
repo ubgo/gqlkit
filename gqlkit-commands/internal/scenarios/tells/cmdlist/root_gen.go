@@ -185,6 +185,7 @@ func dayCommand(app *commands.App, _ Code) *cobra.Command {
 var DropOp = &commands.Operation[DropVars, *bool]{
 	Command: "drop", Field: "drop", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $org: ID!) { drop(id: $id, org: $org) }",
+	Samples:  []string{"true", "false"},
 }
 
 func dropCommand(app *commands.App, code Code) *cobra.Command {
@@ -210,6 +211,9 @@ func dropCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Org, _, err = orgFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, DropOp); err != nil {
 			return err
 		}
 		if !orgFlag.Given() {
@@ -349,6 +353,7 @@ func loginCommand(app *commands.App, _ Code) *cobra.Command {
 var MakeSiteOp = &commands.Operation[MakeSiteVars, *int]{
 	Command: "make-site", Field: "makeSite", Kind: commands.KindMutation,
 	Document: "mutation($input: Site!) { makeSite(input: $input) }",
+	Samples:  []string{"7", "0"},
 }
 
 func makeSiteCommand(app *commands.App, _ Code) *cobra.Command {
@@ -376,6 +381,9 @@ func makeSiteCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[Site](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, MakeSiteOp); err != nil {
 			return err
 		}
 

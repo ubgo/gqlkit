@@ -24,6 +24,7 @@ func loanGroup(app *commands.App, code Code) *cobra.Command {
 var LoanDeleteOp = &commands.Operation[LoanDeleteVars, bool]{
 	Command: "loan delete", Field: "deleteLoan", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!) { deleteLoan(id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func loanDeleteCommand(app *commands.App, _ Code) *cobra.Command {
@@ -49,6 +50,9 @@ func loanDeleteCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, LoanDeleteOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("Delete loan " + commands.Word(c, "id", vars.ID) + "?"); err != nil {
 			return err

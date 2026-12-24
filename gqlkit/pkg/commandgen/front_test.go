@@ -258,6 +258,7 @@ func TestConflicts(t *testing.T) {
 			c.Custom = &commandspec.CustomSpec{Mode: "wrap", Positional: []string{"A"}}
 		}), []string{"wrap and Custom.Positional"}},
 		{"C17 wrap passthrough", edit("widget", func(c *commandspec.Command) { c.Custom = &commandspec.CustomSpec{Mode: "wrap", Passthrough: true} }), []string{"wrap and Custom.Passthrough"}},
+		{"OwnRequest of a command of the app", add("x", commandspec.CustomSpec{OwnRequest: true}), []string{"command x", "Custom.OwnRequest is for a wrapper"}},
 		{"C17 add paging", func(m *Model) error {
 			p := offsets()
 			m.Add(&commandspec.Command{Name: "x", Custom: &commandspec.CustomSpec{Mode: "add"}, Paging: &p})
@@ -416,6 +417,27 @@ func TestSchemaClashes(t *testing.T) {
 	}
 	if notes := strings.Join(m.g.makeSummary().Notes, "\n"); !strings.Contains(notes, "--cli-output") {
 		t.Errorf("the summary does not say so:\n%s", notes)
+	}
+}
+
+// TestAWrapperWithItsOwnRequest: --select and --show-secrets reach the generated
+// request alone, so a wrapper that sends another has neither.
+func TestAWrapperWithItsOwnRequest(t *testing.T) {
+	t.Parallel()
+	for _, own := range []bool{false, true} {
+		m, err := front(t, frontSDL, scalars(), Hook(func(m *Model) error {
+			m.Secrets.Fields = []string{"Widget.token"}
+			m.Field("widget").Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap, OwnRequest: own}
+			return nil
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, key := range []string{commandspec.FlagSelect, commandspec.FlagShowSecrets} {
+			if has := m.g.runnerName(m.Field("widget"), key) != ""; has == own {
+				t.Errorf("OwnRequest %t: --%s is there: %t", own, key, has)
+			}
+		}
 	}
 }
 

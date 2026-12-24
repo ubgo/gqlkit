@@ -11,6 +11,7 @@ import (
 var InviteUserOp = &commands.Operation[InviteUserVars, bool]{
 	Command: "invite-user", Field: "inviteUser", Kind: commands.KindMutation,
 	Document: "mutation($email: String!, $expiresAt: DateTime!) { inviteUser(email: $email, expiresAt: $expiresAt) }",
+	Samples:  []string{"true", "false"},
 }
 
 func inviteUserCommand(app *commands.App, _ Code) *cobra.Command {
@@ -39,6 +40,9 @@ func inviteUserCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--expires-at")
 		}
 		if vars.ExpiresAt, _, err = expiresAtFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, InviteUserOp); err != nil {
 			return err
 		}
 

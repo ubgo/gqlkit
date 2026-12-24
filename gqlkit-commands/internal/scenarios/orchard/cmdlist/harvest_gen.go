@@ -23,6 +23,7 @@ func harvestGroup(app *commands.App, code Code) *cobra.Command {
 var HarvestDeleteOp = &commands.Operation[HarvestDeleteVars, *bool]{
 	Command: "harvest delete", Field: "deleteHarvest", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!) { deleteHarvest(id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func harvestDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -53,6 +54,9 @@ func harvestDeleteCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		return commands.Wrap(c, HarvestDeleteArgs{ID: vars.ID}, code.HarvestDelete, func() error {
+			if err := commands.Fits(c, HarvestDeleteOp); err != nil {
+				return err
+			}
 			return commands.Run(c, out, HarvestDeleteOp, vars)
 		})
 	})
@@ -120,6 +124,11 @@ var HarvestMoveOp = &commands.Operation[HarvestMoveVars, *HarvestMoveResult]{
 	Command: "harvest move", Field: "moveHarvest", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $toOrchardId: ID!) { moveHarvest(id: $id, toOrchardId: $toOrchardId) { id crates pickedOn picker note } }",
 	Selection: "id crates pickedOn picker note",
+	Samples: []string{
+		`{"crates":7,"id":"abc","note":"abc","pickedOn":"2026-01-31","picker":"abc"}`,
+		`{"crates":0,"id":7,"note":"abc","pickedOn":"2026-01-31","picker":"abc"}`,
+		`{"crates":7,"id":"abc","note":null,"pickedOn":"2026-01-31","picker":null}`,
+	},
 }
 
 func harvestMoveCommand(app *commands.App, code Code) *cobra.Command {
@@ -152,6 +161,9 @@ func harvestMoveCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.ID = idValue
 		if vars.ToOrchardID, _, err = toOrchardIDFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, HarvestMoveOp); err != nil {
 			return err
 		}
 		if !toOrchardIDFlag.Given() {

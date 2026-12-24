@@ -66,6 +66,11 @@ var FrameTagOp = &commands.Operation[FrameTagVars, FrameTagResult]{
 	Command: "frame tag", Field: "tagFrame", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $meta: JSON!) { tagFrame(id: $id, meta: $meta) { id takenAt exposureS target { id name magnitude ra dec tags } meta } }",
 	Selection: "id takenAt exposureS target { id name magnitude ra dec tags } meta",
+	Samples: []string{
+		`{"exposureS":7,"id":"abc","takenAt":"2026-01-31T12:00:00Z","target":{"dec":"abc","id":"abc","magnitude":7,"name":"abc","ra":"abc","tags":["abc"]}}`,
+		`{"exposureS":0,"id":7,"takenAt":"2026-01-31T12:00:00Z","target":{"dec":"abc","id":7,"magnitude":0,"name":"abc","ra":"abc","tags":["abc"]}}`,
+		`{"exposureS":7,"id":"abc","meta":null,"takenAt":"2026-01-31T12:00:00Z","target":{"dec":"abc","id":"abc","magnitude":null,"name":"abc","ra":"abc","tags":["abc"]}}`,
+	},
 }
 
 func frameTagCommand(app *commands.App, _ Code) *cobra.Command {
@@ -100,6 +105,9 @@ func frameTagCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--meta")
 		}
 		if vars.Meta, err = metaFlag.Raw(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, FrameTagOp); err != nil {
 			return err
 		}
 

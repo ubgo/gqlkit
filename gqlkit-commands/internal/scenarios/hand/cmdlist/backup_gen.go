@@ -65,6 +65,7 @@ func backupListCommand(app *commands.App, code Code) *cobra.Command {
 var BackupRestoreOp = &commands.Operation[BackupRestoreVars, bool]{
 	Command: "backup restore", Field: "restoreBackup", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $dryRun: Boolean) { restoreBackup(id: $id, dryRun: $dryRun) }",
+	Samples:  []string{"true", "false"},
 }
 
 func backupRestoreCommand(app *commands.App, _ Code) *cobra.Command {
@@ -92,6 +93,9 @@ func backupRestoreCommand(app *commands.App, _ Code) *cobra.Command {
 		}
 		vars.ID = idValue
 		if vars.DryRun, err = dryRunFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, BackupRestoreOp); err != nil {
 			return err
 		}
 

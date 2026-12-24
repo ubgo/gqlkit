@@ -27,6 +27,11 @@ var VesselCreateOp = &commands.Operation[VesselCreateVars, VesselCreateResult]{
 	Command: "vessel create", Field: "createVessel", Kind: commands.KindMutation,
 	Document:  "mutation($input: VesselInput!) { createVessel(input: $input) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }",
 	Selection: "id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta",
+	Samples: []string{
+		`{"berth":{"free":true,"grid":[[7]],"id":"abc","number":7},"bridgeCode":"abc","builtOn":"2026-01-31","captain":{"email":"abc","id":"abc","name":"abc","pin":"abc"},"id":"abc","label":"abc","lengthM":7,"state":"AT_SEA","tags":["abc"],"tonnage":7,"updatedAt":"2026-01-31T12:00:00Z"}`,
+		`{"berth":{"free":false,"grid":[[0]],"id":7,"number":0},"bridgeCode":"abc","builtOn":"2026-01-31","captain":{"email":"abc","id":7,"name":"abc","pin":"abc"},"id":7,"label":"abc","lengthM":0,"state":"RETIRED","tags":["abc"],"tonnage":0,"updatedAt":"2026-01-31T12:00:00Z"}`,
+		`{"berth":null,"bridgeCode":null,"builtOn":null,"captain":null,"id":"abc","label":"abc","lengthM":null,"meta":null,"state":"AT_SEA","tags":["abc"],"tonnage":null,"updatedAt":"2026-01-31T12:00:00Z"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "bridgeCode"},
 		{Path: "captain.pin"},
@@ -108,6 +113,9 @@ func vesselCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[VesselInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, VesselCreateOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, VesselCreateOp, vars)
 	})
@@ -118,6 +126,7 @@ func vesselCreateCommand(app *commands.App, _ Code) *cobra.Command {
 var VesselDeleteOp = &commands.Operation[VesselDeleteVars, bool]{
 	Command: "vessel delete", Field: "deleteVessel", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $force: Boolean) { deleteVessel(id: $id, force: $force) }",
+	Samples:  []string{"true", "false"},
 }
 
 func vesselDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -147,6 +156,9 @@ func vesselDeleteCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Force, err = forceFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, VesselDeleteOp); err != nil {
 			return err
 		}
 
@@ -276,6 +288,11 @@ var VesselMoveOp = &commands.Operation[VesselMoveVars, VesselMoveResult]{
 	Command: "vessel move", Field: "moveVessel", Kind: commands.KindMutation,
 	Document:  "mutation($vesselId: ID!, $berthId: ID!, $at: DateTime) { moveVessel(vesselId: $vesselId, berthId: $berthId, at: $at) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }",
 	Selection: "id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta",
+	Samples: []string{
+		`{"berth":{"free":true,"grid":[[7]],"id":"abc","number":7},"bridgeCode":"abc","builtOn":"2026-01-31","captain":{"email":"abc","id":"abc","name":"abc","pin":"abc"},"id":"abc","label":"abc","lengthM":7,"state":"AT_SEA","tags":["abc"],"tonnage":7,"updatedAt":"2026-01-31T12:00:00Z"}`,
+		`{"berth":{"free":false,"grid":[[0]],"id":7,"number":0},"bridgeCode":"abc","builtOn":"2026-01-31","captain":{"email":"abc","id":7,"name":"abc","pin":"abc"},"id":7,"label":"abc","lengthM":0,"state":"RETIRED","tags":["abc"],"tonnage":0,"updatedAt":"2026-01-31T12:00:00Z"}`,
+		`{"berth":null,"bridgeCode":null,"builtOn":null,"captain":null,"id":"abc","label":"abc","lengthM":null,"meta":null,"state":"AT_SEA","tags":["abc"],"tonnage":null,"updatedAt":"2026-01-31T12:00:00Z"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "bridgeCode"},
 		{Path: "captain.pin"},
@@ -323,6 +340,9 @@ func vesselMoveCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.At, err = atFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, VesselMoveOp); err != nil {
+			return err
+		}
 		if vars.At == nil {
 			if vars.At, err = commands.FillOptional(c, "at", code.WeekAgo); err != nil {
 				return err
@@ -339,6 +359,11 @@ var VesselUpdateOp = &commands.Operation[VesselUpdateVars, *VesselUpdateResult]{
 	Command: "vessel update", Field: "updateVessel", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $input: VesselPatch!) { updateVessel(id: $id, input: $input) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }",
 	Selection: "id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta",
+	Samples: []string{
+		`{"berth":{"free":true,"grid":[[7]],"id":"abc","number":7},"bridgeCode":"abc","builtOn":"2026-01-31","captain":{"email":"abc","id":"abc","name":"abc","pin":"abc"},"id":"abc","label":"abc","lengthM":7,"state":"AT_SEA","tags":["abc"],"tonnage":7,"updatedAt":"2026-01-31T12:00:00Z"}`,
+		`{"berth":{"free":false,"grid":[[0]],"id":7,"number":0},"bridgeCode":"abc","builtOn":"2026-01-31","captain":{"email":"abc","id":7,"name":"abc","pin":"abc"},"id":7,"label":"abc","lengthM":0,"state":"RETIRED","tags":["abc"],"tonnage":0,"updatedAt":"2026-01-31T12:00:00Z"}`,
+		`{"berth":null,"bridgeCode":null,"builtOn":null,"captain":null,"id":"abc","label":"abc","lengthM":null,"meta":null,"state":"AT_SEA","tags":["abc"],"tonnage":null,"updatedAt":"2026-01-31T12:00:00Z"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "bridgeCode"},
 		{Path: "captain.pin"},
@@ -411,6 +436,9 @@ func vesselUpdateCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[VesselPatch](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, VesselUpdateOp); err != nil {
 			return err
 		}
 

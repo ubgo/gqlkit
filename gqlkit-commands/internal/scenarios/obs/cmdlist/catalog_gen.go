@@ -20,6 +20,7 @@ func catalogGroup(app *commands.App, code Code) *cobra.Command {
 var CatalogImportOp = &commands.Operation[CatalogImportVars, int]{
 	Command: "catalog import", Field: "importCatalog", Kind: commands.KindMutation,
 	Document: "mutation($content: String!, $mode: String) { importCatalog(content: $content, mode: $mode) }",
+	Samples:  []string{"7", "0"},
 }
 
 func catalogImportCommand(app *commands.App, _ Code) *cobra.Command {
@@ -45,6 +46,9 @@ func catalogImportCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Mode, err = replaceFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, CatalogImportOp); err != nil {
 			return err
 		}
 

@@ -11,6 +11,7 @@ import (
 var DropOp = &commands.Operation[DropVars, *int]{
 	Command: "drop", Field: "drop", Kind: commands.KindMutation,
 	Document: "mutation($id: ID, $days: Int) { drop(id: $id, days: $days) }",
+	Samples:  []string{"7", "0"},
 }
 
 func dropCommand(app *commands.App, _ Code) *cobra.Command {
@@ -33,6 +34,9 @@ func dropCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Days, err = daysFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, DropOp); err != nil {
 			return err
 		}
 
@@ -133,6 +137,7 @@ func meCommand(app *commands.App, _ Code) *cobra.Command {
 var MoveOp = &commands.Operation[MoveVars, *int]{
 	Command: "move", Field: "move", Kind: commands.KindMutation,
 	Document: "mutation($d: In) { move(d: $d) }",
+	Samples:  []string{"7", "0"},
 }
 
 func moveCommand(app *commands.App, _ Code) *cobra.Command {
@@ -179,6 +184,9 @@ func moveCommand(app *commands.App, _ Code) *cobra.Command {
 			dValue.Y = commands.Some("W")
 		}
 		vars.D = &dValue
+		if err := commands.Fits(c, MoveOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, MoveOp, vars)
 	})
@@ -189,6 +197,7 @@ func moveCommand(app *commands.App, _ Code) *cobra.Command {
 var MoveGoOp = &commands.Operation[MoveGoVars, *int]{
 	Command: "move-go", Field: "moveGo", Kind: commands.KindMutation,
 	Document: "mutation($d: In) { moveGo(d: $d) }",
+	Samples:  []string{"7", "0"},
 }
 
 func moveGoCommand(app *commands.App, _ Code) *cobra.Command {
@@ -231,6 +240,9 @@ func moveGoCommand(app *commands.App, _ Code) *cobra.Command {
 			}
 			vars.D = &dValue
 		}
+		if err := commands.Fits(c, MoveGoOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, MoveGoOp, vars)
 	})
@@ -241,6 +253,7 @@ func moveGoCommand(app *commands.App, _ Code) *cobra.Command {
 var MoveNeededOp = &commands.Operation[MoveNeededVars, *int]{
 	Command: "move-needed", Field: "moveNeeded", Kind: commands.KindMutation,
 	Document: "mutation($d: In!) { moveNeeded(d: $d) }",
+	Samples:  []string{"7", "0"},
 }
 
 func moveNeededCommand(app *commands.App, _ Code) *cobra.Command {
@@ -285,6 +298,9 @@ func moveNeededCommand(app *commands.App, _ Code) *cobra.Command {
 		if !dObject.Has("y") {
 			vars.D.Y = commands.Some("W")
 		}
+		if err := commands.Fits(c, MoveNeededOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, MoveNeededOp, vars)
 	})
@@ -295,6 +311,7 @@ func moveNeededCommand(app *commands.App, _ Code) *cobra.Command {
 var MoveSetOp = &commands.Operation[MoveSetVars, *int]{
 	Command: "move-set", Field: "moveSet", Kind: commands.KindMutation,
 	Document: "mutation($d: In) { moveSet(d: $d) }",
+	Samples:  []string{"7", "0"},
 }
 
 func moveSetCommand(app *commands.App, _ Code) *cobra.Command {
@@ -337,6 +354,9 @@ func moveSetCommand(app *commands.App, _ Code) *cobra.Command {
 			}
 			vars.D = &dValue
 		}
+		if err := commands.Fits(c, MoveSetOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, MoveSetOp, vars)
 	})
@@ -347,6 +367,7 @@ func moveSetCommand(app *commands.App, _ Code) *cobra.Command {
 var MoveValueOp = &commands.Operation[MoveValueVars, *int]{
 	Command: "move-value", Field: "moveValue", Kind: commands.KindMutation,
 	Document: "mutation($d: In) { moveValue(d: $d) }",
+	Samples:  []string{"7", "0"},
 }
 
 func moveValueCommand(app *commands.App, _ Code) *cobra.Command {
@@ -389,6 +410,9 @@ func moveValueCommand(app *commands.App, _ Code) *cobra.Command {
 			}
 			vars.D = &dValue
 		}
+		if err := commands.Fits(c, MoveValueOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, MoveValueOp, vars)
 	})
@@ -399,6 +423,7 @@ func moveValueCommand(app *commands.App, _ Code) *cobra.Command {
 var PurgeOp = &commands.Operation[PurgeVars, *int]{
 	Command: "purge", Field: "purge", Kind: commands.KindMutation,
 	Document: "mutation($opts: Opts) { purge(opts: $opts) }",
+	Samples:  []string{"7", "0"},
 }
 
 func purgeCommand(app *commands.App, code Code) *cobra.Command {
@@ -432,6 +457,9 @@ func purgeCommand(app *commands.App, code Code) *cobra.Command {
 			if err := optsObject.Check(checkOpts, "team"); err != nil {
 				return err
 			}
+		}
+		if err := commands.Fits(c, PurgeOp); err != nil {
+			return err
 		}
 		if optsObject.Given() {
 			optsValue, err := commands.Decode[Opts](optsObject)
