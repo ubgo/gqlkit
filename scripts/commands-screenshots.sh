@@ -11,10 +11,12 @@ cleanup() { [ -n "$pid" ] && kill "$pid" 2>/dev/null || true; rm -rf -- "$work";
 trap cleanup EXIT
 (cd "$root/examples/commands/acme" && GOWORK=off go build -o "$work/acme" .)
 (cd "$root/mockapi" && GOWORK=off go build -o "$work/mockapi" .)
-port=18$(( $$ % 900 + 100 ))
+# A port the system says is free: a fixed one may be another server's.
+port="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
 PORT=$port "$work/mockapi" >/dev/null 2>&1 &
 pid=$!
 sleep 1
+kill -0 "$pid" || { echo "mockapi did not start on port $port" >&2; exit 1; }
 export ACME_HOST="http://127.0.0.1:$port" ACME_TOKEN=tok_demo
 acme() { "$work/acme" "$@"; }
 # Each transcript: the command line, then its output (stdout and stderr).
