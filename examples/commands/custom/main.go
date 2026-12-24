@@ -64,6 +64,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	app.Hook(names.HookAudit, audit(getenv, app))
 	app.Hook(names.HookCheckKey, checkKey, commands.NeedsSecrets)
 	app.Hook(names.HookSpelling, spelling)
+	app.Hook(names.HookRefused, refused)
 	return app
 }
 

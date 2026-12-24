@@ -57,6 +57,7 @@ var fitFormats = map[string]*commandspec.Format{
 	"colsfrom":  {Kind: commandspec.FormatTable, From: ".data.items", Columns: commandspec.Columns("id", "name")},
 	"tablefrom": {Kind: commandspec.FormatTable, From: ".data.items"},
 	"gofmt":     {Kind: commandspec.FormatGo},
+	"goreads":   {Kind: commandspec.FormatGo, Columns: commandspec.Columns("id", "name")},
 }
 
 func fitList(t *testing.T) *commandspec.List {
@@ -93,7 +94,7 @@ type fitShape struct {
 
 // fitRows are the formats that print a list of items: a From path over a
 // list reads the list itself.
-var fitRows = []string{"lines", "kv", "kvjson", "each", "cols", "kvfrom", "colsfrom", "tablefrom"}
+var fitRows = []string{"lines", "kv", "kvjson", "each", "cols", "kvfrom", "colsfrom", "tablefrom", "goreads"}
 
 const (
 	fitItem  = `{"id":"A1","name":"n1","owner":{"name":"o"}}`
@@ -101,7 +102,7 @@ const (
 )
 
 var fitShapes = []fitShape{
-	{name: "object", cmds: []string{"item", "setitem"}, full: fitItem, fits: []string{"lines", "kv", "kvjson", "card", "cols"}},
+	{name: "object", cmds: []string{"item", "setitem"}, full: fitItem, fits: []string{"lines", "kv", "kvjson", "card", "cols", "goreads"}},
 	{name: "list", cmds: []string{"items", "setitems"}, full: fitItems, empty: []string{"[]", "null"}, fits: fitRows},
 	{name: "page", cmds: []string{"rows"}, full: `{"rows":` + fitItems + `,"totalPages":1}`, empty: []string{`{"rows":[],"totalPages":0}`, `{"rows":null,"totalPages":null}`}, fits: fitRows},
 	{name: "nested page", cmds: []string{"deeprows"}, full: `{"data":{"rows":` + fitItems + `,"totalPages":1}}`, empty: []string{`{"data":{"rows":[],"totalPages":0}}`, `{"data":null}`}, fits: fitRows},
@@ -112,7 +113,7 @@ var fitShapes = []fitShape{
 	{name: "matrix", cmds: []string{"matrix"}, full: `[[1,2],[3]]`, empty: []string{"[]"}, noTable: true},
 	{name: "words", cmds: []string{"words"}, full: `["a","b"]`, empty: []string{"[]"}, fits: []string{"tablefrom"}},
 	{name: "plain", cmds: []string{"flag", "setflag"}, full: `true`},
-	{name: "JSON object", cmds: []string{"json"}, full: fitItem, late: true, fits: []string{"lines", "kv", "kvjson", "card", "cols"}},
+	{name: "JSON object", cmds: []string{"json"}, full: fitItem, late: true, fits: []string{"lines", "kv", "kvjson", "card", "cols", "goreads"}},
 	{name: "JSON rows", cmds: []string{"json", "jsons"}, full: fitItems, empty: []string{"[]"}, late: true, fits: fitRows},
 	{name: "JSON word", cmds: []string{"json"}, full: `"a"`, late: true},
 }
@@ -151,10 +152,12 @@ func runFit(t *testing.T, l *commandspec.List, answer string, tty bool, args ...
 			}
 			return c.Print(res.Raw)
 		})
-		a.Format("gofmt", func(w io.Writer, data any) error {
-			_, err := fmt.Fprintln(w, "go")
-			return err
-		})
+		for _, name := range []string{"gofmt", "goreads"} {
+			a.Format(name, func(w io.Writer, data any) error {
+				_, err := fmt.Fprintln(w, "go")
+				return err
+			})
+		}
 	}, func(o *Options) { o.Terminal = &Terminal{Out: tty} }, args...)
 	return r, len(s.requests)
 }
@@ -167,7 +170,8 @@ func blankRow(out string) bool {
 // TestEveryFormatFitsOrIsRefused (class guard; F62, F63, F64, F70 and F72
 // of blind test 5): every format kind (the default, JSON, YAML, the
 // built-in table, a table of its own columns, key-value in two styles,
-// lines, templates over rows and over one object, a Go renderer; key-value
+// lines, templates over rows and over one object, a Go renderer that names
+// the fields it reads or none; key-value
 // and tables with a From path) × every shape of an answer × full and
 // empty × a generated query, a mutation, c.Print of a Result and of the
 // raw value × --jq. A format that fits prints, with exit 0 and no blank

@@ -247,7 +247,10 @@ func parityOfType(t *testing.T, leaf, typ string, values map[string]string) {
 func parityVar(typ, leaf string, v any) (string, bool) {
 	s, isText := v.(string)
 	b, _ := json.Marshal(v)
+	_, num := v.(json.Number)
 	switch one := !strings.HasPrefix(typ, "["); {
+	case one && leaf == "Boolean" && num:
+		return "", false // its text "1" is true, as the flag's
 	case one && isText && strings.TrimSpace(s) == "":
 		return "", false
 	case one && (leaf == "String" || leaf == "ID"):

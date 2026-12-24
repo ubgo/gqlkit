@@ -349,7 +349,7 @@ func TestALookupCanAnswer(t *testing.T) {
 			c.Values = nil
 			c.Args = append(c.Args, &commandspec.Arg{Name: "tag", Var: "id", Type: "ID", Kind: commandspec.ArgString, Flag: "slug"})
 		}), "", "--slug is a flag of its own on this command, so it does not give the value slug that fills an argument"},
-		{"resolver, a value with a default the command does not list", resolve(commandspec.Resolve{Uses: []string{"slug", "area"}, Query: org, Pick: ".org.id"}, func(_ *Model, c *commandspec.Command) { c.Values = []string{"slug"} }), "", ""},
+		{"resolver, a value with a default the command does not list", resolve(commandspec.Resolve{Uses: []string{"slug", "area"}, Query: org, Pick: ".org.id", NotFound: "no org in {area}"}, func(_ *Model, c *commandspec.Command) { c.Values = []string{"slug"} }), "", ""},
 	})
 	// Where a list or an object is taken, the lookup may give one.
 	runFits(t, fitsSDL, []fitCase{{"a list for a list", func(m *Model) error {

@@ -133,7 +133,7 @@ var lateFailures = []struct {
 	}}, exit: 1},
 
 	{name: "an after hook fails", want: saidRan, run: saidRun{after: func(*HookCtx) error { return errors.New("no") }}, exit: 1},
-	{name: "an after hook fails with an exit", want: saidRan, run: saidRun{after: func(*HookCtx) error { return Exit(71, "odd", "odd") }}, exit: 71},
+	{name: "an after hook refuses with an exit", run: saidRun{after: func(*HookCtx) error { return Exit(71, "odd", "odd") }}, exit: 71},
 	{name: "an after hook panics", want: saidRan, run: saidRun{after: func(*HookCtx) error { panic("SEKRIT") }}, exit: 1},
 	{name: "an after hook leaves no JSON", want: saidRan, run: saidRun{after: func(h *HookCtx) error { h.Data = []byte("{"); return nil }}, exit: 1},
 	{name: "a format fails", want: saidRan, run: saidRun{args: []string{"-o", "card"}, format: func(io.Writer, any) error { return errors.New("no") }}, exit: 12},
@@ -305,9 +305,13 @@ func TestEveryFailureSaysWhatBecameOfTheChange(t *testing.T) {
 				if field == "box" {
 					want = "" // the later change of a handler was refused
 				}
+				exit := f.exit
+				if exit == commandspec.ExitPartial && way == "query" && field == "box" {
+					exit = commandspec.ExitAPIError // c.Query hands no data over
+				}
 				code, line, all := f.run.run(t, lists[way == "wrapped"], way == "wrapped", way, field)
-				if code != f.exit || line.Exit != f.exit {
-					t.Errorf("%s, %s %s: exit %d, want %d: %s", f.name, way, field, code, f.exit, all)
+				if code != exit || line.Exit != exit {
+					t.Errorf("%s, %s %s: exit %d, want %d: %s", f.name, way, field, code, exit, all)
 				}
 				if said := strings.Contains(line.Message, "change"); said != (want != "") || !strings.HasSuffix(line.Message, want) || strings.Contains(all, "SEKRIT") {
 					t.Errorf("%s, %s %s: want %q at the end: %s", f.name, way, field, want, all)

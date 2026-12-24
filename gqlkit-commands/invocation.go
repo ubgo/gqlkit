@@ -41,9 +41,11 @@ type invocation struct {
 	picked atomic.Pointer[askedSecrets]
 	// did is what the run did so far, cache what it looked up; both are
 	// shared by the goroutines of a handler (shared.go).
-	did   runFlags
-	cache *runCache
-	now   callTime // the time of the calls being gathered (clock)
+	did runFlags
+	// notWhole are the answers the app's Go code got that are not whole.
+	notWhole notWholes
+	cache    *runCache
+	now      callTime // the time of the calls being gathered (clock)
 	// choices are the choices of arguments read so far.
 	choices choiceSets
 	// busy has the lookups on their way and the print being drawn.
@@ -79,9 +81,12 @@ type invocation struct {
 	asked bool
 	// question is what a dry run says the run would ask ("": nothing).
 	question string
+	// unsure is what of it only a real run knows (dryConfirm).
+	unsure []string
 
-	argv  []string // the command line, as given
-	flags Flags    // the running command's flags
+	argv  []string   // the command line, as given
+	doubt *flagDoubt // a flag of it that reads two ways
+	flags Flags      // the running command's flags
 	// onces are the runner's single-value flags, which refuse a second
 	// value in one run (takeOnce).
 	onces []*onceValue

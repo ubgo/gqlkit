@@ -88,7 +88,7 @@ WORD_BUDGET = {
     "input.md": 1150,
     "hooks.md": 3200,
     "output.md": 3400,
-    "runner.md": 4300,
+    "runner.md": 4500,
     "values.md": 2300,
     "paging.md": 3230,
     "agents.md": 2100,

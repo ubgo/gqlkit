@@ -13,24 +13,6 @@ import (
 // when the edge type has one.
 const relayCur = "cursor"
 
-// matchArg finds an argument that takes one value by one of the names,
-// directly or as the last part of a flattened input field
-// ("pagination.limit"). One the app fills counts: m.Fill before m.Page gives
-// what m.Page before m.Fill does.
-func matchArg(args []*commandspec.Arg, names []string) string {
-	for _, n := range names {
-		for _, a := range args {
-			if a.Kind == commandspec.ArgObject {
-				continue
-			}
-			if a.Name == n || strings.HasSuffix(a.Name, "."+n) {
-				return a.Name
-			}
-		}
-	}
-	return ""
-}
-
 // shapeOf recognises one paging style by the names in List.Paging; nil
 // when the field does not have that whole shape. One argument name alone
 // (limit, first, offset) never makes a shape: every style needs its
@@ -77,8 +59,8 @@ func (g *generator) relayShape(cmd *commandspec.Command, f *ast.FieldDefinition,
 	if pid == nil || pid.Fields.ForName(r.HasNext) == nil || pid.Fields.ForName(r.End) == nil {
 		return nil
 	}
-	first, after := matchArg(cmd.Args, []string{r.First}), matchArg(cmd.Args, []string{r.After})
-	if first == "" || after == "" {
+	args, ok := g.styleArgs(cmd, f, map[string][]string{partLimit: {r.First}, partCursor: {r.After}})
+	if !ok {
 		return nil
 	}
 	// The connection's own fields (totalCount) go beside the items and
@@ -86,10 +68,11 @@ func (g *generator) relayShape(cmd *commandspec.Command, f *ast.FieldDefinition,
 	pageInfoSel := strings.TrimSpace(r.PageInfo + " { " + r.HasNext + " " + r.End + " } " + g.otherLeaves(def, r.PageInfo))
 	for _, it := range r.Items {
 		spec := commandspec.PagingSpec{
-			Style: commandspec.PagingRelay, Limit: first, Cursor: after,
+			Style: commandspec.PagingRelay, Limit: args[partLimit].name, Cursor: args[partCursor].name,
 			HasNext: "." + r.PageInfo + "." + r.HasNext, Next: "." + r.PageInfo + "." + r.End,
 		}
 		if sh := g.relayItems(def, it, spec, pageInfoSel); sh != nil {
+			sh.args = args
 			return sh
 		}
 	}
@@ -154,8 +137,8 @@ func (g *generator) cursorShape(cmd *commandspec.Command, f *ast.FieldDefinition
 			break
 		}
 	}
-	limit, cursor := matchArg(cmd.Args, c.Limit), matchArg(cmd.Args, c.Cursor)
-	if next == "" || limit == "" || cursor == "" {
+	args, ok := g.styleArgs(cmd, f, map[string][]string{partLimit: c.Limit, partCursor: c.Cursor})
+	if next == "" || !ok {
 		return nil
 	}
 	itemsField, itemDef := g.listField(def, c.Items)
@@ -163,8 +146,8 @@ func (g *generator) cursorShape(cmd *commandspec.Command, f *ast.FieldDefinition
 		return nil
 	}
 	return &shape{
-		list: true, itemType: itemDef, lists: g.pageLists(def, c.Items),
-		paging: &commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: limit, Cursor: cursor, Next: "." + next, Items: "." + itemsField},
+		list: true, itemType: itemDef, lists: g.pageLists(def, c.Items), args: args,
+		paging: &commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: args[partLimit].name, Cursor: args[partCursor].name, Next: "." + next, Items: "." + itemsField},
 		wrap: func(s string) string {
 			return strings.TrimSpace(itemsField + " { " + s + " } " + g.otherLeaves(def, itemsField))
 		},
@@ -173,24 +156,24 @@ func (g *generator) cursorShape(cmd *commandspec.Command, f *ast.FieldDefinition
 
 func (g *generator) offsetShape(cmd *commandspec.Command, f *ast.FieldDefinition, def *ast.Definition) *shape {
 	o := g.list.Paging.Offset
-	limit, offset := matchArg(cmd.Args, o.Limit), matchArg(cmd.Args, o.Offset)
-	if limit == "" || offset == "" {
+	args, ok := g.styleArgs(cmd, f, map[string][]string{partLimit: o.Limit, partOffset: o.Offset})
+	if !ok {
 		return nil
 	}
-	spec := &commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: limit, Offset: offset}
+	spec := &commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: args[partLimit].name, Offset: args[partOffset].name}
 	if f.Type.Elem != nil {
 		if !isComposite(def) {
 			return nil
 		}
 		spec.Items = "."
-		return &shape{list: true, itemType: def, paging: spec}
+		return &shape{list: true, itemType: def, paging: spec, args: args}
 	}
 	itemsField, itemDef := g.listField(def, o.Items)
 	if itemDef == nil {
 		return nil
 	}
 	spec.Items = "." + itemsField
-	return &shape{list: true, itemType: itemDef, paging: spec, lists: g.pageLists(def, o.Items), wrap: func(s string) string {
+	return &shape{list: true, itemType: itemDef, paging: spec, args: args, lists: g.pageLists(def, o.Items), wrap: func(s string) string {
 		return strings.TrimSpace(itemsField + " { " + s + " } " + g.otherLeaves(def, itemsField))
 	}}
 }
@@ -276,6 +259,7 @@ func (g *generator) overrideShape(cmd *commandspec.Command, f *ast.FieldDefiniti
 	}
 	if path, item := g.itemsPath(f, spec.Items); path != nil {
 		sh = g.followItems(sh, def, path, item)
+		sh.followed = true
 	}
 	return sh, nil
 }

@@ -6,6 +6,7 @@ import (
 	"math"
 	"math/big"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -37,6 +38,9 @@ func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) 
 	case commandspec.ArgFloat:
 		if n, isNum := v.(json.Number); isNum {
 			return inv.admitWord(a, n.String(), label) // exact, as given
+		}
+		if n, whole := goWhole(v); whole {
+			return n, inv.amongChoices(a, n.String(), label) // a float64 would round it
 		}
 		if f, ok := anyNumber(v); ok {
 			return f, inv.amongChoices(a, strconv.FormatFloat(f, 'g', -1, 64), label)
@@ -77,6 +81,40 @@ func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) 
 		return nil, usage("%s takes text or a whole number (an ID)", label)
 	}
 	return asJSONText(v), nil // a custom scalar's value: the server reads it
+}
+
+// pickedValue is what a lookup found, read as a value's fallback and the
+// argument's flag read it: text is JSON for an argument that takes JSON, and
+// so is each item of a list of it.
+func (inv *invocation) pickedValue(a *commandspec.Arg, x any, label specText) (any, error) {
+	if !takesJSON(a) {
+		return pickedText(a, x), nil
+	}
+	switch v := x.(type) {
+	case string:
+		if err := emptySecret(a, v, inData, label); err != nil {
+			return nil, err
+		}
+		return inv.admitWord(a, v, label)
+	case []any:
+		if !a.List {
+			return x, nil // a list is a value of the scalar
+		}
+		out := slices.Clone(v)
+		for i := range v {
+			s, isText := v[i].(string)
+			if !isText {
+				continue
+			}
+			item, err := inv.admitWord(a, s, label)
+			if err != nil {
+				return nil, err
+			}
+			out[i] = item
+		}
+		return out, nil
+	}
+	return x, nil
 }
 
 // pickedText is what a lookup found for a String as text: a number there
@@ -149,6 +187,18 @@ func wholeNumber(v any) (int64, bool) {
 		return int64(rv.Uint()), true
 	}
 	return 0, false
+}
+
+// goWhole is the digits of a whole number of a Go type that is no float.
+func goWhole(v any) (json.Number, bool) {
+	switch v.(type) {
+	case float32, float64, string:
+		return "", false
+	}
+	if n, ok := wholeNumber(v); ok {
+		return json.Number(strconv.FormatInt(n, 10)), true
+	}
+	return bigWhole(v)
 }
 
 // bigWhole is a whole number past int64 (a BigInt scalar mapped to

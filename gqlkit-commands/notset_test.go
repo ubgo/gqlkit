@@ -160,7 +160,11 @@ func TestAnErrorNamesWhatMakesAValueNeedless(t *testing.T) {
 			if projectReadsTeam {
 				m.Values["project"].Fallback = m.Values["ws"].Fallback
 			}
-			m.Arguments = map[string]*commandspec.ListBinding{"find": {Resolve: &commandspec.Resolve{Uses: uses, Query: "query($ws: String!) { found(val: $ws) }", Pick: ".found"}}}
+			pick := ".found"
+			for _, u := range uses[1:] {
+				pick += ` | select($` + u + ` != "")`
+			}
+			m.Arguments = map[string]*commandspec.ListBinding{"find": {Resolve: &commandspec.Resolve{Uses: uses, Query: "query($ws: String!) { found(val: $ws) }", Pick: pick}}}
 			m.Field("do").Arg("pin").Source = &commandspec.ArgSource{Resolve: "find"}
 			m.Add(&commandspec.Command{Name: "ask", Kind: commandspec.KindCustom, Summary: "Ask", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
 			return nil

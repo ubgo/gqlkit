@@ -158,7 +158,7 @@ func MountFlags(in MountInput) FlagMount {
 		}
 		f.Claimed = flagInScope(in.List, in.Command, key, in.Flags)
 		f.OwnName = names[name]
-		if !f.Claimed || slices.Contains(in.Command.NoFlags, key) {
+		if !f.Claimed || in.Command.drops(key) {
 			m.Flags = append(m.Flags, f)
 			continue
 		}
@@ -183,8 +183,16 @@ func MountFlags(in MountInput) FlagMount {
 	return m
 }
 
+// drops reports whether a command goes without a translation flag its scope
+// covers: one of NoFlags, and --select where a handler replaces the command
+// and does not say it takes part (CustomSpec.Select).
+func (c *Command) drops(flag string) bool {
+	handled := c.Custom != nil && c.Custom.Mode == ModeReplace && !c.Custom.Select
+	return slices.Contains(c.NoFlags, flag) || flag == FlagSelect && handled
+}
+
 // flagInScope reports whether a translation flag's scope covers a list
-// command, before its NoFlags: --all and --limit on paged commands, --yes
+// command, before it drops any (drops): --all and --limit on paged commands, --yes
 // where it confirms, --confirm where a confirmation asks for a value typed
 // back (Match), --show-secrets where the answer has secret fields or
 // --select can ask for one, --select where the answer has fields,
@@ -207,7 +215,7 @@ func flagInScope(l *List, c *Command, flag string, set map[string]FlagSetting) b
 	case FlagConfirm:
 		return c.MatchArg() != nil
 	case FlagShowSecrets:
-		selects := len(c.SelectSecrets) > 0 && flagInScope(l, c, FlagSelect, set) && !slices.Contains(c.NoFlags, FlagSelect)
+		selects := len(c.SelectSecrets) > 0 && flagInScope(l, c, FlagSelect, set) && !c.drops(FlagSelect)
 		return len(c.SecretPaths) > 0 || custom && HasSecretFields(l) || selects
 	case FlagSelect:
 		return c.Field != "" && fields

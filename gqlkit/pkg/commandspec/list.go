@@ -48,7 +48,8 @@ type List struct {
 	// Types are the enums and custom scalars of the commands' documents
 	// whose Kind or Choices no argument and no field of Inputs says any
 	// more, since a hook changed or removed those that did, and the scalars
-	// that Config.Scalars says are text (IsText). The generator fills it
+	// that Config.Scalars says are text (IsText). A scalar with no kind
+	// there has none here: its value may be anything. The generator fills it
 	// after the hooks; TypeNamed reads it.
 	Types map[string]*InputField `json:"types,omitempty"`
 	// Outputs are the GraphQL types of the fields the commands' documents
@@ -303,37 +304,6 @@ func (c *Command) Whole(name string) *Arg {
 // "{ " + SelectPlaceholder + " }". A Document a hook writes must contain it
 // (ValidateList checks), or --select would change nothing.
 func (c *Command) SelectionText() string { return "{ " + c.SelectPlaceholder + " }" }
-
-// CustomSpec is the custom part of a command entry.
-type CustomSpec struct {
-	Mode        string `json:"mode"`
-	Passthrough bool   `json:"passthrough,omitempty"`
-	// Positional names the words a new command (ModeAdd) takes, in order.
-	// More words than it names are a usage error (exit 2) unless MoreArgs
-	// or Passthrough is set.
-	Positional []string `json:"positional,omitempty"`
-	// MoreArgs lets a new command take any number of words after its
-	// Positional ones (a list of ids, of files).
-	MoreArgs bool                   `json:"moreArgs,omitempty"`
-	Flags    map[string]*CustomFlag `json:"flags,omitempty"`
-}
-
-// CustomFlag is one declared flag of a custom command: the runner mounts
-// it, checks it before the handler runs, and help, describe and llms.txt
-// show it.
-type CustomFlag struct {
-	// Type is one of CustomFlagValues; a CustomFlagList value is split at
-	// commas as List.Flags.Lists.Comma says (CommaEnums: when it has
-	// Choices).
-	Type  string `json:"type"`
-	Doc   string `json:"doc,omitempty"`
-	Short string `json:"short,omitempty"`
-	// Required refuses a run without the flag (exit 2).
-	Required bool `json:"required,omitempty"`
-	// Choices are the values a string or strings flag takes; any other is
-	// a usage error, and shell completion offers them.
-	Choices []string `json:"choices,omitempty"`
-}
 
 // Arg is one argument of a command: a GraphQL argument, one flattened
 // field of an input-object argument, or the whole object as JSON.

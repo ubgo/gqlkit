@@ -129,7 +129,7 @@ Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
 Run the widget count query
 
-- `--visibility` list of enum, one of PUBLIC|PRIVATE|HIDDEN
+- `--visibility` list of enum, one of PUBLIC|PRIVATE|HIDDEN, repeat the flag, or separate with commas
 
 ### `shapes widget create`
 
@@ -138,7 +138,7 @@ Create a widget
 - `--name` string, required
 - `--count` int, default 1
 - `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN, default PUBLIC
-- `--tags` list of string
+- `--tags` list of string, repeat the flag
 - `--meta` JSON, @file or -
 - `--input-json` must hold parts[].label when parts is given, JSON, @file or -: The whole WidgetInput; field flags override its fields
 
@@ -166,8 +166,8 @@ Widgets in Relay pages.
 - `--after` string
 - `--name` string
 - `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN
-- `--tags` list of string
-- `--filter-after` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w): Created after this time.
+- `--tags` list of string, repeat the flag
+- `--filter-after` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w: Created after this time.
 - `--filter-json` JSON, @file or -: The whole WidgetFilter; field flags override its fields
 
 Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
@@ -192,7 +192,7 @@ Update a widget
 - `--name` string, required
 - `--count` int, default 1
 - `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN, default PUBLIC
-- `--tags` list of string
+- `--tags` list of string, repeat the flag
 - `--meta` JSON, @file or -
 - `--input-json` must hold parts[].label when parts is given, JSON, @file or -: The whole WidgetInput; field flags override its fields
 

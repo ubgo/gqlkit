@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"strconv"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -225,12 +226,32 @@ func floats(v any) any {
 // Plain turns an ordered value into plain maps and numbers (jqx.Number, a
 // float64 for each number of a Float field), the shape gojq and column
 // functions take.
-func Plain(v any) any {
+func Plain(v any) any { return plain(v, jqx.Number) }
+
+// Kept is Plain with a decimal number a float64 would round kept as the
+// server wrote it (a json.Number): what a lookup finds is sent with every
+// digit.
+func Kept(v any) any {
+	return plain(v, func(n json.Number) any {
+		x := jqx.Number(n)
+		f, isFloat := x.(float64)
+		if !isFloat {
+			return x
+		}
+		sent, ok := NumberKey(n.String())
+		if held, _ := NumberKey(strconv.FormatFloat(f, 'g', -1, 64)); ok && held != sent {
+			return n
+		}
+		return x
+	})
+}
+
+func plain(v any, number func(json.Number) any) any {
 	switch t := v.(type) {
 	case *Object:
 		m := make(map[string]any, len(t.Keys))
 		for _, k := range t.Keys {
-			if m[k] = Plain(t.Values[k]); t.floats[k] {
+			if m[k] = plain(t.Values[k], number); t.floats[k] {
 				m[k] = floats(t.Values[k])
 			}
 		}
@@ -238,11 +259,11 @@ func Plain(v any) any {
 	case []any:
 		out := make([]any, len(t))
 		for i, x := range t {
-			out[i] = Plain(x)
+			out[i] = plain(x, number)
 		}
 		return out
 	case json.Number:
-		return jqx.Number(t)
+		return number(t)
 	}
 	return v
 }

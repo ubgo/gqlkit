@@ -15,7 +15,7 @@ Flags:
   -o, --output string       output format: json, table, yaml
       --priority int        
       --select string       GraphQL selection that replaces the default
-      --tags stringArray    
+      --tags stringArray    (repeat the flag, or separate with commas)
       --text-file string    the new text, read from a file (a file path, or - for stdin)
 
 Global Flags:

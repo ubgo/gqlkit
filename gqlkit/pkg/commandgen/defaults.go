@@ -98,10 +98,15 @@ func (g *generator) asFlagText(a *commandspec.Arg, d any) (any, error) {
 			d = items[0]
 		}
 	}
-	return g.typed(parseType(a.Type), a.Kind, d), nil
+	kind := a.Kind
+	if a.Items != nil {
+		kind = a.Items.Kind // a list of lists: what is inside
+	}
+	return heldNumbers(g.typed(parseType(a.Type), kind, d)), nil
 }
 
-// jsonDefault reads the text of a JSON argument's default.
+// jsonDefault reads the text of a JSON argument's default, its numbers as
+// written (json.Number).
 func jsonDefault(s string) (any, error) {
 	if !json.Valid([]byte(s)) {
 		return nil, errors.New(`is not JSON: a JSON argument's default is read as its flag's text; write text as "\"draft\"", or give a Go value (a map, a slice)`)
@@ -109,7 +114,10 @@ func jsonDefault(s string) (any, error) {
 	if commandspec.HalfPair([]byte(s)) {
 		return nil, errHalf
 	}
-	v, err := plainValue(json.RawMessage(s))
+	dec := json.NewDecoder(strings.NewReader(s))
+	dec.UseNumber()
+	var v any
+	err := dec.Decode(&v)
 	if err == nil && v == nil {
 		err = errors.New("is null, which is no default: leave it out")
 	}
@@ -145,8 +153,32 @@ func (g *generator) typed(t *ast.Type, kind string, v any) any {
 			}
 		}
 		return x
+	case json.Number:
+		if kind == commandspec.ArgInt && strings.ContainsAny(x.String(), ".eE") {
+			return x.String() // 5.0: what the flag refuses, ValidateList does
+		}
 	case string:
 		return g.typedText(t.Name(), kind, x)
+	}
+	return v
+}
+
+// heldNumbers is a default with each number of its JSON text as the Go
+// number that holds it, and one that none holds as it is written.
+func heldNumbers(v any) any {
+	switch x := v.(type) {
+	case json.Number:
+		if p, err := plainValue(x); err == nil && sameNumber(x, p) {
+			return p
+		}
+	case []any:
+		for i := range x {
+			x[i] = heldNumbers(x[i])
+		}
+	case map[string]any:
+		for k := range x {
+			x[k] = heldNumbers(x[k])
+		}
 	}
 	return v
 }
@@ -176,7 +208,8 @@ func (g *generator) typedText(name, kind, s string) any {
 func sameNumber(n json.Number, p any) bool {
 	f, isFloat := p.(float64)
 	if !isFloat {
-		return true // an int64, or the digits
+		_, isWhole := p.(int64)
+		return isWhole // else the digits, as text
 	}
 	want, ok := new(big.Rat).SetString(n.String())
 	got, _ := new(big.Rat).SetString(strconv.FormatFloat(f, 'g', -1, 64))

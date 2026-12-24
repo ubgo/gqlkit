@@ -343,17 +343,21 @@ stderr:
 
 ## ok: and its choices
 $ gadgetry widget report --kind nut
-exit: 0
+exit: 11
 stdout:
   | {"count":17,"kind":"NUT"}
+stderr:
+  | {"code":"paging_capped","message":"widget list: stopped at 50 items, the most one run collects, and more items follow","exit":11}
 request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } cursor } pageInfo { hasNextPage endCursor } totalCount } }
   variables: {"first":51}
 
 ## ok: CallAll
 $ gadgetry widget report --kind NUT
-exit: 0
+exit: 11
 stdout:
   | {"count":17,"kind":"NUT"}
+stderr:
+  | {"code":"paging_capped","message":"widget list: stopped at 50 items, the most one run collects, and more items follow","exit":11}
 request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } cursor } pageInfo { hasNextPage endCursor } totalCount } }
   variables: {"first":51}
 

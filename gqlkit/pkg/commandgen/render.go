@@ -222,6 +222,9 @@ func goLit(v reflect.Value, inAny bool) string {
 		return typeName(v.Type()) + "{" + strings.Join(parts, ", ") + "}"
 	case reflect.String:
 		s := v.String()
+		if v.Type() == numberType {
+			return "commandspec.Number(" + strconv.Quote(s) + ")"
+		}
 		if strings.Contains(s, "\n") && !strings.ContainsAny(s, "`\r") {
 			return "`" + s + "`"
 		}
@@ -242,6 +245,9 @@ func goLit(v reflect.Value, inAny bool) string {
 	}
 	panic(fmt.Sprintf("commandgen: no Go literal for %s", v.Type()))
 }
+
+// numberType is a number kept as it is written (commandspec.Number).
+var numberType = reflect.TypeFor[commandspec.Number]()
 
 // typeName spells a type as the generated code does (commandspec.Arg,
 // []any).

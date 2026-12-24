@@ -147,11 +147,21 @@ type Mutation { put(FIRST id: ID!, env: Env!, count: Int, opts: Opts, tags: [Gen
 					command = "put"
 				}
 				at := fmt.Sprintf("%s, %s, mode %q", lookup, place, mode)
-				if r := run(nil, "", command, "--id=1", "--env=dev", "--region=eu", "--ws=w1"); r.code != 0 || r.stdout == "0" {
+				good := []string{command, "--id=1", "--env=dev"}
+				if takesRegion := mode != "" || strings.Contains(lookup, "resolver"); takesRegion { // else nothing reads it
+					good = append(good, "--region=eu")
+				}
+				if mode != "" || lookup != "the app's Query" {
+					good = append(good, "--ws=w1")
+				}
+				if r := run(nil, "", good...); r.code != 0 || r.stdout == "0" {
 					t.Fatalf("%s: a good call: exit %d, %s sent: %s", at, r.code, r.stdout, r.stderr)
 				}
 				for what, m := range mistakes {
 					given := map[string]string{"-id": "--id=1", "-env": "--env=dev", "-region": "--region=eu"}
+					if !slices.Contains(good, "--region=eu") {
+						delete(given, "-region")
+					}
 					var args []string
 					for _, a := range m.args {
 						if _, drop := given[a]; drop {

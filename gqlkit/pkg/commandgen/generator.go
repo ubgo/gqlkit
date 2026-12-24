@@ -32,6 +32,8 @@ type generator struct {
 	flags map[*commandspec.Arg]string
 	// filled are the arguments m.Fill and m.FillAll filled.
 	filled map[*commandspec.Arg]fill
+	// fills are the values they fill a command's arguments with.
+	fills map[*commandspec.Command][]string
 	// yielded are the flags beside a word that gave way (yieldFlags).
 	yielded map[*commandspec.Command][]commandspec.Yielded
 	// ops is the operation of each generated command; shapes its answer's
@@ -69,7 +71,7 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		generated: map[*commandspec.Command]string{}, ops: map[*commandspec.Command]*Operation{},
 		shapes: map[*commandspec.Command]shape{}, selects: map[*commandspec.Command]string{}, scalarsSeen: map[string]bool{},
 		columns:  map[*commandspec.Command][]commandspec.Column{},
-		defaults: map[*commandspec.Arg]any{}, flags: map[*commandspec.Arg]string{}, filled: map[*commandspec.Arg]fill{},
+		defaults: map[*commandspec.Arg]any{}, flags: map[*commandspec.Arg]string{}, filled: map[*commandspec.Arg]fill{}, fills: map[*commandspec.Command][]string{},
 		verbless: map[*commandspec.Command]bool{}, yielded: map[*commandspec.Command][]commandspec.Yielded{}, docs: map[string]*ast.QueryDocument{},
 	}
 }

@@ -567,7 +567,8 @@
             "PAID",
             "SHIPPED",
             "CANCELLED"
-          ]
+          ],
+          "listForm": "repeat the flag, or separate with commas"
         },
         {
           "flag": "first",
@@ -677,7 +678,8 @@
           "arg": "input.tags",
           "type": "[String!]",
           "kind": "string",
-          "list": true
+          "list": true,
+          "listForm": "repeat the flag"
         },
         {
           "flag": "input-json",

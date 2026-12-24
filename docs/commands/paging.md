@@ -1,6 +1,6 @@
 # Paging
 
-How a generated command reads a long list. Nothing is paged until a hook pages it with `m.Page`: without one a command has no `--limit` or `--all`, and prints the answer of one request. Page a command whose list the API hands out a page at a time: `--all` then follows the pages, `--limit N` gives the first N items, and scripts get one JSON item per line as the pages arrive.
+How a generated command reads a long list. Nothing is paged until a hook pages it with `m.Page`: without one a command has no `--limit` or `--all`, and prints the answer of one request. With one, `--all` follows the pages, `--limit N` gives the first N items, and scripts get one JSON item per line as pages arrive.
 
 This guide pages every kind of list API with the [`examples/commands/paging`](../../examples/commands/paging) program: `shop`, a command line for a made-up shop whose API has one query per paging shape. Each step is one hook of its [`gen/main.go`](../../examples/commands/paging/gen/main.go), and its [test](../../examples/commands/paging/e2e_test.go) checks every command shown here, output and requests.
 
@@ -28,7 +28,7 @@ $ go run ./fakeshop
 fakeshop: serving http://localhost:8082/query
 ```
 
-In a second terminal, build the app. Its `main.go` is all an app needs: a root command, where requests go (`SHOP_HOST`, `http://localhost:8082` by default), and the mount:
+In a second terminal, build the app. Its `main.go` is all an app needs: a root command, where requests go, and the mount:
 
 <!-- ds:block id=paging-app-main-ecwnkmtb -->
 **commands** · [`examples/commands/paging/main.go:8-38`](../../examples/commands/paging/main.go#L8-L38)
@@ -72,11 +72,11 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 $ go build -o shop .
 ```
 
-The schema is [`schema.graphql`](../../examples/commands/paging/schema.graphql). New here? Start with [getting started](getting-started.md); hooks are explained in the [generator reference](generator.md#hooks-and-the-model).
+The schema is [`schema.graphql`](../../examples/commands/paging/schema.graphql). Hooks are explained in the [generator reference](generator.md#hooks-and-the-model).
 
 ## Step 1 — Generate and read the summary
 
-`gen/main.go` generates the command list with the shop's hooks, one per step of this guide, and prints the summary `Generate` returns, so a list nobody paged shows at once:
+`gen/main.go` generates the command list with the shop's hooks, one per step of this guide, and prints the summary `Generate` returns:
 
 <!-- ds:block id=paging-gen-main-kcu876du -->
 **main** · [`examples/commands/paging/gen/main.go:21-51`](../../examples/commands/paging/gen/main.go#L21-L51)
@@ -139,7 +139,7 @@ notes:
   command featured-product list: query featuredProducts has no known verb (rename it in a hook to choose)
 ```
 
-Without hooks every query is "not paged" and a recognised shape gets a hint; only `featuredProducts` is left, on purpose (Step 2), and its name is noted.
+Without hooks every query is "not paged" and a recognised shape gets a hint; `featuredProducts` is left on purpose (Step 2).
 
 ## Step 2 — Page Relay connections
 
@@ -204,7 +204,7 @@ $ ./shop featured-product list
 
 ## Step 3 — Page cursor and offset APIs by their style
 
-`customers(limit, after)` answers `{ customers, nextCursor }`; `orders(limit, offset)` answers a plain list. Both use the default names of their style, so the style alone is enough:
+`customers(limit, after)` answers `{ customers, nextCursor }`; `orders(limit, offset)` answers a plain list. Both use their style's default names, so the style alone is enough:
 
 <!-- ds:block id=paging-style-nes99xmm -->
 **pageByStyle** · [`examples/commands/paging/gen/main.go:90-95`](../../examples/commands/paging/gen/main.go#L90-L95)
@@ -435,7 +435,7 @@ An error with no data on any page fails the run with that error's exit code ([ex
 | `offset` | one of `Offset.Limit` (`limit`), one of `Offset.Offset` (`offset`, `skip`) | a list, or an object with one | a page shorter than asked |
 | `page` | `Page` (the page number) and optionally `Limit` (the page size), named by the hook | the items, plus `HasNext` or `TotalPages` | `HasNext` false, the last page by `TotalPages`, else a short page |
 
-Argument names may be input-object fields (`pagination.limit`), which a paged run fills, a needed size, position or object included. Each style needs its arguments and its answer. An answer with two lists (`warnings` or texts beside the items, or inside an object) does not say which holds the items: a style alone fails generation, and the hint lists them. Name `Items`. It may filter (`[.rows[] | select(.live)]`): the pages end, and the next offset is counted, by the rows the server sent, so `offset`, and `page` with only `Limit`, need one item per row of one list (`[.orders[] | {id, lines}]`, not `[.orders[].lines[]]`). A null list is an empty page, whatever `Items`.
+Argument names may be input-object fields (`pagination.limit`), which a paged run fills, a needed size, position or object included. **A style alone takes the argument in the fewest objects** whose type fits (`after`, not `filter.after`), of two as deep the one beside the page's other part, else generation fails; a dotted name in `m.Paging` (`page.after`) is that field. Each style needs its arguments and its answer. An answer with two lists (`warnings` or texts beside the items, or inside an object) does not say which holds the items: a style alone fails generation, and the hint lists them. Name `Items`. It may filter (`[.rows[] | select(.live)]`): the pages end, and the next offset is counted, by the rows the server sent, so `offset`, and `page` with only `Limit`, need one item per row of one list (`[.orders[] | {id, lines}]`, not `[.orders[].lines[]]`). A null list is an empty page, whatever `Items`.
 
 ## How the flags combine
 

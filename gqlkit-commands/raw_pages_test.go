@@ -69,7 +69,7 @@ func TestRawPagesPrintAsTheirResult(t *testing.T) {
 					m.Secrets.Fields, m.Output.ListStream = fields, commandspec.Ptr(false)
 					m.Output.Formats = map[string]*commandspec.Format{"self": {Kind: commandspec.FormatLines, Path: "."}}
 					c := m.Field("find")
-					c.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace}
+					c.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace, Select: true}
 					m.Add(&commandspec.Command{Name: "all", Kind: commandspec.KindCustom, Summary: "All", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
 					return m.Page(c, s.spec)
 				}))

@@ -25,12 +25,14 @@ type runFlags struct {
 	// the command's format flag): the output is for a program, so the run
 	// asks nothing (noInput).
 	jsonNamed atomic.Bool
-	// sent says a request was handed to the app's Send.
-	sent atomic.Bool
-	// open are the changes sent that may have run, changed says one ran
-	// and refused that one after it did not (changes.go).
+	// sent says a request was handed to the app's Send, asked that one was
+	// more than a lookup for a value or an argument.
+	sent  atomic.Bool
+	asked atomic.Bool
+	// open are the changes sent that may have run, changed those that ran,
+	// and refused says that one after them did not (changes.go).
 	open    atomic.Int32
-	changed atomic.Bool
+	changed atomic.Int32
 	refused atomic.Bool
 }
 
@@ -149,6 +151,9 @@ type runCache struct {
 	values   map[string]resolvedValue
 	asked    map[string]bool // values the app was asked for and has not: once
 	resolved map[string]any
+	// used are the values a lookup was asked with or an argument filled with,
+	// and lacked those that left a lookup out: nothing was found for them.
+	used, lacked map[string]bool
 	// answers caches lookup answers by document and variables, so values
 	// whose fallbacks share one query send it once per run.
 	answers map[string]any
@@ -158,7 +163,7 @@ type runCache struct {
 }
 
 func newRunCache() *runCache {
-	return &runCache{values: map[string]resolvedValue{}, asked: map[string]bool{}, resolved: map[string]any{}, answers: map[string]any{}, standIns: map[string]bool{}}
+	return &runCache{values: map[string]resolvedValue{}, asked: map[string]bool{}, resolved: map[string]any{}, used: map[string]bool{}, lacked: map[string]bool{}, answers: map[string]any{}, standIns: map[string]bool{}}
 }
 
 // kept is m's entry for key, under the cache's lock.

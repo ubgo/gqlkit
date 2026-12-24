@@ -100,7 +100,7 @@ func ArgNotes(c *CommandFacts, a *Arg) []string {
 	if len(a.Choices) > 0 {
 		notes = append(notes, ChoicesNote(a.Choices))
 	}
-	notes = appendNotes(notes, itemsNote(a), defaultNote(c, a, defaults))
+	notes = appendNotes(notes, itemsNote(a), ListForm(l, a), defaultNote(c, a, defaults))
 	if a.File {
 		notes = append(notes, "a file path, or - for stdin")
 	}
@@ -257,7 +257,7 @@ func TimeForms(l *List, kind string) string {
 		forms = "YYYY-MM-DD, or RFC 3339 (its day)"
 	}
 	if IsTrue(l.Flags.Time.Relative) {
-		forms += ", or an age: 7d ago, +7d ahead (units s, m, h, d, w)"
+		forms += ", or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w"
 	}
 	return forms
 }
@@ -292,12 +292,14 @@ func ChoicesNote(choices []string) string {
 }
 
 // CustomFlagNotes are a custom flag's notes for help, describe and
-// llms.txt: required, its choices, a duration's forms.
-func CustomFlagNotes(f *CustomFlag) []string {
+// llms.txt: required, how a list is given, its choices, a duration's forms.
+func CustomFlagNotes(l *List, c *Command, name string) []string {
+	f := c.Custom.Flags[name]
 	var notes []string
 	if f.Required {
 		notes = append(notes, "required")
 	}
+	notes = appendNotes(notes, CustomListForm(l, c, name))
 	if len(f.Choices) > 0 {
 		notes = append(notes, ChoicesNote(f.Choices))
 	}

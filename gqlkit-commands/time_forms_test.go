@@ -90,8 +90,8 @@ func TestDateKind(t *testing.T) {
 func TestTimeFormsAreDescribed(t *testing.T) {
 	t.Parallel()
 	e := snoozeEnv(t)
-	const forms = "RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)"
-	const dateForms = "YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w)"
+	const forms = "RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w"
+	const dateForms = "YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w"
 	if r := e.run("", "snooze", "--help"); !strings.Contains(r.stdout, forms) {
 		t.Errorf("help of a time flag does not name its forms:\n%s", r.stdout)
 	}

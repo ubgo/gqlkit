@@ -34,6 +34,9 @@ func (inv *invocation) gatherInTurns(g *gathered, c *commandspec.Command, args [
 		return err
 	}
 	g.scope = g.scopeOf(inv, c)
+	if err := g.scope.admitTypedValues(g, c, args); err != nil {
+		return err
+	}
 	for g.turn = turnGiven; ; g.turn++ {
 		if _, err := inv.gatherAll(g, c, args); err != nil {
 			return err
@@ -52,12 +55,15 @@ func (inv *invocation) gatherInTurns(g *gathered, c *commandspec.Command, args [
 			if err := ready(); err != nil {
 				return err
 			}
-			if err := g.scope.refuseTwice(g, c, g.later); err != nil {
+			if err := g.scope.refuseUnread(g, c, g.later, false); err != nil {
 				return err
 			}
 		}
 		if args = g.later; len(args) == 0 {
-			return nil
+			if g.turn == turnLookup {
+				return g.scope.refuseUnused(g, c)
+			}
+			return g.scope.refuseUnread(g, c, nil, true)
 		}
 		if g.turn == turnApp {
 			if err := g.scope.planLookups(g, c, args); err != nil {
@@ -155,7 +161,7 @@ func (sc *valueScope) lookupReady(a *commandspec.Arg) error {
 			return err
 		}
 	}
-	return sc.documentReady(b.Resolve.Query, seen)
+	return sc.documentReady(&commandspec.Fallback{Query: b.Resolve.Query}, "", seen)
 }
 
 // valueReady is lookupReady of one value that must be set.
@@ -170,15 +176,30 @@ func (sc *valueScope) valueReady(name string, seen map[string]bool) error {
 	}
 	if _, null := sc.given[name]; !null && sc.list.Values[name].Fallback != nil {
 		fb := sc.list.Values[name].Fallback
-		return sc.documentReady(fb.Query, seen)
+		return sc.documentReady(fb, name, seen)
 	}
-	_, err = sc.value(name, true) // says that it is not set, and what gives it
+	_, err = sc.value(name) // says that it is not set, and what gives it
 	return err
 }
 
-// documentReady checks the values that fill a lookup document's variables.
-func (sc *valueScope) documentReady(doc string, seen map[string]bool) error {
-	q, err := parser.ParseQuery(&ast.Source{Input: doc})
+// documentReady checks the values that a lookup reads: those that fill its
+// document's variables, and those its pick reads. from is the value it is the
+// fallback of, "" for a list lookup.
+func (sc *valueScope) documentReady(f *commandspec.Fallback, from string, seen map[string]bool) error {
+	for _, name := range sc.list.LookupReads(f.Query, f.Pick) {
+		_, done, err := sc.atHand(name, true)
+		asks := false
+		if err == nil && !done {
+			asks, err = sc.asks(name, from, true)
+		}
+		if err == nil && asks {
+			err = sc.valueReady(name, seen)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	q, err := parser.ParseQuery(&ast.Source{Input: f.Query})
 	if err != nil {
 		return nil // docVars reports it
 	}

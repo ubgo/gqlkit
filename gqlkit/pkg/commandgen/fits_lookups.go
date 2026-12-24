@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
-	"github.com/vektah/gqlparser/v2/parser"
 )
 
 // sortedKeys are a map's keys in order.
@@ -43,6 +43,12 @@ func (g *generator) lookupFits() []error {
 			errs = append(errs, softError{misfit(fmt.Sprintf("Arguments[%q]", name), "no argument's Source names it"), "it never runs"})
 		}
 		errs = append(errs, g.lookupFit(at, r.Query, r.Pick, r.Uses, false, func(s *commandspec.ArgSource) bool { return s.Resolve == name })...)
+		reads := l.LookupReads(r.Query, r.Pick)
+		for _, u := range r.Uses {
+			if l.Values[u] != nil && !slices.Contains(reads, u) && !strings.Contains(r.NotFound, "{"+u+"}") {
+				errs = append(errs, misfit(at+"Uses", "%s is read by nothing: Query has no variable $%s, and Pick and NotFound do not name it; what is given for it would change nothing (take it out, or use it)", u, u))
+			}
+		}
 		for _, m := range commandspec.Placeholder.FindAllString(r.NotFound, -1) {
 			if u := m[1 : len(m)-1]; !slices.Contains(r.Uses, u) {
 				errs = append(errs, misfit(at+"NotFound", "%s is not in Uses (%s); it would print as typed", m, someNames(r.Uses)))
@@ -125,12 +131,12 @@ func dataFits(l *commandspec.List, a *commandspec.Arg, typ string, v *jqValue) b
 	switch {
 	case v.Kind == kindObject:
 		return a.Kind == commandspec.ArgObject || l.Inputs[typ] != nil || !builtin && (a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgString)
+	case len(v.Enum) > 0: // no enum value is JSON, so none fits an argument that takes it
+		return slices.ContainsFunc(v.Enum, func(s string) bool { return commandspec.TextFits(l, a, s) })
 	case a.Kind == commandspec.ArgObject || l.Inputs[typ] != nil:
-		return false // v is one plain value
+		return v.Kind != kindBool && v.Kind != kindNumber // text may be the object's JSON
 	case a.Kind == commandspec.ArgJSON:
 		return !builtin || v.Kind != kindBool || typ == "Boolean"
-	case len(v.Enum) > 0:
-		return slices.ContainsFunc(v.Enum, func(s string) bool { return commandspec.TextFits(l, a, s) })
 	case v.Kind == kindBool:
 		return a.Kind == commandspec.ArgBool || a.Kind == commandspec.ArgString && !builtin
 	case v.Kind == kindNumber:
@@ -162,59 +168,29 @@ func (g *generator) lookupVariables(at, query string, uses []string) []error {
 	return errs
 }
 
-// valuesUsed are the values that fill the command's arguments: named by
-// their Source, read by their lookups, and read by the fallbacks of those.
-func (g *generator) valuesUsed(c *commandspec.Command) []string {
-	var used []string
-	var add func(names ...string)
-	add = func(names ...string) {
-		for _, name := range names {
+// takeValues settles which values' flags a command takes: those a run of it
+// may read (List.ValuesUsed), so an error that asks for --project is one the
+// person can answer, and no flag is taken that nothing reads. A flag the
+// command has already, for something else, stays what it is (sourcesFit says
+// so) unless m.Fill or the hook chose the value. A command with Go code of its
+// own keeps every value a hook named too: the code may read it.
+func (g *generator) takeValues(c *commandspec.Command) {
+	used := g.list.ValuesUsed(c)
+	if c.Custom == nil {
+		c.Values = slices.DeleteFunc(c.Values, func(name string) bool {
 			v := g.list.Values[name]
 			if v == nil || slices.Contains(used, name) {
-				continue
+				return false // ValidateList refuses one the list lacks
 			}
-			used = append(used, name)
-			if v.Fallback != nil {
-				add(documentVariables(v.Fallback.Query)...)
+			if flag := commandspec.OrDefault(v.Flag, ""); flag != "" {
+				g.pending = append(g.pending, pendingNote{field: c.Field, text: fmt.Sprintf("its Values names %s, which no argument or lookup of it reads, so it does not take --%s", name, flag)})
 			}
-		}
+			return true
+		})
 	}
-	for _, a := range c.Args {
-		if a.Source == nil {
-			continue
-		}
-		add(a.Source.Value)
-		if b := g.list.Arguments[a.Source.Resolve]; b != nil && b.Resolve != nil {
-			add(b.Resolve.Uses...)
-			add(documentVariables(b.Resolve.Query)...)
-		}
-	}
-	return used
-}
-
-// documentVariables are the variables a lookup's document declares, none
-// for one that does not parse (validateDocuments says so).
-func documentVariables(doc string) []string {
-	q, err := parser.ParseQuery(&ast.Source{Input: doc})
-	if err != nil {
-		return nil
-	}
-	var names []string
-	for _, op := range q.Operations {
-		for _, v := range op.VariableDefinitions {
-			names = append(names, v.Variable)
-		}
-	}
-	return names
-}
-
-// takeValues adds the values that fill a command's arguments to its Values,
-// so it takes their flags: an error that asks for --project is one the
-// person can answer. A flag the command has already, for something else,
-// stays what it is (sourcesFit says so).
-func (g *generator) takeValues(c *commandspec.Command) {
-	for _, name := range g.valuesUsed(c) {
-		if flag := commandspec.OrDefault(g.list.Values[name].Flag, ""); flag == "" || !g.flagTaken(c, flag) {
+	for _, name := range used {
+		flag := commandspec.OrDefault(g.list.Values[name].Flag, "")
+		if flag == "" || slices.Contains(g.fills[c], name) || !g.flagTaken(c, flag) {
 			c.Values = append(c.Values, name)
 		}
 	}
@@ -233,16 +209,44 @@ func (g *generator) flagTaken(c *commandspec.Command, flag string) bool {
 
 // sourcesFit notes a value that fills an argument of the command, itself
 // or through a lookup, but whose flag is another one of the command: only
-// the app's own settings (Options.Value) can give it then.
+// the app's own settings (Options.Value) can give it then. It refuses a value
+// whose flag would name a file for one argument and be the text for another.
 func (g *generator) sourcesFit(c *commandspec.Command) []error {
-	var errs []error
-	for _, name := range g.valuesUsed(c) {
+	errs := readingsFit(g.list, c)
+	for _, name := range g.list.ValuesUsed(c) {
 		v := g.list.Values[name]
 		shared := func(a *commandspec.Arg) bool { return g.list.SharesFlag(a, name) }
 		if slices.Contains(c.Values, name) || v.Default != nil || v.Fallback != nil || slices.ContainsFunc(c.Args, shared) {
 			continue
 		}
 		errs = append(errs, softError{fmt.Errorf("--%s is a flag of its own on this command, so it does not give the value %s that fills an argument; name one of the two otherwise", *v.Flag, name), "only the app's Options.Value can give it"})
+	}
+	return errs
+}
+
+// readingsFit refuses a value whose flag two arguments of the command read in
+// two ways: a file argument always takes the name of a file.
+func readingsFit(l *commandspec.List, c *commandspec.Command) []error {
+	var errs []error
+	for _, name := range l.ValuesUsed(c) {
+		v := l.Values[name]
+		shared := func(a *commandspec.Arg) bool { return l.SharesFlag(a, name) }
+		if commandspec.OrDefault(v.Flag, "") == "" || !slices.Contains(c.Values, name) && !slices.ContainsFunc(c.Args, shared) {
+			continue // no person types it: its text is the value itself
+		}
+		var file, text *commandspec.Arg
+		for _, a := range c.Args {
+			switch {
+			case a.Source == nil || a.Source.Value != name:
+			case a.File:
+				file = a
+			default:
+				text = a
+			}
+		}
+		if file != nil && text != nil {
+			errs = append(errs, fmt.Errorf("--%s gives %s, which reads a file, and %s, which does not: one text cannot be both; set File on both or fill one from another value", *v.Flag, file.Name, text.Name))
+		}
 	}
 	return errs
 }

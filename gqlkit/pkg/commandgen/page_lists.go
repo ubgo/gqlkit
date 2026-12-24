@@ -32,7 +32,9 @@ func (g *generator) likelyItems(f *ast.FieldDefinition, lists []string) string {
 	if items, _ := g.connectionItems(def); items != "" {
 		return items
 	}
-	best, most, tied := "", 1, false
+	// It leads by two: an id alone does not tell the items from the users
+	// beside them.
+	best, most, next := "", 0, 0
 	for _, path := range lists {
 		at, in := def, (*ast.FieldDefinition)(nil)
 		for _, name := range fieldNames(path) {
@@ -48,15 +50,15 @@ func (g *generator) likelyItems(f *ast.FieldDefinition, lists []string) string {
 			if !strings.Contains(inner, "."+in.Name) {
 				continue // its nodes are the items, not its edges
 			}
-			items, score = strings.Replace(inner, ".", strings.TrimSuffix(path, in.Name), 1), score+2
+			items, score = strings.Replace(inner, ".", strings.TrimSuffix(path, in.Name), 1), score+3
 		}
 		if score > most {
-			best, most, tied = items, score, false
-		} else if score == most {
-			tied = true
+			best, most, next = items, score, most
+		} else {
+			next = max(next, score)
 		}
 	}
-	if tied {
+	if most-next < 2 {
 		return ""
 	}
 	return best
@@ -67,12 +69,12 @@ func (g *generator) likelyItems(f *ast.FieldDefinition, lists []string) string {
 func listScore(op, name string, item *ast.Definition) int {
 	score := 0
 	if slices.Contains(itemListNames, name) {
-		score += 2
+		score += 3
 	}
-	if one := strings.TrimSuffix(strings.ToLower(name), "s"); len(one) > 2 && strings.Contains(strings.ToLower(op), one) {
-		score += 2
+	if namedAfter(op, name) {
+		score += 3
 	}
-	if slices.Contains(sideListNames, name) {
+	if isSideList(name) {
 		score -= 2
 	}
 	if item != nil && isComposite(item) {
@@ -82,6 +84,27 @@ func listScore(op, name string, item *ast.Definition) int {
 		}
 	}
 	return score
+}
+
+// namedAfter reports whether operation op is named after a list.
+func namedAfter(op, list string) bool {
+	one := strings.TrimSuffix(strings.ToLower(list), "s")
+	return len(one) > 2 && strings.Contains(strings.ToLower(op), one)
+}
+
+// isSideList reports whether a list has a name of sideListNames, or one
+// that ends in errors or warnings (checkoutUserErrors).
+func isSideList(name string) bool {
+	last := strings.ToLower(name)
+	return slices.Contains(sideListNames, name) || strings.HasSuffix(last, "errors") || strings.HasSuffix(last, "warnings")
+}
+
+// sideList reports whether the list at a path of op's answer is one beside
+// the items, by its name; one op is named after is not.
+func sideList(op, path string) bool {
+	names := fieldNames(path)
+	name := names[len(names)-1]
+	return isSideList(name) && !namedAfter(op, name)
 }
 
 // severalLists is the error of a style alone on an answer with more than

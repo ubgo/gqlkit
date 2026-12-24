@@ -243,33 +243,22 @@ func (p *llmsPage) commandFlags(c *Command, m FlagMount) []string {
 		}
 		for _, name := range slices.Sorted(maps.Keys(c.Custom.Flags)) {
 			d := c.Custom.Flags[name]
-			notes := strings.Join(append([]string{d.Type}, CustomFlagNotes(d)...), ", ")
+			notes := strings.Join(append([]string{d.Type}, CustomFlagNotes(p.l, c, name)...), ", ")
 			out = append(out, fmt.Sprintf("`--%s`%s (%s)%s", name, shortSuffix(d.Short), notes, itemText(d.Doc)))
 		}
 	}
 	for _, v := range c.Values {
 		if val := p.l.Values[v]; val != nil && OrDefault(val.Flag, "") != "" {
 			notes := []string{"value " + v}
-			if c.ValueRepeats(v) {
-				notes = append(notes, "repeatable")
-			}
 			out = append(out, fmt.Sprintf("`--%s` %s", *val.Flag, strings.Join(append(notes, ValueNotes(facts, v)...), ", ")))
 		}
 	}
 	return out
 }
 
-// runnerFlags says which translation flags a command has under another name
-// (one of its own flags has the plain name: the runner's clash rule), and
-// how to confirm and page it; m is the command's translation flags.
-func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
-	// here is the flag's name on this command, "" when it has none.
-	here := func(flag string) string {
-		if f, ok := m.Get(flag); ok {
-			return "--" + f.Name
-		}
-		return ""
-	}
+// renamedFlags names the translation flags that give way to a flag of the
+// command's own.
+func (p *llmsPage) renamedFlags(m FlagMount) {
 	var renamed []string
 	for _, f := range m.Flags {
 		if !f.OwnName {
@@ -284,11 +273,28 @@ func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
 	if len(renamed) > 0 {
 		p.w("%s.\n\n", strings.Join(renamed, "; "))
 	}
+}
+
+// runnerFlags says which translation flags a command has under another name
+// (one of its own flags has the plain name: the runner's clash rule), and
+// how to confirm and page it; m is the command's translation flags.
+func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
+	// here is the flag's name on this command, "" when it has none.
+	here := func(flag string) string {
+		if f, ok := m.Get(flag); ok {
+			return "--" + f.Name
+		}
+		return ""
+	}
+	p.renamedFlags(m)
 	asks, silent := "Asks before running", ""
 	if c.Confirm != nil && c.Confirm.Condition() != "" {
 		asks, silent = "May ask before running ("+conditionText(c.Confirm)+")", " When it does not ask, it runs at once."
 		if dry := here(FlagDryRun); dry != "" {
 			silent += " " + dry + " shows the question, if it asks, and sends nothing."
+			if conditionLooksUp(c) {
+				silent += " With `asks` in its `confirmUnsure`, only the run knows whether it asks."
+			}
 		}
 	}
 	if a := c.MatchArg(); a != nil {
@@ -323,14 +329,6 @@ func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
 		p.w("Paged: %s.\n\n", strings.Join(paged, ", "))
 	}
 	p.scopedFlags(c, here)
-}
-
-// conditionText says when a conditional confirmation asks.
-func conditionText(c *Confirm) string {
-	if c.If != nil {
-		return ConfirmInCode + " decides"
-	}
-	return "only when the jq expression `" + strings.NewReplacer("\r", " ", "\n", " ").Replace(c.When) + "` is true of the variables, defaults included"
 }
 
 // scopedFlags lists the runner flags whose scope line cannot say whether

@@ -82,6 +82,8 @@ type gathered struct {
 	// sourced are the arguments their Source filled, and left the optional
 	// ones whose source has nothing to give (planLookups).
 	sourced, left map[*commandspec.Arg]bool
+	// open are the arguments planLookups found to be looked up.
+	open []*commandspec.Arg
 	// turn is what may be asked now, and later the arguments left for a
 	// later turn (gatherInTurns).
 	turn  turn
@@ -292,11 +294,15 @@ func (sc *valueScope) filledValue(g *gathered, a *commandspec.Arg) (any, bool, e
 	case a.Source != nil && a.Source.Value != "":
 		rv, ways, err := sc.forArg(a).findValue(a.Source.Value, true)
 		if err == nil && !rv.set && mustFill(a) {
-			err = sc.lacksValue(a.Source.Value, ways)
+			return nil, false, sc.lacksValue(a.Source.Value, ways)
+		}
+		if err == nil && !rv.set {
+			err = sc.foundNothing(g, a, a.Source.Value)
 		}
 		if err != nil || !rv.set {
 			return nil, false, err
 		}
+		sc.forArg(a).uses(a.Source.Value)
 		if g.sourced[a] = true; rv.pending {
 			return rv.v, true, nil
 		}
@@ -307,6 +313,9 @@ func (sc *valueScope) filledValue(g *gathered, a *commandspec.Arg) (any, bool, e
 		way := inValueText
 		if rv.source == ValueFromFlag {
 			way = inText
+			if rv.read {
+				way = inReadText
+			}
 		}
 		// A list's items follow the rules of its own flag; a list of JSON
 		// is given whole.

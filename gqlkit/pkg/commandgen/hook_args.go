@@ -61,6 +61,10 @@ func (g *generator) settleArgs(c *commandspec.Command) error {
 		}
 		flagFromMapping(a)
 		f, filled := g.filled[a]
+		if filled && a.Source == nil && a.Flag == "" && f.flag != "" {
+			a.Flag = f.flag
+			g.pending = append(g.pending, pendingNote{field: c.Field, text: fmt.Sprintf("%s filled the argument %s, and a hook set its Source to nil after: it has its own flag --%s back, and no value fills it", f.by, a.Name, a.Flag)})
+		}
 		if filled = filled && a.Source != nil; filled {
 			if a.Secret && a.Flag == "" {
 				a.Flag = f.flag // mounted as --<flag>-stdin alone

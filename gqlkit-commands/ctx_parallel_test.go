@@ -331,7 +331,7 @@ func TestReplacedAndWrappedFromSeveralGoroutines(t *testing.T) {
 	for _, mode := range []string{commandspec.ModeReplace, commandspec.ModeWrap} {
 		for _, flags := range [][]string{nil, {"--dry-run"}, {"--select", "id token"}} {
 			l := decodeList(t, list)
-			l.Command("key").Custom = &commandspec.CustomSpec{Mode: mode}
+			l.Command("key").Custom = &commandspec.CustomSpec{Mode: mode, Select: mode == commandspec.ModeReplace}
 			var out, errOut bytes.Buffer
 			var lookups, zones atomic.Int32
 			a := MustMount(appRoot(), l, Options{Send: parallelSend(&lookups, &zones), Stdin: strings.NewReader(""), Stdout: &out, Stderr: &errOut})

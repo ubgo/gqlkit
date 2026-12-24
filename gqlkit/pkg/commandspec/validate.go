@@ -176,7 +176,7 @@ var formatReads = map[string][]string{
 	FormatTable:    {"Columns", "From"},
 	FormatLines:    {"Path"},
 	FormatTemplate: {"Text"},
-	FormatGo:       {"Name"},
+	FormatGo:       {"Name", "Columns"},
 }
 
 // formatSettings are the names of the settings f has, but its Kind.
@@ -212,6 +212,10 @@ func (ck *checker) format(key string, f *Format) {
 		}
 	}
 	switch f.Kind {
+	case FormatGo:
+		if slices.ContainsFunc(f.Columns, func(c Column) bool { return c.Func != nil }) {
+			ck.bad("%s: a go format's Columns are the fields its renderer reads: each a Path, not a Func", key)
+		}
 	case FormatKeyValue:
 		if f.Key == "" || f.Value == "" {
 			ck.bad("%s: keyvalue needs Key and Value", key)
@@ -458,6 +462,9 @@ func (ck *checker) custom(key string, c *Command) {
 	}
 	if cu.Mode == ModeWrap && (cu.Passthrough || len(cu.Positional) > 0) {
 		ck.bad("%s: a wrapped command takes the arguments of the generated one; Positional and Passthrough are for modes %s and %s", key, ModeAdd, ModeReplace)
+	}
+	if cu.Select && cu.Mode != ModeReplace {
+		ck.bad("%s: Select is for a replaced command (mode %s)", key, ModeReplace)
 	}
 	if cu.MoreArgs && cu.Mode != ModeAdd {
 		ck.bad("%s: MoreArgs is for a new command (mode %s)", key, ModeAdd)

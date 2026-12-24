@@ -344,7 +344,7 @@ func (inv *invocation) ownCommandFlags(cmd *cobra.Command, c *commandspec.Comman
 	facts := commandspec.FactsOf(inv.list, c)
 	inv.valueFlags(fs, facts)
 	if c.Custom != nil && c.Custom.Mode == commandspec.ModeAdd {
-		inv.customFlags(fs, c.Custom)
+		inv.customFlags(fs, c)
 	} else {
 		inv.argFlags(fs, facts, group)
 		if f, ok := commandspec.CommandFormatFlag(inv.list, c); ok {
@@ -352,7 +352,7 @@ func (inv *invocation) ownCommandFlags(cmd *cobra.Command, c *commandspec.Comman
 			inv.completeValues(cmd, f.Name, f.Formats)
 		}
 		if c.Custom != nil {
-			inv.customFlags(fs, c.Custom)
+			inv.customFlags(fs, c)
 		}
 	}
 	inv.completeChoices(cmd, c)

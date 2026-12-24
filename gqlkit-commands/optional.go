@@ -51,10 +51,13 @@ func (sc *valueScope) planLookups(g *gathered, c *commandspec.Command, args []*c
 		lacking = append(lacking, short{a, missing})
 	}
 	unused := func(open []*commandspec.Arg) error {
-		read := sc.valuesRead(g, open)
+		read, err := sc.valuesRead(g, open, true)
+		if err != nil {
+			return err
+		}
 		for _, s := range lacking {
 			if sc.typedUnread(s.a, read) != "" {
-				_, err := sc.forArg(s.a).value(s.missing, true) // says what is not set, and what gives it
+				_, err := sc.forArg(s.a).value(s.missing) // says what is not set, and what gives it
 				return sc.orItself(g, c, s.a, err)
 			}
 		}
@@ -65,15 +68,16 @@ func (sc *valueScope) planLookups(g *gathered, c *commandspec.Command, args []*c
 	if err != nil {
 		return cmp.Or(unused(asked), err) // what the typed flag lacks says more than what the object does
 	}
-	if err := sc.refuseTwice(g, c, open); err != nil {
-		return err
-	}
 	if err := sc.refuseSplit(g, c, open); err != nil {
 		return err
 	}
 	if err := unused(open); err != nil {
 		return err
 	}
+	if err := sc.refuseUnread(g, c, open, true); err != nil {
+		return err
+	}
+	g.open = open
 	for _, a := range open {
 		if err := sc.lookupReady(a); err != nil {
 			return sc.orItself(g, c, a, err)
@@ -93,10 +97,22 @@ func (sc *valueScope) lookedUpEmpty(g *gathered, a *commandspec.Arg) (bool, erro
 	if err != nil || missing == "" {
 		return false, err
 	}
-	if sc.typedUnread(a, sc.valuesRead(g, nil)) != "" {
-		_, err = sc.value(missing, true)
+	return true, sc.foundNothing(g, a, missing)
+}
+
+// foundNothing leaves argument a out, as the lookup of the value called
+// missing found nothing. That is an error where the person typed a flag for a,
+// and nothing else the run sends reads it.
+func (sc *valueScope) foundNothing(g *gathered, a *commandspec.Arg, missing string) error {
+	if g.turn < turnLookup {
+		return nil // nothing was looked up: refuseUnread has its say
 	}
-	return true, err
+	g.left[a] = true
+	read, err := sc.valuesRead(g, g.open, true)
+	if err == nil && g.fs.cc != nil && sc.typedUnread(a, read) != "" {
+		_, err = sc.forArg(a).value(missing)
+	}
+	return err
 }
 
 // sourceLacks is the first value that a's source cannot do without and that
@@ -225,59 +241,6 @@ func (sc *valueScope) waitsForAPI(a *commandspec.Arg) (bool, error) {
 		}
 	}
 	return false, nil
-}
-
-// valuesRead are the values that filled an argument or that the lookups of
-// open read; one the call gives itself is not read.
-func (sc *valueScope) valuesRead(g *gathered, open []*commandspec.Arg) map[string]bool {
-	read := map[string]bool{}
-	for a := range g.sourced {
-		if a.Source.Value != "" {
-			read[a.Source.Value] = true
-		}
-	}
-	for _, a := range open {
-		for _, name := range sc.list.SourceValues(a) {
-			if _, given := sc.given[name]; !given || a.Source.Value != "" {
-				read[name] = true
-			}
-		}
-	}
-	return read
-}
-
-// typedUnread is a value of a's source whose flag the person typed and that
-// is not in read, "" when there is none. A flag that is an argument's own too
-// gave that argument.
-func (sc *valueScope) typedUnread(a *commandspec.Arg, read map[string]bool) string {
-	for _, name := range sc.list.SourceValues(a) {
-		if !read[name] && sc.typed(name) && !sc.sharedFlag(name) {
-			return name
-		}
-	}
-	return ""
-}
-
-// refuseTwice refuses a value's flag typed beside the very argument it would
-// give, when nothing else reads it: one of the two would be dropped without
-// a word. pending are the arguments that may still read it. A command with
-// Go code of its own may read any value, so it is left alone.
-func (sc *valueScope) refuseTwice(g *gathered, c *commandspec.Command, pending []*commandspec.Arg) error {
-	if g.fs.cc == nil || c.Custom != nil {
-		return nil
-	}
-	read := sc.valuesRead(g, pending)
-	for _, a := range c.Args {
-		_, given := getVar(g.vars, a)
-		given = given || a.Field != "" && g.gave[a.Var] && objectSays(g.vars, a)
-		if !given || g.sourced[a] {
-			continue
-		}
-		if name := sc.typedUnread(a, read); name != "" {
-			return usage("--%s has nothing to fill: %s is given itself; give one of the two", specText(*sc.list.Values[name].Flag), specText(a.Name))
-		}
-	}
-	return nil
 }
 
 // flagsFor are the flags of the values that argument a's source still lacks

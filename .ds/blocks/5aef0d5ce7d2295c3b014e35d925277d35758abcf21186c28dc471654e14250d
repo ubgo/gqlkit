@@ -1,0 +1,14 @@
+func refused(h *commands.HookCtx) error {
+	var answer map[string]struct { // by the root field: renameWidget
+		UserErrors []struct{ Message string }
+	}
+	if err := json.Unmarshal(h.Data, &answer); err != nil {
+		return err
+	}
+	for _, payload := range answer {
+		if len(payload.UserErrors) > 0 {
+			return commands.Exit(commandspec.ExitConflict, commandspec.CodeConflict, "the API refused the change: "+payload.UserErrors[0].Message)
+		}
+	}
+	return nil
+}

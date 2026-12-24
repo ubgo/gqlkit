@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -45,11 +46,10 @@ import (
 //     custom command's declared flags, its int and bool ones read here
 //     as an argument's are (Flags.Int and Flags.Bool read them the same
 //     way); admitVars reads api graphql's --var NAME=VALUE and
-//     --var-stdin NAME (text where the document declares the variable a
-//     String or ID, else JSON when it parses, else text; a variable passed
-//     to a secret argument of the list only from stdin; one the document
-//     declares of a type the list knows is admitted as a field of that
-//     type, admitVarTypes); admitSelect
+//     --var-stdin NAME (varValue reads the text as a flag of the type the
+//     document declares, where the list knows it, else as JSON when it
+//     parses, else as text; admitVarTypes checks it as a field of that type;
+//     a variable passed to a secret argument only from stdin); admitSelect
 //     checks --select is the contents of one selection set.
 //   - asServed (instage_served.go) is the call as the server acts on it,
 //     its defaults in place at every depth, for a confirmation to judge.
@@ -69,6 +69,9 @@ const (
 	// positional word, the items of a list flag or a variadic positional.
 	// Only it may name a file or stdin (typedText).
 	inText inWay = iota
+	// inReadText is a value's flag whose file or stdin is read already, its
+	// list items apart (admitTypedValues).
+	inReadText
 	// inValueText is a named value's text no person typed: the app's
 	// setting, a default, what a lookup found. It is the value itself: an
 	// answer that could name a file would have it read and sent.
@@ -82,7 +85,7 @@ const (
 	// (goValue).
 	inData
 	// inPicked is the data a list lookup found for the argument: as inData,
-	// and a number for a String is its text (pickedText).
+	// and text is read as the flag's is (pickedValue).
 	inPicked
 )
 
@@ -114,7 +117,9 @@ func (inv *invocation) admit(a *commandspec.Arg, in inValue) (any, error) {
 			return nil, err
 		}
 		if in.way == inPicked {
-			v = pickedText(a, v)
+			if v, err = inv.pickedValue(a, v, label); err != nil {
+				return nil, err
+			}
 		}
 		return inv.admitData(a, v, label)
 	case inStdin, inPrompt:
@@ -122,8 +127,10 @@ func (inv *invocation) admit(a *commandspec.Arg, in inValue) (any, error) {
 	default:
 		v, err = inv.admitText(a, in, label)
 	}
-	if err == nil && v == nil {
-		return inv.admitData(a, v, label) // JSON null: where the type takes it
+	if err == nil && (v == nil || !in.items && a.List && takesJSON(a)) {
+		// Null, or the JSON of a whole list: checked over its type as data
+		// is, each item and null.
+		return inv.admitData(a, v, label)
 	}
 	return v, err
 }
@@ -185,11 +192,18 @@ func (inv *invocation) admitItems(a *commandspec.Arg, in inValue, label specText
 		at.at = specText(commandspec.EnvName(a.Name)) // IDS[1], not "IDS (or --ids)[1]"
 	}
 	w := newWalk()
-	for i, s := range commandspec.ListItems(inv.list, a, in.words) {
+	words := in.words
+	if in.way != inReadText {
+		words = commandspec.ListItems(inv.list, a, words)
+	}
+	if slices.ContainsFunc(in.words, func(s string) bool { return commandspec.ListForID(a, s) }) {
+		return nil, usage("%s takes one ID at a time, not a JSON list of them; give each on its own", label)
+	}
+	for i, s := range words {
 		if err := emptySecret(&commandspec.Arg{Type: item, Required: strings.HasSuffix(item, "!")}, s, inText, at.nth(i).at); err != nil {
 			return nil, err
 		}
-		if commandspec.EmptyItem(inv.list, a, s) {
+		if in.way != inReadText && commandspec.EmptyItem(inv.list, a, s) {
 			return nil, emptyItem(label)
 		}
 		s, err := inv.typedText(a, in.way, s)
