@@ -139,7 +139,7 @@ func (m *Model) Page(c *commandspec.Command, p commandspec.PagingSpec) error {
 			return fmt.Errorf("Page %s: %s does not have the %s shape (%s); name its parts (Limit, Cursor, Next, HasNext, Items)", c.Name, f.Name, p.Style, g.shapeNeeds(p.Style))
 		}
 		if len(got.lists) > 1 {
-			return fmt.Errorf("Page %s: the answer of %s has more than one list (%s), and the %s style alone cannot tell which holds the items; name its parts: %s, and Items, one of these lists", c.Name, f.Name, strings.Join(got.lists, ", "), p.Style, partsText(*got.paging))
+			return m.g.severalLists(c.Name, f, p.Style, *got)
 		}
 		got.paging.Max = p.Max
 		sh = *got

@@ -30,22 +30,22 @@
   |   conn: conn looks like relay paging; page it in a hook: m.Page(m.Field("conn"), commandspec.PagingSpec{Style: "relay"})
   |   edge-conn: edgeConn looks like relay paging; page it in a hook: m.Page(m.Field("edgeConn"), commandspec.PagingSpec{Style: "relay"})
   |   edge-off: edgeOff looks like offset paging; page it in a hook: m.Page(m.Field("edgeOff"), commandspec.PagingSpec{Style: "offset", Limit: "limit", Offset: "offset", Items: "[.edges[].node]"})
-  |   orders-cur: ordersCur looks like cursor paging; its answer has more than one list, so the style alone cannot page it; in a hook, page it with Limit: "limit", Cursor: "after", Next: ".nextCursor", Items: ".facets" and Items, the one of .facets, .orders that holds the items
+  |   orders-cur: ordersCur looks like cursor paging; its answer has more than one list (.facets, .orders), and .orders looks like the items; if it is, page it in a hook: m.Page(m.Field("ordersCur"), commandspec.PagingSpec{Style: "cursor", Limit: "limit", Cursor: "after", Next: ".nextCursor", Items: ".orders"})
   | notes:
   |   command edge-off: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
   |   command orders-cur: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
 
 ## probe J16: a style alone where an answer has two lists
-  | error: commandgen: hook: Page orders: the answer of orders has more than one list (.warnings, .orders), and the offset style alone cannot tell which holds the items; name its parts: Limit: "limit", Offset: "offset", Items: ".warnings", and Items, one of these lists ⏎(no newline)
+  | error: commandgen: hook: Page orders: the answer of orders has more than one list (.warnings, .orders), and the offset style alone cannot tell which holds the items; if .orders does, name its parts: Limit: "limit", Offset: "offset", Items: ".orders" ⏎(no newline)
 
 ## probe J16: the cursor style too
-  | error: commandgen: hook: Page orders-cur: the answer of ordersCur has more than one list (.facets, .orders), and the cursor style alone cannot tell which holds the items; name its parts: Limit: "limit", Cursor: "after", Next: ".nextCursor", Items: ".facets", and Items, one of these lists ⏎(no newline)
+  | error: commandgen: hook: Page orders-cur: the answer of ordersCur has more than one list (.facets, .orders), and the cursor style alone cannot tell which holds the items; if .orders does, name its parts: Limit: "limit", Cursor: "after", Next: ".nextCursor", Items: ".orders" ⏎(no newline)
 
 ## probe J15, J16: what the hints say of both
   | conn: conn looks like relay paging; page it in a hook: m.Page(m.Field("conn"), commandspec.PagingSpec{Style: "relay"})
   | edge-conn: edgeConn looks like relay paging; page it in a hook: m.Page(m.Field("edgeConn"), commandspec.PagingSpec{Style: "relay"})
   | edge-off: edgeOff looks like offset paging; page it in a hook: m.Page(m.Field("edgeOff"), commandspec.PagingSpec{Style: "offset", Limit: "limit", Offset: "offset", Items: "[.edges[].node]"})
-  | orders-cur: ordersCur looks like cursor paging; its answer has more than one list, so the style alone cannot page it; in a hook, page it with Limit: "limit", Cursor: "after", Next: ".nextCursor", Items: ".facets" and Items, the one of .facets, .orders that holds the items ⏎(no newline)
+  | orders-cur: ordersCur looks like cursor paging; its answer has more than one list (.facets, .orders), and .orders looks like the items; if it is, page it in a hook: m.Page(m.Field("ordersCur"), commandspec.PagingSpec{Style: "cursor", Limit: "limit", Cursor: "after", Next: ".nextCursor", Items: ".orders"}) ⏎(no newline)
 
 ## probe J15: the hint as printed
   | built ⏎(no newline)

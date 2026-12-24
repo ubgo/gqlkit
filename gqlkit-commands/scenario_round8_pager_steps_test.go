@@ -23,7 +23,7 @@ func round8PagerProbes() []scenProbe {
 	return []scenProbe{
 		page("J16: a style alone where an answer has two lists", "orders", "warnings", commandspec.PagingSpec{Style: commandspec.PagingOffset}),
 		page("J16: the cursor style too", "ordersCur", "facets", commandspec.PagingSpec{Style: commandspec.PagingCursor}),
-		{note: "J15, J16: what the hints say of both", builds: true, reports: []string{`Items: "[.edges[].node]"`, ".facets", ".orders"}, report: func(res *commandgen.Result, _ error) string {
+		{note: "J15, J16: what the hints say of both", builds: true, reports: []string{`Items: "[.edges[].node]"`, ".facets", `Items: ".orders"`}, report: func(res *commandgen.Result, _ error) string {
 			var hints []string
 			for _, line := range strings.Split(res.Summary.Text(), "\n") {
 				if strings.Contains(line, "m.Page(") || strings.Contains(line, ".orders") {
