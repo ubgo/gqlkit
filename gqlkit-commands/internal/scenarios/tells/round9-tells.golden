@@ -6,6 +6,8 @@
   | changes that run without asking:
   |   drop (drop)
   |   make-site (makeSite)
+  | notes:
+  |   FillAll("org", "Org") fills all, drop; not between, body, color, day, json, labels, login, make-site, parts, power, powers, texts, time, whole, widget, yes
 
 ## probe K29: a short form the runner has
   | error: commandgen: command widget: -o is given by both argument id and the runner's output flag (Config.Flags renames it, NoFlags leaves it out); give one another name in a hook ⏎(no newline)

@@ -113,7 +113,7 @@ func (g *generator) checkPaging(c *commandspec.Command) error {
 	if c.Kind != commandspec.KindQuery {
 		return errors.New("the setting Paging is for queries, and this is a mutation")
 	}
-	errs := g.strayParts(p)
+	errs := append(g.strayParts(p), checkPartsAgree(p)...)
 	bad := func(format string, args ...any) { errs = append(errs, fmt.Errorf(format, args...)) }
 	args := pageArgs(p)
 	for i, part := range args {
@@ -153,7 +153,7 @@ func (g *generator) checkPaging(c *commandspec.Command) error {
 		switch {
 		case err != nil:
 			bad("Paging.%s %w; %s", part.setting, err, g.fieldsThere(answer))
-		case t.Elem != nil, g.isObject(t), part.kinds != nil && !slices.Contains(part.kinds, g.kindOf(t.Name())):
+		case t.Elem != nil, g.isObject(t), part.kinds == nil && g.kindOf(t.Name()) == commandspec.ArgBool, part.kinds != nil && !slices.Contains(part.kinds, g.kindOf(t.Name())):
 			bad("Paging.%s: %s is %s, which cannot be a %s; %s", part.setting, part.name, t, pageWords[part.setting], g.fieldsThere(answer))
 		}
 	}

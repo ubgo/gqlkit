@@ -1,6 +1,6 @@
 # Generator reference
 
-Everything `gen/main.go` can set, in one place, and what the generator writes from it. For a first program see [Getting started](getting-started.md); for hooks step by step, [Shape the commands](hooks.md). The packages are `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen` and `.../pkg/commandspec`.
+Everything `gen/main.go` can set, and what is written from it. For a first program see [Getting started](getting-started.md); for hooks step by step, [Shape the commands](hooks.md). The packages are `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen` and `.../pkg/commandspec`.
 
 ## Contents
 
@@ -49,11 +49,11 @@ func options() []commandgen.Option {
 ```
 <!-- /ds:block hash=386881 -->
 
-`Generate` reads the schema, runs the hooks, checks the result, compiles the new package in a temporary folder beside `Output` and only then replaces the files there. It deletes files of its own it no longer writes, and touches no other. With an error nothing changes. It needs the `go` command, and the library in your `go.mod` (`go get github.com/ubgo/gqlkit/gqlkit-commands`).
+`Generate` reads the schema, runs the hooks, checks the result, compiles the new package in a temporary folder beside `Output` and only then replaces its own files there. With an error nothing changes. It needs the `go` command, and the library in your `go.mod` (`go get github.com/ubgo/gqlkit/gqlkit-commands`).
 
 `Build` does the same without compiling and writing. It returns the model, the files and the summary, for [tests](hooks.md#when-a-hook-is-wrong).
 
-`Summary.Text()` lists facts: what is paged, which lists are fetched once, which changes run without asking, and names the generator settled by itself.
+`Summary.Text()` lists facts: what is paged or fetched once, which changes run without asking, what each `FillAll` fills, and what the generator settled by itself.
 
 ## Config
 
@@ -86,7 +86,7 @@ A hook gets the `*Model`: the list of commands with every field open, `m.Schema`
 
 | Call | What it does |
 |---|---|
-| `m.Field("todos")`, `m.Query`, `m.Mutation`, `m.Command("todo list")` | Find a command, or nil. |
+| `m.Query("todos")`, `m.Mutation("addTodo")`, `m.Field`, `m.Command("todo list")` | Find a command, or nil. `m.Field`, `m.Edit` and `m.Rename` refuse a name that is both. |
 | `m.Edit("todos", func(c) error)` | Change a command; an error where there is none. |
 | `m.Rename("todos", "todo ls")` | Name it. |
 | `m.Positional(c, "id", "tags...")` | Take arguments as words. |
@@ -95,7 +95,7 @@ A hook gets the `*Model`: the list of commands with every field open, `m.Schema`
 | `m.Select(c, "id name owner { name }")` | Choose the fields it asks for; of one item where it is paged. |
 | `m.Page(c, commandspec.PagingSpec{...})` | [Page it](paging.md). |
 | `m.Document("Viewer", "query { me { id } }")` | Declare a request of your own: `ViewerOp`, `ViewerVars` and `ViewerResult` are generated. |
-| `m.Copy(c, "variable export")` | A second command of the same operation. |
+| `m.Copy(c, "variable export")` | A second command of the operation; `m.FillAll` reaches it. |
 | `m.Add(&commandspec.Command{...})`, `m.Remove(c)` | Add a [command written in Go](#commands-written-in-go), or drop one. |
 | `m.Operation(c)` | The operation behind a command, with its directives and description. |
 
@@ -113,18 +113,18 @@ A hook gets the `*Model`: the list of commands with every field open, `m.Schema`
 | `Sensitive` | Its answer holds a secret no field is marked for: `Request.Sensitive` tells your Sender not to log it. |
 | `NoFlags` | Flags of the library it does not take. |
 | `Custom` | [Go of the app](#commands-written-in-go) around it (`ModeWrap`) or instead of a request (`ModeAdd`). |
-| `Kind`, `Field`, `Returns`, `List`, `Document`, `Selection`, `Paging` | Written by the generator, for hooks and tests to read. |
+| `Kind`, `Field`, `Returns`, `List`, `Document`, `Selection`, `Paging` | The generator's, to read. |
 
 ## Argument fields
 
-`Flag`, `Short`, `Doc`, `Default`, `Choices`, `Bool`, `Invert`, `File`, `Secret` and `SecretFields` are yours to set; [the hooks guide](hooks.md#step-5--change-single-flags) says what each does. `Name`, `Type`, `Kind`, `List` and `Required` come from the schema. `Positional`, `Fill` and `Set` are set with the helpers above.
+`Flag`, `Short`, `Doc`, `Default`, `Choices`, `Bool`, `Invert`, `File`, `Secret` and `SecretFields` are yours to set; [the hooks guide](hooks.md#step-5--change-single-flags) says what each does. `Name`, `Var`, `Field`, `Type`, `Kind`, `List` and `Required` come from the schema. `Positional`, `Fill` and `Set` are set with the helpers above.
 
 ## Commands written in Go
 
 A command of your own is declared here and written in the app:
 
 <!-- ds:block id=custom-own-qatb5sd9 -->
-**ownCommands** · [`examples/commands/custom/gen/main.go:133-162`](../../examples/commands/custom/gen/main.go#L133-L162)
+**ownCommands** · [`examples/commands/custom/gen/main.go:131-160`](../../examples/commands/custom/gen/main.go#L131-L160)
 
 ```go
 func ownCommands(m *commandgen.Model) error {
@@ -170,7 +170,7 @@ func ownCommands(m *commandgen.Model) error {
 | `Flags` | Its flags: `string`, `bool`, `int`, `strings` or `duration`, with `Doc`, `Short`, `Required`, `Choices`. |
 | `DryRun`, `Asks` | Give it `--dry-run` and `--yes`. The output flags come with `Command.Output`. |
 
-A command has only the flags it says it uses. [The app's Go](runner.md) shows the handlers.
+[The app's Go](runner.md) shows the handlers.
 
 ## Settings of the whole list
 
@@ -188,7 +188,7 @@ A command has only the flags it says it uses. [The app's Go](runner.md) shows th
 ## Errors and exit codes
 
 <!-- ds:block id=errorcodes-acz8vdjd -->
-**errorCodes** · [`examples/commands/acme/gen/main.go:164-173`](../../examples/commands/acme/gen/main.go#L164-L173)
+**errorCodes** · [`examples/commands/acme/gen/main.go:150-159`](../../examples/commands/acme/gen/main.go#L150-L159)
 
 ```go
 func errorCodes(m *commandgen.Model) error {
@@ -289,8 +289,6 @@ Never edit these files. Commit them: the git diff reviews a hook or a schema cha
 
 A required value is a value and an optional one a pointer. A nullable field of an input object is a `commands.Opt[T]`, since JSON can say `null` there, which clears a field, and a pointer cannot tell that from a field left out: `commands.Some(v)`, `commands.Null[T]()`, `v.Get()`. An ID is a `commands.ID`, a time a `commands.Time`, a decimal a `json.Number` with every digit kept, an `ArgString` scalar its own type, one without a kind a `json.RawMessage`, and a secret a `commands.Secret`, which prints `[redacted]`.
 
-There is no `any`: a renamed argument stops compiling where your Go uses it.
-
 ## What fails the generation
 
 The message names the command and both settings.
@@ -304,16 +302,18 @@ The message names the command and both settings.
 | Two shapes for one flag | two of `File`, `Bool`, `Invert`; `Secret` with `Positional`, `Default`, `File` or `Choices` |
 | A setting with nothing to do | `Choices`, `File` or `Bool` beside a fill without a flag |
 | A question that misleads | `{nme}`, a secret, a word the paging writes; no `--yes` where a command asks (`Config.Flags`, `NoFlags`) |
-| One name for two | two commands, two flags or two aliases; a function of `Code` in two roles or with two types |
+| One name for two | two commands, flags or aliases; a function of `Code` in two roles or with two types |
 | A name the schema does not have | an argument, a secret field, a column, a part of the paging, a field of a template |
 | A secret's namesake in neither list | `Fields: "Variable.value"`, and a `Note.value` |
 | A value that does not fit | `Default: "ten"` on an `Int`; an age (`7d`); `Choices` without the schema's default |
 | A required argument nobody can give | dropped by `FilterArgs`, or left without flag, word, fill and default |
 | An optional object the app or a page makes | another field is [required or has a default](fills.md#what-a-filled-argument-accepts) |
 | Two hooks | one setting, two values |
-| A flag or word that would mean another argument than in the last `describe.json` | the message has the lines that settle it |
+| A refusal the hook drops | `m.Fill(c, "nope", "Nope")` without its error |
+| A changed fact of the schema | `c.Kind`, `Arg.Type`, `m.Schema` |
+| A command, flag, word, enum value or answer field that meant something else in the last generation | the message says how to settle it |
 
-A clash that the schema alone makes does not fail: an API argument called `output` keeps `--output`, the library's flag is `--cli-output` on that command, and the summary says so.
+A clash that the schema alone makes does not fail in a new package: an argument `output` keeps `--output`, the library's flag is `--cli-output` there, and the summary says so.
 
 `Mount` checks the rest: a missing function in `Code`, and a command's flag your root has.
 

@@ -14,6 +14,7 @@
   |   command sheep: --output is the API's argument output; the runner's flag is --cli-output here
   |   command sheet: --output is the API's argument output; the runner's flag is --cli-output here
   |   command shops: --zip would be the flag of several arguments, so place.zip is --place-zip
+  |   size has different types in Loud and Soft, so an answer calls it Loud_size and Soft_size (m.Select can name them): sound
 
 ## probe J4: a secret that is a file
   | error: commandgen: command sheep: argument output has both Secret and File; use one ⏎(no newline)

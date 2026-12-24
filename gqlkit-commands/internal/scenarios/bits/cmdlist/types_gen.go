@@ -240,7 +240,7 @@ type SoundVars struct{}
 type SoundResult struct {
 	Typename string       `json:"__typename"`
 	ID       *commands.ID `json:"id,omitzero"`
-	Size     *int         `json:"size,omitzero"`
+	LoudSize *int         `json:"Loud_size,omitzero"`
 	SoftSize *string      `json:"Soft_size,omitzero"`
 }
 

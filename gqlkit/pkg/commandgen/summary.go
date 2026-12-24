@@ -71,6 +71,10 @@ func (g *generator) makeSummary() Summary {
 	for _, field := range sortedKeys(g.leftOut) {
 		s.Notes = append(s.Notes, fmt.Sprintf("%s is deprecated, so the answer leaves it out (m.Select can name it): %s", field, strings.Join(g.leftOut[field], ", ")))
 	}
+	for _, line := range sortedKeys(g.shared) {
+		s.Notes = append(s.Notes, line+": "+strings.Join(g.shared[line], ", "))
+	}
+	s.Notes = append(s.Notes, append(g.filledAll(), g.namesakes()...)...)
 	if sub := g.schema.Subscription; sub != nil {
 		for _, f := range sub.Fields {
 			s.Notes = append(s.Notes, fmt.Sprintf("subscription %s: left out (subscriptions are not commands)", f.Name))

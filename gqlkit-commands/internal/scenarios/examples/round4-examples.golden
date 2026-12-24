@@ -11,6 +11,8 @@
   |   todo create (createTodo)
   |   todo update (updateTodo)
   |   user upsert (upsertUser)
+  | notes:
+  |   message is secret in query echo, and not in query fail: a value there is typed and shown; mark it Secret (or SecretFields) if it is one
 
 ## E1: a secret variable of api graphql is redacted in a dry run
 $ acme api graphql --query 'query($m: String!){ echo(message: $m) }' --var-stdin m --dry-run

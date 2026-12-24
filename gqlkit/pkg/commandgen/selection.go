@@ -32,18 +32,7 @@ func (g *generator) defaultSelection(def *ast.Definition) string {
 
 func (g *generator) selectionOf(def *ast.Definition, level int, onPath map[string]bool) string {
 	if def.Kind == ast.Union {
-		parts := []string{typenameField}
-		taken := map[string]string{}
-		for _, m := range def.Types {
-			md := g.schema.Types[m]
-			if md == nil {
-				continue
-			}
-			if inner := g.leaves(md, taken); inner != "" {
-				parts = append(parts, "... on "+m+" { "+inner+" }")
-			}
-		}
-		return strings.Join(parts, " ")
+		return g.membersOf(def)
 	}
 	return g.fieldsOf(def, level, onPath, "")
 }
@@ -77,53 +66,31 @@ func (g *generator) fieldsOf(def *ast.Definition, level int, onPath map[string]b
 	return strings.Join(parts, " ")
 }
 
-// leaves is a union member's scalar and enum fields. taken holds the type
-// of every name the members before it answer: GraphQL refuses a document
-// that asks for one name with two types (String and String! are two), so
-// such a field is asked for as <Member>_<field>.
-func (g *generator) leaves(def *ast.Definition, taken map[string]string) string {
-	var out []string
-	for _, f := range g.selectable(def) {
-		if fd := g.schema.Types[f.Type.Name()]; fd != nil && isComposite(fd) {
-			continue
-		}
-		key, typ := f.Name, f.Type.String()
-		if t, ok := taken[key]; ok && t != typ {
-			for key = def.Name + "_" + f.Name; taken[key] != "" || def.Fields.ForName(key) != nil; {
-				key += "_"
-			}
-		}
-		taken[key] = typ
-		if key != f.Name {
-			out = append(out, key+": "+f.Name)
-			continue
-		}
-		out = append(out, f.Name)
-	}
-	return strings.Join(out, " ")
-}
-
 // selectable is the fields a default selection may name: no introspection
 // fields, none that need an argument, none FilterFields drops, and none
 // deprecated (the schema says to stop reading them; --select can
-// still ask for one).
+// still ask for one), but the one that says whether another is secret.
 func (g *generator) selectable(d *ast.Definition) []*ast.FieldDefinition {
 	var out []*ast.FieldDefinition
 	for _, f := range d.Fields {
-		if strings.HasPrefix(f.Name, "__") || deprecation(f.Directives) != nil || !g.keepField(d, f) {
+		if strings.HasPrefix(f.Name, "__") || deprecation(f.Directives) != nil && !g.decides(d, f.Name) || !g.keepField(d, f) {
 			continue
 		}
-		needsArg := false
-		for _, a := range f.Arguments {
-			if a.Type.NonNull && a.DefaultValue == nil {
-				needsArg = true
-			}
-		}
-		if !needsArg {
+		if neededArg(f) == "" {
 			out = append(out, f)
 		}
 	}
 	return out
+}
+
+// neededArg is an argument that a field cannot be asked for without, or "".
+func neededArg(f *ast.FieldDefinition) string {
+	for _, a := range f.Arguments {
+		if a.Type.NonNull && a.DefaultValue == nil {
+			return a.Name
+		}
+	}
+	return ""
 }
 
 // keepField applies FilterFields.

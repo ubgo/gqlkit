@@ -87,7 +87,7 @@ var config = commandgen.Config{
 Then the rest of the file: which fields become commands, and the hook that shapes them:
 
 <!-- ds:block id=starthook-9cpjyaxd -->
-**keep** · [`examples/commands/start/gen/main.go:35-66`](../../examples/commands/start/gen/main.go#L35-L66)
+**keep** · [`examples/commands/start/gen/main.go:35-63`](../../examples/commands/start/gen/main.go#L35-L63)
 
 ```go
 var keep = map[string]bool{"todo": true, "todos": true, "users": true, "createTodo": true, "updateTodo": true, "deleteTodo": true, "requestHeader": true}
@@ -109,6 +109,7 @@ func shape(m *commandgen.Model) error {
 			return err
 		}
 	}
+	m.Mutation("deleteTodo").Confirm = &commandspec.Confirm{Message: "Delete todo {id}?"}
 	return errors.Join(
 		m.Rename("requestHeader", "request-header"),
 		m.Edit("todos", func(c *commandspec.Command) error {
@@ -116,14 +117,10 @@ func shape(m *commandgen.Model) error {
 				Style: commandspec.PagingOffset, Limit: "pagination.limit", Offset: "pagination.offset",
 			})
 		}),
-		m.Edit("deleteTodo", func(c *commandspec.Command) error {
-			c.Confirm = &commandspec.Confirm{Message: "Delete todo {id}?"}
-			return nil
-		}),
 	)
 }
 ```
-<!-- /ds:block hash=47c856 -->
+<!-- /ds:block hash=564472 -->
 
 - `Filter`: which root fields become commands. Leave it out and every field does.
 - `Hook`: everything else, in Go. Here: the name and summary `describe` and `llms.txt` show; `id` and `name` taken as words (`acme todo get 1`); a name for `requestHeader`, which has no verb; offset paging for `todos`, with the two arguments that page it named, so `todo list` gets `--all` and `--limit`; and a question before `todo delete`.

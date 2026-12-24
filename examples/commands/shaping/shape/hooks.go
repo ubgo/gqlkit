@@ -49,9 +49,9 @@ func Names(m *commandgen.Model) error {
 // ds:def id=shaping-positions-meudztve
 func Positions(m *commandgen.Model) error {
 	return errors.Join(
-		m.Edit("widget", func(c *commandspec.Command) error { return m.Positional(c, "id") }),
-		m.Edit("deleteWidget", func(c *commandspec.Command) error { return m.Positional(c, "id") }),
-		m.Edit("tagWidgets", func(c *commandspec.Command) error { return m.Positional(c, "tag", "ids...") }),
+		m.Positional(m.Query("widget"), "id"),
+		m.Positional(m.Mutation("deleteWidget"), "id"),
+		m.Positional(m.Mutation("tagWidgets"), "tag", "ids..."),
 	)
 }
 
@@ -59,18 +59,13 @@ func Positions(m *commandgen.Model) error {
 // switch for the two sort orders.
 // ds:def id=shaping-flags-k2v7qd4m
 func Flags(m *commandgen.Model) error {
-	return errors.Join(
-		m.Edit("widgets", func(c *commandspec.Command) error {
-			c.Arg("color").Short = "c"
-			sort := c.Arg("sort")
-			sort.Bool = &commandspec.BoolMap{Flag: "newest", True: "NEWEST", False: "NAME"}
-			return nil
-		}),
-		m.Edit("createWidget", func(c *commandspec.Command) error {
-			c.Arg("input.color").Default = "GREEN"
-			return nil
-		}),
-	)
+	m.Mutation("createWidget").Arg("input.color").Default = "GREEN"
+	return m.Edit("widgets", func(c *commandspec.Command) error {
+		c.Arg("color").Short = "c"
+		sort := c.Arg("sort")
+		sort.Bool = &commandspec.BoolMap{Flag: "newest", True: "NEWEST", False: "NAME"}
+		return nil
+	})
 }
 
 // Safety asks before the mutations that lose data: always before every widget
@@ -78,16 +73,9 @@ func Flags(m *commandgen.Model) error {
 // DeletesOrders (main.go) says so.
 // ds:def id=shaping-safety-stpyuqf6
 func Safety(m *commandgen.Model) error {
-	return errors.Join(
-		m.Edit("archiveWidgets", func(c *commandspec.Command) error {
-			c.Confirm = &commandspec.Confirm{Message: "Archive the {color} widgets?"}
-			return nil
-		}),
-		m.Edit("deleteWidget", func(c *commandspec.Command) error {
-			c.Confirm = &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: "DeletesOrders"}
-			return nil
-		}),
-	)
+	m.Mutation("archiveWidgets").Confirm = &commandspec.Confirm{Message: "Archive the {color} widgets?"}
+	m.Mutation("deleteWidget").Confirm = &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: "DeletesOrders"}
+	return nil
 }
 
 // Trim leaves out what nobody should type: a mutation the API team never
@@ -105,14 +93,7 @@ func Trim(m *commandgen.Model) error {
 	for _, c := range undescribed { // collected first: Remove changes m.Commands
 		m.Remove(c)
 	}
-	return errors.Join(
-		m.Edit("resetDemo", func(c *commandspec.Command) error {
-			c.Hidden = true
-			return nil
-		}),
-		m.Edit("salesReport", func(c *commandspec.Command) error {
-			c.NoFlags = []string{commandspec.FlagJQ, commandspec.FlagJSON}
-			return nil
-		}),
-	)
+	m.Mutation("resetDemo").Hidden = true
+	m.Query("salesReport").NoFlags = []string{commandspec.FlagJQ, commandspec.FlagJSON}
+	return nil
 }

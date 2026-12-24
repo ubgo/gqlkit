@@ -58,21 +58,16 @@ Times are ages in a table and as the server sent them everywhere else. A table n
 A command asks the server for the fields it prints. `m.Select` sets them:
 
 <!-- ds:block id=tokens-82rkm42g -->
-**tokens** · [`examples/commands/output/gen/main.go:123-132`](../../examples/commands/output/gen/main.go#L123-L132)
+**tokens** · [`examples/commands/output/gen/main.go:123-127`](../../examples/commands/output/gen/main.go#L123-L127)
 
 ```go
 func tokens(m *commandgen.Model) error {
-	return errors.Join(
-		m.Edit("tokens", func(c *commandspec.Command) error { return m.Select(c, "id name createdAt") }),
-		m.Edit("createToken", func(c *commandspec.Command) error {
-			c.Secrets = commandspec.SecretsShow
-			c.Sensitive = true
-			return nil
-		}),
-	)
+	create := m.Mutation("createToken")
+	create.Secrets, create.Sensitive = commandspec.SecretsShow, true
+	return m.Select(m.Query("tokens"), "id name createdAt")
 }
 ```
-<!-- /ds:block hash=bcec52 -->
+<!-- /ds:block hash=a1f2d3 -->
 
 `--select` replaces them for one run, and `--jq` reshapes the answer:
 

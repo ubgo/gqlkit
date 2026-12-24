@@ -26,6 +26,10 @@
   |   sign-in (signIn)
   |   sw (sw)
   |   zone-word (zoneWord)
+  | notes:
+  |   FillAll("crew", "CrewID") fills list-crew, two-crew; not at-station, at-station-opt, clear, create-user, del-zone, keep, list, make-show, make-show-opt, make-show-req, many-zone, mk, move-user, one, pair, post, rm, save-bare, save-found, save-next, save-own, sign-in, sw, two, zone-word
+  |   FillAll("project", "ProjectID") fills list, one, rm; not at-station, at-station-opt, clear, create-user, del-zone, keep, list-crew, make-show, make-show-opt, make-show-req, many-zone, mk, move-user, pair, post, save-bare, save-found, save-next, save-own, sign-in, sw, two, two-crew, zone-word
+  |   FillAll("team", "TeamID") fills clear, list, two; not at-station, at-station-opt, create-user, del-zone, keep, list-crew, make-show, make-show-opt, make-show-req, many-zone, mk, move-user, one, pair, post, rm, save-bare, save-found, save-next, save-own, sign-in, sw, two-crew, zone-word
 
 ## probe K18: Required taken off what the API requires
   | error: commandgen: command sign-in: argument name: Required is the schema's, String!; a hook cannot change it ⏎(no newline)

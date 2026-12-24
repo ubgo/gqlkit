@@ -37,8 +37,10 @@
   |   unset-variables (unsetVariables)
   |   variable set (setVariable)
   | notes:
+  |   FillAll("projectId", "ProjectID") fills activity, backup list, certificate set, config upload, deploy list, health, latest, log list, quota, service create, service deploy, service get, service list, service restart, service scale, set-variables, unset-variables, variable get, variable list, variable set; not alert ack, archive-project, backup restore, close-incident, counters reset, deploy rollback, find, incident list, invite, logout, note add, now, port set, project create, project delete, project find, project free, project get, project list, project result, rename-project, tags, team get, team list, usage, user get, user list, user roles, version, whoami
   |   command backup restore: --dry-run is the API's argument dryRun; the runner's flag is --cli-dry-run here
   |   command set-variables: mutation setVariables would be "variable set", which is taken; rename it in a hook to choose
+  |   key is secret in TLSInput, and not in VariableInput, mutation setVariable and query variable: a value there is typed and shown; mark it Secret (or SecretFields) if it is one
 
 ## I21: the shell offers the choices of a word
 $ hand __complete user roles

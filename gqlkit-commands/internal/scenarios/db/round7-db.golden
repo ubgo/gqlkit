@@ -21,6 +21,9 @@
   |   users insert (insert_users_one)
   |   users insert-many (insert_users)
   |   users update-many (update_users)
+  | notes:
+  |   FillAll("tenant_id", "TenantID") fills invoices delete, invoices get, memberships delete, memberships get, move-invoice; not events delete-many, events get, events insert, events list, invoices delete-many, invoices insert, invoices insert-many, invoices list, invoices stats, invoices update, invoices update-many, memberships delete-many, memberships insert, memberships list, memberships update, rebuild-search-index, search-users, users delete, users delete-many, users get, users insert, users insert-many, users list, users stats, users update, users update-many
+  |   api_key is secret in users_insert_input, and not in users_set_input: a value there is typed and shown; mark it Secret (or SecretFields) if it is one
 
 ## I1: a list whose default is [] is not required
 $ db users insert --object-email e@example.com --on-conflict-constraint users_email_key

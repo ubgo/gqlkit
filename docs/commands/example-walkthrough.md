@@ -66,16 +66,12 @@ $ acme todo page --jq .totalCount
 ## Paging, questions and a secret
 
 <!-- ds:block id=behaviour-smk5f986 -->
-**behaviour** · [`examples/commands/acme/gen/main.go:100-126`](../../examples/commands/acme/gen/main.go#L100-L126)
+**behaviour** · [`examples/commands/acme/gen/main.go:100-120`](../../examples/commands/acme/gen/main.go#L100-L120)
 
 ```go
 func behaviour(m *commandgen.Model) error {
-	confirm := func(field, message string) error {
-		return m.Edit(field, func(c *commandspec.Command) error {
-			c.Confirm = &commandspec.Confirm{Message: message}
-			return nil
-		})
-	}
+	m.Mutation("deleteTodo").Confirm = &commandspec.Confirm{Message: "Delete todo {id}?"}
+	m.Mutation("completeAllTodos").Confirm = &commandspec.Confirm{Message: "Mark every todo done?"}
 	return errors.Join(
 		m.Edit("todos", func(c *commandspec.Command) error {
 			c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns("id", "text", "done", "priority", "USER=.user.name")}
@@ -87,8 +83,6 @@ func behaviour(m *commandgen.Model) error {
 			c.Output = &commandspec.CommandOutput{From: "[.edges[].node]", Columns: commandspec.Columns("id", "text", "done", "priority", "createdAt", "metadata")}
 			return nil
 		}),
-		confirm("deleteTodo", "Delete todo {id}?"),
-		confirm("completeAllTodos", "Mark every todo done?"),
 		m.Edit("echo", func(c *commandspec.Command) error {
 			message := c.Arg("message")
 			message.Secret, message.Doc = true, "the message, read from stdin"
@@ -97,7 +91,7 @@ func behaviour(m *commandgen.Model) error {
 	)
 }
 ```
-<!-- /ds:block hash=fddb11 -->
+<!-- /ds:block hash=3c7d15 -->
 
 ```console
 $ acme todo list --limit 1 -o table
@@ -114,35 +108,27 @@ $ echo hello | acme echo --message-stdin
 ## Flags
 
 <!-- ds:block id=inputs-5a9zjvkd -->
-**inputs** · [`examples/commands/acme/gen/main.go:132-155`](../../examples/commands/acme/gen/main.go#L132-L155)
+**inputs** · [`examples/commands/acme/gen/main.go:126-141`](../../examples/commands/acme/gen/main.go#L126-L141)
 
 ```go
 func inputs(m *commandgen.Model) error {
 	// --tags docs,demo is two tags (by default only enum lists split).
 	m.Flags.Lists.Comma = commandspec.CommaAll
-	return errors.Join(
-		m.Edit("updateTodo", func(c *commandspec.Command) error {
-			text := c.Arg("input.text")
-			text.File, text.Flag, text.Doc = true, "text-file", "the new text, read from a file"
-			return nil
-		}),
-		m.Edit("todos", func(c *commandspec.Command) error {
-			// --open sends done: false.
-			done := c.Arg("filter.done")
-			done.Invert, done.Doc = &commandspec.Invert{Flag: "open"}, "only todos not done"
-			return nil
-		}),
-		m.Edit("upsertUser", func(c *commandspec.Command) error {
-			// A default a hook sets is sent; the schema's own (USER) is
-			// only shown, the server applies it.
-			c.Arg("role").Default = "GUEST"
-			c.Arg("name").Short = "n"
-			return nil
-		}),
-	)
+	text := m.Mutation("updateTodo").Arg("input.text")
+	text.File, text.Flag, text.Doc = true, "text-file", "the new text, read from a file"
+	// A default a hook sets is sent; the schema's own (USER) is only shown, the
+	// server applies it.
+	user := m.Mutation("upsertUser")
+	user.Arg("role").Default, user.Arg("name").Short = "GUEST", "n"
+	return m.Edit("todos", func(c *commandspec.Command) error {
+		// --open sends done: false.
+		done := c.Arg("filter.done")
+		done.Invert, done.Doc = &commandspec.Invert{Flag: "open"}, "only todos not done"
+		return nil
+	})
 }
 ```
-<!-- /ds:block hash=0c6ebc -->
+<!-- /ds:block hash=35b5ad -->
 
 ```console
 $ acme todo list --open --dry-run

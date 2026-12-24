@@ -796,8 +796,8 @@ func shopsCommand(app *commands.App, _ Code) *cobra.Command {
 // SoundOp is the request of `bits sound`.
 var SoundOp = &commands.Operation[SoundVars, SoundResult]{
 	Command: "sound", Field: "sound", Kind: commands.KindQuery,
-	Document:  "query { sound { __typename ... on Loud { id size } ... on Soft { id Soft_size: size } } }",
-	Selection: "__typename ... on Loud { id size } ... on Soft { id Soft_size: size }",
+	Document:  "query { sound { __typename ... on Loud { id Loud_size: size } ... on Soft { id Soft_size: size } } }",
+	Selection: "__typename ... on Loud { id Loud_size: size } ... on Soft { id Soft_size: size }",
 	Nullable:  true,
 }
 

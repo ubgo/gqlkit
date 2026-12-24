@@ -16,12 +16,17 @@ type generator struct {
 	opts   *options
 	list   *commandspec.List
 	// ops is the operation of each generated command, generated the name
-	// Naming gave it, and selects the selection a hook gave.
+	// Naming gave it, a string of its own (nameIsHooks), and selects the selection a hook gave.
 	ops       map[*commandspec.Command]*Operation
 	generated map[*commandspec.Command]string
 	selects   map[*commandspec.Command]string
-	// written are the documents the generator wrote: a hook may only read them.
-	written map[*commandspec.Command]string
+	// facts are what the generator wrote into the structs a hook gets, by the
+	// struct, commandOf the command of each argument, and schemaText the schema:
+	// a hook may only read them. refused are the errors of the model's methods.
+	facts      map[any]facts
+	commandOf  map[*commandspec.Arg]*commandspec.Command
+	schemaText string
+	refused    []error
 	// flags is the flag name the generator gave each argument: any other is a
 	// hook's. defaults are the schema's.
 	flags    map[*commandspec.Arg]string
@@ -32,8 +37,6 @@ type generator struct {
 	chosen, fixed, spread, there map[*commandspec.Arg]bool
 	// choseFlag are the arguments whose flag's name is a hook's.
 	choseFlag map[*commandspec.Arg]bool
-	// required is each argument's Required as the schema has it.
-	required map[*commandspec.Arg]bool
 	// sent are the values a hook's Default, or paging, makes the code send
 	// where nobody gives one.
 	sent map[*commandspec.Arg]any
@@ -59,6 +62,11 @@ type generator struct {
 	// leftOut are the commands whose answer lacks a deprecated field, by the
 	// field, "User.email".
 	leftOut map[string][]string
+	// shared are the commands of each line about a name that members of a union
+	// give different types.
+	shared map[string][]string
+	// fillAll are the calls of Model.FillAll, for the copies made after them.
+	fillAll []fillAll
 }
 
 // note is a line of the summary about a command, whose name may still change.
@@ -71,10 +79,10 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 	return &generator{
 		schema: schema, cfg: cfg, opts: o, list: &commandspec.List{}, nouns: schemaNouns(schema),
 		ops: map[*commandspec.Command]*Operation{}, generated: map[*commandspec.Command]string{},
-		selects: map[*commandspec.Command]string{}, written: map[*commandspec.Command]string{},
-		flags: map[*commandspec.Arg]string{}, defaults: map[*commandspec.Arg]any{}, chosen: map[*commandspec.Arg]bool{}, fixed: map[*commandspec.Arg]bool{}, spread: map[*commandspec.Arg]bool{}, there: map[*commandspec.Arg]bool{}, required: map[*commandspec.Arg]bool{}, sent: map[*commandspec.Arg]any{},
+		selects: map[*commandspec.Command]string{}, facts: map[any]facts{}, commandOf: map[*commandspec.Arg]*commandspec.Command{}, schemaText: schemaText(schema),
+		flags: map[*commandspec.Arg]string{}, defaults: map[*commandspec.Arg]any{}, chosen: map[*commandspec.Arg]bool{}, fixed: map[*commandspec.Arg]bool{}, spread: map[*commandspec.Arg]bool{}, there: map[*commandspec.Arg]bool{}, sent: map[*commandspec.Arg]any{},
 		pageStart: map[*commandspec.Arg]any{}, copied: map[any]settings{}, names: map[*commandspec.Command]string{},
-		leftOut: map[string][]string{}, choseFlag: map[*commandspec.Arg]bool{},
+		leftOut: map[string][]string{}, shared: map[string][]string{}, choseFlag: map[*commandspec.Arg]bool{},
 		renamed: map[*commandspec.Command]map[string]string{},
 	}
 }
@@ -90,9 +98,13 @@ func (g *generator) build(pkg string) (*Model, error) {
 	}
 	m := &Model{List: g.list, Package: pkg, Schema: g.schema, g: g}
 	said := g.newAgreement(m)
+	if err := g.checkFacts(m); err != nil {
+		return nil, err
+	}
 	for i, h := range g.opts.hooks {
-		if err := callHook(h, m); err != nil {
-			return nil, fmt.Errorf("hook: %w", err)
+		err := callHook(h, m)
+		if err := errors.Join(allRefused(err, g.refused), g.checkFacts(m)); err != nil {
+			return nil, err
 		}
 		if err := said.after(m, i); err != nil {
 			return nil, err
@@ -126,9 +138,18 @@ func (g *generator) finish() error {
 	if err := g.settleList(); err != nil {
 		return err
 	}
+	if len(l.Secrets.When) > 0 { // the default selections were written before the hooks said so
+		for _, c := range l.Commands {
+			if g.ops[c] != nil {
+				g.ask(c)
+			}
+		}
+	}
 	l.Commands = slices.DeleteFunc(l.Commands, func(c *commandspec.Command) bool { return c == nil })
 	for _, c := range l.Commands {
-		c.Name = strings.Join(strings.Fields(c.Name), " ")
+		if name := strings.Join(strings.Fields(c.Name), " "); name != c.Name {
+			c.Name = name
+		}
 		if c.Name == "" {
 			return fmt.Errorf("a command of %s has no name", describeCmd(c))
 		}
@@ -186,9 +207,6 @@ func (g *generator) settleCommand(c *commandspec.Command) error {
 	if added(c) {
 		errs = append(errs, checkAdded(c))
 	} else {
-		if c.Document != g.written[c] {
-			return errors.New("a hook changed Document; use m.Select for the fields, and a command of your own (ModeAdd) for another document")
-		}
 		if c.Paging != nil {
 			errs = append(errs, g.checkPaging(c))
 		}
@@ -201,6 +219,7 @@ func (g *generator) settleCommand(c *commandspec.Command) error {
 		}
 		g.noteUnsent(c)
 		g.noteDeprecated(c)
+		g.noteMembers(c)
 		for _, path := range g.unprinted(c) {
 			g.note(c, "the paging reads %s, which FilterFields drops: it is asked for and not printed", path)
 		}
@@ -280,6 +299,7 @@ func (g *generator) buildCommands() error {
 				continue
 			}
 			op := &Operation{Name: f.Name, Kind: root.kind, Field: f, nouns: g.nouns, ListLike: g.listLike(f)}
+			g.facts[op] = readFacts(op, operationFacts)
 			if slices.ContainsFunc(g.opts.filters, func(keep func(*Operation) bool) bool { return !keep(op) }) {
 				continue
 			}
@@ -298,7 +318,7 @@ func (g *generator) buildCommands() error {
 func (g *generator) command(op *Operation) *commandspec.Command {
 	f := op.Field
 	c := &commandspec.Command{
-		Name: g.commandName(op), Kind: op.Kind, Field: f.Name, Returns: f.Type.String(),
+		Name: strings.Clone(g.commandName(op)), Kind: op.Kind, Field: f.Name, Returns: f.Type.String(),
 		Doc: strings.TrimSpace(f.Description), List: f.Type.Elem != nil, Secrets: commandspec.SecretsMask,
 	}
 	c.Summary = commandspec.FirstSentence(c.Doc)

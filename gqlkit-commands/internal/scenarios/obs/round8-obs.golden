@@ -25,6 +25,8 @@
   |   target create (createTarget)
   |   target update (updateTarget)
   |   telescope move (moveTelescope)
+  | notes:
+  |   FillAll("siteId", "SiteID") fills dome find, night list, person list, report usage, setting delete, setting list, setting set, telescope get, telescope list, telescope move, weather; not catalog import, credential create, credential list, credential revoke, fail get, frame list, frame tag, log list, login, night close, night get, night open, proposal approve, proposal list, proposal submit, seeing get, site show, target create, target delete, target get, target list, target update, whoami
 
 ## probe J2: a default for where the pages start
   | error: commandgen: command log list: argument offset: Default, and the paging writes it (Paging.Offset); use one ⏎(no newline)

@@ -121,12 +121,7 @@ func export(m *commandgen.Model) error {
 // default columns follow the selection.
 // ds:def id=tokens-82rkm42g
 func tokens(m *commandgen.Model) error {
-	return errors.Join(
-		m.Edit("tokens", func(c *commandspec.Command) error { return m.Select(c, "id name createdAt") }),
-		m.Edit("createToken", func(c *commandspec.Command) error {
-			c.Secrets = commandspec.SecretsShow
-			c.Sensitive = true
-			return nil
-		}),
-	)
+	create := m.Mutation("createToken")
+	create.Secrets, create.Sensitive = commandspec.SecretsShow, true
+	return m.Select(m.Query("tokens"), "id name createdAt")
 }

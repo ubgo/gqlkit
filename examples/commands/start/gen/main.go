@@ -51,16 +51,13 @@ func shape(m *commandgen.Model) error {
 			return err
 		}
 	}
+	m.Mutation("deleteTodo").Confirm = &commandspec.Confirm{Message: "Delete todo {id}?"}
 	return errors.Join(
 		m.Rename("requestHeader", "request-header"),
 		m.Edit("todos", func(c *commandspec.Command) error {
 			return m.Page(c, commandspec.PagingSpec{
 				Style: commandspec.PagingOffset, Limit: "pagination.limit", Offset: "pagination.offset",
 			})
-		}),
-		m.Edit("deleteTodo", func(c *commandspec.Command) error {
-			c.Confirm = &commandspec.Confirm{Message: "Delete todo {id}?"}
-			return nil
 		}),
 	)
 }

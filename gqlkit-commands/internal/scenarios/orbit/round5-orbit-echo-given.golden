@@ -18,6 +18,8 @@
   |   person invite (invitePerson)
   |   project set-pin (setPin)
   |   token create (createToken)
+  | notes:
+  |   value is secret in VariableInput, and not in HeaderInput: a value there is typed and shown; mark it Secret (or SecretFields) if it is one
 
 ## ok: echo sweep, given secrets
 $ orbit account login --email a@x.c --pin-stdin --yes
