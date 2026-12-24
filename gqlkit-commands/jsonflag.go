@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -130,7 +131,9 @@ func (f *JSONInput) read(text string) (any, error) {
 	var err error
 	switch {
 	case text == "-":
-		text, err = r.readFile("-")
+		if _, err = r.await(r.jsonStart); err == nil {
+			text, err = r.readFile("-")
+		}
 	case isFile:
 		text, err = r.readFile(path)
 	case len(f.secrets) > 0:
@@ -151,6 +154,27 @@ func (f *JSONInput) read(text string) (any, error) {
 }
 
 const byteOrderMark = "\ufeff"
+
+// jsonStart refuses a stdin that starts no JSON at its first character: a wrong
+// program may never end. Blanks and a byte order mark before it are dropped.
+func (r *run) jsonStart() (string, error) {
+	for n := range maxInput {
+		c, size, err := r.in.ReadRune()
+		switch {
+		case err != nil:
+			return "", nil // its reader says so
+		case n == 0 && string(c) == byteOrderMark, strings.ContainsRune(" \t\r\n", c):
+		case strings.ContainsRune(`{["-0123456789tfn`, c):
+			return "", r.in.UnreadRune()
+		case c == utf8.RuneError && size == 1:
+			return "", errNotUTF8
+		default:
+			_, err = readJSON(" " + string(c)) // a second mark too
+			return "", err
+		}
+	}
+	return "", nil // blanks alone, which are too long for its reader
+}
 
 // readJSON is one JSON value with plain maps and every digit of its numbers.
 func readJSON(text string) (any, error) {
