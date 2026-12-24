@@ -1,17 +1,15 @@
-// Command gen writes acme's command list (package cmdlist) from the mockapi
+// Command gen writes acme's commands (package cmdlist) from the mockapi
 // schema. Run it from examples/commands/acme with `go run ./gen` (task
 // examples:commands:acme:generate) after changing this file or the schema.
 //
-// It shows the three ways to shape the generated commands: a Filter (drop
-// the Relay node query), hooks (names, positional arguments, paging,
-// confirmations, a secret argument, a custom command, error codes) and a
-// template override (the package comment of the generated file).
+// It shows a Filter (drop the Relay node query) and hooks for names, words,
+// paging, confirmations, a secret argument, flags, a command written in Go and
+// error codes.
 package main
 
 import (
 	"errors"
 	"fmt"
-	"maps"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -20,7 +18,7 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// ds:def id=thecall-74qrwg3s span=+22
+// ds:def id=thecall-74qrwg3s span=+21
 func main() {
 	sum, err := commandgen.Generate(config("."), options()...)
 	if err != nil {
@@ -30,7 +28,7 @@ func main() {
 	fmt.Print(sum.Text())
 }
 
-// options are acme's filter, hooks and template.
+// options are acme's filter and hooks.
 func options() []commandgen.Option {
 	return []commandgen.Option{
 		// node(id) is Relay plumbing, not a command anyone types.
@@ -40,7 +38,6 @@ func options() []commandgen.Option {
 		commandgen.Hook(behaviour),
 		commandgen.Hook(inputs),
 		commandgen.Hook(errorCodes),
-		commandgen.Templates(header),
 	}
 }
 
@@ -56,26 +53,19 @@ func config(root string) commandgen.Config {
 	}
 }
 
-// app sets the list-wide settings: the name and summary describe and
-// llms.txt show, the error codes the mock API answers (fail --code CODE
-// answers with any of them, so every exit can be shown), the trace hook
-// and the custom command.
+// app sets the name and summary describe and llms.txt show, the flag of the
+// root that acme's Go reads, and the command written in Go.
 func app(m *commandgen.Model) error {
 	m.App = commandspec.App{Name: "acme", Summary: "Todos and users of the mock API"}
-	m.Errors.Exact = map[string]int{
-		"MOCK_FAILURE": commandspec.ExitAPIError, "UNAUTHENTICATED": commandspec.ExitUnauthenticated, "FORBIDDEN": commandspec.ExitForbidden,
-		"CONFLICT": commandspec.ExitConflict, "RATE_LIMITED": commandspec.ExitRateLimited,
-	}
-	m.Errors.Segment = map[string]int{"NOT_FOUND": commandspec.ExitNotFound}
-	m.Hooks.Before = []commandspec.HookRef{{Hook: "trace", Commands: []string{"*"}}}
 	m.Add(&commandspec.Command{
-		Name: "todo stats", Kind: commandspec.KindCustom,
+		Name:     "todo stats",
 		Summary:  "Count open and done todos",
 		Doc:      "Reads every todo (all pages) and prints how many are open and done, per user.",
 		Examples: []string{"acme todo stats", "acme todo stats --by-user -o yaml"},
-		Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{
+		Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, DryRun: true, Flags: map[string]*commandspec.CustomFlag{
 			"by-user": {Type: commandspec.CustomFlagBool, Doc: "count per user"},
 		}},
+		Output: &commandspec.CommandOutput{},
 	})
 	return nil
 }
@@ -116,11 +106,10 @@ func behaviour(m *commandgen.Model) error {
 	}
 	return errors.Join(
 		m.Edit("todos", func(c *commandspec.Command) error {
-			if err := m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingOffset}); err != nil {
-				return err
-			}
-			c.Output.Columns = commandspec.Columns("id", "text", "done", "priority", "USER=.user.name")
-			return nil
+			c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns("id", "text", "done", "priority", "USER=.user.name")}
+			return m.Page(c, commandspec.PagingSpec{
+				Style: commandspec.PagingOffset, Limit: "pagination.limit", Offset: "pagination.offset",
+			})
 		}),
 		m.Edit("todosConnection", func(c *commandspec.Command) error {
 			c.Output = &commandspec.CommandOutput{From: "[.edges[].node]", Columns: commandspec.Columns("id", "text", "done", "priority", "createdAt", "metadata")}
@@ -136,9 +125,9 @@ func behaviour(m *commandgen.Model) error {
 	)
 }
 
-// inputs shapes how arguments become flags: a file argument, an
-// inverted switch, a default the app sends, a short flag, a flag kept out
-// of help, and list flags that also split at commas.
+// inputs shapes how arguments become flags: a file argument, an inverted
+// switch, a default that is sent, a short flag, and list flags that also split
+// at commas.
 // ds:def id=inputs-5a9zjvkd
 func inputs(m *commandgen.Model) error {
 	// --tags docs,demo is two tags (by default only enum lists split).
@@ -156,13 +145,10 @@ func inputs(m *commandgen.Model) error {
 			return nil
 		}),
 		m.Edit("upsertUser", func(c *commandspec.Command) error {
-			// A default a hook sets is sent (the generator sets
-			// SendDefault); the schema's USER was only shown.
+			// A default a hook sets is sent; the schema's own (USER) is
+			// only shown, the server applies it.
 			c.Arg("role").Default = "GUEST"
 			c.Arg("name").Short = "n"
-			// --id still updates a user; help shows only what a new
-			// user needs.
-			c.Arg("id").HiddenFlag = true
 			return nil
 		}),
 	)
@@ -172,51 +158,16 @@ func inputs(m *commandgen.Model) error {
 // with no GraphQL API behind it (HTTP 404).
 const exitWrongEndpoint = 70
 
-// errorCodes maps what the mock API cannot say in a GraphQL error: an HTTP
-// status to an app exit code with its name, and friendlier messages.
+// errorCodes maps the API's error codes, and an HTTP status, to exit codes.
+// fail --code CODE answers with any code, so every exit can be shown.
 // ds:def id=errorcodes-acz8vdjd
 func errorCodes(m *commandgen.Model) error {
-	// Setting Errors.HTTP replaces the default map, so start from it.
-	m.Errors.HTTP = maps.Clone(commandspec.DefaultHTTPExits)
-	m.Errors.HTTP["404"] = exitWrongEndpoint
-	m.Errors.Exits = map[string]string{strconv.Itoa(exitWrongEndpoint): "wrong_endpoint"}
-	m.Errors.Messages = map[string]string{
-		"wrong_endpoint": "no GraphQL API at this address ({message}); check --host or ACME_HOST",
-		"RATE_LIMITED":   "the API is busy, try again in a minute ({message})",
+	m.Errors.Exact = map[string]int{
+		"UNAUTHENTICATED": commandspec.ExitUnauthenticated, "FORBIDDEN": commandspec.ExitForbidden,
+		"CONFLICT": commandspec.ExitConflict, "RATE_LIMITED": commandspec.ExitRateLimited,
 	}
+	m.Errors.Segment = map[string]int{"NOT_FOUND": commandspec.ExitNotFound} // in any part of a dotted code
+	m.Errors.HTTP = map[string]int{"404": exitWrongEndpoint}
+	m.Errors.Exits = map[string]string{strconv.Itoa(exitWrongEndpoint): "wrong_endpoint"}
 	return nil
 }
-
-// noAgents turns off describe and api graphql: for an app that publishes
-// no agent surface. acme keeps both; the test builds this variant.
-// ds:def id=noagents-hw4jmegh
-func noAgents(m *commandgen.Model) error {
-	m.Agents.Describe = commandspec.Ptr(false)
-	m.Agents.RawAPI = commandspec.Ptr(false)
-	return nil
-}
-
-// adminSwitch gives user upsert a switch instead of --role: --admin sends
-// ADMIN and --admin=false USER; without the flag the default is sent, as
-// for any argument. acme keeps --role; the test builds this variant.
-// ds:def id=adminswitch-nfgm6yc6
-func adminSwitch(m *commandgen.Model) error {
-	return m.Edit("upsertUser", func(c *commandspec.Command) error {
-		role := c.Arg("role")
-		role.Bool = &commandspec.BoolMap{Flag: "admin", True: "ADMIN", False: "USER"}
-		role.Doc = "make the user an admin"
-		return nil
-	})
-}
-
-// header replaces the built-in "header" block to give the generated
-// package its doc comment.
-// ds:def id=header-686qr8zv
-const header = `{{define "header"}}// Code generated by gqlkit commandgen. DO NOT EDIT.
-
-// Package {{.Package}} is acme's command list, generated by ../gen from the
-// mockapi schema; commands.Mount mounts it under acme's root command.
-package {{.Package}}
-
-import "github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
-{{end}}`

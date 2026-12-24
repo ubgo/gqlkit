@@ -1,58 +1,45 @@
 {
   "app": "acme",
   "summary": "Widgets of a workspace",
-  "runnerFlags": [
+  "flags": [
     {
-      "key": "output",
-      "flag": "output",
-      "short": "o",
+      "flag": "-o, --output",
       "doc": "output format"
     },
     {
-      "key": "json",
-      "flag": "json",
+      "flag": "--json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "key": "jq",
-      "flag": "jq",
+      "flag": "--jq",
       "doc": "jq expression over the answer"
     },
     {
-      "key": "select",
-      "flag": "select",
+      "flag": "--select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "key": "all",
-      "flag": "all",
+      "flag": "--all",
       "doc": "follow every page"
     },
     {
-      "key": "limit",
-      "flag": "limit",
+      "flag": "--limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "key": "yes",
-      "flag": "yes",
-      "short": "y",
-      "doc": "answer yes to confirmations",
-      "everywhere": true
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations (every command takes it)"
     },
     {
-      "key": "dry-run",
-      "flag": "dry-run",
+      "flag": "--dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "key": "show-secrets",
-      "flag": "show-secrets",
+      "flag": "--show-secrets",
       "doc": "print secret fields unmasked"
     },
     {
-      "key": "no-headers",
-      "flag": "no-headers",
+      "flag": "--no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -103,14 +90,38 @@
         "workspaceId"
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "yes",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -119,10 +130,22 @@
         ],
         "terminal": "table",
         "columns": [
-          "SOURCE ID",
-          "ID",
-          "NAME",
-          "CREATED"
+          {
+            "title": "SOURCE ID",
+            "path": ".sourceId"
+          },
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "CREATED",
+            "path": ".createdAt"
+          }
         ]
       },
       "returns": "[AccountSource!]!"
@@ -145,13 +168,14 @@
           "arg": "filter.kinds",
           "type": "[EventKind!]",
           "kind": "enum",
-          "doc": "of CREATED|SHARED|DELETED (repeat it, or split at commas)",
-          "repeat": true,
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas",
           "choices": [
             "CREATED",
             "SHARED",
             "DELETED"
-          ]
+          ],
+          "doc": "of CREATED|SHARED|DELETED (repeat it, or split at commas)"
         },
         {
           "flag": "page-json",
@@ -159,6 +183,13 @@
           "type": "PageInput",
           "kind": "object",
           "doc": "the whole PageInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "limit",
+          "arg": "page.limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
         },
         {
           "flag": "after",
@@ -172,16 +203,46 @@
         "filter.workspaceId"
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "yes",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -190,14 +251,26 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "KIND",
-          "AT"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "KIND",
+            "path": ".kind"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          }
         ]
       },
       "paging": {
         "style": "cursor",
-        "items": "items",
+        "limit": "page.limit",
+        "cursor": "page.after",
+        "next": ".next",
+        "items": ".items",
         "pageSize": 100,
         "maxItems": 10000
       },
@@ -206,11 +279,12 @@
     {
       "name": "init",
       "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
       "summary": "Set up a project folder",
       "positional": [
-        {
-          "word": "DIR"
-        }
+        "[DIR]"
       ],
       "flags": [
         {
@@ -222,14 +296,22 @@
           "flag": "name",
           "short": "n",
           "kind": "string",
-          "doc": "(required) the project's name",
-          "required": true
+          "required": true,
+          "doc": "(required) the project's name"
         }
       ],
       "runnerFlags": [
-        "yes",
-        "dry-run"
-      ]
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null
     },
     {
       "name": "job list",
@@ -242,12 +324,19 @@
           "arg": "state",
           "type": "JobState",
           "kind": "enum",
-          "doc": "one of RUNNING|DONE|FAILED",
           "choices": [
             "RUNNING",
             "DONE",
             "FAILED"
-          ]
+          ],
+          "doc": "one of RUNNING|DONE|FAILED"
+        },
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
         },
         {
           "flag": "offset",
@@ -261,16 +350,46 @@
         "workspaceId"
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "yes",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -279,16 +398,28 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "STATE",
-          "PROGRESS"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "STATE",
+            "path": ".state"
+          },
+          {
+            "title": "PROGRESS",
+            "path": ".progress"
+          }
         ]
       },
       "paging": {
         "style": "offset",
-        "items": "rows",
-        "pageSize": 100,
+        "limit": "limit",
+        "offset": "offset",
+        "total": ".page.total",
+        "items": ".rows",
         "max": 200,
+        "pageSize": 100,
         "maxItems": 10000
       },
       "returns": "JobPage!"
@@ -315,16 +446,46 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "yes",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -333,13 +494,22 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
         ]
       },
       "paging": {
         "style": "page",
-        "items": "rows",
+        "limit": "pageSize",
+        "page": "pageNo",
+        "totalPages": ".totalPages",
+        "items": ".rows",
         "pageSize": 100,
         "maxItems": 10000
       },
@@ -351,38 +521,52 @@
       "operation": "renderReport",
       "summary": "One report in a file format of the server",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         },
         {
           "flag": "output",
           "arg": "output",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         }
       ],
       "runnerFlags": [
-        "cli-output",
-        "json",
-        "jq",
-        "yes",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "cli-output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -395,8 +579,11 @@
     {
       "name": "run",
       "kind": "custom",
+      "custom": {
+        "mode": "add",
+        "passthrough": true
+      },
       "summary": "Run a program with the project's variables",
-      "passthrough": true,
       "flags": [
         {
           "flag": "keep-env",
@@ -405,21 +592,47 @@
         }
       ],
       "runnerFlags": [
-        "yes"
-      ]
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        }
+      ],
+      "confirm": null
     },
     {
       "name": "status",
       "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
       "summary": "The project and workspace in use",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "yes",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -427,8 +640,14 @@
           "yaml"
         ],
         "columns": [
-          "PROJECT",
-          "WORKSPACE"
+          {
+            "title": "PROJECT",
+            "path": ".project"
+          },
+          {
+            "title": "WORKSPACE",
+            "path": ".workspace"
+          }
         ]
       }
     },
@@ -445,6 +664,17 @@
           "type": "ID",
           "kind": "string",
           "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "format",
+          "short": "f",
+          "kind": "string",
+          "choices": [
+            "dotenv",
+            "json",
+            "shell"
+          ],
+          "doc": "output format"
         }
       ],
       "filled": [
@@ -452,12 +682,30 @@
         "environmentId"
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "yes",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "dotenv",
@@ -466,7 +714,11 @@
         ],
         "default": "dotenv",
         "formatFlag": "format",
-        "formatShort": "f"
+        "formatShort": "f",
+        "secretPaths": [
+          ".[].value"
+        ],
+        "secrets": "show"
       },
       "returns": "[Variable!]!"
     },
@@ -479,42 +731,70 @@
         {
           "flag": "items",
           "arg": "items",
-          "type": "[VariableInput!]!",
+          "type": "[VariableInput!]",
           "kind": "object",
-          "doc": "(required) a VariableInput (must hold key, value): @file or - for stdin, it holds a secret (repeat it)",
-          "secret": true,
+          "list": true,
           "required": true,
-          "repeat": true
+          "listForm": "repeat the flag",
+          "secret": true,
+          "doc": "(required) a VariableInput (must hold key, value): @file or - for stdin, it holds a secret (repeat it)"
         },
         {
           "flag": "mode",
           "arg": "mode",
           "type": "ImportMode",
           "kind": "enum",
-          "doc": "one of MERGE|REPLACE (default MERGE)",
           "choices": [
             "MERGE",
             "REPLACE"
           ],
-          "default": "MERGE"
+          "default": "MERGE",
+          "doc": "one of MERGE|REPLACE (default MERGE)"
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "yes",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
       "confirm": {
         "message": "Replace every variable?",
-        "asks": "sometimes"
+        "asks": "sometimes",
+        "if": "ReplacesAll"
       },
       "output": {
         "formats": [
@@ -524,10 +804,23 @@
         ],
         "terminal": "table",
         "columns": [
-          "KEY",
-          "VALUE",
-          "SECRET"
-        ]
+          {
+            "title": "KEY",
+            "path": ".key"
+          },
+          {
+            "title": "VALUE",
+            "path": ".value"
+          },
+          {
+            "title": "SECRET",
+            "path": ".secret"
+          }
+        ],
+        "secretPaths": [
+          ".[].value"
+        ],
+        "secrets": "mask"
       },
       "returns": "[Variable!]!"
     },
@@ -551,15 +844,42 @@
         "environmentId"
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "yes",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -568,10 +888,23 @@
         ],
         "terminal": "table",
         "columns": [
-          "KEY",
-          "VALUE",
-          "SECRET"
-        ]
+          {
+            "title": "KEY",
+            "path": ".key"
+          },
+          {
+            "title": "VALUE",
+            "path": ".value"
+          },
+          {
+            "title": "SECRET",
+            "path": ".secret"
+          }
+        ],
+        "secretPaths": [
+          ".[].value"
+        ],
+        "secrets": "mask"
       },
       "returns": "[Variable!]!"
     },
@@ -581,45 +914,69 @@
       "operation": "setVariable",
       "summary": "Set a variable",
       "positional": [
-        {
-          "word": "KEY",
-          "flag": "key",
-          "arg": "key",
-          "type": "String!",
-          "required": true
-        }
+        "key"
       ],
       "flags": [
         {
           "flag": "key",
           "arg": "key",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required: the word KEY or this flag)"
+          "required": true,
+          "doc": "(required: the word KEY or this flag)",
+          "positional": 1
         },
         {
           "flag": "value-stdin",
           "arg": "value",
-          "type": "String!",
-          "kind": "string",
-          "doc": "(required)",
+          "type": "String",
+          "kind": "bool",
+          "valueKind": "string",
+          "requiredWithoutTerminal": true,
           "secret": true,
-          "required": true
+          "doc": "(required)"
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "yes",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -627,29 +984,72 @@
           "yaml"
         ],
         "columns": [
-          "KEY",
-          "VALUE",
-          "SECRET"
-        ]
+          {
+            "title": "KEY",
+            "path": ".key"
+          },
+          {
+            "title": "VALUE",
+            "path": ".value"
+          },
+          {
+            "title": "SECRET",
+            "path": ".secret"
+          }
+        ],
+        "secretPaths": [
+          ".value"
+        ],
+        "secrets": "mask"
       },
       "returns": "Variable!"
     },
     {
       "name": "whoami",
       "kind": "query",
+      "custom": {
+        "mode": "wrap"
+      },
       "operation": "viewer",
       "summary": "The signed-in user.",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "yes",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -657,10 +1057,23 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "API TOKEN"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "API TOKEN",
+            "path": ".apiToken"
+          }
+        ],
+        "secretPaths": [
+          ".apiToken"
+        ],
+        "secrets": "mask"
       },
       "returns": "User!"
     },
@@ -673,30 +1086,30 @@
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "CreateWidgetInput!",
+          "type": "CreateWidgetInput",
           "kind": "object",
-          "doc": "the whole CreateWidgetInput: JSON, @file or - for stdin",
-          "secret": true
+          "secret": true,
+          "doc": "the whole CreateWidgetInput: JSON, @file or - for stdin"
         },
         {
           "flag": "name",
           "arg": "input.name",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "color",
           "arg": "input.color",
           "type": "Color",
           "kind": "enum",
-          "doc": "one of RED|BLUE (default RED)",
           "choices": [
             "RED",
             "BLUE"
           ],
-          "default": "RED"
+          "default": "RED",
+          "doc": "one of RED|BLUE (default RED)"
         },
         {
           "flag": "style-json",
@@ -708,7 +1121,7 @@
         {
           "flag": "style-width",
           "arg": "input.style.width",
-          "type": "Int!",
+          "type": "Int",
           "kind": "int",
           "doc": "(required with another field of style)"
         },
@@ -717,19 +1130,20 @@
           "arg": "input.style.border",
           "type": "Color",
           "kind": "enum",
-          "doc": "one of RED|BLUE",
           "choices": [
             "RED",
             "BLUE"
-          ]
+          ],
+          "doc": "one of RED|BLUE"
         },
         {
           "flag": "signing-key-stdin",
           "arg": "input.signingKey",
           "type": "String",
-          "kind": "string",
-          "doc": "The key the widget signs with.",
-          "secret": true
+          "kind": "bool",
+          "valueKind": "string",
+          "secret": true,
+          "doc": "The key the widget signs with."
         },
         {
           "flag": "metadata",
@@ -743,23 +1157,51 @@
           "arg": "input.parts",
           "type": "[PartInput!]",
           "kind": "object",
-          "doc": "a PartInput (must hold name): JSON, @file or - for stdin (repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a PartInput (must hold name): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "filled": [
         "input.workspaceId"
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "yes",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -767,10 +1209,22 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "COLOR",
-          "CREATED"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "COLOR",
+            "path": ".color"
+          },
+          {
+            "title": "CREATED",
+            "path": ".createdAt"
+          }
         ]
       },
       "returns": "Widget!"
@@ -781,44 +1235,59 @@
       "operation": "deleteWidget",
       "summary": "Delete a widget",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         },
         {
           "flag": "force",
           "arg": "force",
           "type": "Boolean",
           "kind": "bool",
-          "doc": "(default false)",
-          "default": false
+          "falseForm": "--force=false",
+          "default": false,
+          "doc": "(default false)"
         }
       ],
       "filled": [
         "workspaceId"
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "yes",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
       "confirm": {
         "message": "Delete {id} from {workspace}?",
-        "asks": "sometimes"
+        "asks": "sometimes",
+        "if": "IsLive"
       },
       "output": {
         "formats": [
@@ -839,36 +1308,59 @@
         "acme widget get w1 -o card"
       ],
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         }
       ],
       "filled": [
         "workspaceId"
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "yes",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "card",
@@ -877,10 +1369,22 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "COLOR",
-          "CREATED"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "COLOR",
+            "path": ".color"
+          },
+          {
+            "title": "CREATED",
+            "path": ".createdAt"
+          }
         ]
       },
       "returns": "Widget"
@@ -903,19 +1407,20 @@
           "arg": "filter.color",
           "type": "Color",
           "kind": "enum",
-          "doc": "one of RED|BLUE",
           "choices": [
             "RED",
             "BLUE"
-          ]
+          ],
+          "doc": "one of RED|BLUE"
         },
         {
           "flag": "tags",
           "arg": "filter.tags",
           "type": "[String!]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "created-after",
@@ -944,17 +1449,50 @@
         "filter.teamId"
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "yes",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -964,17 +1502,30 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "OWNER",
-          "TAGS"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "OWNER",
+            "path": ".owner.name"
+          },
+          {
+            "title": "TAGS"
+          }
         ]
       },
       "paging": {
         "style": "relay",
-        "items": "nodes",
-        "pageSize": 100,
+        "limit": "first",
+        "cursor": "after",
+        "items": ".nodes",
         "max": 250,
+        "pageSize": 100,
         "maxItems": 10000
       },
       "returns": "WidgetConnection!"
@@ -985,85 +1536,105 @@
       "operation": "shareWidget",
       "summary": "Share a widget by link",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        },
-        {
-          "word": "TAGS",
-          "flag": "tags",
-          "arg": "tags",
-          "type": "[String!]",
-          "list": true
-        }
+        "id",
+        "tags"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         },
         {
           "flag": "public",
           "arg": "visibility",
           "type": "Visibility",
           "kind": "bool",
-          "doc": "--public is PUBLIC, --public=false is PRIVATE",
+          "falseForm": "--public=false",
           "sends": {
             "true": "PUBLIC",
             "false": "PRIVATE"
-          }
+          },
+          "doc": "--public is PUBLIC, --public=false is PRIVATE"
         },
         {
           "flag": "note-file",
           "arg": "note",
           "type": "String",
           "kind": "string",
-          "doc": "a file, or - for stdin",
-          "file": true
+          "file": true,
+          "doc": "a file, or - for stdin"
         },
         {
           "flag": "notify",
           "arg": "silent",
           "type": "Boolean",
           "kind": "bool",
-          "doc": "sends the opposite of silent",
+          "falseForm": "--notify=false",
           "sends": {
             "true": false,
             "false": true
-          }
+          },
+          "doc": "sends the opposite of silent"
         },
         {
           "flag": "days",
           "arg": "days",
           "type": "Int",
           "kind": "int",
-          "doc": "(default 7)",
-          "default": 7
+          "default": 7,
+          "doc": "(default 7)"
         },
         {
           "flag": "tags",
           "arg": "tags",
           "type": "[String!]",
           "kind": "string",
+          "list": true,
+          "listForm": "repeat the flag",
           "doc": "(the words TAGS or this flag, repeated)",
-          "repeat": true
+          "positional": 2
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "yes",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
       "confirm": {
         "message": "Share {id}?",
@@ -1076,10 +1647,22 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "COLOR",
-          "CREATED"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "COLOR",
+            "path": ".color"
+          },
+          {
+            "title": "CREATED",
+            "path": ".createdAt"
+          }
         ]
       },
       "returns": "Widget!"
@@ -1148,71 +1731,28 @@
       "PRIVATE"
     ]
   },
-  "exitCodes": [
-    {
-      "exit": 0,
-      "name": "ok"
-    },
-    {
-      "exit": 1,
-      "name": "api_error"
-    },
-    {
-      "exit": 2,
-      "name": "usage"
-    },
-    {
-      "exit": 3,
-      "name": "unauthenticated"
-    },
-    {
-      "exit": 4,
-      "name": "forbidden"
-    },
-    {
-      "exit": 5,
-      "name": "not_found"
-    },
-    {
-      "exit": 6,
-      "name": "conflict"
-    },
-    {
-      "exit": 7,
-      "name": "rate_limited"
-    },
-    {
-      "exit": 8,
-      "name": "unavailable"
-    },
-    {
-      "exit": 9,
-      "name": "schema_mismatch"
-    },
-    {
-      "exit": 10,
-      "name": "confirmation_required"
-    },
-    {
-      "exit": 11,
-      "name": "partial",
-      "codes": [
-        "paging_loop",
-        "paging_cut",
-        "paging_capped"
-      ]
-    },
-    {
-      "exit": 12,
-      "name": "output_failed"
-    },
-    {
-      "exit": 70,
-      "name": "locked"
-    },
-    {
-      "exit": 130,
-      "name": "interrupted"
-    }
-  ]
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "70": "locked",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
 }

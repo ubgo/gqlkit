@@ -1,0 +1,15 @@
+func refused(resp *commands.Response) (*commands.Response, error) {
+	var answer map[string]json.RawMessage // by root field
+	if err := json.Unmarshal(resp.Data, &answer); err != nil || len(resp.Errors) > 0 {
+		return resp, nil // no data, or the server says itself what is wrong
+	}
+	for _, field := range answer {
+		var payload struct {
+			UserErrors []struct{ Message string }
+		}
+		if json.Unmarshal(field, &payload) == nil && len(payload.UserErrors) > 0 {
+			return nil, commands.Exit(commands.ExitConflict, commands.CodeConflict, "the API refused the change: "+payload.UserErrors[0].Message)
+		}
+	}
+	return resp, nil
+}

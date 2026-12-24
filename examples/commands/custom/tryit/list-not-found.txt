@@ -1,3 +1,0 @@
-$ widgets widget list --project nope; echo "exit $?"
-{"code":"not_found","message":"no project (not shown) in workspace (not shown)","exit":5}
-exit 5

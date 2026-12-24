@@ -1,0 +1,1043 @@
+{
+  "app": "shop",
+  "summary": "Products, orders and reports of the widgets shop",
+  "flags": [
+    {
+      "flag": "-o, --output",
+      "doc": "output format"
+    },
+    {
+      "flag": "--json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "flag": "--jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "flag": "--select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "flag": "--all",
+      "doc": "follow every page"
+    },
+    {
+      "flag": "--limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "flag": "--dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "flag": "--no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "activity",
+      "summary": "Commands for activity",
+      "runs": "activity list"
+    },
+    {
+      "name": "collection",
+      "summary": "Commands for collection",
+      "runs": "collection list"
+    },
+    {
+      "name": "customer",
+      "summary": "Commands for customer",
+      "runs": "customer list"
+    },
+    {
+      "name": "event",
+      "summary": "Commands for event",
+      "runs": "event list"
+    },
+    {
+      "name": "featured-product",
+      "summary": "Commands for featured-product",
+      "runs": "featured-product list"
+    },
+    {
+      "name": "invoice",
+      "summary": "Commands for invoice",
+      "runs": "invoice list"
+    },
+    {
+      "name": "log",
+      "summary": "Commands for log",
+      "runs": "log list"
+    },
+    {
+      "name": "order",
+      "summary": "Commands for order",
+      "runs": "order list"
+    },
+    {
+      "name": "product",
+      "summary": "Commands for product",
+      "runs": "product list"
+    },
+    {
+      "name": "report",
+      "summary": "Commands for report",
+      "runs": "report list"
+    },
+    {
+      "name": "review",
+      "summary": "Commands for review",
+      "runs": "review list"
+    }
+  ],
+  "commands": [
+    {
+      "name": "activity list",
+      "kind": "query",
+      "operation": "activity",
+      "summary": "Activity in cursor pages; this fake server repeats a cursor on page 2.",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "ACTION",
+            "path": ".action"
+          }
+        ]
+      },
+      "paging": {
+        "style": "cursor",
+        "limit": "limit",
+        "cursor": "after",
+        "next": ".nextCursor",
+        "items": ".items",
+        "max": 10,
+        "pageSize": 10,
+        "maxItems": 1000
+      },
+      "returns": "ActivityPage!"
+    },
+    {
+      "name": "collection list",
+      "kind": "query",
+      "operation": "collections",
+      "summary": "Collections in Relay pages.",
+      "flags": [
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ]
+      },
+      "paging": {
+        "style": "relay",
+        "limit": "first",
+        "cursor": "after",
+        "items": ".nodes",
+        "pageSize": 500,
+        "maxItems": 1000
+      },
+      "returns": "CollectionConnection!"
+    },
+    {
+      "name": "customer list",
+      "kind": "query",
+      "operation": "customers",
+      "summary": "Customers in cursor pages.",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "EMAIL",
+            "path": ".email"
+          }
+        ]
+      },
+      "paging": {
+        "style": "cursor",
+        "limit": "limit",
+        "cursor": "after",
+        "next": ".nextCursor",
+        "items": ".customers",
+        "pageSize": 500,
+        "maxItems": 1000
+      },
+      "returns": "CustomerPage!"
+    },
+    {
+      "name": "event list",
+      "kind": "query",
+      "operation": "events",
+      "summary": "Events in token pages.",
+      "flags": [
+        {
+          "flag": "max-results",
+          "arg": "maxResults",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        },
+        {
+          "flag": "next-token",
+          "arg": "nextToken",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "KIND",
+            "path": ".kind"
+          }
+        ]
+      },
+      "paging": {
+        "style": "cursor",
+        "limit": "maxResults",
+        "cursor": "nextToken",
+        "next": ".nextToken",
+        "items": ".items",
+        "pageSize": 500,
+        "maxItems": 1000
+      },
+      "returns": "EventPage!"
+    },
+    {
+      "name": "featured-product list",
+      "kind": "query",
+      "operation": "featuredProducts",
+      "summary": "The three featured products: a Relay connection that is never long.",
+      "flags": [
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "yaml"
+        ]
+      },
+      "returns": "ProductConnection!"
+    },
+    {
+      "name": "invoice list",
+      "kind": "query",
+      "operation": "invoices",
+      "summary": "Invoices in offset pages; this fake server fails one invoice on page 2.",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start here"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NUMBER",
+            "path": ".number"
+          }
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "limit": "limit",
+        "offset": "offset",
+        "items": ".",
+        "max": 10,
+        "pageSize": 10,
+        "maxItems": 1000
+      },
+      "returns": "[Invoice!]!"
+    },
+    {
+      "name": "log list",
+      "kind": "query",
+      "operation": "logs",
+      "summary": "Logs in numbered pages from 0 that say whether more follow.",
+      "flags": [
+        {
+          "flag": "page",
+          "arg": "page",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start at this page"
+        },
+        {
+          "flag": "per-page",
+          "arg": "perPage",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "LINE",
+            "path": ".line"
+          }
+        ]
+      },
+      "paging": {
+        "style": "page",
+        "limit": "perPage",
+        "page": "page",
+        "hasNext": ".hasMore",
+        "start": 0,
+        "items": ".entries",
+        "pageSize": 500,
+        "maxItems": 1000
+      },
+      "returns": "LogPage!"
+    },
+    {
+      "name": "order list",
+      "kind": "query",
+      "operation": "orders",
+      "summary": "Orders in offset pages.",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start here"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NUMBER",
+            "path": ".number"
+          },
+          {
+            "title": "TOTAL CENTS",
+            "path": ".totalCents"
+          }
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "limit": "limit",
+        "offset": "offset",
+        "items": ".",
+        "pageSize": 500,
+        "maxItems": 1000
+      },
+      "returns": "[Order!]!"
+    },
+    {
+      "name": "product list",
+      "kind": "query",
+      "operation": "products",
+      "summary": "Products in Relay pages (at most 250 a page).",
+      "flags": [
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "doc": "Items a page, 250 at most."
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "Read after this cursor."
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "PRICE CENTS",
+            "path": ".priceCents"
+          }
+        ]
+      },
+      "paging": {
+        "style": "relay",
+        "limit": "first",
+        "cursor": "after",
+        "items": ".nodes",
+        "max": 250,
+        "pageSize": 250,
+        "maxItems": 1000
+      },
+      "returns": "ProductConnection!"
+    },
+    {
+      "name": "report list",
+      "kind": "query",
+      "operation": "reports",
+      "summary": "Reports in numbered pages from 1, with a page count.",
+      "flags": [
+        {
+          "flag": "page-no",
+          "arg": "pageNo",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start at this page"
+        },
+        {
+          "flag": "page-size",
+          "arg": "pageSize",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ]
+      },
+      "paging": {
+        "style": "page",
+        "limit": "pageSize",
+        "page": "pageNo",
+        "totalPages": ".totalPages",
+        "items": ".rows",
+        "pageSize": 500,
+        "maxItems": 1000
+      },
+      "returns": "ReportPage!"
+    },
+    {
+      "name": "review list",
+      "kind": "query",
+      "operation": "reviews",
+      "summary": "Reviews in cursor pages with their own names.",
+      "flags": [
+        {
+          "flag": "page-size",
+          "arg": "pageSize",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        },
+        {
+          "flag": "page-token",
+          "arg": "pageToken",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "STARS",
+            "path": ".stars"
+          }
+        ]
+      },
+      "paging": {
+        "style": "cursor",
+        "limit": "pageSize",
+        "cursor": "pageToken",
+        "next": ".nextPageToken",
+        "items": ".reviews",
+        "pageSize": 500,
+        "maxItems": 1000
+      },
+      "returns": "ReviewPage!"
+    }
+  ],
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
+}

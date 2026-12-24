@@ -181,7 +181,7 @@ Create a widget
 - `--style-json` object: the whole StyleInput: JSON, @file or - for stdin
 - `--style-width` int: (required with another field of style)
 - `--style-border` enum: one of RED|BLUE
-- `--signing-key-stdin` string, read from stdin, a terminal asks for it: The key the widget signs with.
+- `--signing-key-stdin` string, read from stdin: The key the widget signs with.
 - `--metadata` json: Any JSON. JSON, @file or - for stdin
 - `--parts` object, a list: a PartInput (must hold name): JSON, @file or - for stdin (repeat it)
 

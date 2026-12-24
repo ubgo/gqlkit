@@ -1,7 +1,7 @@
 // Command acme is a command line for the mock todo API.
 package main
 
-// ds:def id=startmain-qpr83tq5 span=+29
+// ds:def id=startmain-qpr83tq5 span=+28
 import (
 	"net/http"
 	"os"
@@ -29,6 +29,5 @@ func run(args []string, opts commands.Options) int {
 		}
 		return nil
 	})
-	app := commands.MustMount(root, cmdlist.List(), opts)
-	return app.Run(args)
+	return cmdlist.MustMount(root, cmdlist.Code{}, opts).Execute(args)
 }

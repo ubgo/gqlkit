@@ -4,9 +4,9 @@ Usage:
   acme [command]
 
 Available Commands:
-  api            Raw API calls for what the commands do not cover
+  api            Call the API directly
   completion     Generate the autocompletion script for the specified shell
-  describe       Describe every command (or one) for people and AI agents
+  describe       Describe the commands for programs and agents
   echo           Run the echo query
   fail           Always fails: resolves to null and adds a GraphQL error carrying extensions.code.
   help           Help about any command

@@ -1,0 +1,460 @@
+{
+  "app": "acme-env",
+  "summary": "Variables and API tokens of a project",
+  "flags": [
+    {
+      "flag": "-o, --output",
+      "doc": "output format"
+    },
+    {
+      "flag": "--json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "flag": "--jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "flag": "--select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "flag": "--all",
+      "doc": "follow every page"
+    },
+    {
+      "flag": "--limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "flag": "--dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "flag": "--show-secrets",
+      "doc": "print secret fields unmasked"
+    },
+    {
+      "flag": "--no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "token",
+      "summary": "Commands for token",
+      "runs": "token list"
+    },
+    {
+      "name": "variable",
+      "summary": "Commands for variable",
+      "runs": "variable list"
+    }
+  ],
+  "commands": [
+    {
+      "name": "token create",
+      "kind": "mutation",
+      "operation": "createToken",
+      "summary": "Create an API token.",
+      "doc": "Create an API token. The answer is the only place its value is shown.",
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "TOKEN",
+            "path": ".token"
+          }
+        ],
+        "secretPaths": [
+          ".token"
+        ],
+        "secrets": "show"
+      },
+      "returns": "Token!"
+    },
+    {
+      "name": "token list",
+      "kind": "query",
+      "operation": "tokens",
+      "summary": "List the API tokens.",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "CREATED",
+            "path": ".createdAt"
+          }
+        ]
+      },
+      "returns": "[Token!]!"
+    },
+    {
+      "name": "variable export",
+      "kind": "query",
+      "operation": "exportVariables",
+      "summary": "Export the variables an environment sees, with their real values.",
+      "flags": [
+        {
+          "flag": "project",
+          "arg": "project",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "environment",
+          "arg": "environment",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "format",
+          "short": "f",
+          "kind": "string",
+          "choices": [
+            "dotenv",
+            "json",
+            "plain",
+            "shell",
+            "yaml"
+          ],
+          "doc": "output format"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "dotenv",
+          "json",
+          "plain",
+          "shell",
+          "yaml"
+        ],
+        "default": "dotenv",
+        "formatFlag": "format",
+        "formatShort": "f",
+        "secretPaths": [
+          ".[].value"
+        ],
+        "secrets": "show"
+      },
+      "returns": "[Variable!]!"
+    },
+    {
+      "name": "variable get",
+      "kind": "query",
+      "operation": "variable",
+      "summary": "Get one variable of a project.",
+      "positional": [
+        "key"
+      ],
+      "flags": [
+        {
+          "flag": "project",
+          "arg": "project",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "key",
+          "arg": "key",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word KEY or this flag)",
+          "positional": 1
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "KEY",
+            "path": ".key"
+          },
+          {
+            "title": "VALUE",
+            "path": ".value"
+          },
+          {
+            "title": "SECRET",
+            "path": ".secret"
+          }
+        ],
+        "secretPaths": [
+          ".value"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "Variable"
+    },
+    {
+      "name": "variable list",
+      "kind": "query",
+      "operation": "variables",
+      "summary": "List the variables of a project.",
+      "flags": [
+        {
+          "flag": "project",
+          "arg": "project",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "keys",
+          "markdown",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "KEY",
+            "path": ".key"
+          },
+          {
+            "title": "VALUE",
+            "path": ".value"
+          },
+          {
+            "title": "SECRET",
+            "path": ".secret"
+          },
+          {
+            "title": "ENVIRONMENTS"
+          }
+        ],
+        "secretPaths": [
+          ".[].value"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "[Variable!]!"
+    }
+  ],
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
+}

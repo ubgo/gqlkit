@@ -1,0 +1,11 @@
+func Config(root string) commandgen.Config {
+	return commandgen.Config{
+		Schema:  []string{filepath.Join(root, SchemaFile)},
+		Output:  filepath.Join(root, OutputDir),
+		Package: Package,
+		// "widget create", "widget list": the noun is the group.
+		Naming: commandgen.Naming{Command: commandgen.GroupVerb()},
+		// Two levels: the fields of input.size get flags too (--size-width).
+		InputObjects: commandgen.InputObjects{Flatten: commandspec.Ptr(2)},
+	}
+}

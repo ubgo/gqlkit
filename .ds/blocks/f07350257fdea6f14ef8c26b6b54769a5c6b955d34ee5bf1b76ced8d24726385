@@ -1,0 +1,7 @@
+func aroundDelete(c *commands.Ctx, args cmdlist.WidgetDeleteArgs, next func() error) error {
+	if err := next(); err != nil {
+		return err // commands.ErrDryRun too
+	}
+	_, err := fmt.Fprintf(c.Stderr, "deleted widget %s; its reports stay for 30 days\n", args.ID)
+	return err
+}

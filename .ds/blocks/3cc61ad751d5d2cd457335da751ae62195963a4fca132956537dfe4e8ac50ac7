@@ -1,0 +1,11 @@
+func (a *app) whereami(c *commands.Ctx, _ cmdlist.WhereamiInput) error {
+	ws, err := a.workspaceID(c)
+	if err != nil {
+		return err
+	}
+	name, err := a.workspaceTitle(c)
+	if err != nil {
+		return err
+	}
+	return commands.Print(c, whereabouts{Workspace: ws, WorkspaceName: name, Project: c.RootFlag("project")})
+}

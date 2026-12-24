@@ -1,0 +1,8 @@
+func secrets(m *commandgen.Model) error {
+	m.Secrets.Fields = []string{"WidgetKey.key"}
+	m.Field("widgetKey").Secrets = commandspec.SecretsShow
+	return m.Edit("setWidgetKey", func(c *commandspec.Command) error {
+		c.Arg("key").Secret = true
+		return nil
+	})
+}

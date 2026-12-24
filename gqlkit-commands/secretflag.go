@@ -12,6 +12,8 @@ import (
 type SecretInput struct {
 	entry *entry
 	name  string
+	// plain is --<name>, which is refused.
+	plain *entry
 }
 
 // SecretFlag adds the flag --<name>-stdin for a secret text.
@@ -21,10 +23,23 @@ func SecretFlag(cmd *cobra.Command, name, doc string) *SecretInput {
 	e.stdin = func(text string) bool { return strings.EqualFold(text, "true") }
 	if cmd.Flags().Lookup(name) == nil {
 		no := newEntry(cmd, name, "", "string")
-		no.refused = "--" + name + " is secret and cannot be given on the command line; use --" + name + "-stdin or run on a terminal to be asked"
+		no.refused = "--" + name + " is secret and cannot be given on the command line; use --" + name + "-stdin" + orAsked
 		cmd.Flags().Lookup(name).Hidden = true
+		return &SecretInput{entry: e, name: name, plain: no}
 	}
 	return &SecretInput{entry: e, name: name}
+}
+
+// orAsked ends the refusal of --<name> where a terminal is asked for the value.
+const orAsked = " or run on a terminal to be asked"
+
+// NotAsked says that the secret may be left out: it is read only with its flag,
+// and no terminal is asked for it.
+func (f *SecretInput) NotAsked() *SecretInput {
+	if f.plain != nil {
+		f.plain.refused = strings.TrimSuffix(f.plain.refused, orAsked)
+	}
+	return f
 }
 
 // Given is whether the person typed the flag. It does not read it.

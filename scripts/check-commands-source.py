@@ -66,6 +66,9 @@ STALE_KEY = re.compile(
 # never JSON. In the docs the same phrasing is describe's real output.
 STALE_JSON = re.compile(r'"(?:secrets|kind|style|mode|pretty|default|cache|comma)":\s*"')
 
+# The line above a copy of an example's code names its Go symbol, app.send.
+DS_SOURCE = re.compile(r"^\*\*[\w.]+\*\* · \[")
+
 # Go identifiers that look like a key path but are packages of the scope.
 GO_PACKAGES = re.compile(r"\b(?:output|errors|flags|table)\.[A-Z]")
 
@@ -81,18 +84,19 @@ COMMENTED_CODE = re.compile(
 # Words per page of docs/commands (code included): a page that outgrows its
 # budget gets cut or split, so each topic keeps one home.
 WORD_BUDGET = {
-    "README.md": 1150,
-    "getting-started.md": 2300,
-    "generator.md": 4600,
-    "flags.md": 750,
-    "input.md": 1150,
-    "hooks.md": 3200,
-    "output.md": 3400,
-    "runner.md": 4500,
-    "values.md": 2300,
-    "paging.md": 3230,
-    "agents.md": 2100,
-    "example-walkthrough.md": 3400,
+    "README.md": 850,
+    "getting-started.md": 2400,
+    "generator.md": 2400,
+    "flags.md": 650,
+    "input.md": 700,
+    "hooks.md": 2100,
+    "fills.md": 1350,
+    "output.md": 1900,
+    "runner.md": 2450,
+    "paging.md": 1550,
+    "agents.md": 1600,
+    "example-walkthrough.md": 1150,
+    "upgrading.md": 1400,
 }
 REPEAT_MIN_WORDS = 12
 
@@ -160,7 +164,7 @@ def check_docs() -> list[str]:
             end = next((n for n, l in enumerate(lines) if n > start and l.startswith("## [")), len(lines))
             lines = [""] * start + lines[start:end]
         for i, line in enumerate(lines, 1):
-            if line.startswith("    ") or line.startswith("\t"):
+            if line.startswith("    ") or line.startswith("\t") or DS_SOURCE.match(line):
                 continue
             m = STALE_KEY.search(line)
             if m and "```" not in line:

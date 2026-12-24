@@ -1,48 +1,20 @@
 # examples/commands/output
 
-`acme-env`, a small command line generated with gqlkit commandgen and run by gqlkit-commands, for a project's variables (some of them secret) and API tokens. It is the program behind the guide [Output and secrets](../../../docs/commands/output.md): every snippet there is a function of this folder, and every "Try it" transcript there is run by this folder's test.
-
-What it shows:
-
-- the built-in formats `json`, `yaml` and `table`, `--json`, `--jq` and the terminal and pipe defaults;
-- the list-wide JSON settings (`Output.Pretty`, `Unwrap`, `YAML`), applied by the test only (`jsonLook` in `gen/main.go`);
-- table columns from field names and from a Go function (package `columns`), `Output.Table.MaxColumns`, times as ages, `--no-headers`;
-- `Model.Select` and `--select`;
-- formats for every command: `lines` (`-o keys`), `template` (`-o report`) and a Go renderer (`-o markdown`, registered with `app.Format`);
-- one command's own formats: `variable export` with key-value lines in the dotenv, shell, plain, json and yaml styles, its own default and its own `--format`/`-f` flag;
-- secret answer fields (`Secrets.Fields`, a per-row `Secrets.When`), `--show-secrets`, commands that print secrets on purpose (`SecretsShow`);
-- a mask mode for agents (`Options.MaskSecrets`, `ACME_ENV_AGENT=1`) and a custom command that follows it (`Ctx.MaskSecrets`, `Ctx.Mask`);
-- `Command.Sensitive`, read by the app's own debug log (`ACME_ENV_LOG=1`).
-
-## Layout
+`acme-env`, a command line for a project's variables (some of them secret) and API tokens. It is the program behind [Output and secrets](../../../docs/commands/output.md).
 
 | Path | What it is |
 |---|---|
-| `fakeapi/` | The in-memory GraphQL API: `schema.graphqls` and a handler that validates each document and answers exactly the fields it selects. |
-| `fakeapi/serve/` | Serves the fake API on `http://localhost:8094`, acme-env's default host. |
-| `gen/main.go` | The generator program: config and hooks. `go run ./gen` writes `cmdlist/`. |
-| `cmdlist/` | The generated command list and `llms.txt`. Do not edit. |
-| `columns/` | The Go function behind the `ENVIRONMENTS` column. |
-| `names/` | Command and format names shared by `gen/main.go` and `main.go`. |
-| `main.go` | The app: mount, sender with its debug log, mask mode, the Markdown format and the `variable value` command. |
-
-## Run it
+| `gen/main.go` | The generator program. Its hooks set the secret fields, the columns, a template and a Go format of `variable list`, the key-value formats of `variable export`, and the fields `token list` asks for. |
+| `cmdlist/` | Generated; never edit it. |
+| `main.go` | The app: the column and the format made in Go, the mode for agents (`ACME_ENV_AGENT=1`), and a log of answers that leaves out the sensitive ones (`ACME_ENV_LOG=1`). |
+| `fakeapi/` | The API in memory: it checks each document against its schema and answers the fields it asks for. `fakeapi/serve/` serves it on `http://localhost:8094`. |
+| `e2e_test.go` | Builds the app and runs every command of the guide. |
 
 ```sh
-go run ./fakeapi/serve &
-go build -o acme-env .
-./acme-env variable list --project widgets -o table
-./acme-env variable export --project widgets --environment production
-ACME_ENV_AGENT=1 ./acme-env variable export --project widgets --environment production
+go run ./gen                 # after editing gen/main.go or the schema
+go test ./...
+go run ./fakeapi/serve       # in one terminal, then in another:
+go build -o acme-env . && ./acme-env variable list --project widgets -o table
 ```
 
 `--host` or `ACME_ENV_HOST` points it at another server.
-
-## Regenerate and test
-
-```sh
-go run ./gen                 # after changing gen/main.go or fakeapi/schema.graphqls
-GOWORK=off go test ./...     # builds acme-env, serves the fake API in-process, runs every transcript of the guide
-```
-
-The tests (the page is read with the shared [`examples/commands/tryit`](../tryit/README.md) module): `TestGuideTranscripts` runs each command of `docs/commands/output.md` and compares the page's output with the real one; `gen`'s `TestJSONLook` does the same for the transcripts made with the `jsonLook` hook; `TestGeneratedCodeIsFresh` fails when `cmdlist/` is stale; `TestCheck` runs the start-up check (`App.Check`).

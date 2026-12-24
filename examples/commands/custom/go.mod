@@ -7,6 +7,7 @@ require (
 	github.com/ubgo/gqlkit/gqlkit v0.14.4
 	github.com/ubgo/gqlkit/gqlkit-commands v0.1.1
 	github.com/vektah/gqlparser/v2 v2.5.32
+	tryit v0.0.0
 )
 
 require (
@@ -29,4 +30,5 @@ require (
 replace (
 	github.com/ubgo/gqlkit/gqlkit => ../../../gqlkit
 	github.com/ubgo/gqlkit/gqlkit-commands => ../../../gqlkit-commands
+	tryit => ../tryit
 )

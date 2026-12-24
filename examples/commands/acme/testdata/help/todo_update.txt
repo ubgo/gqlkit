@@ -4,19 +4,19 @@ Usage:
   acme todo update ID [flags]
 
 Flags:
-      --done                (--done=false for false)
-      --dry-run             print the request and send nothing
-  -h, --help                help for update
-      --id string           (required: the word ID or this flag)
-      --input-json string   The whole UpdateTodoInput; field flags override its fields (required: this flag or its field flags; JSON, @file or -)
-      --jq string           jq expression over the answer
-      --json                compact JSON (-o json on one line)
-      --no-headers          tables without a header row
-  -o, --output string       output format: json, table, yaml
-      --priority int        
-      --select string       GraphQL selection that replaces the default
-      --tags stringArray    (repeat the flag, or separate with commas)
-      --text-file string    the new text, read from a file (a file path, or - for stdin)
+      --done              
+      --dry-run           print the request and send nothing
+  -h, --help              help for update
+      --id string         (required: the word ID or this flag)
+      --input-json json   the whole UpdateTodoInput: JSON, @file or - for stdin
+      --jq string         jq expression over the answer
+      --json              compact JSON (-o json on one line)
+      --no-headers        tables without a header row
+  -o, --output string     output format: json, table, yaml
+      --priority int      
+      --select string     GraphQL selection that replaces the default
+      --tags string       (repeat it, or split at commas)
+      --text-file file    the new text, read from a file. a file, or - for stdin
 
 Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)

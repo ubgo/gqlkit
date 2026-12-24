@@ -1,7 +1,6 @@
 package main
 
 import (
-	"os"
 	"testing"
 
 	"tryit"
@@ -26,21 +25,9 @@ func TestPageTranscripts(t *testing.T) {
 	}
 	sb := tryit.NewSandbox(t, ".")
 	for _, page := range []string{hooksPage, generatorPage} {
-		b, err := os.ReadFile(page)
-		if err != nil {
-			t.Fatal(err)
-		}
-		runs, err := tryit.Runs(string(b), "")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(runs) < 3 {
-			t.Fatalf("found %d commands in %s; the transcripts were not read", len(runs), page)
-		}
-		for _, r := range runs {
-			if got, _ := sb.Run(t, r); !tryit.Match(r.Want, got) {
-				t.Errorf("%s: %s\n got:\n%s\nwant (the page):\n%s", page, r, got, r.Want)
-			}
-		}
+		tryit.Page{Path: page, Run: func(t *testing.T, r tryit.Run) (string, int, bool) {
+			out, _ := sb.Run(t, r) // the shell printed what the page shows of the exit code
+			return out, 0, false
+		}}.Check(t, 2)
 	}
 }

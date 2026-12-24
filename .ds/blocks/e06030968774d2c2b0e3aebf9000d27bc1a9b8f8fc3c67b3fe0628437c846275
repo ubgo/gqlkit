@@ -1,0 +1,7 @@
+func environments(row cmdlist.VariableListRow) string {
+	names := make([]string, len(row.Environments))
+	for i, e := range row.Environments {
+		names[i] = e.Name
+	}
+	return strings.Join(names, ",")
+}

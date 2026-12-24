@@ -1,4 +1,0 @@
-$ widgets widget delete w3
-deleting widget w3
-deleted widget w3
-true

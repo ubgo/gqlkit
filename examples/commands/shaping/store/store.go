@@ -51,12 +51,16 @@ func New() *Store {
 
 // Send answers one request of the runner.
 func (s *Store) Send(_ context.Context, _ *cobra.Command, req commands.Request) (*commands.Response, error) {
-	data, err := s.answer(req.Operation, req.Variables)
+	var vars map[string]any
+	if err := json.Unmarshal(req.Variables, &vars); err != nil {
+		return nil, err
+	}
+	data, err := s.answer(req.Operation, vars)
 	if err == nil {
 		data, err = selectFields(req.Document, data)
 	}
 	if err != nil {
-		return &commands.Response{Errors: []commands.GraphQLError{{Message: err.Error(), Extensions: map[string]any{"code": "BAD_REQUEST"}}}}, nil
+		return &commands.Response{Errors: []commands.GraphQLError{{Message: err.Error(), Code: "BAD_REQUEST"}}}, nil
 	}
 	body, err := json.Marshal(map[string]any{req.Operation: data})
 	if err != nil {

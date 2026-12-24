@@ -7,12 +7,13 @@ Flags:
       --dry-run         print the request and send nothing
       --email string    
   -h, --help            help for upsert
+      --id string       
       --jq string       jq expression over the answer
       --json            compact JSON (-o json on one line)
   -n, --name string     (required)
       --no-headers      tables without a header row
   -o, --output string   output format: json, table, yaml
-      --role string     (one of ADMIN|USER|GUEST; default GUEST)
+      --role string     one of ADMIN|USER|GUEST (default GUEST)
       --select string   GraphQL selection that replaces the default
 
 Global Flags:

@@ -1,3 +1,0 @@
-$ widgets widget show w9; echo "exit $?"
-{"code":"not_found","message":"no widget (not shown)","exit":5}
-exit 5

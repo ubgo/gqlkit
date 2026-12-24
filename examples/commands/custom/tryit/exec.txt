@@ -1,3 +1,0 @@
-$ widgets exec -- sh -c 'echo "$WIDGETS_WORKSPACE/$WIDGETS_PROJECT"; exit 3'; echo "exit $?"
-ws_acme/main
-exit 3

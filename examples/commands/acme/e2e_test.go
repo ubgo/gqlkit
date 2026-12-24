@@ -18,7 +18,6 @@ import (
 
 	"github.com/99designs/gqlgen/graphql/handler"
 	"github.com/99designs/gqlgen/graphql/handler/transport"
-	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -201,13 +200,5 @@ func TestEndToEnd(t *testing.T) {
 	want, _ := os.ReadFile("cmdlist/llms.txt")
 	if r := check(s.run("", "describe", "--llms"), 0, "llms"); r.stdout != string(want) {
 		t.Fatal("describe --llms differs from llms.txt")
-	}
-}
-
-// TestRegistrations runs the start-up check: every custom command and hook
-// the generator's hooks declare is registered in Go, and nothing else is.
-func TestRegistrations(t *testing.T) {
-	if err := newApp(func(string) string { return "" }, commands.Options{}).Check(); err != nil {
-		t.Fatal(err)
 	}
 }

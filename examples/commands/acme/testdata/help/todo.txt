@@ -15,21 +15,21 @@ Available Commands:
   update       Update a todo
 
 Flags:
-      --all                      follow every page
-      --dry-run                  print the request and send nothing
-      --filter-json string       The whole TodoFilter; field flags override its fields (JSON, @file or -)
-      --has-tag string           
-  -h, --help                     help for todo
-      --jq string                jq expression over the answer
-      --json                     compact JSON (-o json on one line)
-      --limit int                page size and stop: API argument pagination.limit, default 10
-      --min-priority int         
-      --no-headers               tables without a header row
-      --offset int               (default 0)
-      --open                     only todos not done (the opposite of filter.done: --open sends false and --open=false sends true)
-  -o, --output string            output format: json, table, yaml
-      --pagination-json string   The whole PaginationInput; field flags override its fields (JSON, @file or -)
-      --select string            GraphQL selection that replaces the default
+      --all                    follow every page
+      --dry-run                print the request and send nothing
+      --filter-json json       the whole TodoFilter: JSON, @file or - for stdin
+      --has-tag string         
+  -h, --help                   help for todo
+      --jq string              jq expression over the answer
+      --json                   compact JSON (-o json on one line)
+      --limit int              the first N items, following the pages; one page without it (default 10)
+      --min-priority int       
+      --no-headers             tables without a header row
+      --offset int             start here (default 0)
+      --open                   only todos not done. sends the opposite of filter.done
+  -o, --output string          output format: json, table, yaml
+      --pagination-json json   the whole PaginationInput: JSON, @file or - for stdin
+      --select string          GraphQL selection that replaces the default
       --text-contains string
 
 Global Flags:

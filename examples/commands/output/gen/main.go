@@ -1,11 +1,10 @@
-// Command gen writes acme-env's command list (package cmdlist) from the
+// Command gen writes acme-env's commands (package cmdlist) from the
 // fake API's schema. Run it from examples/commands/output with
 // `go run ./gen` after changing this file or the schema.
 //
-// Every hook here is about output: which fields are secret, the formats
-// every command has, one command's own formats, table columns (one
-// computed by a Go function), the fields a command prints by default and
-// the commands whose answers hold secrets on purpose.
+// Every hook here is about output: which fields are secret, the columns and
+// formats of a command (one of each made by the app's Go), the fields it asks
+// for, and the commands whose answers hold secrets on purpose.
 package main
 
 import (
@@ -14,9 +13,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"examples/commands/output/columns"
 	"examples/commands/output/fakeapi"
-	"examples/commands/output/names"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -47,28 +44,20 @@ func options() []commandgen.Option {
 	return []commandgen.Option{
 		commandgen.Hook(rename),
 		commandgen.Hook(secrets),
-		commandgen.Hook(formats),
-		commandgen.Hook(variableTable),
+		commandgen.Hook(variables),
 		commandgen.Hook(export),
 		commandgen.Hook(tokens),
-		commandgen.Hook(valueCommand),
 	}
 }
 
-// rename names every command, so the names in package names are the
-// generated ones.
+// rename names the app and its commands.
 func rename(m *commandgen.Model) error {
-	m.App = commandspec.App{Name: names.AppName, Summary: "Variables and API tokens of a project"}
-	var errs []error
-	for field, name := range map[string]string{
-		"variables": names.CommandVariableList, "variable": names.CommandVariableGet,
-		"exportVariables": names.CommandVariableExport, "tokens": names.CommandTokenList,
-		"createToken": names.CommandTokenCreate,
-	} {
-		errs = append(errs, m.Rename(field, name))
-	}
-	errs = append(errs, m.Edit("variable", func(c *commandspec.Command) error { return m.Positional(c, "key") }))
-	return errors.Join(errs...)
+	m.App = commandspec.App{Name: "acme-env", Summary: "Variables and API tokens of a project"}
+	m.Output.Table.MaxColumns = 3 // of a table nobody gave columns
+	return errors.Join(
+		m.Rename("exportVariables", "variable export"),
+		m.Positional(m.Field("variable"), "key"),
+	)
 }
 
 // secrets names the answer fields that are secret. A variable's value is
@@ -80,29 +69,18 @@ func secrets(m *commandgen.Model) error {
 	return nil
 }
 
-// formats adds formats every command has: one key per line for xargs, a
-// sentence per variable from a template, and a Markdown table written in
-// Go (main.go registers it with app.Format), with the fields it reads in
-// Columns: an answer without one is refused. It also caps the columns a
-// table makes up by itself.
+// variables sets the table columns of variable list, one of them made in Go,
+// and gives it two formats more: a template and a function (main.go).
 // ds:def id=formats-je8ht9np
-func formats(m *commandgen.Model) error {
-	m.Output.Formats = map[string]*commandspec.Format{
-		names.FormatKeys:     {Kind: commandspec.FormatLines, Path: ".key"},
-		names.FormatReport:   {Kind: commandspec.FormatTemplate, Text: "{{range .}}{{.key}} is seen by {{len .environments}} environment(s)\n{{end}}"},
-		names.FormatMarkdown: {Kind: commandspec.FormatGo, Columns: commandspec.Columns("key", "secret", ".environments[].name")},
-	}
-	m.Output.Table.MaxColumns = 3
-	return nil
-}
-
-// variableTable sets variable list's columns: three fields and one cell
-// computed by a Go function from the row.
-// ds:def id=variabletable-7rmspu3p
-func variableTable(m *commandgen.Model) error {
+func variables(m *commandgen.Model) error {
 	return m.Edit("variables", func(c *commandspec.Command) error {
-		cols := commandspec.Columns("key", "value", "secret")
-		c.Output.Columns = append(cols, commandspec.ColumnFromFunc("ENVIRONMENTS", columns.Environments))
+		c.Output = &commandspec.CommandOutput{
+			Columns: append(commandspec.Columns("key", "value", "secret"), commandspec.ColumnFromFunc("ENVIRONMENTS", "VariableEnvironments")),
+			Define: map[string]*commandspec.Format{
+				"keys":     {Kind: commandspec.FormatTemplate, Text: "{{range .}}{{.key}}\n{{end}}"},
+				"markdown": {Kind: commandspec.FormatGo, Code: "VariableMarkdown"},
+			},
+		}
 		return nil
 	})
 }
@@ -119,16 +97,16 @@ func export(m *commandgen.Model) error {
 	}
 	return m.Edit("exportVariables", func(c *commandspec.Command) error {
 		c.Output = &commandspec.CommandOutput{
-			Default:     names.FormatDotenv,
+			Default:     "dotenv",
 			FormatFlag:  "format",
 			FormatShort: "f",
-			Formats:     names.ExportFormats,
+			Formats:     []string{"dotenv", "shell", "plain", "json", "yaml"},
 			Define: map[string]*commandspec.Format{
-				names.FormatDotenv: pair(commandspec.KVDotenv),
-				names.FormatShell:  pair(commandspec.KVShell),
-				names.FormatPlain:  pair(commandspec.KVPlain),
-				names.FormatJSON:   pair(commandspec.KVJSON),
-				names.FormatYAML:   pair(commandspec.KVYAML),
+				"dotenv": pair(commandspec.KVDotenv),
+				"shell":  pair(commandspec.KVShell),
+				"plain":  pair(commandspec.KVPlain),
+				"json":   pair(commandspec.KVJSON),
+				"yaml":   pair(commandspec.KVYAML),
 			},
 		}
 		c.Secrets = commandspec.SecretsShow
@@ -151,33 +129,4 @@ func tokens(m *commandgen.Model) error {
 			return nil
 		}),
 	)
-}
-
-// valueCommand declares variable value, written in Go in main.go: the bare
-// value of one variable, for VAR=$(acme-env variable value KEY).
-func valueCommand(m *commandgen.Model) error {
-	m.Add(&commandspec.Command{
-		Name: names.CommandVariableValue, Kind: commandspec.KindCustom,
-		Summary:  "Print one variable's value, bare",
-		Doc:      "Prints the value alone, for a shell variable. In the agent mode (ACME_ENV_AGENT=1) a secret value prints as the mask.",
-		Examples: []string{"acme-env variable value API_URL --project widgets"},
-		Custom: &commandspec.CustomSpec{
-			Mode:       commandspec.ModeAdd,
-			Positional: []string{"key"},
-			Flags:      map[string]*commandspec.CustomFlag{"project": {Type: commandspec.CustomFlagString, Doc: "the project"}},
-		},
-	})
-	return nil
-}
-
-// jsonLook is not one of acme-env's hooks: gen's test adds it to show what
-// the list-wide JSON settings change. Pretty always indents (even in a
-// pipe), Unwrap off keeps the root field's name around the answer, and
-// YAML off removes -o yaml.
-// ds:def id=jsonlook-v7v4j4ud
-func jsonLook(m *commandgen.Model) error {
-	m.Output.Pretty = commandspec.PrettyAlways
-	m.Output.Unwrap = commandspec.Ptr(false)
-	m.Output.YAML = commandspec.Ptr(false)
-	return nil
 }

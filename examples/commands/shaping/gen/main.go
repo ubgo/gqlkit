@@ -1,4 +1,4 @@
-// Command gen writes the shop's command list (package cmdlist) from
+// Command gen writes the shop's commands (package cmdlist) from
 // schema/shop.graphqls. Run it from examples/commands/shaping with
 // `go run ./gen` after changing the schema or package shape.
 //

@@ -179,6 +179,9 @@ func (w *fn) flag(a *commandspec.Arg) string {
 	at := fmt.Sprintf("(%s, %q, %q", cmd, name, g.flagDoc(w.c, a))
 	switch {
 	case a.Secret:
+		if !w.must(a) {
+			return "commands.SecretFlag" + at + ").NotAsked()"
+		}
 		return "commands.SecretFlag" + at + ")"
 	case a.File && a.Flag == "":
 		return fmt.Sprintf("commands.FileWord(cmd, %q)", name) // reading a file needs the run

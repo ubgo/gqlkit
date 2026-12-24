@@ -1,0 +1,23 @@
+func export(m *commandgen.Model) error {
+	pair := func(style string) *commandspec.Format {
+		return &commandspec.Format{Kind: commandspec.FormatKeyValue, Key: "key", Value: "value", Style: style}
+	}
+	return m.Edit("exportVariables", func(c *commandspec.Command) error {
+		c.Output = &commandspec.CommandOutput{
+			Default:     "dotenv",
+			FormatFlag:  "format",
+			FormatShort: "f",
+			Formats:     []string{"dotenv", "shell", "plain", "json", "yaml"},
+			Define: map[string]*commandspec.Format{
+				"dotenv": pair(commandspec.KVDotenv),
+				"shell":  pair(commandspec.KVShell),
+				"plain":  pair(commandspec.KVPlain),
+				"json":   pair(commandspec.KVJSON),
+				"yaml":   pair(commandspec.KVYAML),
+			},
+		}
+		c.Secrets = commandspec.SecretsShow
+		c.Sensitive = true
+		return nil
+	})
+}

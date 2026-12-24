@@ -1,0 +1,14 @@
+func (a *app) send(ctx context.Context, cmd *cobra.Command, req commands.Request) (*commands.Response, error) {
+	if a.getenv(envAudit) == "1" {
+		// Never the variables: they hold real secrets here.
+		if _, err := fmt.Fprintf(cmd.ErrOrStderr(), "audit: %s (%s)\n", req.Command, req.Kind); err != nil {
+			return nil, err
+		}
+	}
+	host := cmp.Or(strings.TrimRight(a.getenv(envHost), "/"), defaultHost)
+	resp, err := commands.HTTPSender(host+"/query", nil)(ctx, cmd, req)
+	if err != nil {
+		return nil, err
+	}
+	return refused(resp)
+}

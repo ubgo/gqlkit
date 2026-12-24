@@ -1,2 +1,0 @@
-$ widgets widget rename w2 Cogwheel
-{"userErrors":[],"widget":{"color":"gray","id":"w2","name":"Cogwheel","paintedBy":null}}

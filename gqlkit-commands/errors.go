@@ -230,7 +230,12 @@ const (
 
 // flagError is pflag's error for a flag as exit 2, without the value it may
 // quote.
-func flagError(_ *cobra.Command, err error) error {
+func flagError(cmd *cobra.Command, err error) error {
+	// A word a group does not know is the mistake: the flags after it are those
+	// of the command that was meant.
+	if words := cmd.Flags().Args(); cmd.HasSubCommands() && len(words) > 0 {
+		return unknownCommand(cmd, words[0])
+	}
 	text := err.Error()
 	if m := badValue.FindStringSubmatch(text); m != nil {
 		return usage("the value of %s does not fit it", m[1])

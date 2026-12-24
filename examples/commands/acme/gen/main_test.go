@@ -6,15 +6,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"examples/commands/acme/cmdlist"
-
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // TestGeneratedCodeIsFresh fails when cmdlist is stale (run `task
-// examples:commands:acme:generate`), and checks the compiled List() is the very
-// model the hooks built: the generated code loses nothing.
+// examples:commands:acme:generate`).
 func TestGeneratedCodeIsFresh(t *testing.T) {
 	res, err := commandgen.Build(config(".."), options()...)
 	if err != nil {
@@ -25,8 +21,5 @@ func TestGeneratedCodeIsFresh(t *testing.T) {
 		if err != nil || !bytes.Equal(have, want) {
 			t.Errorf("cmdlist/%s is stale: run `task examples:commands:acme:generate`", name)
 		}
-	}
-	if got := cmdlist.List(); !commandspec.Equal(got, res.Model.List) {
-		t.Error("cmdlist.List() differs from the generated model")
 	}
 }

@@ -1,32 +1,29 @@
 # shop
 
-> Widgets of the shop API.
+> Widgets of the shop API
 
-Sign-in, the server address and the app's own flags are described by `shop --help`.
+Sign-in, the server address and the app's own flags are described by `shop --help`; this page cannot know them.
 Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
-The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask, --confirm VALUE for those that ask for a value typed back (--yes does not skip that), and secrets through their --<flag>-stdin switch.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 
 ## Runner flags
 
-Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `shop describe` and the app's own commands take none of them, but a flag whose note says every command.
+Each command's section names the ones it takes.
 
 - `-o, --output`: output format
 - `--json`: compact JSON (-o json on one line)
-  - not on `shop report sales`
 - `--jq`: jq expression over the answer
-  - not on `shop report sales`
-- `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
-- `--all`: follow every page (paged commands)
-- `--limit`: give the first N items, following the pages (paged commands)
-- `-y, --yes`: answer yes to confirmations (commands that confirm)
-- `--confirm`: the value a confirmation asks to be typed back (commands that ask for one)
-- `--dry-run`: print the request, send nothing
-- `--no-headers`: tables without a header row (commands with tables)
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations
+- `--dry-run`: print the request and send nothing
+- `--no-headers`: tables without a header row
 
 ## Groups
 
 - `shop report`: Reports on the shop
-- `shop widget` (also `w`): List, read and change widgets
+- `shop widget` (also `w`): List, read and change widgets; alone it runs `shop widget ls`
 
 ## Commands
 
@@ -36,97 +33,123 @@ Show the shop's help text for a topic.
 
 - `--topic` string: The topic.
 
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
 ### `shop report sales`
 
 Report sales for a period.
 
-- `--period` string, required: The period, like 7d.
-- `--explain` bool, --explain=false for false: Add a line that explains each number.
+- `--period` string, required: (required) The period, like 7d.
+- `--explain` bool: Add a line that explains each number.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--dry-run`.
 
 ### `shop widget archive`
 
 Archive the widgets of one color.
 
-- `--color` enum, required, one of RED|GREEN|BLUE: The color to archive.
-- `--older_than_days` int, default 30: Only widgets older than this many days; 0 archives every one.
+- `--color` enum, required: (required) The color to archive. one of RED|GREEN|BLUE
+- `--older-than-days` int: Only widgets older than this many days; 0 archives every one. (default 30)
 
-May ask before running (only when the jq expression `.olderThanDays == 0` is true of the variables, defaults included); pass --yes without a terminal (else exit 10). When it does not ask, it runs at once. --dry-run shows the question, if it asks, and sends nothing.
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
 
 ### `shop widget count`
 
 Run the widget count query (deprecated: count the rows of widget list)
 
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
 ### `shop widget create`
 
 Create a widget.
 
-- `--name` string, required: The widget's display name.
-- `--color` enum, one of RED|GREEN|BLUE: The widget's color.
-- `--tags` list of string, repeat the flag: Labels to find the widget by.
-- `--price_cents` int, required: Price in cents.
-- `--width` int, required when input.size is given: Width in millimetres.
-- `--height` int, required when input.size is given: Height in millimetres.
-- `--input_json` JSON, @file or -: The whole WidgetInput; field flags override its fields
+- `--input-json` object: the whole WidgetInput: JSON, @file or - for stdin
+- `--name` string, required: (required) The widget's display name.
+- `--color` enum: The widget's color. one of RED|GREEN|BLUE (default GREEN)
+- `--tags` string, a list: Labels to find the widget by. (repeat it)
+- `--price-cents` int, required: (required) Price in cents.
+- `--size-json` object: the whole SizeInput: JSON, @file or - for stdin
+- `--size-width` int: Width in millimetres. (required with another field of size)
+- `--size-height` int: Height in millimetres. (required with another field of size)
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
 
 ### `shop widget delete ID`
 
 Delete a widget.
 
-- `ID` (position 1, or `--id`) string, required: the word ID or this flag: The widget's id.
-- `--force` bool, default false: Delete it even when orders still name it.
+- `ID` or `--id` string: (required: the word ID or this flag) The widget's id.
+- `--force` bool: Delete it even when orders still name it. (default false)
 
-May ask before running (a condition in the app's code decides): type the value of ID (or --id) back to confirm; without a terminal pass --confirm with that value (else exit 10). --yes does not skip it. When it does not ask, it runs at once unless --confirm has another value (exit 10). --dry-run shows the question, if it asks, and sends nothing.
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
 
 ### `shop widget get ID`
 
 Get one widget by its id.
 
-- `ID` (position 1, or `--id`) string, required: the word ID or this flag: The widget's id.
+- `ID` or `--id` string: (required: the word ID or this flag) The widget's id.
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
 
 ### `shop widget ls`
 
 List the widgets.
 
-- `--color` enum, one of RED|GREEN|BLUE: Only widgets of this color.
-- `--sort` enum, one of NAME|NEWEST, default NEWEST: Sort order.
+- `-c, --color` enum: Only widgets of this color. one of RED|GREEN|BLUE
+- `--newest` bool: Sort order. --newest is NEWEST, --newest=false is NAME (default NEWEST)
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
 
 ### `shop widget tag TAG IDS...`
 
 Add a tag to widgets.
 
-- `TAG` (position 1, or `--tag`) string, required: the word TAG or this flag: The tag to add.
-- `IDS` (position 2, or `--ids`) list of string, required: the words IDS... or this flag, repeat the flag: The widgets' ids.
+- `TAG` or `--tag` string: (required: the word TAG or this flag) The tag to add.
+- `IDS` or `--ids` string, a list: (required: the words IDS or this flag, repeated) The widgets' ids.
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
 
 ### `shop api graphql`
 
 Send a GraphQL document; prints the data object
 
-Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
 
-- `--file` (string): file holding the document, or - for stdin
-- `--query` (string): GraphQL document
-- `--var` (strings): variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument
-- `--var-stdin` (string): variable NAME whose value is read from stdin (a secret argument's)
-
-Scoped runner flags here: `--no-headers`.
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
 
 ## Output
 
-- Piped (or --json): compact JSON of the answer.
-- --output FORMAT: json, table, yaml.
-- --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
 
 ## Errors and exit codes
 
-An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one (exit 11 too), else a name below.
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
 
 - 0: ok
 - 1: api_error

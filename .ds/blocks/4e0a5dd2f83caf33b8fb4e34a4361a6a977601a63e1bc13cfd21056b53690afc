@@ -1,0 +1,13 @@
+func (a *app) exec(c *commands.Ctx, in cmdlist.ExecInput) error {
+	if len(in.Passthrough) == 0 {
+		return commands.Missing("a program after --")
+	}
+	key, err := a.key(c, in.ID)
+	if err != nil {
+		return err
+	}
+	cmd := exec.CommandContext(c.Context, in.Passthrough[0], in.Passthrough[1:]...)
+	cmd.Env = append(os.Environ(), "WIDGET_KEY="+key.Reveal())
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = c.Stdin, c.Stdout, c.Stderr
+	return commands.PassExit(cmd.Run())
+}

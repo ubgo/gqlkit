@@ -1,167 +1,178 @@
 # widgets
 
-> Widgets of a workspace.
+> Widgets of a workspace
 
-Sign-in, the server address and the app's own flags are described by `widgets --help`.
+Sign-in, the server address and the app's own flags are described by `widgets --help`; this page cannot know them.
 Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
-The commands below never prompt without a terminal or with JSON output: pass --yes (every command takes it; it does nothing where nothing asks) and secrets through their --<flag>-stdin switch.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 
 ## Runner flags
 
-Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `widgets describe` and the app's own commands take none of them, but a flag whose note says every command.
+Each command's section names the ones it takes.
 
 - `-o, --output`: output format
-  - `widgets widget export` takes it as `-o, --x-output`
 - `--jq`: jq expression over the answer
-- `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
-  - not on `widgets widget rename`
-  - not on `widgets widget show`
-- `--all`: follow every page (paged commands)
-- `--limit`: give the first N items, following the pages (paged commands)
-- `-y, --yes`: answer yes to confirmations (every command; does nothing where nothing asks)
-  - the app's own commands are not known when this page is generated: `widgets describe --llms` names any that take it otherwise
-- `-n, --dry-run`: print the request, send nothing
-- `--no-headers`: tables without a header row (commands with tables)
-
-## Values
-
-Shared settings, filled from (first wins): flag, the app's own settings, default, lookup. What a flag takes, where it is more than plain text, is said here, or by a command where that differs.
-
-- `me`: the signed-in user's id (from the API) (only from the app's own settings)
-- `project`: project slug (--project, default "main")
-- `workspaceId`: workspace id (default: the API key's workspace) (--workspace (-w), a lookup)
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations (every command takes it)
+- `-n, --dry-run`: print the request and send nothing
+- `--show-secrets`: print secret fields unmasked
+- `--no-headers`: tables without a header row
 
 ## Groups
 
-- `widgets widget`: Commands for widget
+- `widgets widget`: Commands for widget; alone it runs `widgets widget list`
 
 ## Commands
 
-### `widgets exec [-- ARGS...]`
+### `widgets exec ID -- COMMAND...`
 
-Run a program with WIDGETS_WORKSPACE and WIDGETS_PROJECT set
+Run a program with a widget's key in WIDGET_KEY
 
-- `-- ARGS...` (any more words, passed on as given)
-- `--project` value project, default main
-- `--workspace` value workspaceId, looked up when left out
+- `ID` word
+- `-- COMMAND...` the program to run
 
-Scoped runner flags here: `--no-headers`.
+Runner flags: `--yes`.
 
 ### `widgets whereami`
 
-Show the workspace and project, and where each came from
+Show the workspace and project in use
 
-- `--project` value project, default main
-- `--workspace` value workspaceId, looked up when left out
+Formats: json, table, yaml.
 
-Scoped runner flags here: `--no-headers`.
+Runner flags: `--output`, `--jq`, `--yes`, `--no-headers`.
 
 ### `widgets widget delete ID`
 
 Delete a widget.
 
-- `ID` (position 1, or `--id`) string, required: the word ID or this flag
-- `--workspace` value workspaceId, looked up when left out
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--yes`, `--dry-run`.
+
+### `widgets widget env ID`
+
+Print a widget's key as a line for the shell
+
+- `ID` word
+
+Runner flags: `--yes`.
 
 ### `widgets widget exists ID`
 
 Exit 0 when the widget exists, 5 when it does not; print nothing
 
-- `ID` (position 1)
-- `--workspace` value workspaceId, looked up when left out
+- `ID` word
 
-Scoped runner flags here: `--no-headers`.
+Runner flags: `--yes`.
 
 ### `widgets widget export ID`
 
 A widget's data in a file format (csv or json).
 
-- `ID` (position 1, or `--id`) string, required: the word ID or this flag
-- `--output` string, required
-- `--workspace` value workspaceId, looked up when left out
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--output` string, required: (required)
 
-`--output` is the API's argument; the runner's is `--x-output` (-o) here.
+Formats: json, table, yaml.
+
+Runner flags: `--cli-output`, `--jq`, `--yes`, `--dry-run`.
+
+### `widgets widget get ID`
+
+One widget.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `widgets widget key ID`
+
+The signing key of a widget.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
 
 ### `widgets widget list`
 
 Every widget of a project.
 
-- `--project` value project, default main
-- `--workspace` value workspaceId, looked up when left out
+Formats: json, table, yaml.
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Runner flags: `--output`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
 
 ### `widgets widget paint ID COLOR`
 
 Paint a widget.
 
-- `ID` (position 1, or `--id`) string, required: the word ID or this flag
-- `COLOR` (position 2, or `--color`) string, required: the word COLOR or this flag
-- `--workspace` value workspaceId, looked up when left out
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `COLOR` or `--color` string: (required: the word COLOR or this flag)
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
 
 ### `widgets widget rename ID NAME`
 
 Give a widget another name, one no other widget has.
 
-- `ID` (position 1, or `--id`) string, required: the word ID or this flag
-- `NAME` (position 2, or `--name`) string, required: the word NAME or this flag
-- `--workspace` value workspaceId, looked up when left out
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `NAME` or `--name` string: (required: the word NAME or this flag)
 
-Scoped runner flags here: `--no-headers`.
+Formats: json, yaml.
+
+Runner flags: `--output`, `--jq`, `--yes`, `--dry-run`.
 
 ### `widgets widget rotate-key ID`
 
 Set a new signing key on a widget, asking first
 
-- `ID` (position 1)
-- `--key-stdin` (bool): read the new key from stdin
-- `--workspace` value workspaceId, looked up when left out
+- `ID` word
+- `--key-stdin` bool: read the new key from stdin
 
-Scoped runner flags here: `--no-headers`.
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--jq`, `--yes`, `--dry-run`, `--no-headers`.
 
 ### `widgets widget set-key ID`
 
 Set the key a widget signs its reports with.
 
-- `ID` (position 1, or `--id`) string, required: the word ID or this flag
-- `--key-stdin` no value: pipe the text on stdin, required without a terminal, a terminal asks for it, secret
-- `--workspace` value workspaceId, looked up when left out
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--key-stdin` string, required, read from stdin, a terminal asks for it: (required)
 
-### `widgets widget show ID`
+Formats: json, table, yaml.
 
-Show a widget with its web address
-
-One widget.
-
-- `ID` (position 1, or `--id`) string, required: the word ID or this flag
-- `--workspace` value workspaceId, looked up when left out
-
-Scoped runner flags here: `--no-headers`.
+Runner flags: `--output`, `--jq`, `--yes`, `--dry-run`.
 
 ### `widgets api graphql`
 
 Send a GraphQL document; prints the data object
 
-Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
 
-- `--file` (string): file holding the document, or - for stdin
-- `--query` (string): GraphQL document
-- `--var` (strings): variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument
-- `--var-stdin` (string): variable NAME whose value is read from stdin (a secret argument's)
-
-Scoped runner flags here: `--no-headers`.
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
 
 ## Output
 
 - Piped: compact JSON of the answer.
-- --output FORMAT: json, table, yaml.
-- --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
 
 ## Errors and exit codes
 
-An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one (exit 11 too), else a name below.
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
 
 - 0: ok
 - 1: api_error

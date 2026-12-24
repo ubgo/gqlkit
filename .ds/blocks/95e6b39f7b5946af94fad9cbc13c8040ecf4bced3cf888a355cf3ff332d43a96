@@ -1,0 +1,23 @@
+func sender(getenv func(string) string) commands.Sender {
+	return func(ctx context.Context, cmd *cobra.Command, req commands.Request) (*commands.Response, error) {
+		if getenv("ACME_TRACE") == "1" {
+			// Not req.Variables: they hold real secrets here.
+			if _, err := fmt.Fprintf(cmd.ErrOrStderr(), "trace: %s: %s\n", req.Command, req.Document); err != nil {
+				return nil, err
+			}
+		}
+		host, err := cmd.Flags().GetString("host")
+		if err != nil {
+			return nil, err
+		}
+		host = strings.TrimRight(cmp.Or(host, getenv("ACME_HOST"), defaultHost), "/")
+		send := commands.HTTPSender(host+"/query", func(r *http.Request) error {
+			r.Header.Set("X-Acme-Client", "acme-cli/"+version)
+			if tok := getenv("ACME_TOKEN"); tok != "" {
+				r.Header.Set("Authorization", "Bearer "+tok)
+			}
+			return nil
+		})
+		return send(ctx, cmd, req)
+	}
+}

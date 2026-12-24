@@ -16,11 +16,12 @@ SANS = ["/System/Library/Fonts/Helvetica.ttc", "/usr/share/fonts/truetype/dejavu
 
 def font(paths, size, index=0):
     for p in paths:
-        try:
-            return ImageFont.truetype(p, size, index=index)
-        except OSError:
-            continue
-    return ImageFont.load_default()
+        for i in (index, 0):  # a .ttf holds one face; a .ttc has the bold one too
+            try:
+                return ImageFont.truetype(p, size, index=i)
+            except OSError:
+                continue
+    sys.exit("no font found: install DejaVu Sans Mono")
 
 
 def main():

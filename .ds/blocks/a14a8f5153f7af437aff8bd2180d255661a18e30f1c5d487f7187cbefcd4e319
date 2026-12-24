@@ -1,0 +1,15 @@
+func (a *app) projectID(c *commands.Ctx) (commands.ID, error) {
+	ws, err := a.workspaceID(c)
+	if err != nil {
+		return "", err
+	}
+	slug := c.RootFlag("project")
+	found, err := commands.Lookup(c, cmdlist.ProjectBySlugOp, cmdlist.ProjectBySlugVars{WorkspaceID: ws, Slug: slug})
+	switch {
+	case err != nil:
+		return "", err
+	case found.ProjectBySlug == nil:
+		return "", commands.Exit(commands.ExitNotFound, commands.CodeNotFound, fmt.Sprintf("no project %s in workspace %s", slug, ws))
+	}
+	return found.ProjectBySlug.ID, nil
+}

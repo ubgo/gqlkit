@@ -1,0 +1,18 @@
+func (a *app) rotateKey(c *commands.Ctx, in cmdlist.WidgetRotateKeyInput) error {
+	key, err := c.ReadSecret("New key:", in.KeyStdin)
+	if err != nil {
+		return err
+	}
+	ws, err := a.workspaceID(c)
+	if err != nil {
+		return err
+	}
+	if err := c.Confirm("Rotate the key of widget " + in.ID + "? The old one stops working at once."); err != nil {
+		return err
+	}
+	vars := cmdlist.WidgetSetKeyVars{WorkspaceID: ws, ID: commands.ID(in.ID), Key: key}
+	if _, err := commands.Do(c, cmdlist.WidgetSetKeyOp, vars); err != nil {
+		return err // on a dry run commands.ErrDryRun: it ends with exit 0
+	}
+	return commands.Print(c, rotation{Widget: in.ID, RotatedAt: c.Now().UTC().Format(time.RFC3339)})
+}

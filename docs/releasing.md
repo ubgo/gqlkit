@@ -166,7 +166,7 @@ git push origin gqlkit-sdl/v0.1.0
 
 1. If the release needs a newer `gqlkit` (a change in `pkg/commandspec` or `pkg/commandgen`), release `gqlkit` first, from the same commit or an earlier one, and set the `require github.com/ubgo/gqlkit/gqlkit` line in `gqlkit-commands/go.mod` to that version before tagging. The require may name the `gqlkit` version that is tagged in the same step: the replace keeps the in-repo build working until the tag exists.
 2. Edit `gqlkit-commands/CHANGELOG.md` — add the new version section.
-3. Run the long checks on GitHub Actions, not on a shared machine: the manual `commands-long` workflow runs the combination matrix and each fuzz target as parallel jobs (`gh workflow run commands-long.yml --ref <branch> -f rows=40000 -f fuzztime=10m`). Locally, `task commands:matrix` and `task commands:fuzz` run one worker at a time.
+3. Run `task commands:test`: the generator, the library with its scenario apps, and every example with the commands its guide shows.
 4. Tag and push the module tag, then check the module resolves through the proxy:
 
 ```bash

@@ -23,7 +23,7 @@ type shopRun struct {
 func shop(args ...string) shopRun {
 	var out, errb bytes.Buffer
 	app := newApp(commands.Options{Stdout: &out, Stderr: &errb, Stdin: strings.NewReader(""), Terminal: &commands.Terminal{}})
-	code := app.Run(args)
+	code := app.Execute(args)
 	return shopRun{code: code, stdout: out.String(), stderr: errb.String()}
 }
 
@@ -48,30 +48,25 @@ w3  Doohickey  GREEN  800   false
 			`{"archived":false,"color":"RED","id":"w1","name":"Sprocket","priceCents":1200,"size":{"height":40,"width":40},"tags":["metal"]}` + "\n"},
 		{"select asks for a dropped field", []string{"widget", "get", "w1", "--select", "id name internalCostCents"}, 0,
 			`{"id":"w1","internalCostCents":400,"name":"Sprocket"}` + "\n"},
-		{"snake-case and nested input flags", []string{"widget", "create", "--name", "Gadget", "--price_cents", "999", "--width", "10", "--height", "20", "--jq", "{id, size}"}, 0,
-			`{"id":"w4","size":{"height":20,"width":10}}` + "\n"},
+		{"nested input flags", []string{"widget", "create", "--name", "Gadget", "--price-cents", "999", "--size-width", "10", "--size-height", "20", "--jq", "{id, size, color}"}, 0,
+			`{"color":"GREEN","id":"w4","size":{"height":20,"width":10}}` + "\n"},
+		{"a nested field alone", []string{"widget", "create", "--name", "Gadget", "--price-cents", "999", "--size-width", "10"}, 2,
+			`{"code":"usage","message":"input.size.height is missing","exit":2}` + "\n"},
+		{"a switch for two values", []string{"widget", "ls", "--newest=false", "--dry-run", "--jq", "."}, 0,
+			`{"operation":"widgets","kind":"query","document":"query($color: Color, $sort: WidgetSort) { widgets(color: $color, sort: $sort) { id name color tags priceCents size { width height } archived } }","variables":{"sort":"NAME"}}` + "\n"},
 		{"variadic position", []string{"widget", "tag", "sale", "w1", "w2", "--jq", "map({id, tags})"}, 0,
 			`[{"id":"w1","tags":["metal","sale"]},{"id":"w2","tags":["sale"]}]` + "\n"},
 		{"delete without force asks nothing", []string{"widget", "delete", "w2"}, 0, "true\n"},
-		{"forced delete asks for the id", []string{"widget", "delete", "w2", "--force"}, 10,
-			`{"code":"confirmation_required","message":"widget delete asks for the value of ID (or --id) typed back; pass --confirm with that value to run it without a terminal.","exit":10}` + "\n"},
-		{"forced delete in a dry run", []string{"widget", "delete", "w2", "--force", "--dry-run"}, 0,
-			`{"operation":"deleteWidget","kind":"mutation","document":"mutation($id: ID!, $force: Boolean = false) { deleteWidget(id: $id, force: $force) }","variables":{"force":true,"id":"w2"},"confirm":"Delete widget w2 and the orders that name it?"}` + "\n"},
-		{"yes does not skip the typed id", []string{"widget", "delete", "w2", "--force", "--yes"}, 10,
-			`{"code":"confirmation_required","message":"--yes does not skip this confirmation: widget delete asks for the value of ID (or --id) typed back; pass --confirm with that value to run it without a terminal.","exit":10}` + "\n"},
-		{"forced delete with another id", []string{"widget", "delete", "w2", "--force", "--confirm", "w3"}, 10,
-			`{"code":"confirmation_required","message":"the --confirm value does not match ID (or --id); nothing was sent","exit":10}` + "\n"},
-		{"forced delete with the id", []string{"widget", "delete", "w2", "--force", "--confirm", "w2"}, 0, "true\n"},
-		{"archive of old widgets asks nothing", []string{"widget", "archive", "--color", "BLUE"}, 0, "1\n"},
-		{"archive of every widget asks", []string{"widget", "archive", "--color", "BLUE", "--older_than_days", "0", "--dry-run"}, 0,
-			`{"operation":"archiveWidgets","kind":"mutation","document":"mutation($color: Color!, $olderThanDays: Int = 30) { archiveWidgets(color: $color, olderThanDays: $olderThanDays) }","variables":{"color":"BLUE","olderThanDays":0},"confirm":"Archive every BLUE widget?"}` + "\n"},
+		{"forced delete asks", []string{"widget", "delete", "w2", "--force"}, 10,
+			`{"code":"confirmation_required","message":"Delete widget w2 and the orders that name it? There is no terminal to ask: pass --yes for yes.","exit":10}` + "\n"},
+		{"forced delete, sure", []string{"widget", "delete", "w2", "--force", "--yes"}, 0, "true\n"},
+		{"archive asks", []string{"widget", "archive", "--color", "BLUE"}, 10,
+			`{"code":"confirmation_required","message":"Archive the BLUE widgets? There is no terminal to ask: pass --yes for yes.","exit":10}` + "\n"},
 		{"hidden command still runs", []string{"reset-demo"}, 0, "true\n"},
 		{"renamed help flag", []string{"report", "sales", "--period", "7d", "--explain"}, 0,
 			`"Sales for 7d: 3 widgets, 45.00 total."` + "\n"},
 		{"no --jq on the report", []string{"report", "sales", "--period", "7d", "--jq", "."}, 2,
 			`{"code":"usage","message":"unknown flag: --jq","exit":2}` + "\n"},
-		{"own document", []string{"widget", "get", "w1", "--select", "id name", "--dry-run"}, 0,
-			`{"operation":"widget","kind":"query","document":"query WidgetGet($id: ID!) { widget(id: $id) { id name } }","variables":{"id":"w1"}}` + "\n"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -97,7 +92,7 @@ func TestHelp(t *testing.T) {
 		{[]string{"--help"}, []string{"help-topic", "report", "widget"}, []string{"reset-demo", "legacy"}},
 		{[]string{"widget", "--help"}, []string{"widget, w", "ls          List the widgets.", "count       Run the widget count query (deprecated: count the rows of widget list)"}, nil},
 		{[]string{"widget", "tag", "--help"}, []string{"shop widget tag TAG IDS... [flags]"}, nil},
-		{[]string{"widget", "create", "--help"}, []string{"--price_cents int", "--input_json string", "--width int", "--dry-run"}, []string{"--price-cents"}},
+		{[]string{"widget", "create", "--help"}, []string{"--price-cents int", "--input-json json", "--size-width int", "--dry-run"}, []string{"--trace-id"}},
 		{[]string{"report", "sales", "--help"}, []string{"--explain", "--output"}, []string{"--jq", "--json"}},
 	} {
 		r := shop(tc.args...)
@@ -111,12 +106,5 @@ func TestHelp(t *testing.T) {
 				t.Errorf("shop %s: %q should not be in\n%s", strings.Join(tc.args, " "), s, r.stdout)
 			}
 		}
-	}
-}
-
-// TestCheck runs the runner's start-up check on the generated list.
-func TestCheck(t *testing.T) {
-	if err := newApp(commands.Options{}).Check(); err != nil {
-		t.Fatal(err)
 	}
 }

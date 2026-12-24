@@ -153,7 +153,7 @@ Full guide: [docs/getting-started-typescript.md](./docs/getting-started-typescri
 
 ## Command lines from a schema
 
-gqlkit turns any GraphQL API into a scriptable, agent-friendly command line with no hand-written command code. A small `gen/main.go` calls the generator library (`commandgen.Generate` with filters, hooks and templates) and writes Go code that builds a command list; the `github.com/ubgo/gqlkit/gqlkit-commands` Go module mounts it under your app's own cobra root command: a command per operation, JSON/YAML/table output with `--jq`, `--all` paging on the commands a hook pages (nothing is assumed from names), one JSON error line with fixed exit codes, `--dry-run`, and `describe --json` plus a generated `llms.txt` for AI agents. It only translates between the command line and GraphQL; the app keeps its own flags, sign-in and token, and sends each request through its own `Send` (`commands.HTTPSender` is a small default).
+gqlkit turns any GraphQL API into a command line for people, scripts and AI agents. A small `gen/main.go` calls the generator library, `commandgen.Generate`, with hooks written in Go, and it writes plain, typed Go: one function per command that shows everything the command does. Settings that disagree fail the generation, and an argument the schema renamed no longer compiles. The `github.com/ubgo/gqlkit/gqlkit-commands` module holds what only a run can do: JSON, YAML and table output with `--jq`, `--all` paging, questions, `--dry-run`, masked secrets, one JSON line per error with fixed exit codes, and `describe --json` for AI agents. Your app keeps its own root command, flags, sign-in and token, and sends every request through a function of its own.
 
 ```console
 $ acme todo list
@@ -161,16 +161,17 @@ ID  TEXT                    DONE   PRIORITY  USER
 1   Try the ping query      false            Alice
 2   Create your first todo  false            Bob
 $ acme todo delete 1 < /dev/null
-acme: todo delete changes data; pass --yes to run it without a terminal.
-{"code":"confirmation_required","message":"todo delete changes data; pass --yes to run it without a terminal.","exit":10}
+acme: Delete todo 1? There is no terminal to ask: pass --yes for yes.
+{"code":"confirmation_required","message":"Delete todo 1? There is no terminal to ask: pass --yes for yes.","exit":10}
 ```
 
-![How a command line is built: gen/main.go and commandgen write the command list at build time; the app mounts it with gqlkit-commands and sends each request through its own Send](docs/assets/commands-architecture.svg)
+![How a command line is built: gen/main.go and commandgen write one Go function per command at build time; the app mounts them and sends each request through its own Sender](docs/assets/commands-architecture.svg)
 
 Start with [the overview](./docs/commands/README.md) and [getting started](./docs/commands/getting-started.md); the worked example is [`examples/commands/acme/`](./examples/commands/acme/README.md). Then:
 
-- [Commands learning path](./docs/README.md#commands-learning-path): twelve steps from a first generated command to a production command line, each with a guide and a runnable example module.
-- Choosing guides: [Send or HTTPSender](./docs/choosing/commands-sender.md), [which paging style](./docs/choosing/commands-paging-style.md), [flags, values or lookups](./docs/choosing/commands-values.md), [output format and masking](./docs/choosing/commands-output.md), [secrets](./docs/choosing/commands-secrets.md), [time or date argument](./docs/choosing/commands-time-arguments.md), [which extension point](./docs/choosing/commands-extension-point.md).
+- [Commands learning path](./docs/README.md#commands-learning-path): ten steps from a first generated command to a production command line, each with a guide and a runnable example module.
+- Choosing guides: [HTTPSender or your own](./docs/choosing/commands-sender.md), [paging style](./docs/choosing/commands-paging-style.md), [output](./docs/choosing/commands-output.md), [secrets](./docs/choosing/commands-secrets.md), [times and dates](./docs/choosing/commands-time-arguments.md), [extension point](./docs/choosing/commands-extension-point.md).
+- Coming from v0.1.2 of `gqlkit-commands`: [what changes](./docs/commands/upgrading.md).
 - [Feature reference: command lines](./docs/reference/features.md#command-lines-commandgen-gqlkit-commands): every feature with its guide and example.
 
 ## Why GQLKit?

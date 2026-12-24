@@ -350,3 +350,17 @@ func TestOptionalSecret(t *testing.T) {
 		}
 	}
 }
+
+// A secret in the command line is refused, and only one that must be given says
+// that a terminal asks for it.
+func TestSecretInTheCommandLine(t *testing.T) {
+	t.Parallel()
+	for line, asked := range map[string]bool{"variable set DB --value zzz": true, "widget create --name A --signing-key zzz": false} {
+		s := &session{t: t}
+		s.run(strings.Fields(line)...)
+		e := s.failure()
+		if e.Exit != 2 || !strings.Contains(e.Message, "cannot be given on the command line; use --") || strings.Contains(e.Message, "run on a terminal to be asked") != asked {
+			t.Errorf("%s: %+v", line, e)
+		}
+	}
+}

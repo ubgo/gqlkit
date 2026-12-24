@@ -101,7 +101,7 @@ type tryIt struct {
 
 func TestTryIt(t *testing.T) {
 	cases := map[string]tryIt{
-		// Step 2: Relay, the page size capped by Max.
+		// Relay, the page size capped by Max.
 		"relay one request": {
 			args: []string{"product", "list", "--limit", "3"}, lines: 3,
 			stdout:   `{"id":"p1","priceCents":525,"title":"Widget 1"}` + "\n" + `{"id":"p2","priceCents":550,"title":"Widget 2"}` + "\n" + `{"id":"p3","priceCents":575,"title":"Widget 3"}` + "\n",
@@ -113,7 +113,7 @@ func TestTryIt(t *testing.T) {
 		},
 		"relay all stops at MaxItems": {
 			args: []string{"product", "list", "--all"}, exit: 11, lines: 1000,
-			stderr:   `{"code":"paging_capped","message":"product list: stopped at 1000 items, the most one run collects, and more items follow; pass --limit N to read up to N items","exit":11}` + "\n",
+			stderr:   `{"code":"paging_capped","message":"stopped at 1000 items, the most one run collects, and more follow; pass --limit N to read up to N","exit":11}` + "\n",
 			requests: []string{"products first=250", "products after=p250 first=250", "products after=p500 first=250", "products after=p750 first=250"},
 		},
 		"relay all from a cursor": {
@@ -125,16 +125,16 @@ func TestTryIt(t *testing.T) {
 			stdout:   "ID  TITLE     PRICE CENTS\np1  Widget 1  525\np2  Widget 2  550\np3  Widget 3  575\n",
 			requests: []string{"products first=3"},
 		},
-		"every relay query is paged": {
+		"a relay list without a limit of the server": {
 			args: []string{"collection", "list", "--all"}, lines: 7,
 			requests: []string{"collections first=500"},
 		},
-		"zero spec: one request": {
+		"not paged: one request": {
 			args: []string{"featured-product", "list"}, lines: 1,
 			stdout:   `{"nodes":[{"id":"p1","priceCents":525,"title":"Widget 1"},{"id":"p2","priceCents":550,"title":"Widget 2"},{"id":"p3","priceCents":575,"title":"Widget 3"}],"pageInfo":{"endCursor":null,"hasNextPage":false}}` + "\n",
 			requests: []string{"featuredProducts"},
 		},
-		// Step 3: cursor and offset by the style alone.
+		// Cursors and offsets. A short page ends nothing: an empty one does.
 		"cursor all": {
 			args: []string{"customer", "list", "--all"}, lines: 230,
 			requests: []string{"customers limit=500"},
@@ -146,9 +146,9 @@ func TestTryIt(t *testing.T) {
 		"offset all from an offset": {
 			args: []string{"order", "list", "--all", "--offset", "140"}, lines: 5,
 			stdout:   "{\"id\":\"o141\",\"number\":\"#1141\",\"totalCents\":6135}\n{\"id\":\"o142\",\"number\":\"#1142\",\"totalCents\":6170}\n{\"id\":\"o143\",\"number\":\"#1143\",\"totalCents\":6205}\n{\"id\":\"o144\",\"number\":\"#1144\",\"totalCents\":6240}\n{\"id\":\"o145\",\"number\":\"#1145\",\"totalCents\":6275}\n",
-			requests: []string{"orders limit=500 offset=140"},
+			requests: []string{"orders limit=500 offset=140", "orders limit=500 offset=145"},
 		},
-		// Step 4: page numbers from 1 and from 0.
+		// Page numbers from 1 and from 0.
 		"page numbers from 1": {
 			args: []string{"report", "list", "--all", "--page-size", "10"}, lines: 23,
 			requests: []string{"reports pageNo=1 pageSize=10", "reports pageNo=2 pageSize=10", "reports pageNo=3 pageSize=10"},
@@ -165,30 +165,30 @@ func TestTryIt(t *testing.T) {
 			args: []string{"log", "list", "--limit", "7", "--per-page", "5"}, lines: 7,
 			requests: []string{"logs page=0 perPage=5", "logs page=1 perPage=5"},
 		},
-		// Step 5: own names.
+		// Cursors under the API's own names.
 		"token pages": {
 			args: []string{"event", "list", "--all", "--max-results", "20"}, lines: 41,
 			requests: []string{"events maxResults=20", "events maxResults=20 nextToken=e20", "events maxResults=20 nextToken=e40"},
 		},
-		"names taught to the style": {
+		"other names": {
 			args: []string{"review", "list", "--all", "--page-size", "5", "-o", "table"}, lines: 13,
 			requests: []string{"reviews pageSize=5", "reviews pageSize=5 pageToken=rv5", "reviews pageSize=5 pageToken=rv10"},
 		},
-		// Step 6: safety.
+		// A server that misbehaves.
 		"repeated cursor": {
 			args: []string{"activity", "list", "--all"}, exit: 11, lines: 20,
-			stderr:   `{"code":"paging_loop","message":"activity list: page 2 gave a next cursor the server already gave; stopped after 20 items instead of reading the same pages again","exit":11}` + "\n",
+			stderr:   `{"code":"paging_loop","message":"the server gave a next cursor it had already given; stopped after 20 items instead of reading the same pages again","exit":11}` + "\n",
 			requests: []string{"activity limit=10", "activity after=a10 limit=10"},
 		},
 		"repeated cursor, collected output prints the items read": {
 			args: []string{"activity", "list", "--all", "-o", "table"}, exit: 11, lines: 21,
-			stderr:   `{"code":"paging_loop","message":"activity list: page 2 gave a next cursor the server already gave; stopped after 20 items instead of reading the same pages again","exit":11}` + "\n",
+			stderr:   `{"code":"paging_loop","message":"the server gave a next cursor it had already given; stopped after 20 items instead of reading the same pages again","exit":11}` + "\n",
 			requests: []string{"activity limit=10", "activity after=a10 limit=10"},
 		},
 		"partial page": {
 			args: []string{"invoice", "list", "--all"}, exit: 11, lines: 25,
-			stderr:   `{"code":"INVOICE_UNREADABLE","message":"invoice (not shown) could not be read","exit":11}` + "\n",
-			requests: []string{"invoices limit=10 offset=0", "invoices limit=10 offset=10", "invoices limit=10 offset=20"},
+			stderr:   `{"code":"INVOICE_UNREADABLE","message":"invoice inv12 could not be read","exit":11}` + "\n",
+			requests: []string{"invoices limit=10 offset=0", "invoices limit=10 offset=10", "invoices limit=10 offset=20", "invoices limit=10 offset=25"},
 		},
 	}
 	for name, c := range cases {
