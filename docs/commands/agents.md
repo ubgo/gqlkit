@@ -1,6 +1,6 @@
 # Agents and scripts
 
-What scripts and AI agents can rely on, whatever the sender; each promise has a test (`agents_test.go`, `security_test.go`).
+What scripts and AI agents can rely on, whatever the sender; each promise is tested (`agents_test.go`, `security_test.go`).
 
 ## Before you start
 
@@ -50,7 +50,7 @@ Pipes get no colour or spinner.
 
 ## Output is stable JSON
 
-When stdout is not a terminal, a generated command prints compact JSON of the answer (unless it names another pipe format; `describe --json` says which), with the root field unwrapped (the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
+Piped or redirected, a generated command prints compact JSON of the answer (or the pipe format `describe --json` names), with the root field unwrapped (the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
 
 With `--all` or `--limit N` (the first N), a [paged](paging.md) list prints one JSON item per line (NDJSON) in a pipe, one array on a terminal or with `--jq`; with neither, the server's page:
 
@@ -63,7 +63,7 @@ Only the schema or `--select` changes it. `--jq` runs over the answer, under `--
 
 ## Errors are one JSON line
 
-Every failure, an app command's too, ends stderr with: `{"code","message","exit","path","requestId"}` (the last two when known). `code` is the server's when there is one, else the runner's own (`usage`, ...):
+Every failure, app commands' too, ends stderr with: `{"code","message","exit","path","requestId"}` (the last two when known). `code` is the server's when there is one, else the runner's own (`usage`, ...):
 
 ```console
 $ acme fail --code todo.NOT_FOUND
@@ -81,11 +81,11 @@ $ acme todo creat --text hello
 {"code":"usage","message":"unknown command \"creat\" for acme todo; run `acme todo --help` to list them","exit":2}
 ```
 
-`commands.HTTPSender` keeps a proxy's non-GraphQL code and message. A panic in the app's code is exit 1, `internal`, no stack. A command running a program may end with its exit code alone.
+`commands.HTTPSender` keeps a proxy's non-GraphQL code and message. An app's panic is exit 1, `internal`, no stack. A command running a program may end with its exit code alone.
 
 ## Exit codes
 
-Every app has these codes and maps its errors to them with [`Errors`](generator.md#errors); `describe --json` and `llms.txt` list them:
+Every app maps its errors to these codes with [`Errors`](generator.md#errors); `describe --json` and `llms.txt` list them:
 
 | Exit | Name | When | What a caller does |
 |---|---|---|---|
@@ -106,20 +106,20 @@ Every app has these codes and maps its errors to them with [`Errors`](generator.
 | 130 | `interrupted` | Ctrl-C, at any time ([output](example-walkthrough.md#errors-and-exit-codes)); outside a shell, SIGINT. | Check a change `message` names. |
 | 128+n | | A program run by a custom command was killed by signal n. | |
 
-The runner never retries. A failure after a mutation was sent says so: `(the change had run)`, `(the change was sent and may have run)` or `(an earlier change had run)`. Check before a rerun. A failed [lookup](values.md) adds `(the lookup of projectId failed; only lookups were sent)`.
+The runner never retries. A failure after a mutation was sent says `(the change had run)`, `(the change was sent and may have run)` or `(an earlier change had run)`. Check before a rerun. A failed [lookup](values.md) adds `(the lookup of projectId failed; only lookups were sent)`.
 
 ## Discover commands with describe
 
-`describe --json` prints every command (kind, operation, confirmation, formats, columns, paging), the app's translation flags, values, groups and exit codes. A command's `flags` are its own, each with a `kind`; `runnerFlags` its translation flags (`key`: the name in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias:
+`describe --json` prints every command (kind, operation, confirmation, formats, columns, paging), the app's translation flags, values, groups and exit codes. A command's `flags` are its own, with a `kind`; `runnerFlags` the runner's (`key`: the name in `Options.Flags`; `flag`, `short`: this app's spelling); any other is exit 2. A flag's `except` lists commands that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias:
 
 ```console
 $ acme describe --json todo stats
 {"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"wrong_endpoint","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 ```
 
-A secret shows as its `--<flag>-stdin` switch: `valueKind`, `"secret": true`, `requiredWithoutTerminal`. Positionals are under `positional`. Hidden commands and `HiddenFlag` arguments show only here (`"hidden": true`).
+A secret is its `--<flag>-stdin` switch: `valueKind`, `"secret": true`, `requiredWithoutTerminal`. Positionals are under `positional`. Only here: hidden commands and `HiddenFlag` arguments (`"hidden": true`).
 
-A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` what each value sends. `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. [`defaultWhen`](input.md#what-a-flag-left-out-means) has those that count once the object `when` is given (`byJSON`: by JSON); any field flag drops one with `replacedByFields`. `needs` are fields its JSON needs; `needsWhen` and `requiredWhen` count once their object is given or filled. `listForm` says how a list is given, `items` what a list of lists holds. `inputs` has each input type's fields, `enums` their enums' values (with COMMAND, 50 types; `inputsMore` counts the rest). A `required` value, or argument it fills, needs its flag or the app's settings; `orFlags` give what it fills instead, `argDefaults` is its default. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code).
+A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` what each value sends. `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. [`defaultWhen`](input.md#what-a-flag-left-out-means) has those for when object `when` is given (`byJSON`: by JSON); any field flag drops one with `replacedByFields`. `needs` are fields its JSON needs, by their path inside it; `needsWhen` and `requiredWhen` count once their object is given or filled, a path from the argument (`o.auth`). `listForm` says how a list is given, `items` what a list of lists holds. A command's `values` have these keys too (`choices` `[]`: no text fits all it fills). `inputs` has each input type's fields, `enums` their enums' values (with COMMAND, 50 types; `inputsMore` counts the rest). A `required` value, or argument it fills, needs its flag or the app; `orFlags` give what it fills instead, `argDefaults` is its default. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code).
 
 COMMAND is a generated command, a group (`kind` `group`; `runs`: its list), `describe`, `api graphql` (`builtin`), or the app's own, cobra's (`app`). A group shows its `commands` and what its list command takes.
 

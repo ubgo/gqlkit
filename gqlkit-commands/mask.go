@@ -200,7 +200,7 @@ func listDepth(l *commandspec.List, field string) (depth int, says bool) {
 	case strings.HasPrefix(gql, "["):
 		return 1, true
 	default:
-		return 0, varKinds[bareType(gql)] == ""
+		return 0, commandspec.ScalarKind(bareType(gql)) == ""
 	}
 }
 

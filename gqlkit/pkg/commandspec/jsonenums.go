@@ -38,13 +38,13 @@ func JSONEnumNotes(l *List, c *Command) map[*Arg][]string {
 	own := map[string]bool{}     // the arguments whose values a flag or word names
 	enums, facts := enumsOf(l), FactsOf(l, c)
 	for _, a := range c.Args {
-		if len(a.Choices) == 0 || a.Switch() {
+		if len(a.Choices) == 0 || a.Flag != "" && a.Switch() {
 			continue
 		}
-		flagged := a.Flag != "" && !a.HiddenFlag
-		own[a.Name] = own[a.Name] || flagged || a.Positional > 0
-		if typ := NamedType(a.Type); flagged && named[typ] == "" && len(enums[typ]) > 0 && slices.Equal(enums[typ], a.Choices) {
-			named[typ] = "--" + a.Flag // it takes every value: a hook may have left some out
+		own[a.Name] = own[a.Name] || a.Flag != "" && !a.HiddenFlag || a.Positional > 0
+		flag := facts.ShownFlag(a)
+		if typ := NamedType(a.Type); flag != "" && named[typ] == "" && len(enums[typ]) > 0 && slices.Equal(enums[typ], a.Choices) {
+			named[typ] = "--" + flag // it takes every value: a hook may have left some out
 		}
 	}
 	// A word without a flag has no line in help: it is not what the others
@@ -52,7 +52,8 @@ func JSONEnumNotes(l *List, c *Command) map[*Arg][]string {
 	args := slices.Clone(c.Args)
 	slices.SortStableFunc(args, func(x, y *Arg) int { return boolInt(x.Flag == "") - boolInt(y.Flag == "") })
 	for _, a := range args {
-		if a.Flag == "" && a.Positional == 0 || l.Inputs[NamedType(a.Type)] == nil {
+		flag := facts.ShownFlag(a)
+		if a.Flag == "" && a.Positional == 0 && flag == "" || l.Inputs[NamedType(a.Type)] == nil {
 			continue
 		}
 		enums := jsonEnums(l, facts, a, own)
@@ -64,11 +65,8 @@ func JSONEnumNotes(l *List, c *Command) map[*Arg][]string {
 			values := ChoicesNote(e.choices)
 			if at := named[e.name]; at != "" {
 				values = "as " + at
-			} else if a.Flag != "" && !a.HiddenFlag {
-				named[e.name] = "--" + a.Flag
-				if a.Secret {
-					named[e.name] += "-stdin"
-				}
+			} else if flag != "" {
+				named[e.name] = "--" + flag
 			}
 			at := strings.Join(e.places, ", ")
 			if more := e.count - len(e.places); more > 0 {

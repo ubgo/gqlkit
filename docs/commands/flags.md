@@ -30,7 +30,7 @@ The runner adds these to the list's commands and `api graphql` (and a bare group
 
 ## The API's own arguments keep their names
 
-An argument that takes one of these names (`searchProducts(limit: Int)` as a price cap) keeps the flag and its value is sent as given; the runner adds its own as `--cli-<name>` only where it needs one, with a summary note. It keeps its short form unless the command uses it. A paged command whose page-size argument's flag is `--limit` has one `--limit`: that argument. `Options.ClashPrefix` changes the `cli-` prefix.
+An argument that takes one of these names (`searchProducts(limit: Int)` as a price cap) keeps the flag and its value is sent as given; the runner adds its own as `--cli-<name>` only where it needs one. It keeps its short form unless the command uses it. A value's or app command's flag or short form wins too; the summary notes each. A paged command whose page-size argument's flag is `--limit` has one `--limit`: that argument. `Options.ClashPrefix` changes the `cli-` prefix.
 
 The flag beside a positional argument's word gives way instead: a flag of that name on the command, the runner or your root keeps its meaning, and the word alone gives the argument (`llms.txt` cannot know your root's flags; `describe` does). A name set in a hook (`c.Arg("key").Flag = "item-key"`) stays.
 
@@ -51,11 +51,11 @@ app := commands.MustMount(root, cmdlist.List(), commands.Options{
 
 `Everywhere` on `FlagYes` puts `-y, --yes` on every command, the app's own and `describe` too (no-op where nothing asks); a command's own flag of that name or short form wins, and `describe` names the exceptions.
 
-`Mount` fails on a clash with a flag of the app's root, a `Name` that is not a plain flag name (`"--q"`), a `Short` that is not one ASCII letter or digit, two translation flags with one name or short form once the defaults are counted (`FlagLimit: {Short: "o"}` while `--output` keeps `-o`), and cobra's `--help` or `-h`. The generator refuses the same `Config.Flags`. `describe` shows the names the app chose.
+`Mount` fails on a clash with a flag of the app's root, a `Name` that is not a plain flag name (`"--q"`), a `Short` but one ASCII letter or digit, two translation flags with one name or short form once the defaults are counted (`FlagLimit: {Short: "o"}` while `--output` keeps `-o`), and cobra's `--help` or `-h`. The generator refuses the same `Config.Flags`. `describe` shows the app's names.
 
 ## Share the flag settings with Mount
 
-The generated `llms.txt` names the flags as mounted only when `Config` has the same settings. Keep them in one variable:
+The generated `llms.txt` names the flags as mounted only when `Config` has the same settings: share one variable:
 
 ```go
 // names/names.go, imported by gen/main.go and main.go
@@ -68,7 +68,7 @@ commandgen.Generate(commandgen.Config{Schema: schema, Output: "cmdlist", Flags: 
 commands.MustMount(root, cmdlist.List(), commands.Options{Send: send, Flags: names.Flags})
 ```
 
-`ClashPrefix` goes to both the same way. The generated page is then what `describe --llms` prints (`commandspec.LlmsWith` writes both from `commandspec.MountFlags`, which the mount uses too), but for a note under a flag set `Everywhere`: only `describe --llms` knows the app's commands. The custom example does this; `TestPublishedLlmsMatchesDescribe` compares the pages.
+`ClashPrefix` goes to both the same way. The generated page is then what `describe --llms` prints (`commandspec.LlmsWith` writes both from `commandspec.MountFlags`, which the mount uses too), but for a note under a flag set `Everywhere`: only `describe --llms` knows the app's commands. See the custom example (`TestPublishedLlmsMatchesDescribe`).
 
 ## Related
 
