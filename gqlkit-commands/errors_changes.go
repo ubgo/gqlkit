@@ -6,10 +6,27 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// What an error says of the changes its run sent (changes.go).
+// What an error says of what its run sent: the lookup it is of, and the
+// changes (changes.go).
 
-// words are what the error of a failed run says of its changes.
-func (d *runFlags) words() text {
+// words are what the error of a failed run says of its requests; lookup is
+// the lookup that failed, "" when something else did.
+func (d *runFlags) words(lookup specText) text {
+	if lookup == "" {
+		return d.changeWords()
+	}
+	said := text{format: " (the lookup of %s failed", parts: []part{lookup}}
+	switch {
+	case !d.sent.Load():
+		said = said.then(own("; nothing was sent"))
+	case !d.asked.Load():
+		said = said.then(own("; only lookups were sent"))
+	}
+	return said.then(own(")")).then(d.changeWords())
+}
+
+// changeWords are words of the changes.
+func (d *runFlags) changeWords() text {
 	switch d.change() {
 	case changeSent:
 		return own(" (the change was sent and may have run)")
@@ -31,6 +48,16 @@ func (inv *invocation) interrupted() *Error {
 		return failure(commandspec.CodeInterrupted, commandspec.ExitInterrupted, "interrupted after the change had run")
 	}
 	return failure(commandspec.CodeInterrupted, commandspec.ExitInterrupted, "interrupted")
+}
+
+// notWholeEither is the error of an answer that is not whole (partial) and
+// that could not be printed: why not, then what the partial error says,
+// with its path and request id.
+func notWholeEither(err error, partial *Error) *Error {
+	e := underPrefix(commandspec.CodeOutputFailed, commandspec.ExitOutputFailed, "", err)
+	e.said = e.said.then(own("; the answer is not whole either: ")).then(underPrefix(partial.Code, partial.Exit, "", partial).said)
+	e.Message, e.Path, e.RequestID = e.said.String(), partial.Path, partial.RequestID
+	return e
 }
 
 // hookFailedToo is the error of an after hook that failed on an answer the

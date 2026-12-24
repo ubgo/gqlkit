@@ -156,7 +156,7 @@ func (sc *valueScope) fallbackValue(name string, f *commandspec.Fallback) (resol
 		sc.cache.keepValue(name+sc.with(name), rv)
 		return rv, nil
 	}
-	s, ok, err := sc.runFallback(f)
+	s, ok, err := sc.runFallback(name, f)
 	if err != nil || !ok {
 		return resolvedValue{}, err
 	}
@@ -249,21 +249,21 @@ func (sc *valueScope) valueVars() map[string]any {
 	return out
 }
 
-// runFallback runs a value's lookup query; ok is false unless pick yields
+// runFallback runs the lookup query of the value name; ok is false unless pick yields
 // exactly one value.
-func (sc *valueScope) runFallback(fb *commandspec.Fallback) (string, bool, error) {
+func (sc *valueScope) runFallback(name string, fb *commandspec.Fallback) (string, bool, error) {
 	vars, err := sc.docVars(fb.Query, nil)
 	if err != nil {
 		return "", false, err
 	}
-	data, err := sc.lookup(fb.Query, vars)
+	data, err := sc.lookup(name, fb.Query, vars)
 	if err != nil {
 		return "", false, err
 	}
 	known := sc.valueVars()
-	for name := range sc.list.Values {
-		if _, ok := known[name]; !ok {
-			known[name] = nil // a value that is not set is null, not an unknown variable
+	for v := range sc.list.Values {
+		if _, ok := known[v]; !ok {
+			known[v] = nil // a value that is not set is null, not an unknown variable
 		}
 	}
 	x, ok, err := jqx.One(fb.Pick, data, known)
@@ -274,10 +274,10 @@ func (sc *valueScope) runFallback(fb *commandspec.Fallback) (string, bool, error
 	return s, s != "", nil
 }
 
-// lookup sends a value's lookup query once per run for each document and
+// lookup sends the lookup query of the value name once per run for each document and
 // variables: values whose fallbacks share a query (the key's workspace,
 // project and environment from one currentAccessKey) cost one request.
-func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
+func (inv *invocation) lookup(name, doc string, vars map[string]any) (any, error) {
 	vb, err := json.Marshal(vars)
 	if err != nil {
 		return nil, err
@@ -291,7 +291,7 @@ func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
 	if data, ok := kept(inv.cache, inv.cache.answers, key); ok {
 		return data, nil
 	}
-	ans, err := inv.send(inv.admitRaw(commandspec.LookupCommand, doc, vars))
+	ans, err := inv.sendLookup(name, inv.admitRaw(commandspec.LookupCommand, doc, vars))
 	if err != nil {
 		return nil, err
 	}
@@ -342,7 +342,7 @@ func Query(ctx context.Context, document string, vars map[string]any) (json.RawM
 		q.sc.cache.list(dryLookup{Value: q.value, Document: q.sc.shownDocument(document, nil), Variables: q.sc.shownRaw(document, nonNil(vars))})
 		return nil, ErrDryRun
 	}
-	data, err := q.sc.lookup(document, nonNil(vars))
+	data, err := q.sc.lookup(q.value, document, nonNil(vars))
 	if err != nil {
 		return nil, err
 	}

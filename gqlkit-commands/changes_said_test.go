@@ -305,9 +305,13 @@ func TestEveryFailureSaysWhatBecameOfTheChange(t *testing.T) {
 				if field == "box" {
 					want = "" // the later change of a handler was refused
 				}
+				exit := f.exit
+				if exit == commandspec.ExitPartial && way == "query" && field == "box" {
+					exit = commandspec.ExitAPIError // c.Query hands no data over
+				}
 				code, line, all := f.run.run(t, lists[way == "wrapped"], way == "wrapped", way, field)
-				if code != f.exit || line.Exit != f.exit {
-					t.Errorf("%s, %s %s: exit %d, want %d: %s", f.name, way, field, code, f.exit, all)
+				if code != exit || line.Exit != exit {
+					t.Errorf("%s, %s %s: exit %d, want %d: %s", f.name, way, field, code, exit, all)
 				}
 				if said := strings.Contains(line.Message, "change"); said != (want != "") || !strings.HasSuffix(line.Message, want) || strings.Contains(all, "SEKRIT") {
 					t.Errorf("%s, %s %s: want %q at the end: %s", f.name, way, field, want, all)

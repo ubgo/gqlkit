@@ -24,10 +24,10 @@ Examples run `acme` ([`examples/commands/acme/`](../../examples/commands/acme/RE
 
 ## The short version
 
-- Sign in as `acme --help` says (acme: `ACME_TOKEN`).
+- Sign in as `acme --help` says (`ACME_TOKEN`).
 - Pipe a secret argument to its `--<flag>-stdin` switch. `--<flag> VALUE` is refused.
 - Pass `--yes` to commands that ask; without it they exit 10, unsent. One with a `match` takes `--confirm <value>`; one that asks only `sometimes` may run at once: `--dry-run` first. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) all accept `-y`.
-- Stdout is JSON (piped `--all`: NDJSON), stderr's last line the JSON error.
+- Stdout is JSON (piped `--all`: NDJSON), stderr's last line the error.
 - Branch on the [exit code](#exit-codes).
 - `describe --json` lists every command; `--dry-run` shows a request.
 
@@ -71,7 +71,7 @@ $ acme fail --code todo.NOT_FOUND
 {"code":"todo.NOT_FOUND","message":"fail called","exit":5,"path":["fail"]}
 ```
 
-A terminal gets `acme: fail called` first. `(not shown)` replaces a value of the run in the message, path or request id, and a secret in any field. Command-line mistakes are exit 2, naming the flag or command (an unknown one unless a value of the run is that word):
+A terminal gets `acme: fail called` first. `(not shown)` replaces a value of the run in the message, path or request id, and a secret in any field. Command-line mistakes are exit 2, naming the flag or command (unless the run has that word as a value):
 
 ```console
 $ acme ping "--bogus-flag secretvalue"
@@ -107,7 +107,7 @@ Every app has the same codes and maps its errors to them with [`Errors`](generat
 | 130 | `interrupted` | Ctrl-C, at any time ([output](example-walkthrough.md#errors-and-exit-codes)); outside a shell, SIGINT. | Check a change `message` names. |
 | 128+n | | A program run by a custom command was killed by signal n. | |
 
-The runner never retries. A failure after a mutation was sent says so: `(the change had run)`, `(the change was sent and may have run)` or `(an earlier change had run)`. Check before you run it again.
+The runner never retries. A failure after a mutation was sent says so: `(the change had run)`, `(the change was sent and may have run)` or `(an earlier change had run)`. Check before you run it again. A failed [lookup](values.md) ends the run before that: `(the lookup of projectId failed; only lookups were sent)`.
 
 ## Discover commands with describe
 
@@ -118,11 +118,11 @@ $ acme describe --json todo stats
 {"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"wrong_endpoint","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 ```
 
-A secret shows as its `--<flag>-stdin` switch: `valueKind`, `"secret": true`, `requiredWithoutTerminal`. Positionals are under `positional`. Hidden commands and `HiddenFlag` arguments are only here (`"hidden": true`).
+A secret shows as its `--<flag>-stdin` switch: `valueKind`, `"secret": true`, `requiredWithoutTerminal`. Positionals are under `positional`. Hidden commands and `HiddenFlag` arguments show only here (`"hidden": true`).
 
 A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` says what each value sends. `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. [`defaultWhen`](input.md#what-a-flag-left-out-means) has those that count once the object `when` is given (`byJSON`: by JSON); any field flag drops one with `replacedByFields`. `needs` are fields its JSON needs; `needsWhen` and `requiredWhen` count once their object is given or filled. `items` is what a list of lists holds. `inputs` has each input type's fields, `enums` their enums' values (with COMMAND, 50 types; `inputsMore` counts the rest). A `required` value must come from its flag or the app's settings; `orFlags` give what it fills instead. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code).
 
-COMMAND is a generated command, a group (`kind` `group`; `runs`: its list), `describe` and `api graphql` (`builtin`), or the app's own and cobra's (`app`). A group shows its `commands` and what its list command takes.
+COMMAND is a generated one, a group (`kind` `group`; `runs`: its list), `describe` and `api graphql` (`builtin`), or the app's own and cobra's (`app`). A group shows its `commands` and what its list takes.
 
 ## llms.txt
 
@@ -139,11 +139,11 @@ Every command below prints JSON when piped; every error, the app's own commands'
 The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 ```
 
-Full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` matches the binary and its `Mount` options. A description with Markdown (headings, fences) is quoted, so each `### ` line is a command.
+Page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` matches the binary and `Mount` options. A description's Markdown (headings, fences) is quoted: each `### ` line is a command.
 
 ### Which llms.txt to publish
 
-Publish `cmdlist/llms.txt` with the binary: it is `describe --llms` when `gen/main.go` gets the flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its commands and mask mode.
+Publish `cmdlist/llms.txt` with the binary: it is `describe --llms` when `gen/main.go` gets the flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the app knows its commands and mask mode.
 
 ### Ship it as an agent skill
 
@@ -155,7 +155,7 @@ A skill is a `SKILL.md`: front matter, then `describe --llms`. Each release:
 
 ## Preview with --dry-run
 
-`--dry-run` prints one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`. Secret variables are redacted; `confirm` is the run's question; no URL or headers.
+`--dry-run` prints one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`. Secrets are redacted; `confirm` is the run's question; no URL or headers.
 
 `lookups` holds each lookup a real run sends, once, with its `document`; its variable a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
 
@@ -164,7 +164,7 @@ $ acme todo complete-all --dry-run
 {"operation":"completeAllTodos","kind":"mutation","document":"mutation { completeAllTodos }","variables":{},"confirm":"Mark every todo done?"}
 ```
 
-It runs no hooks and ignores `--jq`.
+No hooks run, and `--jq` is ignored.
 
 ## Secrets
 
@@ -179,7 +179,7 @@ It runs no hooks and ignores `--jq`.
 - **Masked by default.** Secret answer fields print as `••••••` in every format, under any `--select` or alias, in `api graphql` and a custom command's print, unless `--show-secrets` ([settings](output.md#step-7--mark-secret-answer-fields)).
 - **A mask mode for agents.** `Options.MaskSecrets` lets an agent (`ACME_AGENT=1`) mask every secret field, over `--show-secrets` and `SecretsShow` ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
 - **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secrets, [those in a document](input.md#secrets-in-a-document) too, as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`: the app's sender [logs no answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
-- **Tokens are the app's.** The runner prints none, errors hide them.
+- **Tokens are the app's,** never printed.
 
 ## Calls the commands do not cover
 
@@ -208,7 +208,7 @@ $ acme todo list --select 'id text' --jq 'map(.id)'
 ## Pitfalls
 
 - **A pseudo-terminal is a terminal:** tables, prompts and a human error line first; pass `--json` (no prompts), read stderr's last line.
-- **`--jq` with `-o table`.** A plain result prints as unquoted text; objects with other fields than the columns show those.
+- **`--jq` with `-o table`.** A plain result prints as unquoted text; objects without the columns' fields show their own.
 
 ## Related
 

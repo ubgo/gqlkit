@@ -40,6 +40,7 @@ var specIdents = map[string][]string{
 	"value":            {"name"},         // a named value's name: the list's Values key
 	"findValue":        {"name"},         // a named value's name: the list's Values key
 	"appValue":         {"name"},         // a named value's name: the list's Values key
+	"sendLookup":       {"name"},         // a named value's name or a list lookup's key
 	"notAChoice":       {"choices"},      // an argument's or a custom flag's Choices
 	"admitVarTypes":    {"name"},         // a variable the document declares: a GraphQL name
 	"admitCustom":      {"names"},        // the custom command's Positional names

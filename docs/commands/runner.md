@@ -508,7 +508,7 @@ What a handler gets:
 | `c.Value(name)`, `c.RequireValue(name)` | A [value](values.md#values) with its source, or the exit-2 error naming the sources tried. |
 | `c.Call(command, vars) (*Result, error)` | Run a generated command by name. `vars` by argument name, filled ones optional; no confirmation. `--dry-run`: the request, `nil, nil`. A query's `null` object is the exit-5 `not_found` error. Vars, [any Go value](input.md), are checked as flags (`"overdue"` sends `OVERDUE`); a wrong one is exit 2. Data with errors: [below](#answers-that-are-not-whole). Paged: one page. The command a handler replaces starts from the run's arguments and pages under `--all` and `--limit`. |
 | `c.CallAll(command, vars) (*Result, error)` | `c.Call` following every page, as `--all` does, up to `Paging.MaxItems` (`paging_capped` when more follow); one list. `--dry-run`: the first page's request, `nil, nil`. Not paged: exit 1 (`internal`). |
-| `c.Query(doc, vars, &out) error` | Send a document through `Send` and the hooks; decodes `data` into `out` (when not nil). `--dry-run`: prints the request (secrets `[redacted]`), sends nothing. |
+| `c.Query(doc, vars, &out) error` | Send a document through `Send` and the hooks; decodes `data` into `out` (when not nil). Data with errors: an error, no `out`. `--dry-run`: prints the request (secrets `[redacted]`), sends nothing. |
 | `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected format, with `--jq` and masking: a `*Result` at its command's secret fields, any other value by field name, any case (`c.Query` aliases followed), and [the secrets of its answers](../choosing/commands-secrets.md#what-a-handler-prints), unless `--show-secrets` or `SecretsShow`; in mask mode always. A partial `*Result` prints, then returns its error. A format the value cannot fill is exit 12 naming the field; an empty/nil list prints nothing (JSON: `[]`). |
 | `c.DryRun() bool` | `--dry-run` was given. |
 | `c.IsTerminal() bool` | Stdin is a terminal. |
@@ -685,12 +685,11 @@ ok  	examples/commands/custom/gen	0.205s
 - **A hook without `NeedsSecrets` sees `[redacted]`.**
 - **An answer's unselected field is dropped**: a fake `Send` may answer whole rows.
 - **An added command takes only the words its `Positional` names** ([`CustomSpec`](generator.md#custom-commands)); the handler checks for fewer (`len(c.Args)`).
-- **`*Ctx` is not a `context.Context`**: its `Value(name)` resolves a list value. Pass `c.Context` where one is needed.
+- **`*Ctx` is not a `context.Context`**: pass `c.Context` where one is needed.
 
 ## Related
 
 - [Values and lookups](values.md)
-- [Which extension point?](../choosing/commands-extension-point.md)
 - [Generator reference](generator.md)
 - [Output and secrets](output.md)
 - [Exit codes](agents.md#exit-codes)

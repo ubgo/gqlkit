@@ -1,4 +1,4 @@
-# docsync refs format=2 extract=6 repo=gqlkit commit=4f95840 scanned_at=2026-12-24T02:29:23Z
+# docsync refs format=2 extract=6 repo=gqlkit commit=bb663f0 scanned_at=2026-12-24T02:38:12Z
 id	repo	doc	line	verb	carrier	acked_hash	seen_hash	sentence_hash	env	args
 header-686qr8zv	gqlkit	docs/commands/example-walkthrough.md	69	block	block		d5bcb6b85d41e9c82fd7e6ec536c35046cef6c93dcd641e60000708fada73b74			id=header-686qr8zv
 inputs-5a9zjvkd	gqlkit	docs/commands/example-walkthrough.md	294	block	block	9afe552f9da12ffac64d0d03069c93d14da6bb5ce88be5063c9990ab2cb17adb	8c5d973bfd165f9bf0200ea820aee1054ff1982a907bc3dfaad7d565bdd8c397			id=inputs-5a9zjvkd
@@ -64,7 +64,7 @@ custom-checkkey-ssurm5kx	gqlkit	docs/commands/runner.md	366	block	block		5467aef
 custom-out-set-key-short-yep5whuz	gqlkit	docs/commands/runner.md	380	block	block		70b06655755bfe1daa498305499a07d8e4e05d7f2850dd09e0d2a67cf63ce60f			id=custom-out-set-key-short-yep5whuz title=output
 custom-spelling-bct2jfc5	gqlkit	docs/commands/runner.md	394	block	block		c0fd8b7550466c268ea4e341c8de2d872fc988ca4de9e738bad9f4a8cf08745f			id=custom-spelling-bct2jfc5
 custom-out-list-w9dr8je4	gqlkit	docs/commands/runner.md	411	block	block		e544503997abc9e6d244e0b3ac18c52af6b38189613096e41cb5f82888529ff0			id=custom-out-list-w9dr8je4 title=output
-custom-rotatekey-389qb98a	gqlkit	docs/commands/runner.md	447	block	block		02544b2d4f99a0c4f9bb3cb900989c4ce8beb689249e51dcb29a3cdf02771c0c			id=custom-rotatekey-389qb98a
+custom-rotatekey-389qb98a	gqlkit	docs/commands/runner.md	447	block	block	78d5dd5dcc4d9cc10bb1a0f213ce0aaf85435bff11fdd46164df6f28c2e2e0f6	02544b2d4f99a0c4f9bb3cb900989c4ce8beb689249e51dcb29a3cdf02771c0c			id=custom-rotatekey-389qb98a
 custom-out-rotate-key-fh8yfd97	gqlkit	docs/commands/runner.md	479	block	block		55a02c2513077a919976a2b2eefebbbfc4834370888ba1d87018e1c2825c5a8a			id=custom-out-rotate-key-fh8yfd97 title=output
 custom-out-rotate-key-no-yes-qm8uzarv	gqlkit	docs/commands/runner.md	488	block	block		4fd4b1d48c464902a6bfc8be79adc588730ef49fc842ad08a7559e420588936a			id=custom-out-rotate-key-no-yes-qm8uzarv title=output
 custom-out-exec-missing-9wrmqp9y	gqlkit	docs/commands/runner.md	547	block	block		bf7ab6c2914827e7f60b1a8d80580026e0636c1da8dd83b1ed2b8292f24f8211			id=custom-out-exec-missing-9wrmqp9y title=output

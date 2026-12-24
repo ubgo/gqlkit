@@ -282,7 +282,7 @@ A plain `widget list` sends three requests: fallback, lookup and list ([test](..
 - **An empty answer is "not set"; an empty flag is exit 2.** `Options.Value` returning `"", true, nil` (a variable set to nothing) passes to the next source. `--workspace ""` never does.
 - **Fallbacks may not need each other.** A circle of non-null variables (`$team: ID!`) fails generation and `Mount`; use `ID` where either value may be given.
 - **What no person typed is the value itself.** `@path`, a path or `-` from `Options.Value`, a `Default`, a `Fallback` or a lookup is that text: no answer chooses a user's file or stdin. A `Default` that can only be a path fails generation. To send a file, return its text from `Options.Value`.
-- **A failing fallback fails the run,** for an optional argument too. Where a command must run without it (a sign-in), set the argument's `Source` to `nil` after `FillAll`.
+- **A failed lookup fails the run before its request,** for an optional argument too, and with data beside its error: the exit is the error's, `message` ends with `(the lookup of workspaceId failed; only lookups were sent)`. Where a command must run without it (a sign-in), set the argument's `Source` to `nil` after `FillAll`.
 - **A value that fills a secret has no flag.** Its flag would take the secret on the command line, so generation and `Mount` refuse one on a value that is a secret argument's `Source`, or that a lookup's document passes to a secret argument. The app's `Options.Value`, a default or a fallback gives it, `--<argument>-stdin` (which `Fill` leaves) for one run.
 - **`Fill` takes the argument's flag.** With no `Flag` on the value, only the app sets it.
 - **Dry runs hand out stand-ins.** In a dry run `c.Value` and `c.RequireValue` return `$fallback:<value>` or `$lookup:<value>` for a value a real run looks up; never send or store them ([`exec -n`](runner.md#add-a-command)).
@@ -290,9 +290,9 @@ A plain `widget list` sends three requests: fallback, lookup and list ([test](..
 
 ## Related
 
-- [The runner in Go](runner.md): `Ctx`, hooks, commands written in Go, mount options.
-- [Generator reference](generator.md): every field of the list and the `Model`.
-- [Which extension point?](../choosing/commands-extension-point.md): a value, a hook or a command of your own.
+- [The runner in Go](runner.md)
+- [Generator reference](generator.md)
+- [Which extension point?](../choosing/commands-extension-point.md)
 - [Agents and scripts](agents.md#exit-codes): the exit codes (2 for a missing value, 5 for a lookup that found nothing).
 
 <!-- ds:def id=custom-out-paint-dry-run-ybxu3k85 file=examples/commands/custom/tryit/paint-dry-run.txt pick=file -->

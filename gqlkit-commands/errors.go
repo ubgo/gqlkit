@@ -85,6 +85,12 @@ type Error struct {
 	// lacks is the value this error says is not set, nil for another error:
 	// the argument it was for adds its own ways to give it (orItself).
 	lacks *lackedValue
+	// unread is this error of data and errors as the failure it is to one
+	// who does not get the data (withoutData), nil for another error.
+	unread *Error
+	// lookup is the lookup that failed with this error, "" for another
+	// request (runFlags.words).
+	lookup specText
 }
 
 // text is a message as a constant format and its parts.
@@ -418,7 +424,7 @@ func (inv *invocation) errorLine(err error) (*Error, int) {
 	line := *e
 	said := line.message()
 	if line.Code != commandspec.CodeInterrupted || line.Exit != commandspec.ExitInterrupted {
-		said = said.then(inv.did.words()) // interrupted says it itself
+		said = said.then(inv.did.words(line.lookup)) // interrupted says it itself
 	}
 	switch {
 	case line.Exit == commandspec.ExitOK:
@@ -559,16 +565,6 @@ func underPrefix(code string, exit int, prefix specText, err error) *Error {
 // then is e with more of the runner's words after its message.
 func (e *Error) then(format string, parts ...part) *Error {
 	return saying(e.Code, e.Exit, e.said.then(text{format: format, parts: parts}))
-}
-
-// notWholeEither is the error of an answer that is not whole (partial) and
-// that could not be printed: why not, then what the partial error says,
-// with its path and request id.
-func notWholeEither(err error, partial *Error) *Error {
-	e := underPrefix(commandspec.CodeOutputFailed, commandspec.ExitOutputFailed, "", err)
-	e.said = e.said.then(own("; the answer is not whole either: ")).then(underPrefix(partial.Code, partial.Exit, "", partial).said)
-	e.Message, e.Path, e.RequestID = e.said.String(), partial.Path, partial.RequestID
-	return e
 }
 
 // waitsForItself is the error of a wait that leads back to itself: a value

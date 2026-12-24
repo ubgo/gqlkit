@@ -233,7 +233,10 @@ func (c *Ctx) DryRun() bool { return c.inv.g.dryRun }
 // document passes to a secret argument or input field of the list (at
 // any depth), and any value the run knows is secret (what ReadSecret
 // read, MarkSecret named or an earlier answer held), is [redacted] in the
-// dry run and in hooks without NeedsSecrets, as for a generated command.
+// dry run and in hooks without NeedsSecrets, as for a generated command. An
+// answer with data and errors is an error and leaves out untouched: exit 11
+// for a mutation, which may have run, and for a query, whose data nobody
+// gets, the exit the error's code has.
 func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
 	cl := c.inv.admitRaw(c.Name(), doc, vars)
 	// Its answer printed with c.Print is masked by field name: aliases
@@ -243,6 +246,9 @@ func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
 		return c.inv.printDryRun(&commandspec.Command{}, cl)
 	}
 	ans, err := c.inv.send(cl)
+	if err != nil && cl.kind == commandspec.KindQuery {
+		return withoutData(err)
+	}
 	if err != nil {
 		return err
 	}
