@@ -34,6 +34,7 @@ var CustomerCreateOp = &commands.Operation[CustomerCreateVars, CustomerCreateRes
 		`{"customer":{"createdAt":"2026-01-31T12:00:00Z","defaultAddress":{"city":"abc","country":"abc","line1":"abc","line2":"abc"},"displayName":"abc","email":"abc","handle":"abc","id":7,"orders":{"totalCount":0},"phone":"abc","tags":["abc"]},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
 		`{"customer":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
 	},
+	AnyJSON: true,
 }
 
 func customerCreateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -343,6 +344,7 @@ var CustomerMergeOp = &commands.Operation[CustomerMergeVars, CustomerMergeResult
 		`{"customer":{"createdAt":"2026-01-31T12:00:00Z","defaultAddress":{"city":"abc","country":"abc","line1":"abc","line2":"abc"},"displayName":"abc","email":"abc","handle":"abc","id":7,"orders":{"totalCount":0},"phone":"abc","tags":["abc"]},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
 		`{"customer":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
 	},
+	AnyJSON: true,
 }
 
 func customerMergeCommand(app *commands.App, _ Code) *cobra.Command {
@@ -399,6 +401,7 @@ var CustomerUpdateOp = &commands.Operation[CustomerUpdateVars, CustomerUpdateRes
 		`{"customer":{"createdAt":"2026-01-31T12:00:00Z","defaultAddress":{"city":"abc","country":"abc","line1":"abc","line2":"abc"},"displayName":"abc","email":"abc","handle":"abc","id":7,"orders":{"totalCount":0},"phone":"abc","tags":["abc"]},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
 		`{"customer":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
 	},
+	AnyJSON: true,
 }
 
 func customerUpdateCommand(app *commands.App, _ Code) *cobra.Command {

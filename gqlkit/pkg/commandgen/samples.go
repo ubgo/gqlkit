@@ -14,26 +14,25 @@ import (
 // Boolean as true and false, an ID as text and as number, what may be null as
 // null. A custom scalar that may be anything is left out, which jq reads as
 // null: the library takes a failure there for no proof.
-func (g *generator) samples(c *commandspec.Command) []string {
+func (g *generator) samples(c *commandspec.Command) (out []string, anyJSON bool) {
 	if c.Kind != commandspec.KindMutation || ownRequest(c) || g.runnerName(c, commandspec.FlagJQ) == "" {
-		return nil
+		return nil, false
 	}
 	root := g.rootOf(c)
 	// An answer that is null as a whole would satisfy nearly every program.
 	answer := *root.Definition.Type
 	answer.NonNull = true
-	var out []string
-	for _, s := range []sampleMaker{{g: g}, {g: g, second: true}, {g: g, nulls: true}} {
+	for _, s := range []sampleMaker{{g: g, anyJSON: &anyJSON}, {g: g, second: true, anyJSON: &anyJSON}, {g: g, nulls: true, anyJSON: &anyJSON}} {
 		v, known := s.value(&answer, root.SelectionSet, false)
 		if !known {
-			return nil
+			return nil, false
 		}
 		b, _ := json.Marshal(v)
 		if !slices.Contains(out, string(b)) {
 			out = append(out, string(b))
 		}
 	}
-	return out
+	return out, anyJSON
 }
 
 // sampleMaker makes one answer: with the first of the values something may be,
@@ -41,6 +40,8 @@ func (g *generator) samples(c *commandspec.Command) []string {
 type sampleMaker struct {
 	g             *generator
 	second, nulls bool
+	// anyJSON is set where a field may be any JSON, and is left out.
+	anyJSON *bool
 }
 
 // value is a made-up value; known is false where it may be any JSON. absent says
@@ -77,6 +78,7 @@ func (s sampleMaker) value(t *ast.Type, set ast.SelectionSet, absent bool) (v an
 		return pick("abc", 7)
 	}
 	if s.g.anyScalar(t.Name()) {
+		*s.anyJSON = true
 		return nil, false
 	}
 	switch s.g.kindOf(t.Name()) {
@@ -85,6 +87,7 @@ func (s sampleMaker) value(t *ast.Type, set ast.SelectionSet, absent bool) (v an
 	case commandspec.ArgBool:
 		return pick(true, false)
 	case commandspec.ArgJSON:
+		*s.anyJSON = true
 		return nil, false
 	case commandspec.ArgTime:
 		return "2026-01-31T12:00:00Z", true

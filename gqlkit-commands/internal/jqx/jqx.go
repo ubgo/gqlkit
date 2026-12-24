@@ -58,7 +58,9 @@ var (
 	// ofValue is a failure of one value (tonumber of "abc"), where another of
 	// its type may do; one of the type has a colon: "cannot be applied to:".
 	ofValue = regexp.MustCompile(`applied to "|cannot (divide|modulo)`)
-	isNull  = regexp.MustCompile(`(: |and )null\b`)
+	// makes finds a program that sets a name or makes one nobody can tell.
+	makes  = regexp.MustCompile(`entries|setpath|fromjson|\b(capture|match|input|INDEX)|stream|\benv\b|\$ENV|__loc__|[^=!<>]=[^=]|\)[^{,]*:`)
+	isNull = regexp.MustCompile(`(: |and )null\b`)
 
 	errRaised = errors.New("the expression raised an error")
 )
@@ -73,6 +75,36 @@ func Misfit(ctx context.Context, expr string, v any, nulls bool) error {
 		return nil
 	}
 	return err
+}
+
+// Misspelt is a name expr reads that is none of names and that it does not make
+// or write out itself, "" where there is none or nobody can tell.
+func Misspelt(expr string, names []any) string {
+	q, err := gojq.Parse(expr)
+	if err != nil || makes.MatchString(expr) {
+		return ""
+	}
+	known, read := map[any]bool{}, Fields(expr)
+	for _, name := range names {
+		known[name] = true
+	}
+	each(reflect.ValueOf(q), func(x any) bool {
+		switch x := x.(type) {
+		case gojq.String: // has("name"), {"name": 1}
+			known[x.Str] = true
+		case gojq.ObjectKeyVal:
+			if name, variable := strings.CutPrefix(x.Key, "$"); x.Val != nil || variable || name == "" {
+				known[name] = true
+			} else { // {name} reads it
+				read = append(read, name)
+			}
+		}
+		return true
+	})
+	if i := slices.IndexFunc(read, func(name string) bool { return !known[name] }); i >= 0 {
+		return read[i]
+	}
+	return ""
 }
 
 // Check is whether expr parses, names only functions and formats jq has, and

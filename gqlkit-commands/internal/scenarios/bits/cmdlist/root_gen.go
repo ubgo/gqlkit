@@ -630,6 +630,7 @@ var RunJobsOp = &commands.Operation[RunJobsVars, []json.RawMessage]{
 	Document:   "mutation { runJobs }",
 	NullAnswer: true,
 	Samples:    []string{"[]", "[null]"},
+	AnyJSON:    true,
 }
 
 func runJobsCommand(app *commands.App, _ Code) *cobra.Command {

@@ -68,6 +68,7 @@ var TodoCreateOp = &commands.Operation[TodoCreateVars, TodoCreateResult]{
 		`{"createdAt":"2026-01-31T12:00:00Z","done":false,"id":7,"priority":0,"tags":["abc"],"text":"abc","user":{"email":"abc","id":7,"name":"abc","role":"GUEST"}}`,
 		`{"createdAt":"2026-01-31T12:00:00Z","done":true,"id":"abc","metadata":null,"priority":null,"tags":["abc"],"text":"abc","user":{"email":null,"id":"abc","name":"abc","role":"ADMIN"}}`,
 	},
+	AnyJSON: true,
 }
 
 func todoCreateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -431,6 +432,7 @@ var TodoUpdateOp = &commands.Operation[TodoUpdateVars, *TodoUpdateResult]{
 		`{"createdAt":"2026-01-31T12:00:00Z","done":false,"id":7,"priority":0,"tags":["abc"],"text":"abc","user":{"email":"abc","id":7,"name":"abc","role":"GUEST"}}`,
 		`{"createdAt":"2026-01-31T12:00:00Z","done":true,"id":"abc","metadata":null,"priority":null,"tags":["abc"],"text":"abc","user":{"email":null,"id":"abc","name":"abc","role":"ADMIN"}}`,
 	},
+	AnyJSON: true,
 }
 
 func todoUpdateCommand(app *commands.App, _ Code) *cobra.Command {

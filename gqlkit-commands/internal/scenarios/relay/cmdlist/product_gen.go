@@ -36,6 +36,7 @@ var ProductAddMediaOp = &commands.Operation[ProductAddMediaVars, ProductAddMedia
 		`{"product":{"displayName":"abc","handle":"abc","id":7,"media":[{"__typename":"abc","alt":"abc","id":7,"seconds":0}],"price":{"currency":"INR"},"publishedOn":"2026-01-31","tags":["abc"],"title":"abc","vendor":"abc"},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
 		`{"product":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
 	},
+	AnyJSON: true,
 }
 
 func productAddMediaCommand(app *commands.App, _ Code) *cobra.Command {
@@ -96,6 +97,7 @@ var ProductCreateOp = &commands.Operation[ProductCreateVars, ProductCreateResult
 		`{"product":{"displayName":"abc","handle":"abc","id":7,"media":[{"__typename":"abc","alt":"abc","id":7,"seconds":0}],"price":{"currency":"INR"},"publishedOn":"2026-01-31","tags":["abc"],"title":"abc","vendor":"abc"},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
 		`{"product":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
 	},
+	AnyJSON: true,
 }
 
 func productCreateCommand(app *commands.App, code Code) *cobra.Command {
@@ -194,6 +196,7 @@ var ProductDeleteOp = &commands.Operation[ProductDeleteVars, ProductDeleteResult
 		`{"product":{"displayName":"abc","handle":"abc","id":7,"media":[{"__typename":"abc","alt":"abc","id":7,"seconds":0}],"price":{"currency":"INR"},"publishedOn":"2026-01-31","tags":["abc"],"title":"abc","vendor":"abc"},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
 		`{"product":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
 	},
+	AnyJSON: true,
 }
 
 func productDeleteCommand(app *commands.App, _ Code) *cobra.Command {
@@ -416,6 +419,7 @@ var ProductPublishOp = &commands.Operation[ProductPublishVars, ProductPublishRes
 		`{"job":7,"products":[{"displayName":"abc","handle":"abc","id":7,"media":[{"__typename":"abc","alt":"abc","id":7,"seconds":0}],"price":{"currency":"INR"},"publishedOn":"2026-01-31","tags":["abc"],"title":"abc","vendor":"abc"}],"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
 		`{"job":null,"products":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
 	},
+	AnyJSON: true,
 }
 
 func productPublishCommand(app *commands.App, _ Code) *cobra.Command {
@@ -465,6 +469,7 @@ var ProductUpdateOp = &commands.Operation[ProductUpdateVars, ProductUpdateResult
 		`{"product":{"displayName":"abc","handle":"abc","id":7,"media":[{"__typename":"abc","alt":"abc","id":7,"seconds":0}],"price":{"currency":"INR"},"publishedOn":"2026-01-31","tags":["abc"],"title":"abc","vendor":"abc"},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
 		`{"product":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
 	},
+	AnyJSON: true,
 }
 
 func productUpdateCommand(app *commands.App, _ Code) *cobra.Command {

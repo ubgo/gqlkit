@@ -31,6 +31,7 @@ var WebhookCreateOp = &commands.Operation[WebhookCreateVars, WebhookCreateResult
 		`{"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}],"webhook":{"id":7,"signingSecret":"abc","topic":"abc"}}`,
 		`{"userErrors":[{"code":"abc","field":null,"message":"abc"}],"webhook":null}`,
 	},
+	AnyJSON: true,
 	Secrets: []commands.SecretField{
 		{Path: "webhook.signingSecret"},
 	},
@@ -93,6 +94,7 @@ var WebhookDeleteOp = &commands.Operation[WebhookDeleteVars, WebhookDeleteResult
 		`{"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}],"webhook":{"id":7,"signingSecret":"abc","topic":"abc"}}`,
 		`{"userErrors":[{"code":"abc","field":null,"message":"abc"}],"webhook":null}`,
 	},
+	AnyJSON: true,
 	Secrets: []commands.SecretField{
 		{Path: "webhook.signingSecret"},
 	},

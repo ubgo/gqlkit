@@ -26,6 +26,7 @@ var AlertAckOp = &commands.Operation[AlertAckVars, []AlertAckRow]{
 		`[{"id":7,"service":{"cpu":0,"deployedAt":"2026-01-31T12:00:00Z","env":"PROD","health":"UNKNOWN","id":7,"image":"abc","matrix":[[0]],"name":"abc","ports":[0],"project":{"archived":false,"createdAt":"2026-01-31T12:00:00Z","envs":["PROD"],"id":7,"name":"abc","slug":"abc"},"replicas":0,"url":"abc"},"since":"2026-01-31T12:00:00Z","title":"abc"}]`,
 		`[{"id":"abc","service":null,"since":"2026-01-31T12:00:00Z","title":"abc"}]`,
 	},
+	AnyJSON: true,
 }
 
 func alertAckCommand(app *commands.App, _ Code) *cobra.Command {

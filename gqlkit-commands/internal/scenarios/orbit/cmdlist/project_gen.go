@@ -177,6 +177,7 @@ var ProjectSetPinOp = &commands.Operation[ProjectSetPinVars, ProjectSetPinResult
 		`{"codes":["abc"],"deployKey":"abc","environments":[{"deployKey":"abc","id":7,"name":"abc","variables":[{"key":"abc","note":"abc","secret":false,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}]}],"id":7,"matrix":[["abc"]],"name":"abc","owner":{"email":"abc","id":7,"name":"abc"},"pin":0,"ratio":0,"slug":"abc","variables":[{"environment":{"deployKey":"abc","id":7,"name":"abc"},"key":"abc","note":"abc","secret":false,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}]}`,
 		`{"codes":["abc"],"deployKey":"abc","environments":[{"deployKey":"abc","id":"abc","name":"abc","variables":[{"key":"abc","note":null,"secret":true,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}]}],"id":"abc","matrix":[["abc"]],"meta":null,"name":"abc","owner":{"email":"abc","id":"abc","name":"abc"},"pin":7,"ratio":7,"slug":"abc","variables":[{"environment":null,"key":"abc","note":null,"secret":true,"updatedAt":"2026-01-31T12:00:00Z","value":"abc"}]}`,
 	},
+	AnyJSON: true,
 	Secrets: []commands.SecretField{
 		{Path: "pin"},
 		{Path: "ratio"},

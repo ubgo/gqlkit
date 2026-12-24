@@ -30,6 +30,7 @@ var WidgetCreateOp = &commands.Operation[WidgetCreateVars, *WidgetCreateResult]{
 		`{"id":7,"n":0,"s":"abc"}`,
 		`{"id":"abc","j":null,"n":null,"s":null}`,
 	},
+	AnyJSON: true,
 }
 
 func widgetCreateCommand(app *commands.App, _ Code) *cobra.Command {

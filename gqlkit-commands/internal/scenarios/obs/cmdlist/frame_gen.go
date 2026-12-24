@@ -72,6 +72,7 @@ var FrameTagOp = &commands.Operation[FrameTagVars, FrameTagResult]{
 		`{"exposureS":0,"id":7,"takenAt":"2026-01-31T12:00:00Z","target":{"dec":"abc","id":7,"magnitude":0,"name":"abc","ra":"abc","tags":["abc"]}}`,
 		`{"exposureS":7,"id":"abc","meta":null,"takenAt":"2026-01-31T12:00:00Z","target":{"dec":"abc","id":"abc","magnitude":null,"name":"abc","ra":"abc","tags":["abc"]}}`,
 	},
+	AnyJSON: true,
 }
 
 func frameTagCommand(app *commands.App, _ Code) *cobra.Command {

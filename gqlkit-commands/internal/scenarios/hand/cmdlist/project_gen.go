@@ -32,6 +32,7 @@ var ProjectCreateOp = &commands.Operation[ProjectCreateVars, ProjectCreateResult
 		`{"archived":false,"createdAt":"2026-01-31T12:00:00Z","envs":["PROD"],"id":7,"name":"abc","slug":"abc","team":{"members":[{"id":7,"lastSeen":"2026-01-31T12:00:00Z","login":"abc","name":"abc","role":"guest"}],"slug":"abc","title":"abc"}}`,
 		`{"archived":true,"budget":null,"createdAt":"2026-01-31T12:00:00Z","envs":["DEV"],"id":"abc","labels":null,"name":"abc","slug":"abc","team":{"members":[{"id":"abc","lastSeen":null,"login":"abc","name":null,"role":"owner"}],"slug":"abc","title":"abc"}}`,
 	},
+	AnyJSON: true,
 }
 
 func projectCreateCommand(app *commands.App, _ Code) *cobra.Command {

@@ -33,6 +33,7 @@ var MembershipsDeleteOp = &commands.Operation[MembershipsDeleteVars, *Membership
 		`{"role":"abc","tenant_id":0,"user":{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0}],"login_count":0,"name":"abc"}}`,
 		`{"role":"abc","tenant_id":7,"user":{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":null,"settings":null}}`,
 	},
+	AnyJSON: true,
 	Secrets: []commands.SecretField{
 		{Path: "user.api_key"},
 	},
@@ -97,6 +98,7 @@ var MembershipsDeleteManyOp = &commands.Operation[MembershipsDeleteManyVars, *Me
 		`{"affected_rows":0,"returning":[{"role":"abc","tenant_id":0,"user":{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":0,"name":"abc"}}]}`,
 		`{"affected_rows":7,"returning":[{"role":"abc","tenant_id":7,"user":{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":7,"name":null,"settings":null}}]}`,
 	},
+	AnyJSON: true,
 	Secrets: []commands.SecretField{
 		{Path: "returning.user.api_key"},
 	},
@@ -226,6 +228,7 @@ var MembershipsInsertOp = &commands.Operation[MembershipsInsertVars, *Membership
 		`{"role":"abc","tenant_id":0,"user":{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0}],"login_count":0,"name":"abc"}}`,
 		`{"role":"abc","tenant_id":7,"user":{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":null,"settings":null}}`,
 	},
+	AnyJSON: true,
 	Secrets: []commands.SecretField{
 		{Path: "user.api_key"},
 	},
@@ -367,6 +370,7 @@ var MembershipsUpdateOp = &commands.Operation[MembershipsUpdateVars, *Membership
 		`{"role":"abc","tenant_id":0,"user":{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0}],"login_count":0,"name":"abc"}}`,
 		`{"role":"abc","tenant_id":7,"user":{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":null,"settings":null}}`,
 	},
+	AnyJSON: true,
 	Secrets: []commands.SecretField{
 		{Path: "user.api_key"},
 	},
