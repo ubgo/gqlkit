@@ -80,6 +80,50 @@ func TestRegressionASecretWithAByteOrderMark(t *testing.T) {
 	}
 }
 
+// P32: an empty word as the command (an unset "$CMD") printed the help, exit 0.
+func TestRegressionAnEmptyCommand(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		args []string
+		exit int
+		says string
+	}{
+		{[]string{""}, 2, "unknown command for acme;"},
+		{[]string{"", ""}, 2, "unknown command for acme;"},
+		{[]string{"--workspace", "x", ""}, 2, "unknown command for acme;"},
+		{[]string{"", "--help"}, 2, "unknown command for acme;"},
+		{[]string{"", "widget", "list"}, 2, "unknown command for acme;"},
+		{[]string{"", "widget"}, 2, "unknown command for acme;"},
+		{[]string{"", "version"}, 2, "unknown command for acme;"},
+		{[]string{"", "describe"}, 2, "unknown command for acme;"},
+		{[]string{"", "nope"}, 2, ""},
+		{[]string{"widget", ""}, 2, "unknown command for acme widget;"},
+		{[]string{"widget", "", "list"}, 2, "unknown command for acme widget;"},
+		{[]string{"widget", "", "get", "w1"}, 2, "unknown command for acme widget;"},
+		{[]string{"api", "", "graphql", "--query", "{x}"}, 2, "unknown command for acme api;"},
+		{[]string{"completion", ""}, 2, "unknown command for acme completion;"},
+		{[]string{"help", ""}, 2, "unknown command for acme;"},
+		{[]string{"help", "", "widget"}, 2, ""},
+		{[]string{"help", "widget", ""}, 2, "unknown command for acme widget;"},
+		{[]string{"widget", "get", ""}, 2, ""},
+		{[]string{"widget", "list", ""}, 2, ""},
+		{[]string{}, 0, ""},
+		{[]string{"help"}, 0, ""},
+		{[]string{"widget"}, 0, ""},
+		{[]string{"widget", "list", "--after", ""}, 0, ""},
+		{[]string{"widget", "create", "--name", ""}, 0, ""},
+		{[]string{"__complete", "widget", ""}, 0, ""},
+		{[]string{"__complete", ""}, 0, ""},
+		{[]string{"run", "--", "tool", ""}, 0, ""},
+	} {
+		s := &session{t: t}
+		code := s.run(c.args...)
+		if code != c.exit || !strings.Contains(s.stderr.String(), c.says) || code == 2 && (s.stdout.Len() > 0 || len(s.requests) > 0) {
+			t.Errorf("%q: exit %d, want %d and %q; printed %q: %s", c.args, code, c.exit, c.says, s.stdout.String(), s.stderr.String())
+		}
+	}
+}
+
 // P10: "0d" was the day of London: in New York it was tomorrow from 19:00 on.
 func TestRegressionTheDayOfTheClock(t *testing.T) {
 	t.Parallel()

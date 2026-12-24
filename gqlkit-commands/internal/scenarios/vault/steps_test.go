@@ -124,6 +124,8 @@ func scopes() []h.Step {
 		h.Ln("P11: a flag is no value", "").Exits(2).Sends().Each(
 			h.V("var list -p --dry-run").Says("write --project=--dry-run"), h.V("var get --key -o -p web").Says("write --key=-o"), h.V("history -p web --since --first 5").Says("write --since=--first"),
 			h.V("-p --jq . var list")),
+		h.Ln("P32: an empty word is no command", "").Exits(2).Prints("").Sends().Says("unknown command for vault").Each(
+			h.V("''"), h.V("'' ''"), h.V("'' var list -p web"), h.V("'' var"), h.V("-p web ''"), h.V("help ''"), h.V("var ''"), h.V("var '' list -p web")),
 		h.Ln("P11: unless it is written with =", "var get -p web").Exits(5).Each(h.V("--key=--dry-run").Sends(web, `"key":"--dry-run"`), h.V("-- --dry-run").Sends(web, `"key":"--dry-run"`)),
 		statuses(),
 		h.Ln("not allowed", "var list -p web").Mode("denied").Exits(1).Says("not yours", `"code":"FORBIDDEN"`),

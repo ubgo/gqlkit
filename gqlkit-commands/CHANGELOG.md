@@ -65,6 +65,7 @@ Why: a program that reads a command line needs to know what it takes, what it se
 
 ### Fixed
 
+- An empty word where a command stands (`acme "$CMD"` with `CMD` unset, `acme "" todo list`) is exit 2. At the root it printed the help with exit 0.
 - `$ENV`, `env` and `modulemeta` in `--jq` are exit 2 before anything is sent, as `input` is. `$ENV` was empty, so `select(.id == $ENV.ID)` found nothing, with exit 0.
 - A byte order mark at the start of stdin is no part of a secret.
 - A program a command runs (`Passthrough`) has the real stdin and stdout, so it has the terminal, and the run ends when it ends. It hung on an open stdin, and `psql` or a shell could not work. Ctrl-C is that program's, and the run ends as it does (Linux and macOS; elsewhere it still ends both).

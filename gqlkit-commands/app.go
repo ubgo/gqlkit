@@ -192,6 +192,16 @@ func (a *App) execute() (err error) {
 			return nil
 		}
 	}
+	// cobra passes over an empty word (an unset "$CMD") on its way to a command,
+	// and prints the help where it finds none.
+	var blank []string
+	for _, word := range a.run.args {
+		blank = append(blank, cmpText(word, " "))
+	}
+	found, _, missed := a.root.Find(a.run.args)
+	if at, _, err := a.root.Find(blank); missed == nil && (err != nil || at != found) {
+		return unknownCommand(at, "")
+	}
 	a.root.SetArgs(a.shortsGivenEmpty(a.run.args))
 	cmd, err := a.root.ExecuteContextC(a.run.ctx)
 	// cobra quotes the word a command of the app's own does not take, which may

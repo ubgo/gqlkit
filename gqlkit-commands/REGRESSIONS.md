@@ -636,6 +636,7 @@ Most of these bugs were in a text, in help or in the look of the output. The fil
 | Second blind test of the rewrite, P16: a null in a template printed `<no value>`. | `internal/output` `TestRegressionNullInATemplate` |
 | Second blind test of the rewrite, P29: `$ENV` and `env` in `--jq` were empty, so a filter on a shell variable found nothing, with exit 0. | `internal/jqx` `TestRegressionNothingFromOutside` (every function of the jq library that may read from outside); `gqlkit/pkg/commandgen` `TestConflicts` (P29); `bits` steps |
 | Second blind test of the rewrite, list L: a byte order mark at the start of stdin stayed in the secret. | `TestRegressionASecretWithAByteOrderMark` |
+| Second blind test of the rewrite, P32: an empty word as the command (`acme "$CMD"` with `CMD` unset) printed the help, with exit 0. | `TestRegressionAnEmptyCommand` (before a command, in a group, `help`); `vault` steps P32 |
 
 ## Promises that are broken
 

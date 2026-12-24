@@ -687,6 +687,41 @@ $ vault
   stderr:
   | {"code":"usage","message":"unknown command for vault; run `vault --help` to list them","exit":2}
 
+## P32: an empty word is no command
+$ vault 
++ ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command for vault; run `vault --help` to list them","exit":2}
++ '' ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command for vault; run `vault --help` to list them","exit":2}
++ '' var list -p web
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command for vault; run `vault --help` to list them","exit":2}
++ '' var
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command for vault; run `vault --help` to list them","exit":2}
++ -p web ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command for vault; run `vault --help` to list them","exit":2}
++ help ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command for vault; run `vault --help` to list them","exit":2}
++ var ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command for vault var; run `vault var --help` to list them","exit":2}
++ var '' list -p web
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command for vault var; run `vault var --help` to list them","exit":2}
+
 ## P11: unless it is written with =
 $ vault var get -p web
 + --key=--dry-run
