@@ -21,6 +21,9 @@ func (a *App) describeCommand() *cobra.Command {
 		cmd.Flags().BoolVar(&llms, "llms", false, "the llms.txt page")
 	}
 	cmd.RunE = func(_ *cobra.Command, words []string) error {
+		if err := a.run.newCtx(cmd).ready(); err != nil {
+			return err
+		}
 		if llms {
 			if compact || len(words) > 0 {
 				return usage("--llms prints one whole page; it takes no COMMAND and no --json")

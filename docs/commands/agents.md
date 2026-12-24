@@ -88,7 +88,7 @@ A request is sent once; nothing is retried. When a mutation was sent before a ru
 
 ## Preview with --dry-run
 
-`--dry-run` checks the whole command line and prints the request as one line of JSON. It sends nothing:
+`--dry-run` checks the whole command line and prints the request as one line of JSON. It sends nothing and asks nothing, for a secret neither:
 
 ```console
 $ acme todo delete 1 --dry-run

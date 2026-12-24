@@ -65,6 +65,7 @@ Why: a program that reads a command line needs to know what it takes, what it se
 - Whole data under a failing HTTP status prints and is exit 11, and the message names the status; `Do` gives the data and that error. It was exit 0.
 - A flag of the root named in `RootFlags` and given twice, also once before the command and once after, is exit 2; the last one counted.
 - SIGTERM and SIGHUP end a run as Ctrl-C does: with the error line and what became of a change, and exit 143 and 129. The program died by the signal with nothing on stderr. `Ctx.Context` ends on them too, so a command in Go that waits for something else than it goes on until a second signal.
+- A line break in an argument shows as `\n` in a question, where the rest passed for a line of it; a dry run asks for no secret; `describe` refuses a declared root flag, as other commands that do not use it; and where JSON output is why nobody is asked, the message says so.
 
 ## [0.1.2] — 2026-12-23
 

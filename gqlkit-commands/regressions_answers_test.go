@@ -175,3 +175,49 @@ func TestRegressionRootSwitchAndListTwice(t *testing.T) {
 		}
 	}
 }
+
+// L1: a line break in an argument cannot pass for a line of the question.
+func TestRegressionLineBreakInAQuestion(t *testing.T) {
+	t.Parallel()
+	s := &session{t: t, in: true, stdin: strings.NewReader("n\n")}
+	s.run("widget", "delete", "a\nDelete everything? no", "--workspace", "w")
+	if said := s.stderr.String(); !strings.Contains(said, `a\nDelete everything? no`) || strings.Contains(said, "\nDelete everything") {
+		t.Errorf("asks %q", said)
+	}
+}
+
+// L2: the message says why nobody is asked: the output's form on a terminal.
+func TestRegressionWhyNobodyIsAsked(t *testing.T) {
+	t.Parallel()
+	for _, line := range []string{"widget delete w1 --workspace w --json", "variable set DB --json"} {
+		for _, terminal := range []bool{true, false} {
+			s := &session{t: t, in: terminal}
+			code := s.run(strings.Fields(line)...)
+			if says := strings.Contains(s.failure().Message, "here is no terminal to ask"); code == 0 || says == terminal {
+				t.Errorf("%s, terminal %t: exit %d: %s", line, terminal, code, s.stderr.String())
+			}
+		}
+	}
+}
+
+// L11: a dry run on a terminal does not ask for the secret it would not show.
+func TestRegressionDryRunAsksForNoSecret(t *testing.T) {
+	t.Parallel()
+	s := &session{t: t, in: true, stdin: strings.NewReader("typed\n")}
+	code := s.run("variable", "set", "DB", "--dry-run")
+	if code != 0 || s.stderr.Len() > 0 || !strings.Contains(s.stdout.String(), `"value":"[redacted]"`) {
+		t.Errorf("exit %d, %q: %s", code, s.stdout.String(), s.stderr.String())
+	}
+}
+
+// L12: describe refuses a declared root flag, which it does not use, as every
+// other command does.
+func TestRegressionDescribeWithARootFlag(t *testing.T) {
+	t.Parallel()
+	for _, line := range []string{"describe --workspace x", "describe --llms --project x"} {
+		s := &session{t: t}
+		if code := s.run(strings.Fields(line)...); code != 2 || !strings.Contains(s.failure().Message, "describe does not use --") {
+			t.Errorf("%s: exit %d: %s", line, code, s.stderr.String())
+		}
+	}
+}

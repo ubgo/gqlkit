@@ -83,5 +83,5 @@ func (f *SecretInput) Into(c *Ctx, o *Object, path string) error {
 
 // Missing is the error for a secret nobody gave.
 func (f *SecretInput) Missing() error {
-	return usage("there is no terminal to ask for %s; pass it with %s", f.name, f.entry.label())
+	return usage("there %s for %s; pass it with %s", f.entry.run().unasked(), f.name, f.entry.label())
 }

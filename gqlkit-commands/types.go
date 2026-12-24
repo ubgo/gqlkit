@@ -108,7 +108,8 @@ func DefaultEach[T any](list []T, fill func(T) T) []T {
 }
 
 // Word is an argument as a question shows it. On a dry run a value that waits
-// for a lookup is "$lookup:<path>".
+// for a lookup is "$lookup:<path>". A line break shows as \n: the rest would
+// pass for a line of the question.
 func Word[T any](c *Ctx, path string, v T) string {
 	c.run.planning.Lock()
 	awaited := slices.Contains(c.run.awaited, path)
@@ -124,5 +125,5 @@ func Word[T any](c *Ctx, path string, v T) string {
 	if err != nil {
 		return ""
 	}
-	return strings.TrimSpace(output.Text(x))
+	return strings.ReplaceAll(strings.TrimSpace(output.Text(x)), "\n", `\n`)
 }

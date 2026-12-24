@@ -27,6 +27,14 @@ func (c *Ctx) prompts() bool {
 	return c.IsTerminal() && !c.MaskSecrets() && !c.flags.json.on() && c.flags.output.text != "json" && c.flags.format.text != "json"
 }
 
+// unasked is why prompts says no, after "there ".
+func (r *run) unasked() string {
+	if r.app.terminal().In {
+		return "is no prompt with JSON output or masked secrets"
+	}
+	return "is no terminal to ask"
+}
+
 // Confirm asks a yes-or-no question. --yes answers it; without that and
 // without a terminal it is exit 10. A dry run asks nothing and says that the
 // command would.
@@ -44,10 +52,11 @@ func (c *Ctx) Confirm(question string) error {
 		return &Error{Code: CodeConfirmationRequired, Message: question + " " + why, Exit: ExitConfirmationRequired}
 	}
 	if !c.prompts() {
-		if c.flags.yes.name == "" {
-			return refuse("There is no terminal to ask.")
+		why := "There " + c.run.unasked()
+		if c.flags.yes.name != "" {
+			why += ": pass --" + c.flags.yes.name + " for yes"
 		}
-		return refuse("There is no terminal to ask: pass --" + c.flags.yes.name + " for yes.")
+		return refuse(why + ".")
 	}
 	c.run.asking.Lock()
 	defer c.run.asking.Unlock()
@@ -126,7 +135,7 @@ func (c *Ctx) ReadSecret(prompt string, fromStdin bool) (Secret, error) {
 		return c.run.stdinSecret("the secret")
 	}
 	if !c.prompts() {
-		return Secret{}, usage("there is no terminal to ask for a secret: %s", strings.TrimRight(prompt, ": "))
+		return Secret{}, usage("there %s for a secret: %s", c.run.unasked(), strings.TrimRight(prompt, ": "))
 	}
 	return c.promptSecret(prompt)
 }
@@ -195,8 +204,12 @@ func readText(from io.Reader, limit int64) (string, error) {
 	return string(b), nil
 }
 
-// promptSecret asks for a secret, which must not be blank.
+// promptSecret asks for a secret, which must not be blank. A dry run would not
+// show it, and does not ask.
 func (c *Ctx) promptSecret(prompt string) (Secret, error) {
+	if c.DryRun() {
+		return Secret{text: redacted}, nil
+	}
 	c.run.asking.Lock()
 	defer c.run.asking.Unlock()
 	c.pose(strings.TrimRight(prompt, " ") + " ")
