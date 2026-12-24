@@ -7,6 +7,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 )
 
 // Finding a secret in a message (see errors.go for the contract). A server
@@ -255,7 +257,14 @@ func plainForms(d *plain) (words, letters *plain) {
 			continue
 		}
 		r, size := utf8.DecodeRune(d.text[i:])
+		if output.IsHalf(d.text[i:]) {
+			r, size = utf8.RuneError, len("\uFFFD") // as a \ud83d reads here
+		}
 		switch {
+		case r == utf8.RuneError && size > 1:
+			for _, b := range []byte("\uFFFD") {
+				words.add(b, d, i, size)
+			}
 		case r == utf8.RuneError:
 			words.add(d.text[i], d, i, size) // no text; compared as it is
 		case unicode.IsSpace(r) || unicode.IsControl(r):

@@ -12,13 +12,13 @@ import (
 // SameText is a text two JSON values share when a Go program that decoded
 // one could print the other: field names in any case and order, a number
 // as a float64 holds it (two that differ only beyond its 16 digits are the
-// same), a time in any zone.
+// same), a time in any zone, U+FFFD for half of a surrogate pair.
 func SameText(v any) string {
 	switch t := v.(type) {
 	case map[string]any:
 		parts := make([]string, 0, len(t))
 		for k, x := range t {
-			parts = append(parts, strconv.Quote(Fold(k))+":"+SameText(x))
+			parts = append(parts, strconv.Quote(Fold(GoText(k)))+":"+SameText(x))
 		}
 		slices.Sort(parts)
 		return "{" + strings.Join(parts, ",") + "}"
@@ -37,7 +37,7 @@ func SameText(v any) string {
 		if at, err := time.Parse(time.RFC3339Nano, t); err == nil {
 			return "time " + at.UTC().Format(time.RFC3339Nano)
 		}
-		return strconv.Quote(t)
+		return strconv.Quote(GoText(t))
 	}
 	b, _ := json.Marshal(v)
 	return string(b)

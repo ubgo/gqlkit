@@ -230,7 +230,7 @@ func textOf(x any) string {
 		return strconv.FormatFloat(v, 'f', -1, 64)
 	case map[string]any, []any, *output.Object:
 		// An input object or a list reads as its JSON, not Go's map syntax.
-		if b, err := json.Marshal(v); err == nil {
+		if b, err := output.Marshal(v); err == nil {
 			return string(b)
 		}
 	}
@@ -346,5 +346,5 @@ func Query(ctx context.Context, document string, vars map[string]any) (json.RawM
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(data)
+	return output.Marshal(data)
 }

@@ -102,7 +102,7 @@ func Write(w io.Writer, data any, o Options) error {
 	case commandspec.FormatJSON, "":
 		return writeJSON(w, data, o.Pretty)
 	case commandspec.FormatYAML:
-		return writeYAML(w, data, o.Next)
+		return writeYAML(w, Shown(data), o.Next)
 	case commandspec.FormatTable:
 		return writeTable(w, data, o)
 	case commandspec.FormatKeyValue:
@@ -114,13 +114,13 @@ func Write(w io.Writer, data any, o Options) error {
 		if err != nil {
 			return &Reason{Text: "template format", Err: err}
 		}
-		return templateError(executeMasked(t, w, templateValue(Exact(givenRows(data, o))), o))
+		return templateError(executeMasked(t, w, templateValue(Exact(Shown(givenRows(data, o)))), o))
 	case commandspec.FormatGo:
 		r, ok := o.Renderers[o.Format.Name]
 		if !ok {
 			return reason("output format %q is not registered (app.Format)", o.Format.Name)
 		}
-		if err := r(w, givenRows(data, o)); err != nil {
+		if err := r(w, Shown(givenRows(data, o))); err != nil {
 			// The renderer's own text may quote the answer.
 			return reason("the %s format could not write the answer (its error is not shown: it may hold a value)", o.Format.Name)
 		}

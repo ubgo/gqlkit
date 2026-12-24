@@ -181,8 +181,8 @@ func InputTypesOf(l *List, c *Command) []string {
 // value the server uses when it is left out: "[Size!]!", "Stamp (time)",
 // `Color! = "RED"`.
 func FieldText(l *List, f *InputField) string {
-	s, plain := f.Type, []string{"String", "ID", "Int", "Float", "Boolean"}
-	if typ := NamedType(f.Type); l.Inputs[typ] == nil && len(f.Choices) == 0 && !slices.Contains(plain, typ) {
+	s := f.Type
+	if typ := NamedType(f.Type); l.Inputs[typ] == nil && len(f.Choices) == 0 && !slices.Contains(plainScalars, typ) {
 		kind := f.Kind
 		if kind == ArgString && !l.IsText(typ) {
 			kind = "any JSON"

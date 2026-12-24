@@ -61,7 +61,7 @@ $ acme-env variable list --project widgets --jq '.[] | select(.secret) | .key' -
 "SIGNING_KEY"
 ```
 
-An unknown format, or a `--jq` that fails whatever the answer holds, is exit 2, nothing sent: it does not parse, names an unknown function or `@format`, has an always wrong argument (`test("(")`, `1/0`), or fails over every value of a field's type (`.title | todate`). What hangs on a value (`tonumber`, a null) or an unknown type (a custom scalar, all under `--select` or `api graphql`) is exit 12 once answered. Under `-o table` a plain `--jq` result (`.[0].id`, a list of values) prints as its text, like `jq -r`: unquoted, no ages, line breaks kept (other control characters not on a terminal). Objects with every field its columns read go through these; others (counts, a renamed field) show their plain fields; with none, or none a named format's columns read, exit 12 (`output_failed`). Numbers keep every digit, sent or printed (a template prints `1.10` as `1.1`).
+An unknown format, or a `--jq` that fails whatever the answer holds, is exit 2, nothing sent: it does not parse, names an unknown function or `@format`, has an always wrong argument (`test("(")`, `1/0`), or fails over every value of a field's type (`.title | todate`). What hangs on a value (`tonumber`, a null) or an unknown type (a custom scalar, all under `--select` or `api graphql`) is exit 12 once answered. Under `-o table` a plain `--jq` result (`.[0].id`, a list of values) prints as its text, like `jq -r`: unquoted, no ages, line breaks kept (other control characters not on a terminal). Objects with every field its columns read go through these; others (counts, a renamed field) show their plain fields; with none, or none a named format's columns read, exit 12 (`output_failed`). Numbers keep every digit, sent or printed (a template prints `1.10` as `1.1`). Half an emoji prints as `\ud83d` everywhere.
 
 ## Step 2 — Change how JSON and YAML look
 
@@ -502,13 +502,13 @@ log: variable export: answer not logged (sensitive)
 {"API_URL":"https://api.example.com","LOG_LEVEL":"info","feature.beta":"on"}
 ```
 
-`Send` sees the raw answer, before any mask: this log would hold `DB_PASSWORD` from `variable list`: for debugging only.
+`Send` sees the raw answer, before any mask: this log would hold `DB_PASSWORD` from `variable list`.
 
 ## Pitfalls
 
 - **`Secrets.Fields` names output fields as `Type.field`.** A wrong name, or a `When` that is no Boolean field of the type, fails generation. A field read through an interface counts for it and every type behind it; the root field (`Mutation.createToken`) makes the whole answer secret: one mask per row.
 - **A condition is skipped where it could be faked:** an alias puts another field under its name, types behind one interface or union differ in it, or `api graphql` cannot tell the type. It is then masked on every row.
-- **`--select` drops the command's columns.** A table run with `--select` shows the top-level scalar fields it asked for (`id user { name }` shows ID); set the fields for good with `Model.Select`.
+- **`--select` drops the command's columns.** The table shows the top-level scalar fields it asked for (`id user { name }` shows ID); set the fields for good with `Model.Select`.
 - **A hook that changes `MaxColumns`** gets the default columns made again after the hooks.
 - **A misspelt format name fails generation.** `Output.Default`, `CommandOutput.Default` and `Formats` are checked, and `Formats` must include the format of a plain run.
 

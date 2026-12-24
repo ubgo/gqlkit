@@ -129,7 +129,7 @@ func (c *check) spend() bool {
 // where it says so (took).
 func (c *check) part() *check {
 	c.spend()
-	return &check{either: c.either, depth: c.depth, tries: c.tries}
+	return &check{either: c.either, depth: c.depth, tries: c.tries, whole: c.whole}
 }
 
 // asked are the calls compiled so far, by their text: names of jq's own and

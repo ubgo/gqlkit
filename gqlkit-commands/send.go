@@ -168,8 +168,12 @@ func sendable(doc string, vars map[string]any) error {
 	}
 	for _, k := range sortedKeys(vars) {
 		// First, as it ends for a value that holds itself.
-		if _, err := json.Marshal(vars[k]); err != nil {
+		raw, err := json.Marshal(vars[k])
+		if err != nil {
 			return internal("the variable %s the app's code gave cannot be written as JSON", codeName(k))
+		}
+		if commandspec.HalfPair(raw) {
+			return halfVar(k)
 		}
 		if err := utf8Var(k, utf8Value(vars[k])); err != nil {
 			return err

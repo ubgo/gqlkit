@@ -14,7 +14,7 @@ import (
 // them, and the Go durations and numbers near them that it does not.
 var (
 	agesTaken   = []string{"7d", "-7d", "+7d", "1.5d", ".5d", "0d", "2w", "0s", "90s", "30m", "+36h", "1h30m", "1h30m5s", "1.5h"}
-	agesRefused = []string{"0", "+0", "-0", "00", "0.0", "7", "500ms", "0ms", "5us", "5µs", "5ns", "1h500ms", "1s1ms", "1e3d", "1d12h", "1w2d", "7D", "1H", " 7d", "7d ", "7 d", "--7d", "+-7d", "", "+", "d", "h", ".d", "1h30"}
+	agesRefused = []string{"0", "+0", "-0", "00", "0.0", "7", "500ms", "0ms", "5us", "5µs", "5ns", "1h500ms", "1s1ms", "1e3d", "1e1d", "1_0d", "0x1p4d", "0x10w", "infd", "NaNd", "1_0h", "1d12h", "1w2d", "7D", "1H", " 7d", "7d ", "7 d", "--7d", "+-7d", "", "+", "d", "h", ".d", "1h30"}
 )
 
 // TestAgesByEveryWayIn (class guard, blind test 8, J7): 0 and 500ms were
@@ -100,11 +100,15 @@ func ageByEveryWay(t *testing.T, kind, age string, taken bool) {
 }
 
 // A length of time (a custom command's duration flag) is no age: it is a Go
-// duration, so a handler's --wait takes 0 and 500ms.
+// duration, so a handler's --wait takes 0 and 500ms. Its days and weeks are
+// plain numbers, as an age's are (J81: 1e1d and 0x1p4d were 10 and 16 days).
 func TestADurationIsNoAge(t *testing.T) {
 	t.Parallel()
 	list := waysList(t)
-	for text, want := range map[string]string{"0": "0s", "500ms": "500ms", "90m": "1h30m0s", "7d": "168h0m0s", "7": ""} {
+	for text, want := range map[string]string{
+		"0": "0s", "500ms": "500ms", "90m": "1h30m0s", "7d": "168h0m0s", ".5d": "12h0m0s", "1.d": "24h0m0s", "+2w": "336h0m0s", "-1d": "-24h0m0s",
+		"7": "", "1e1d": "", "1_0d": "", "0x1p4d": "", "0x10w": "", "infd": "", "NaNd": "", "1_0h": "", "+-1d": "", "d": "", ".w": "", "1 d": "", "9999999d": "",
+	} {
 		r := runWays(t, list, &waysCall{}, "", "probe", "flags", "--dur", text)
 		if got, _ := r.sent["v"].(string); got != want || (want == "") != (r.code == commandspec.ExitUsage) {
 			t.Errorf("--dur %s: exit %d, the handler read %q, want %q: %s", text, r.code, got, want, r.stderr)

@@ -48,7 +48,7 @@ func notUTF8(v reflect.Value, depth int) (string, bool) {
 		return notUTF8(v.Elem(), depth+1)
 	case reflect.Slice, reflect.Array:
 		if raw, ok := v.Interface().(json.RawMessage); ok {
-			return "", !utf8.Valid(raw)
+			return "", !utf8.Valid(raw) || HalfPair(raw)
 		}
 		if v.Type().Elem().Kind() == reflect.Uint8 {
 			return "", false // bytes, which JSON writes as base64

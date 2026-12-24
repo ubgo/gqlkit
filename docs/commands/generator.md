@@ -210,7 +210,7 @@ func behaviour(m *commandgen.Model) error {
 | `Needs` | the required fields no flag of their own gives | On an input object or list: paths at every depth, `[]` per list level (`phones[].number`; `[].sku` in a list argument). Help, `describe --json` and `llms.txt` say "must hold ...", under an optional object "when `auth.tls` is given". A call lacking one is exit 2 (`needs input.phones[1].number`). Not an object a required field flag sends. At most 64. |
 | `Items` | from the schema | On a list of lists of scalars or enums (kind `json`): how an innermost value is read. |
 | `Default`, `SendDefault` | the schema default, not sent | A hook's default is sent without the flag (`SendDefault`), read as its text (`7d` at each run, JSON for a JSON argument); one the flag refuses, or not UTF-8, fails generation. A `Required` argument's is always sent. Help shows both, a field's [as its object's default gives it](input.md#what-a-flag-left-out-means). |
-| `Choices` | enum values | The only values taken, by every way in, a text's in any case. Not for a bool, JSON, a file or a secret. |
+| `Choices` | enum values | The only values taken, by every way in, in any case. Not for a bool, JSON, a file or a secret. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` is none. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
 | `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a non-positional string, JSON, input object or list of them. With `c.Whole("input").Secret = true` an object's JSON comes only from `--input-json-stdin`, its field flags go (with a note) and its required fields join `Needs`. A secret field (`c.Arg("input.password").Secret = true`) is refused in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
@@ -351,18 +351,18 @@ A failing template, any other block no template calls, text outside a block and 
 
 ## Checks after the hooks
 
-A problem fails `Generate`, naming the command:
+Each fails `Generate`:
 
-- names: two commands, aliases or built-ins (`help`, `completion`) on one path, or a command and a group; an alias in another group; a word a shell reads for itself;
-- flags: one a hook named that the command has (the generator's own are renamed, with a note), a short form twice, flagless or not one letter, `help` or `-h` taken;
+- names: two commands, aliases or built-ins (`help`, `completion`), or a command and a group, on one path; an alias in another group; a word shells read for themselves;
+- flags: one a hook named that the command has (the generator renames its own, with a note), a short form twice, flagless or not one letter, `help` or `-h` taken;
 - positions: a gap, a positional or [flag-filled](values.md#pitfalls) secret;
-- documents: each is valid and one operation; a command's answers its `Field`, takes each argument's variable and needs none a run may not send;
-- arguments: what one sends (`Kind`, `List`, `File`, `Bool`, `Invert`, `Choices`, `Default`) fits its type, as does a `Pick`; `Field` names an input field; a required one can be given (unless `Hidden`);
+- documents: each is valid and one operation; a command's answers its `Field`, takes each argument's variable, needs none a run may not send;
+- arguments: what one sends (`Kind`, `List`, `File`, `Bool`, `Invert`, `Choices`, `Default`) fits its type, as does a `Pick`; `Field` names an input field; a required one can be given, unless `Hidden`;
 - lookups: one query; `Pick` reads one plain value the query selects, values give the variables it needs, `NotFound` names `Uses`;
-- paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read; they and the arguments named are of the right kind;
-- what `Confirm.When` reads: a variable, input field or enum value the command lacks, a comparison with another kind (an ID or time is text; not keys jq builds);
-- what `Output` reads: a column, `From`, `Path`, `Key`, `Value` or template field the document lacks (a note where an after hook or wrapper may add it; for `Output.Formats`, one no command has);
-- the closed sets (`commandspec.ValidateList`): kinds, sources, format kinds, paging styles, `NoFlags` names, exit codes, secrets modes, custom modes and flag types;
+- paging: the style has its parts, the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read, of the right kind, as are the arguments;
+- what `Confirm.When` reads: a variable, input field or enum value the command lacks, a comparison of two kinds (an ID or time is text; not keys jq builds), what never holds;
+- what `Output` reads: a column with no `Path` or `Func`; a column, `From`, `Path`, `Key`, `Value` or template field the document lacks (a note where an after hook or wrapper may add it; in `Output.Formats`, one no command has);
+- closed sets (`commandspec.ValidateList`): kinds, sources, format kinds, paging styles, `NoFlags`, exit codes, secrets modes, custom modes, flag types;
 - custom commands: `replace` and `wrap` on a generated command, a wrap with no `Positional` or `Passthrough`;
 - jq paths and templates parse (`choices` is hinted `.choices`), and `CodePath` can read something of an error; `Hooks` globs and `ListVerb` name a command (`CheckGlobs`); file names have no folder.
 

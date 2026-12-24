@@ -141,7 +141,7 @@ func TestWhatAnArgumentSendsFitsItsType(t *testing.T) {
 		{"Kind int", kind(commandspec.ArgInt), "id n f any in.count", "Kind int: it sends a number"},
 		{"Kind bool", kind(commandspec.ArgBool), "on any in.on", "Kind bool: it sends true or false"},
 		{"Kind time", kind(commandspec.ArgTime), "id text any tags in.text", "Kind time: it sends text"},
-		{"Kind json", kind(commandspec.ArgJSON), "id n f mode on text any tags modes in.mode in.count in.text in.on", ""},
+		{"Kind json", kind(commandspec.ArgJSON), "any", "Kind json: it sends any JSON value"},
 		{"List", func(a *commandspec.Arg) { a.List = true }, "any tags modes", "List: it sends a list"},
 	}
 	for _, w := range ways {
@@ -203,20 +203,21 @@ func TestAnObjectForTextWithGoCode(t *testing.T) {
 // TestEveryKindFitsItsType (blind test 8, J33): every kind × every built-in
 // type, an enum, a custom scalar and an input object, one and listed. A
 // kind no value of which the type takes is refused (an object for text, a
-// fraction for a whole number, an enum with no choices); one of which only
-// some are is noted. TestWhatAnArgumentSendsFitsItsType tried six kinds,
-// and took json, which sends anything, as fitting everything.
+// fraction for a whole number, an enum with no choices), and so is json,
+// which sends anything, on a type of one kind (J79); one of which only some
+// are is noted. TestWhatAnArgumentSendsFitsItsType tried six kinds, and
+// took json as fitting everything.
 func TestEveryKindFitsItsType(t *testing.T) {
 	t.Parallel()
 	const sdl = "enum E { A B } scalar X input O { a: Int } type Query { q(v: %s): Int }"
 	// refused ("-") and noted ("~") of each type; the rest fit.
 	want := map[string]string{
-		"String":  "-int -float -bool -object ~json",
-		"ID":      "-bool -object ~float ~json",
-		"Int":     "-string -bool -enum -time -date -float -object ~json",
-		"Float":   "-string -bool -enum -time -date -object ~json",
-		"Boolean": "-string -int -float -enum -time -date -object ~json",
-		"E":       "-int -float -bool -time -date -object ~json",
+		"String":  "-int -float -bool -object -json",
+		"ID":      "-bool -object ~float -json",
+		"Int":     "-string -bool -enum -time -date -float -object -json",
+		"Float":   "-string -bool -enum -time -date -object -json",
+		"Boolean": "-string -int -float -enum -time -date -object -json",
+		"E":       "-int -float -bool -time -date -object -json",
 		"X":       "",
 		"O":       "-string -int -float -bool -enum -time -date",
 	}

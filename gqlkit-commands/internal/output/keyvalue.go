@@ -41,7 +41,7 @@ func lineText(v any) (string, error) {
 	case nil:
 		return "", nil
 	case string:
-		return t, nil
+		return ShownText(t), nil
 	case json.Number:
 		return t.String(), nil
 	}

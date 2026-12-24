@@ -59,7 +59,7 @@ func (r *Result) Partial() error {
 
 // newResult builds a Result from an ordered value.
 func newResult(c *commandspec.Command, doc string, data any, partial *Error) (*Result, error) {
-	raw, err := json.Marshal(data)
+	raw, err := output.Marshal(data)
 	if err != nil {
 		return nil, err
 	}
