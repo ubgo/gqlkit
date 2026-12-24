@@ -22,7 +22,7 @@ const (
 
 func TestScenario(t *testing.T) {
 	h.Play(t, &h.Scenario{
-		Name: "round8-trap", App: "trap", List: trap.Lists()[0],
+		Unswept: unswept, Allowed: sweepAllows, Name: "round8-trap", App: "trap", List: trap.Lists()[0],
 		Mount: func(root *cobra.Command, o commands.Options, _ *h.Run) (h.Executor, error) {
 			return cmdlist.Mount(root, code(), o)
 		},

@@ -12,6 +12,10 @@
 // the others), which -update never changes, and a finding's line without
 // one fails. Apart from both, every run is searched for the app's secrets.
 //
+// After its lines the app is swept: every flag of every command is typed alone
+// and beside each other flag, and must do something or be refused (Sweep). The
+// package shipped does the same with the examples of the repository.
+//
 // Nothing leaves the process but calls to a loopback server and files in a
 // temporary folder; only a line for a real terminal starts another process,
 // the test binary itself.
@@ -54,6 +58,10 @@ type Scenario struct {
 	// Probes run the generator with deliberate mistakes.
 	Probes []Probe
 	Steps  []Step
+	// Unswept and Allowed are the sweep's (Sweep).
+	Unswept, Allowed map[string]string
+	// swept: another scenario of the folder sweeps the same list.
+	swept bool
 }
 
 // List is one generated package of an app, as its gen.go settles it.

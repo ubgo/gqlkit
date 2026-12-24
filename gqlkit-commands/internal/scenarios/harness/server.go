@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"sync"
+	"testing"
 
 	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
@@ -68,6 +69,15 @@ func newServer(schema *ast.Schema, resolve func(c *Call) any, bend func(c *Call,
 	s := &server{schema: schema, resolve: resolve, bend: bend, counts: map[string]int{}}
 	s.srv = httptest.NewServer(http.HandlerFunc(s.serve))
 	return s
+}
+
+// Serve is the fake server for a program in a process of its own: its address,
+// what forgets the last run, and the requests since.
+func Serve(t *testing.T, schema *ast.Schema, resolve func(c *Call) any) (url string, begin func(), requests func() []Request) {
+	t.Helper()
+	s := newServer(schema, resolve, nil)
+	t.Cleanup(s.srv.Close)
+	return s.srv.URL, func() { s.begin("", nil, "") }, s.requests
 }
 
 // begin forgets the last run and takes what the next one is answered with.

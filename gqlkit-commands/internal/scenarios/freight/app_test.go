@@ -36,7 +36,8 @@ func TestScenario(t *testing.T) {
 		},
 		OutSecrets: secrets, Token: "tok-sentinel-r3f", Probes: probes(), Steps: freightSteps(),
 	}, &h.Scenario{
-		Name: "round3-freight-defaults", App: "freight", List: lists[1],
+		Allowed: sweepAllows,
+		Name:    "round3-freight-defaults", App: "freight", List: lists[1],
 		Mount: func(root *cobra.Command, o commands.Options, _ *h.Run) (h.Executor, error) {
 			return defaults.Mount(root, defaultsCode(), o)
 		},

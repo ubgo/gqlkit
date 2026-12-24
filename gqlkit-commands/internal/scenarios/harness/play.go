@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
@@ -22,13 +23,15 @@ var update = flag.Bool("update", false, "rewrite the transcripts")
 // with all of them: a transcript in the folder that belongs to none fails.
 func Play(t *testing.T, scenarios ...*Scenario) {
 	t.Helper()
-	seen := map[string]bool{}
+	seen, lists := map[string]bool{}, map[string]bool{}
 	for _, sc := range scenarios {
 		file := sc.Name + ".golden"
 		if seen[file] {
 			t.Fatalf("two scenarios named %s", sc.Name)
 		}
 		seen[file] = true
+		dir := sc.List.Filled().Output
+		sc.swept, lists[dir] = lists[dir], true
 		t.Run(sc.Name, func(t *testing.T) {
 			t.Parallel()
 			sc.play(t)
@@ -64,6 +67,35 @@ func (sc *Scenario) play(t *testing.T) {
 	}
 	p.steps(tmp)
 	compare(t, sc.Name+".golden", p.tx.String())
+	if !sc.swept {
+		t.Run("sweep", func(t *testing.T) { sc.sweep(t, res) })
+	}
+}
+
+// sweep types every flag of the scenario's list (Sweep).
+func (sc *Scenario) sweep(t *testing.T, res *commandgen.Result) {
+	s := &Sweep{
+		Schema: res.Model.Schema, Kinds: sc.List.Config.Scalars, RootFlags: res.Model.RootFlags, Unswept: sc.Unswept, Allowed: sc.Allowed,
+		Resolvers: []func(c *Call) any{MadeUp(res.Model.Schema, sc.List.Config.Scalars), sc.Resolve},
+	}
+	for _, c := range res.Model.Commands {
+		if c.Output != nil {
+			for name, f := range c.Output.Define {
+				if f.Kind == commandspec.FormatGo {
+					s.GoFormats = append(s.GoFormats, name)
+				}
+			}
+		}
+	}
+	s.Run = func(t *testing.T, resolve func(c *Call) any) func([]string, string) (Result, []Request) {
+		one := *sc
+		one.Resolve, one.Bend = resolve, nil
+		p, work := one.player(t, s.Schema), t.TempDir()
+		return func(args []string, stdin string) (Result, []Request) {
+			return p.run(&one, 0, Step{args: args, stdin: stdin, tty: "out"}, "", work)
+		}
+	}
+	s.Test(t)
 }
 
 func (sc *Scenario) player(t *testing.T, schema *ast.Schema) *player {

@@ -26,7 +26,7 @@ const stream = "cedar-lantern"
 func TestScenario(t *testing.T) {
 	lists := code.Lists()
 	h.Play(t, &h.Scenario{
-		Name: "round9-code", App: "code", List: lists[0], Mount: mount, Resolve: fake.Answer(nil), OutSecrets: map[string]string{"stream": stream}, Token: "tok-sentinel-r9c",
+		Unswept: unswept, Name: "round9-code", App: "code", List: lists[0], Mount: mount, Resolve: fake.Answer(nil), OutSecrets: map[string]string{"stream": stream}, Token: "tok-sentinel-r9c",
 		Steps: slices.Concat(codePartial(), codeNumbers(), codeFields(), codeCalls(), codeEnds(), codeAnswers()),
 	}, &h.Scenario{
 		Name: "round9-code-force", App: "code", List: lists[1], Resolve: fake.Answer(nil), Token: "tok-sentinel-r9c",

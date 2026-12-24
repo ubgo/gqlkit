@@ -22,7 +22,7 @@ const (
 
 func TestScenario(t *testing.T) {
 	h.Play(t, &h.Scenario{
-		Name: "round9-air", App: "air", List: air.Lists()[0],
+		Unswept: unswept, Name: "round9-air", App: "air", List: air.Lists()[0],
 		Mount: func(root *cobra.Command, o commands.Options, r *h.Run) (h.Executor, error) {
 			root.PersistentFlags().StringP("network", "w", "", "network id (default: the API key's)")
 			root.PersistentFlags().StringP("station", "s", "", "station slug")

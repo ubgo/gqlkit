@@ -20,7 +20,7 @@ const pin = "maple-river"
 
 func TestScenario(t *testing.T) {
 	h.Play(t, &h.Scenario{
-		Name: "round8-ties", App: "ties", List: ties.Lists()[0],
+		Unswept: unswept, Allowed: sweepAllows, Name: "round8-ties", App: "ties", List: ties.Lists()[0],
 		Mount: func(root *cobra.Command, o commands.Options, r *h.Run) (h.Executor, error) {
 			root.PersistentFlags().StringP("workspace", "w", "", "workspace id (looked up when left out)")
 			root.PersistentFlags().String("project", "", "project slug")

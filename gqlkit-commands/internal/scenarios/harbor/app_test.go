@@ -24,7 +24,7 @@ func TestScenario(t *testing.T) {
 	secrets := map[string]string{"bridge": Bridge, "pin": Pin, "pass": Pass, "door": Door}
 	lists := harbor.Lists()
 	h.Play(t, &h.Scenario{
-		Name: "round6-harbor", App: "harbor", List: lists[0],
+		Unswept: unswept, Name: "round6-harbor", App: "harbor", List: lists[0],
 		Mount: func(root *cobra.Command, o commands.Options, _ *h.Run) (h.Executor, error) {
 			root.PersistentFlags().String("slug", "", "berth slug")
 			return cmdlist.Mount(root, deskCode(), o)
@@ -37,7 +37,7 @@ func TestScenario(t *testing.T) {
 		},
 		Resolve: Resolve, InSecrets: map[string]string{"heron": heron}, OutSecrets: secrets, Token: "tok-sentinel-r6h", Steps: harborSteps(),
 	}, &h.Scenario{
-		Name: "round6-harbor-bench", App: "harbor", List: lists[1], Mount: mountBench,
+		Unswept: benchUnswept, Allowed: sweepAllows, Name: "round6-harbor-bench", App: "harbor", List: lists[1], Mount: mountBench,
 		Resolve: Resolve, InSecrets: map[string]string{"heron": heron}, OutSecrets: secrets, Token: "tok-sentinel-r6b",
 		Probes: harborProbes(t), Steps: slices.Concat(benchFindings(), benchRuns(), benchMounts()),
 	})

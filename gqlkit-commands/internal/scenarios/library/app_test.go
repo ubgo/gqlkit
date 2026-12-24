@@ -22,7 +22,7 @@ const branch = `{"shelves":[{"label":"A","sections":[{"code":"A1","genre":"FICTI
 
 func TestScenario(t *testing.T) {
 	h.Play(t, &h.Scenario{
-		Name: "round2-library", App: "lib", List: library.Lists()[0],
+		Allowed: sweepAllows, Name: "round2-library", App: "lib", List: library.Lists()[0],
 		Mount: func(root *cobra.Command, o commands.Options, _ *h.Run) (h.Executor, error) {
 			return cmdlist.Mount(root, cmdlist.Code{
 				BookAge:          func(b cmdlist.BookListRow) string { return fmt.Sprintf("%dy", 2026-b.Year) },

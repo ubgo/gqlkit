@@ -13,6 +13,8 @@ type Step struct {
 	// «name» stands for the sentinel of that name, «tmp» for the run's
 	// folder.
 	line, stdin string
+	// args is the line in words already (the sweep).
+	args []string
 	// tty is which streams are terminals: any of "in", "out", "err".
 	tty  string
 	envs map[string]string

@@ -44,7 +44,7 @@ func scenarios() []*h.Scenario {
 	// terminal, are scenarios of their own, so they run beside the rest.
 	part := func(name string, given map[string]string, steps []h.Step) *h.Scenario {
 		return &h.Scenario{
-			Name: "round5-orbit" + name, App: "orbit", List: orbit.Lists()[0], Mount: mount, Resolve: Resolve, Bend: Bend,
+			Allowed: sweepAllows, Name: "round5-orbit" + name, App: "orbit", List: orbit.Lists()[0], Mount: mount, Resolve: Resolve, Bend: Bend,
 			InSecrets: given, OutSecrets: Secrets(), Shapes: Shapes, Token: "tok-APPAUTH-77", Steps: steps,
 		}
 	}

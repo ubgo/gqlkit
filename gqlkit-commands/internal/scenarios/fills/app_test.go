@@ -15,7 +15,7 @@ import (
 
 func TestScenario(t *testing.T) {
 	h.Play(t, &h.Scenario{
-		Name: "round9-fills", App: "fills", List: fills.Lists()[0],
+		Allowed: sweepAllows, Name: "round9-fills", App: "fills", List: fills.Lists()[0],
 		Mount: func(root *cobra.Command, o commands.Options, r *h.Run) (h.Executor, error) {
 			flags := root.PersistentFlags()
 			flags.String("org", "", "the organization")
