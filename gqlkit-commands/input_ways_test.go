@@ -396,7 +396,7 @@ func TestEveryWayInChecksAlike(t *testing.T) {
 		want string // the variable v sent as JSON; "" refused with exit 2
 	}{
 		{jsonDoc, []string{"v=5"}, `5`},
-		{jsonDoc, []string{"v=abc"}, `"abc"`},
+		{jsonDoc, []string{"v=abc"}, ""},
 		{jsonDoc, []string{`v={"a":1}`}, `{"a":1}`},
 		{jsonDoc, []string{"v= true"}, `true`},
 		{jsonDoc, []string{"v"}, ""},

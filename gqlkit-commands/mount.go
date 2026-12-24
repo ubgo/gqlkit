@@ -360,7 +360,7 @@ func (a *App) Run(args []string) int {
 	if ctx.Err() != nil {
 		err = inv.interrupted()
 	}
-	e, code := inv.errorLine(err)
+	e, code := inv.errorLine(inv.doubt.explainWord(err))
 	if e != nil {
 		a.writeErrorLine(e, a.tty(stderr))
 	}
@@ -522,6 +522,9 @@ func checkGlobalArgs(list *commandspec.List, set map[string]FlagName, clashPrefi
 // mistyped command word followed by flags (unknownVerb), which cobra would
 // report as an unknown flag of the group's list command.
 func (inv *invocation) runRoot(ctx context.Context, root *cobra.Command, args []string) (*cobra.Command, error) {
+	if err := inv.doubt.refuseBothWays(); err != nil {
+		return root, err
+	}
 	if cmd, err := inv.unknownVerb(root, args); err != nil {
 		return cmd, err
 	}
