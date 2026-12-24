@@ -78,9 +78,6 @@ func TestRawPagesPrintAsTheirResult(t *testing.T) {
 						continue
 					}
 					for _, format := range []string{"-o json", "-o yaml", "-o table", "-o self", "--jq ."} {
-						if format == "-o table" && (secret == "row" || secret == "object") {
-							continue // a Result's columns come from its document, not from what is a mask
-						}
 						args := append(strings.Fields(line), strings.Fields(format)...)
 						want := rawPagesRun(t, list, s.page, args, func(r *Result) any { return r })
 						for name, of := range map[string]func(r *Result) any{

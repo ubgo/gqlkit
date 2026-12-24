@@ -350,7 +350,7 @@ func (s *stage) tableMisfit(sh rowShape) error {
 		}
 		return nil
 	case len(cols) == 0:
-		if rows.known && (rows.nested || rows.fields != nil && !hasPlain(rows)) {
+		if rows.known && (rows.nested || rows.fields != nil && !rows.hasColumn()) {
 			return s.inv.noColumns(s.c)
 		}
 		return nil

@@ -34,9 +34,6 @@ func TestAnEmptyPageIsAListEverywhere(t *testing.T) {
 		for _, null := range []bool{false, true} {
 			for _, more := range [][]string{nil, {"--all"}, {"--limit", "2"}} {
 				for format, want := range map[string]string{"gofmt": "[]\n", "count": "0\n", "ids": "", "kv": "{}\n", "table": "ID  NAME\n"} {
-					if format == "table" && op.field == "edges" {
-						want = "" // its rows have no plain field, so no columns
-					}
 					s := &modelServer{schema: modelSchema(t, pagingSDL)}
 					s.fail = func(_ int, _ Request, resp *Response) (*Response, error) {
 						if null {

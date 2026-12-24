@@ -54,7 +54,7 @@ func tableLayout(data any, o Options) (rows []any, cols []commandspec.Column, he
 		}
 		rows = shownKeys(rows)
 		var values bool
-		cols, values = scalarColumns(rows, o.MaxColumns, order)
+		cols, values = scalarColumns(rows, o.MaxColumns, order, o.Fields)
 		if values {
 			header = false
 		}
@@ -295,9 +295,22 @@ const keyColumn = "key"
 // union or an interface) shows each type's fields, not only the first
 // row's. Rows that
 // are no objects (plain values, or none) are one VALUE column, and values
-// is true: such a table has no header row.
-func scalarColumns(rows []any, max int, order []string) (cols []commandspec.Column, values bool) {
+// is true: such a table has no header row. fields, where a document says
+// them, decide which fields are columns, and name those of no rows.
+func scalarColumns(rows []any, max int, order []string, fields []Field) (cols []commandspec.Column, values bool) {
 	seen := map[string]bool{}
+	kinds := make(map[string]FieldKind, len(fields))
+	for _, f := range fields {
+		kinds[f.Key] = f.Kind
+	}
+	column := func(key string, v any) bool {
+		_, list := v.([]any)
+		_, object := asObject(v)
+		if kind, asked := kinds[key]; asked {
+			return kind == FieldPlain || kind == FieldLeaf && !list
+		}
+		return !list && !object
+	}
 	objects := 0
 	for _, r := range rows {
 		var keys []string
@@ -316,8 +329,7 @@ func scalarColumns(rows []any, max int, order []string) (cols []commandspec.Colu
 			if seen[k] {
 				continue
 			}
-			switch values[k].(type) {
-			case map[string]any, *Object, []any:
+			if !column(k, values[k]) {
 				continue
 			}
 			seen[k] = true
@@ -328,6 +340,14 @@ func scalarColumns(rows []any, max int, order []string) (cols []commandspec.Colu
 		}
 	}
 	if objects == 0 {
+		for _, f := range fields {
+			if f.Always && f.Kind != FieldNested && (max <= 0 || len(cols) < max) {
+				cols = append(cols, commandspec.ColumnFromKey(f.Key))
+			}
+		}
+		if len(cols) > 0 {
+			return cols, false
+		}
 		return []commandspec.Column{{Title: "VALUE", Path: "."}}, true
 	}
 	return cols, false

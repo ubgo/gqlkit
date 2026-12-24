@@ -319,8 +319,8 @@ true
 
 ```console
 $ ./acme todo get 1 -o table
-ID  TEXT                DONE  PRIORITY  CREATED
-1   Try the ping query  true            23mo ago
+ID  TEXT                DONE  PRIORITY  CREATED   METADATA
+1   Try the ping query  true            23mo ago  {"priority_label":"low","source":"seed"}
 ```
 
 ```console

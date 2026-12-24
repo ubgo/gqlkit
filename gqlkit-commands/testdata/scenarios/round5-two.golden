@@ -185,7 +185,7 @@ stderr:
 $ two clash --output x --json '{}' --jq .a --select s --limit 3 --all --yes --dry-run --no-headers h --o oo --y 4 -o table
 exit: 0
 stdout:
-  | ID  NAME  N  BIG  F  AT  PARTS  TAGS
+  | ID  NAME  N  BIG  F  AT
   | 1   a
 request 1: query($output: String, $json: String, $jq: String, $select: String, $limit: Int, $all: Boolean, $yes: Boolean, $dryRun: Boolean, $noHeaders: String, $o: String, $y: Int) { clash(output: $output, json: $json, jq: $jq, select: $select, limit: $limit, all: $all, yes: $yes, dryRun: $dryRun, noHeaders: $noHeaders, o: $o, y: $y) { id name n big f at parts { sku qty } tags } }
   variables: {"all":true,"dryRun":true,"jq":".a","json":"{}","limit":3,"noHeaders":"h","o":"oo","output":"x","select":"s","y":4,"yes":true}

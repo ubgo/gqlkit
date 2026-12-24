@@ -120,7 +120,7 @@ func (s rowShape) fieldType(set ast.SelectionSet, on, key string) (gql string, m
 			return
 		}
 		maybe = maybe && (when != askedAlways || of != on)
-		typ := s.types.outputs[of][f.Name]
+		typ := s.outputs[of][f.Name]
 		if f.Name == "__typename" {
 			typ = "String!"
 		}
@@ -202,7 +202,7 @@ func (s rowShape) below(name string, set ast.SelectionSet, path, gql string, may
 // the name of a built-in scalar; "" when nothing says.
 func (s rowShape) leafType(path, gql string) string {
 	typ := bareType(gql)
-	fields, listed := s.types.outputs[typ]
+	fields, listed := s.outputs[typ]
 	switch {
 	case listed && len(fields) == 0:
 		return commandspec.ScalarEnum

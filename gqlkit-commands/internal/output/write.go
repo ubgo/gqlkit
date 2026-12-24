@@ -67,6 +67,10 @@ type Options struct {
 	// command's, or --select's): columns the runner makes from the rows
 	// follow its order, not the order of the answer's keys.
 	Selection string
+	// Fields are what a request document asks of each row, in its order: the
+	// columns come from them, not from what one answer holds. Nil where no
+	// document fixed the rows.
+	Fields []Field
 	// Records: the value's objects are records a request document
 	// selected field by field, so one object of objects is one row (with
 	// no plain field), never a row per key; that layout is for values no
@@ -95,6 +99,29 @@ type Options struct {
 	// Renderers are the registered go formats.
 	Renderers map[string]Renderer
 }
+
+// Field is a field of the rows that a document asks for.
+type Field struct {
+	Key string
+	// Kind says whether it is a column.
+	Kind FieldKind
+	// Always: every row has it. A field of one type of a union, or one a
+	// variable may leave out, is a column where a row has it.
+	Always bool
+}
+
+// FieldKind is what the document and the schema say of a field.
+type FieldKind int
+
+const (
+	// FieldNested is an object or a list: no column.
+	FieldNested FieldKind = iota
+	// FieldPlain is a scalar, whatever a custom one holds: a column.
+	FieldPlain
+	// FieldLeaf is a scalar or a list of them, the schema's answer unknown:
+	// a column unless a row has a list there.
+	FieldLeaf
+)
 
 // Write writes data (an ordered value or a plain one) in the format.
 func Write(w io.Writer, data any, o Options) error {

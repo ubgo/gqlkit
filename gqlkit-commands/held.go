@@ -97,9 +97,10 @@ type heldSecrets struct {
 	// got as a secret argument (typed) is none.
 	open, rounded, typed map[string]bool
 	closed               map[string][]string
-	// roots are the commands of the answers, by the text of each, and
+	// roots are the commands and documents of the answers, by the text of
+	// each, and
 	// lists the names of their secret lists, with how deep each is.
-	roots map[string][]*commandspec.Command
+	roots map[string][]heldRoot
 	lists map[string]int
 	mask  string
 	// told are the texts a hook does not see, each once, numbers the keys
@@ -117,6 +118,12 @@ type heldSecrets struct {
 	words map[string]bool
 	// answers, secrets and marked are how many of each were read.
 	answers, secrets, marked int
+}
+
+// heldRoot is what gave an answer: a command and the document it sent.
+type heldRoot struct {
+	c   *commandspec.Command
+	doc string
 }
 
 // heldSecrets is the run's secrets with all that is new read. done gives
@@ -160,7 +167,7 @@ func (h *heldSecrets) start(inv *invocation) {
 	for _, m := range []*map[string]bool{&h.whole, &h.alone, &h.fields, &h.far, &h.open, &h.rounded, &h.typed, &h.isTold, &h.words} {
 		*m = map[string]bool{}
 	}
-	h.closed, h.roots, h.lists = map[string][]string{}, map[string][]*commandspec.Command{}, map[string]int{}
+	h.closed, h.roots, h.lists = map[string][]string{}, map[string][]heldRoot{}, map[string]int{}
 	h.hider, h.lengths = &hider{words: newNeedles(true), letters: newNeedles(true)}, map[int]bool{}
 	if inv.list != nil {
 		h.mask = inv.list.Secrets.Mask
@@ -186,8 +193,8 @@ func (inv *invocation) readAnswer(h *heldSecrets, got heldAnswer) {
 		h.addLists(c, got.call.secretPaths)
 		if root, ok := v.(*output.Object); ok {
 			text := output.SameText(output.Exact(root.Values[got.call.field]))
-			if !slices.Contains(h.roots[text], c) {
-				h.roots[text] = append(h.roots[text], c)
+			if root := (heldRoot{c, got.call.doc}); !slices.Contains(h.roots[text], root) {
+				h.roots[text] = append(h.roots[text], root)
 			}
 		}
 	}

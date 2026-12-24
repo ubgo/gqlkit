@@ -9,7 +9,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // What a handler prints of an answer it holds (c.Print of Result.Raw, of a
@@ -114,11 +113,11 @@ func (h *heldSecrets) isWhole(v any) bool {
 	return tells
 }
 
-// heldRoots are the commands that data is the whole answer of, of those the
-// run holds: it prints as c.Print of that Result does. pages are those that
-// data is the collected items of; nil where the answer of another command
-// has the same text, since a secret of either is one.
-func (inv *invocation) heldRoots(data any) (own []*commandspec.Command, pages []keptPage) {
+// heldRoots are what gave the answers, of those the run holds, that data is
+// the whole of: it prints as c.Print of that Result does. pages are those
+// that data is the collected items of; nil where the answer of another
+// command has the same text, since a secret of either is one.
+func (inv *invocation) heldRoots(data any) (own []heldRoot, pages []keptPage) {
 	h, done := inv.heldSecrets(nil)
 	defer done()
 	if len(h.roots) == 0 {
@@ -130,12 +129,11 @@ func (inv *invocation) heldRoots(data any) (own []*commandspec.Command, pages []
 	if len(all) == 0 {
 		return own, nil
 	}
-	c := all[0].command
-	other := func(o *commandspec.Command) bool { return o != c }
-	if slices.ContainsFunc(own, other) || slices.ContainsFunc(all, func(r *Result) bool { return other(r.command) }) {
+	root := heldRoot{all[0].command, all[0].doc}
+	if slices.ContainsFunc(own, func(o heldRoot) bool { return o.c != root.c }) || slices.ContainsFunc(all, func(r *Result) bool { return r.command != root.c }) {
 		return nil, nil
 	}
-	return []*commandspec.Command{c}, all[0].pages
+	return []heldRoot{root}, all[0].pages
 }
 
 // maskHeld masks what a handler prints (data, in place) of the secrets of
