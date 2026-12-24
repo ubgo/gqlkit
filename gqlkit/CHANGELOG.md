@@ -22,6 +22,8 @@ Why: the command generator wrote a list that the runner read again on every run,
 - `Default`, `Fill` and `Set` are for an argument and the fields right under one. Further down they are refused, as is a value for a secret field, one argument for two parts of a page, a question word the paging writes, and `Config.Flags` without `--yes` where a command asks. Each sent something else than was said, or could not be answered.
 - `Config.Scalars` is for custom scalars: an enum or a scalar of GraphQL's own is refused there, since it lost its checks.
 - `Arg.Default` is empty while the hooks run, also where the schema has a default (`m.Schema` has it). One a hook sets is sent, the schema's own value too, and checked against `Choices`.
+- A field with the name of a secret one, in a type `Secrets.Fields` does not name, fails the generation until a hook puts it in `Secrets.Fields` or the new `Secrets.Public` (`"Note.value"`, or `"*.value"` for all the others); the message has both lines to paste. Who hits it: an app with two types that hold a `token`. The second was printed by `api graphql` or masked for nothing, and nobody was told.
+- A scalar that `Config.Scalars` reads as `ArgString` is a Go type of its own (`type ProjectID string`), not `string`: a project's id no longer compiles where a workspace's belongs. The app's Go converts at the edge, `cmdlist.ProjectID(text)`.
 - `Config.Flags` holds the settings of the runner's flags, which were `Options.Flags` of the app.
 - An age (`7d`) is refused in `Arg.Default` and `Model.Set`: it would be the day of the generation for ever.
 

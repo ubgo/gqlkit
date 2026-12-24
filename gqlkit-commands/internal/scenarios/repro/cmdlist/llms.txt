@@ -267,7 +267,7 @@ Show the login
 
 Formats: json, table, yaml.
 
-Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
 
 ### `repro logout`
 

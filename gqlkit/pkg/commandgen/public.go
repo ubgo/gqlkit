@@ -10,8 +10,9 @@ import (
 )
 
 // publicNames writes the fields that are named as a secret one and are none,
-// and how a document gets to them. --select and api graphql see a document
-// without the schema, and would mask a badge's token for a session's.
+// each named by a hook (checkPublicFields), and how a document gets to them.
+// --select and api graphql see a document without the schema, and would mask a
+// badge's token for a session's.
 func (p *plan) publicNames(f *goFile, secrets map[string]string) {
 	g := p.g
 	var public []string

@@ -211,6 +211,7 @@ Run the log query
 
 ## repro login
 Show the login
+  --show-secrets  print secret fields unmasked
   + --dry-run --jq --json --no-headers --output --select
 
 ## repro logout

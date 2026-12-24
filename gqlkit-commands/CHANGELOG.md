@@ -34,7 +34,7 @@ Why: the runner read a command list at run time and settled there what its setti
 - The runner's flags stand after the command's words, as before: `acme --json todo list` is exit 2.
 - `describe --json` has another shape: `describe --json COMMAND` gives a list of one under `commands` and not `command`, `exitCodes` is a list of `{exit, name, codes}`, the runner's flags are `runnerFlags`, words are objects, and `values`, `custom` and a flag's `except` are gone. [Every key](../docs/commands/upgrading.md#what-people-and-scripts-notice).
 
-What the types cannot catch: every ID is one Go type; a handler that reads a flag and ignores it; `Choices` of a hook limit the flag and not the same field in JSON. Under `--select` and in `api graphql` a public field with the name of a secret one is masked too.
+What the types cannot catch: every `ID` is one Go type; a handler that reads a flag and ignores it; `Choices` of a hook limit the flag and not the same field in JSON.
 
 [Move from v0.1.2](../docs/commands/upgrading.md) has every step, before and after.
 
@@ -51,8 +51,11 @@ Why: a program that reads a command line needs to know what it takes, what it se
 - `paging_cut` (exit 11): the server says that more follows and gives no way to it.
 - A failure after a mutation was sent says `(the change had run)` or `(the change was sent and may have run)`; not where a proxy answered with an HTTP error and no GraphQL, which is exit 8 alone. A run that ends before its own request says `(only lookups were sent)` where the app looked something up.
 
+- `commands.As` reads the flag of a custom scalar as the scalar's own Go type; generated code calls it.
+
 ### Fixed
 
+- `api graphql` tells a public field from a secret one of the same name by its type, as `--select` does; a note's `value` was masked beside a variable's. It is safe since the generator wants a word about every such field ([changelog](../gqlkit/CHANGELOG.md)).
 - The shell offers the choices of a word (`user roles ada <Tab>`), as it does those of its flag, and `describe <Tab>` the names of commands and groups, one word at a time. `CompleteWords` is what the generated code calls.
 - `commands.ErrNotSet` that a command written in Go returns is exit 2, as it is where the same function fills an argument; it was exit 1.
 - A question shows a typed `null` as `null` and an empty text as `""`; both looked like the default, which is not what was sent. The question of `--dry-run` is the run's where only a lookup gives an object.

@@ -247,6 +247,7 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | The matrix of v2: a message named another setting than the hook used: `Default` for a `Set` beside a flag, `Fill` for a `FillWhenGiven`, `Confirm` for `Custom.Asks`, and a `Secret` that another command had set. | `gqlkit/pkg/commandgen` `TestConflicts`, `TestSecretInAFixedValue` |
 | Left open by the rewrite: a change ran and its answer was lost to exit 12 where `--jq` could fit no answer of the command. | `gqlkit/pkg/commandgen` `TestJQIsTriedBeforeAChange`, `TestAnEndlessJQIsTriedForASecond` |
 | Left open by the rewrite: `--select` and `--show-secrets` did nothing on a command whose wrapper sends its own request, without a word. | `TestAWrappersOwnRequest`, `gqlkit/pkg/commandgen` `TestAWrapperWithItsOwnRequest`, app `orchard` (the sweep) |
+| `api graphql` printed the secret of a type no hook had named, where another type's field of that name was public; the way back, to mask by the name alone, hid a public namesake too. | Every field with a secret's name is named by a hook, or the generation fails; then type and field decide, under an alias, in a fragment and through a union. | `gqlkit/pkg/commandgen` `TestEveryNamesakeIsNamed`, `TestManyNamesakes`; `TestRawDocumentMasksByType` |
 
 ## Bugs replayed by a scenario app
 

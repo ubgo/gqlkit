@@ -33,7 +33,7 @@ func Lists() []harness.List {
 			commandgen.Hook(base), commandgen.Hook(paging), commandgen.Hook(shapes), commandgen.Hook(outputs), commandgen.Hook(added),
 		}},
 		{Dir: "cmdlist_renamed", Config: renamed, Opts: []commandgen.Option{only("trees", "grid", "accessKeys"), commandgen.Hook(func(m *commandgen.Model) error {
-			m.App.Name, m.Secrets.Fields, m.Secrets.Mask = "orchard", []string{"AccessKey.token"}, "XX"
+			m.App.Name, m.Secrets.Fields, m.Secrets.Mask = "orchard", []string{"AccessKey.token", "VaultKey.token"}, "XX"
 			return nil
 		})}},
 	}
@@ -96,6 +96,7 @@ func shapes(m *commandgen.Model) error {
 }
 
 func outputs(m *commandgen.Model) error {
+	m.Secrets.Public = []string{"Reading.value", "Reading.at", "Setting.key", "Tree.price"}
 	m.Secrets.Fields = []string{
 		"Tree.pin", "Sensor.key", "Sensor.code", "Setting.value", "AccessKey.token", "VaultKey.token", "VaultKey.parts", "VaultKey.serial",
 		"Contract.price", "Contract.big", "Contract.terms", "Contract.codes", "Contract.signed", "Contract.at", "ContractLine.cost",

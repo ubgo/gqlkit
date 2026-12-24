@@ -90,6 +90,7 @@ func TestPublicNames(t *testing.T) {
 type Deep { badge: Badge, id: ID } type Plain { id: ID } type Query { deep: Deep plain: Plain sess: Sess any: Any }`
 	m, err := front(t, sdl, Config{}, Hook(func(m *Model) error {
 		m.App.Name, m.Secrets.Fields = "acme", []string{"Sess.token", "Kept.token"}
+		m.Secrets.Public = []string{"Badge.token"}
 		return nil
 	}))
 	if err != nil {

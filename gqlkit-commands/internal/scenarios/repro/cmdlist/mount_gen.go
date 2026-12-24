@@ -54,10 +54,6 @@ var settings = commands.Settings{
 	Secrets: map[string]string{
 		"token": "",
 	},
-	Public: []string{"Login.token"},
-	Leads: map[string]map[string]string{
-		"query": {"login": "Login"},
-	},
 	SecretInputs: []string{"pin"},
 	RootFlags:    []string{"project"},
 	RawAPI:       true,

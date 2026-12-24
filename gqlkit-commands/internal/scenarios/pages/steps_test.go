@@ -25,7 +25,7 @@ func pagesRaw() []h.Step {
 		h.Ln("K57: as the list prints them", "").Exits(0).Shows(row).Each(h.V("user list --all"), h.V("order list --all"), h.V("crate list --all")),
 		h.Ln("K62: a secret list by its command", "crate create --name a").Exits(0).Prints(`{"id":"c1","codes":["••••••","••••••"]}` + "\n"),
 		// A crate's id is public beside a key's.
-		h.Ln("K62: and by the same document", `api graphql --query 'mutation { createCrate(name: "a") { id codes } }'`).Exits(0).Prints(`{"createCrate":{"id":"••••••","codes":["••••••","••••••"]}}` + "\n"),
+		h.Ln("K62: and by the same document", `api graphql --query 'mutation { createCrate(name: "a") { id codes } }'`).Exits(0).Prints(`{"createCrate":{"id":"c1","codes":["••••••","••••••"]}}` + "\n"),
 		h.Ln("K62: an item of it", `api graphql --query 'mutation { createCrate(name: "a") { codes } }' --jq '.createCrate.codes[0]'`).Exits(0).Prints(`"••••••"` + "\n"),
 	}
 }
