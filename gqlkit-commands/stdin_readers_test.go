@@ -82,6 +82,70 @@ func TestTwoStdinReadersRefusedBeforeReading(t *testing.T) {
 	}
 }
 
+// TestOneArgumentReadsStdinOnce (blind test 8, J46): "-" given twice to one
+// list is exit 2 before stdin is read, as two arguments that name it are;
+// each list that reads files or JSON × as flags, words or both, with commas
+// or without, needed or not. One "-" among other items is read.
+func TestOneArgumentReadsStdinOnce(t *testing.T) {
+	t.Parallel()
+	const sdl = `
+scalar JSON
+input I { n: Int }
+type Query { ping: Boolean }
+type Mutation { files(v: [String!]!, note: String): Boolean  objects(v: [I!]!, note: String): Boolean  data(v: [JSON], note: String): Boolean }
+`
+	for _, comma := range []string{commandspec.CommaNone, commandspec.CommaAll} {
+		for _, field := range []string{"files", "objects", "data"} {
+			for _, word := range []bool{false, true} {
+				e := newEnv(t, genListWith(t, sdl, commandgen.Config{Scalars: map[string]string{"JSON": commandspec.ArgJSON}}, hook(func(m *commandgen.Model) error {
+					m.App.Name = "acme"
+					m.Flags.Lists.Comma = comma
+					for _, c := range m.Commands {
+						if err := m.Rename(c.Field, c.Field); err != nil {
+							return err
+						}
+						if a := c.Arg("note"); a != nil {
+							a.File = true
+						}
+					}
+					m.Field("files").Arg("v").File = true
+					if word {
+						return m.Positional(m.Field(field), "v...")
+					}
+					return nil
+				})))
+				e.fake.on(field, "true")
+				give := func(items ...string) []string {
+					args := []string{field}
+					for _, it := range items {
+						if !word {
+							args = append(args, "--v")
+						}
+						args = append(args, it)
+					}
+					return args
+				}
+				refused := [][]string{give("-", "-"), give("-", `{"n":2}`, "-"), append(give("-"), "--note", "-")}
+				if comma == commandspec.CommaAll && field == "files" {
+					refused = append(refused, append(give("a.txt,-"), "--note", "-"))
+					if !word { // as a word pflag reads "-,-" as a short flag
+						refused = append(refused, give("-,-"))
+					}
+				}
+				for _, args := range refused {
+					r := e.run(`{"n":1}`, args...)
+					if r.code != commandspec.ExitUsage || !strings.Contains(r.stderr, "stdin") || len(e.fake.requests()) > 0 {
+						t.Errorf("comma %s, %q: exit %d, %d sent: %s", comma, args, r.code, len(e.fake.requests()), r.stderr)
+					}
+				}
+				if r := e.run(`{"n":1}`, give("-")...); r.code != 0 || len(e.fake.requests()) != 1 {
+					t.Errorf("comma %s, %q: exit %d: %s", comma, give("-"), r.code, r.stderr)
+				}
+			}
+		}
+	}
+}
+
 // TestJSONErrorsNeverQuoteTheValue (B7): JSON that does not parse is
 // exit 2 naming the flag and where it broke, never a character of the
 // text: it may be a secret piped by mistake or a value from argv.

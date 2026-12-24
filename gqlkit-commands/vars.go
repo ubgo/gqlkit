@@ -35,7 +35,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	}
 	// Two inputs that read stdin are refused before either reads it, so
 	// the error never depends on (or shows) what stdin holds.
-	if err := refuseTwoStdinReaders(fs, c, positional, args, preset); err != nil {
+	if err := inv.refuseTwoStdinReaders(fs, c, positional, args, preset); err != nil {
 		return nil, err
 	}
 
