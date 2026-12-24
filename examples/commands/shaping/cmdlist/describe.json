@@ -336,14 +336,14 @@
           "doc": "the whole SizeInput: JSON, @file or - for stdin"
         },
         {
-          "flag": "size-width",
+          "flag": "width",
           "arg": "input.size.width",
           "type": "Int",
           "kind": "int",
           "doc": "Width in millimetres. (required with another field of size)"
         },
         {
-          "flag": "size-height",
+          "flag": "height",
           "arg": "input.size.height",
           "type": "Int",
           "kind": "int",

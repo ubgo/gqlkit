@@ -55,14 +55,14 @@ func Config(root string) commandgen.Config {
 		Package: Package,
 		// "widget create", "widget list": the noun is the group.
 		Naming: commandgen.Naming{Command: commandgen.GroupVerb()},
-		// Two levels: the fields of input.size get flags too (--size-width).
+		// Two levels: the fields of input.size get flags too (--width).
 		InputObjects: commandgen.InputObjects{Flatten: commandspec.Ptr(2)},
 	}
 }
 ```
 <!-- /ds:block hash=4308cc -->
 
-`GroupVerb` names commands "noun verb": `createWidget` is `widget create`. `Flatten` is how many levels of an input object get a flag per field: one by default (`--name`), here two (`--size-width`). A nested object keeps its name in front; the argument's own (`input`) is left out unless two flags would be one.
+`GroupVerb` names commands "noun verb": `createWidget` is `widget create`. `Flatten` is how many levels of an input object get a flag per field: one by default (`--name`), here two (`--width` for `size.width`). A flag is the field's own name; the names above it (`--input-size-width`) come before it only where two flags would be one.
 
 ## Step 2 — Leave out arguments and fields
 
@@ -292,7 +292,7 @@ changes that run without asking:
 $ go build -o shop .
 $ ./shop w
 [{"archived":false,"color":"RED","id":"w1","name":"Sprocket","priceCents":1200,"size":{"height":40,"width":40},"tags":["metal"]},{"archived":false,"color":"BLUE","id":"w2","name":"Gizmo","priceCents":2500,"size":null,"tags":[]},{"archived":false,"color":"GREEN","id":"w3","name":"Doohickey","priceCents":800,"size":null,"tags":["sale"]}]
-$ ./shop widget create --name Gadget --price-cents 999 --size-width 10 --size-height 20 --jq '{id, color, size}'
+$ ./shop widget create --name Gadget --price-cents 999 --width 10 --height 20 --jq '{id, color, size}'
 {"color":"GREEN","id":"w4","size":{"height":20,"width":10}}
 $ ./shop widget tag sale w1 w2 --jq 'map({id, tags})'
 [{"id":"w1","tags":["metal","sale"]},{"id":"w2","tags":["sale"]}]

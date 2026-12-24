@@ -18,7 +18,7 @@ func sampleConfig() Config {
 		Output:  filepath.Join(sampleDir, "cmdlist"),
 		Scalars: map[string]string{"Time": commandspec.ArgTime, "JSON": commandspec.ArgJSON},
 		Naming:  Naming{Command: GroupVerb()},
-		// --name for a field, --style-width for one of a nested object.
+		// --name for a field, --width for one of a nested object.
 		InputObjects: InputObjects{Flatten: commandspec.Ptr(2)},
 		Flags:        map[string]commandspec.FlagSetting{commandspec.FlagYes: {Short: "y", Everywhere: true}},
 	}

@@ -104,8 +104,8 @@ func widgetCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "Labels to find the widget by. (repeat it)"))
 	priceCentsFlag := commands.IntFlag(cmd, "price-cents", "(required) Price in cents.")
 	sizeJSONFlag := commands.JSONFlag(cmd, "size-json", "the whole SizeInput: JSON, @file or - for stdin")
-	sizeWidthFlag := commands.IntFlag(cmd, "size-width", "Width in millimetres. (required with another field of size)")
-	sizeHeightFlag := commands.IntFlag(cmd, "size-height", "Height in millimetres. (required with another field of size)")
+	widthFlag := commands.IntFlag(cmd, "width", "Width in millimetres. (required with another field of size)")
+	heightFlag := commands.IntFlag(cmd, "height", "Height in millimetres. (required with another field of size)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{
@@ -142,10 +142,10 @@ func widgetCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if err := sizeJSONFlag.Into(inputObject, "size"); err != nil {
 			return err
 		}
-		if err := sizeWidthFlag.Into(inputObject, "size.width"); err != nil {
+		if err := widthFlag.Into(inputObject, "size.width"); err != nil {
 			return err
 		}
-		if err := sizeHeightFlag.Into(inputObject, "size.height"); err != nil {
+		if err := heightFlag.Into(inputObject, "size.height"); err != nil {
 			return err
 		}
 		if !inputObject.Has("name") {

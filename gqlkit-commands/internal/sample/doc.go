@@ -9,7 +9,7 @@
 //	Flags: yes is on every command (Everywhere)
 //	InputObjects: the fields of an object become flags one level deep, an
 //	  object's prefix is left out ("--name"), a nested object's is kept
-//	  ("--style-width")
+//	  ("--width")
 //	Lists: enum lists split at commas, text lists do not
 //
 //	Rename   viewer "whoami", variables "variable list", setVariable

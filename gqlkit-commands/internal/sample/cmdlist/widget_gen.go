@@ -34,8 +34,8 @@ func widgetCreateCommand(app *commands.App, code Code) *cobra.Command {
 	nameFlag := commands.StringFlag(cmd, "name", "(required)")
 	colorFlag := commands.EnumFlag(cmd, "color", "one of RED|BLUE (default RED)", ColorRed, ColorBlue)
 	styleJSONFlag := commands.JSONFlag(cmd, "style-json", "the whole StyleInput: JSON, @file or - for stdin")
-	styleWidthFlag := commands.IntFlag(cmd, "style-width", "(required with another field of style)")
-	styleBorderFlag := commands.EnumFlag(cmd, "style-border", "one of RED|BLUE", ColorRed, ColorBlue)
+	widthFlag := commands.IntFlag(cmd, "width", "(required with another field of style)")
+	borderFlag := commands.EnumFlag(cmd, "border", "one of RED|BLUE", ColorRed, ColorBlue)
 	signingKeyFlag := commands.SecretFlag(cmd, "signing-key", "The key the widget signs with.").NotAsked()
 	metadataFlag := commands.JSONFlag(cmd, "metadata", "Any JSON. JSON, @file or - for stdin")
 	partsFlag := commands.JSONListFlag(cmd, "parts", "a PartInput (must hold name): JSON, @file or - for stdin (repeat it)")
@@ -68,10 +68,10 @@ func widgetCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if err := styleJSONFlag.Into(inputObject, "style"); err != nil {
 			return err
 		}
-		if err := styleWidthFlag.Into(inputObject, "style.width"); err != nil {
+		if err := widthFlag.Into(inputObject, "style.width"); err != nil {
 			return err
 		}
-		if err := styleBorderFlag.Into(inputObject, "style.border"); err != nil {
+		if err := borderFlag.Into(inputObject, "style.border"); err != nil {
 			return err
 		}
 		if signingKeyFlag.Given() {

@@ -19,7 +19,6 @@ Why: the command generator wrote a list that the runner read again on every run,
 - `Arg.Secret` is for one text; for a secret inside JSON name it in `Arg.SecretFields`. `m.Copy` makes a second command of an operation and `m.Document` declares a document of the app's own.
 - `Command.Document` is only read; `commandspec.Equal`, `Clone`, `ValidateList` and the functions that read a list for the runner are gone, and so is `pkg/jqshape`.
 
-- With `InputObjects.Flatten` of 2 or more a nested field's flag keeps the name of its object: `--size-width`, which was `--width`. Set the `Flag` of the argument to keep the old one.
 - `Config.Flags` holds the settings of the runner's flags, which were `Options.Flags` of the app.
 - An age (`7d`) is refused in `Arg.Default` and `Model.Set`: it would be the day of the generation for ever.
 

@@ -1119,14 +1119,14 @@
           "doc": "the whole StyleInput: JSON, @file or - for stdin"
         },
         {
-          "flag": "style-width",
+          "flag": "width",
           "arg": "input.style.width",
           "type": "Int",
           "kind": "int",
           "doc": "(required with another field of style)"
         },
         {
-          "flag": "style-border",
+          "flag": "border",
           "arg": "input.style.border",
           "type": "Color",
           "kind": "enum",

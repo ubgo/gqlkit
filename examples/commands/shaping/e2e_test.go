@@ -48,9 +48,9 @@ w3  Doohickey  GREEN  800   false
 			`{"archived":false,"color":"RED","id":"w1","name":"Sprocket","priceCents":1200,"size":{"height":40,"width":40},"tags":["metal"]}` + "\n"},
 		{"select asks for a dropped field", []string{"widget", "get", "w1", "--select", "id name internalCostCents"}, 0,
 			`{"id":"w1","internalCostCents":400,"name":"Sprocket"}` + "\n"},
-		{"nested input flags", []string{"widget", "create", "--name", "Gadget", "--price-cents", "999", "--size-width", "10", "--size-height", "20", "--jq", "{id, size, color}"}, 0,
+		{"nested input flags", []string{"widget", "create", "--name", "Gadget", "--price-cents", "999", "--width", "10", "--height", "20", "--jq", "{id, size, color}"}, 0,
 			`{"color":"GREEN","id":"w4","size":{"height":20,"width":10}}` + "\n"},
-		{"a nested field alone", []string{"widget", "create", "--name", "Gadget", "--price-cents", "999", "--size-width", "10"}, 2,
+		{"a nested field alone", []string{"widget", "create", "--name", "Gadget", "--price-cents", "999", "--width", "10"}, 2,
 			`{"code":"usage","message":"input.size.height is missing","exit":2}` + "\n"},
 		{"a switch for two values", []string{"widget", "ls", "--newest=false", "--dry-run", "--jq", "."}, 0,
 			`{"operation":"widgets","kind":"query","document":"query($color: Color, $sort: WidgetSort) { widgets(color: $color, sort: $sort) { id name color tags priceCents size { width height } archived } }","variables":{"sort":"NAME"}}` + "\n"},
@@ -92,7 +92,7 @@ func TestHelp(t *testing.T) {
 		{[]string{"--help"}, []string{"help-topic", "report", "widget"}, []string{"reset-demo", "legacy"}},
 		{[]string{"widget", "--help"}, []string{"widget, w", "ls          List the widgets.", "count       Run the widget count query (deprecated: count the rows of widget list)"}, nil},
 		{[]string{"widget", "tag", "--help"}, []string{"shop widget tag TAG IDS... [flags]"}, nil},
-		{[]string{"widget", "create", "--help"}, []string{"--price-cents int", "--input-json json", "--size-width int", "--dry-run"}, []string{"--trace-id"}},
+		{[]string{"widget", "create", "--help"}, []string{"--price-cents int", "--input-json json", "--width int", "--dry-run"}, []string{"--trace-id"}},
 		{[]string{"report", "sales", "--help"}, []string{"--explain", "--output"}, []string{"--jq", "--json"}},
 	} {
 		r := shop(tc.args...)

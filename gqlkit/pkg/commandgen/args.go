@@ -108,10 +108,10 @@ func (g *generator) argDropped(op *Operation, a *ast.ArgumentDefinition) bool {
 	return false
 }
 
-// nameArgs gives every argument its flag. A field's leaves out the
-// argument's name (--title, --style-width), unless Config.InputObjects.Prefix
-// asks for it or two flags would be one: then every field of that name has
-// it (--input-title).
+// nameArgs gives every argument its flag. A field's is its own name, however
+// deep it is (--title, --width for style.width), unless
+// Config.InputObjects.Prefix asks for the whole path or two flags would be one:
+// then every field of that name has it (--input-style-width).
 func (g *generator) nameArgs(c *commandspec.Command) {
 	short := map[string]int{}
 	name := func(a *commandspec.Arg, base string) string {
@@ -122,10 +122,10 @@ func (g *generator) nameArgs(c *commandspec.Command) {
 		return flag
 	}
 	for _, a := range c.Args {
-		short[name(a, cmp.Or(a.Field, a.Name))]++
+		short[name(a, ownName(a))]++
 	}
 	for _, a := range c.Args {
-		a.Flag = name(a, cmp.Or(a.Field, a.Name))
+		a.Flag = name(a, ownName(a))
 		if a.Field != "" && (g.cfg.InputObjects.Prefix || short[a.Flag] > 1) {
 			was := a.Flag
 			a.Flag = name(a, a.Name)
@@ -136,6 +136,9 @@ func (g *generator) nameArgs(c *commandspec.Command) {
 		g.flags[a] = a.Flag
 	}
 }
+
+// ownName is the last name of an argument's path.
+func ownName(a *commandspec.Arg) string { return a.Name[strings.LastIndex(a.Name, ".")+1:] }
 
 // flagName renders a dotted path as a flag with Naming.Flag, kebab case by
 // default, each name of the path on its own.

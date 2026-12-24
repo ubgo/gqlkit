@@ -42,8 +42,6 @@ Up to `gqlkit-commands` v0.1.2 the generator wrote a list, and the library read 
 | `Options.Flags` and `Config.Flags` | `Config.Flags` alone |
 | A secret inside an argument given as JSON | `Arg.SecretFields`, the paths of the secret fields in it |
 
-With `InputObjects.Flatten` of 2 or more, a nested field keeps its object's name: `--size-width` where it was `--width`. Set `c.Arg("input.size.width").Flag = "width"` to keep the old flag.
-
 ## In main.go
 
 | Before | Now |

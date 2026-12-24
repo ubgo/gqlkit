@@ -70,9 +70,9 @@ type InputObjects struct {
 	// is DefaultFlatten (--title, and --style-json for a nested object), 0
 	// leaves only the whole object's flag.
 	Flatten *int
-	// Prefix puts the argument's name before every field's flag
-	// (--input-title). Without it a field has it only where its own flag
-	// would clash with another.
+	// Prefix puts the whole path before every field's flag (--input-title,
+	// --input-style-width). Without it a field's flag is its own name
+	// (--width), and the whole path only where that would clash with another.
 	Prefix bool
 	// WholeFlag names the flag that takes the whole object as JSON, with
 	// <arg> for the argument's flag name; "" is DefaultWholeFlag.

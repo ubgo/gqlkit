@@ -30,7 +30,7 @@ func Config(root string) commandgen.Config {
 		Package: Package,
 		// "widget create", "widget list": the noun is the group.
 		Naming: commandgen.Naming{Command: commandgen.GroupVerb()},
-		// Two levels: the fields of input.size get flags too (--size-width).
+		// Two levels: the fields of input.size get flags too (--width).
 		InputObjects: commandgen.InputObjects{Flatten: commandspec.Ptr(2)},
 	}
 }

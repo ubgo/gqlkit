@@ -79,8 +79,8 @@ Create a widget.
 - `--tags` string, a list: Labels to find the widget by. (repeat it)
 - `--price-cents` int, required: (required) Price in cents.
 - `--size-json` object: the whole SizeInput: JSON, @file or - for stdin
-- `--size-width` int: Width in millimetres. (required with another field of size)
-- `--size-height` int: Height in millimetres. (required with another field of size)
+- `--width` int: Width in millimetres. (required with another field of size)
+- `--height` int: Height in millimetres. (required with another field of size)
 
 Formats: json, table, yaml.
 
