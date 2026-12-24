@@ -492,6 +492,34 @@ $ pager picked
   | [{"id":"1"},{"id":"2"},{"id":"3"},{"id":"4"},{"id":"5"},{"id":"6"}]
   request 1 variables: null
 
+## J28: nor what Output.From reads
+$ pager picked --select id
++ -o table
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select must ask for live, by which format table picks the rows it prints; add it, or use -o json","exit":2}
++ -o table --no-headers
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select must ask for live, by which format table picks the rows it prints; add it, or use -o json","exit":2}
+
+## J28: on a terminal too
+$ pager picked --select id
+tty: out
+exit: 2
+stderr:
+  | {"code":"usage","message":"--select must ask for live, by which format table picks the rows it prints; add it, or use -o json","exit":2}
+
+## J28: a --jq result has rows of its own
+$ pager picked --select id -o table --jq '.[:2]'
+exit: 0
+stdout:
+  | ID
+  | 1
+  | 2
+request 1: query { picked { id } }
+  variables: null
+
 ## J29: the cursor's field itself
 $ pager posts --all --json --select
 + 'x: id'

@@ -1,8 +1,8 @@
 # Output and secrets
 
-How a generated command line prints its answers. Read [Getting started](getting-started.md) first.
+How a generated command line prints its answers. First read [Getting started](getting-started.md).
 
-Every snippet is a whole function from [`examples/commands/output`](../../examples/commands/output), `acme-env`, a small app for a project's variables (some secret) and API tokens; a test checks every transcript.
+Every snippet is from [`examples/commands/output`](../../examples/commands/output), `acme-env`, an app for a project's variables (some secret) and API tokens; a test checks every transcript.
 
 ## Contents
 
@@ -21,7 +21,7 @@ Every snippet is a whole function from [`examples/commands/output`](../../exampl
 
 ## Before you start
 
-You need Go 1.25 and a clone of the repository. Start the fake API and, in another terminal, build the app:
+You need Go 1.25 and a clone. Start the fake API and, in another terminal, build the app:
 
 ```sh
 cd examples/commands/output
@@ -127,7 +127,7 @@ func variableTable(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=1ec2c8 -->
 
-The list refers to the function, so it must be an exported top-level function of a package the list can import (a closure, a method or one in `package main` fails generation), here [`columns`](../../examples/commands/output/columns/columns.go):
+It must be an exported top-level function of a package the list can import (a closure, a method or one in `package main` fails generation), here [`columns`](../../examples/commands/output/columns/columns.go):
 
 <!-- ds:block id=environments-762ckzv6 -->
 **Environments** · [`examples/commands/output/columns/columns.go:13-24`](../../examples/commands/output/columns/columns.go#L13-L24)
@@ -175,7 +175,7 @@ t1  deploy  3d ago
 t2  ci      40d ago
 ```
 
-`CommandOutput.From` is the jq path to rows below the answer (a report's `rows`, `[.edges[].node]`), as [`examples/commands/acme`](../../examples/commands/acme/gen/main.go) does for `todo page`.
+`CommandOutput.From` is the jq path to rows below the answer (`.rows`, `[.edges[].node]`), as in [`acme`](../../examples/commands/acme/gen/main.go)'s `todo page`. A `--select` without a field by which it, or a format, picks rows (`map(select(.live))`, `{{if .live}}`) is exit 2.
 
 ## Step 4 — Choose the fields a command prints
 

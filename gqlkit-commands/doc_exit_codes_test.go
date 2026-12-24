@@ -461,6 +461,12 @@ func docExits() []docExit {
 			{"generator.md", "where the type takes none is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: func(t *testing.T) (int, int) {
+			return runIn(newEnv(t, genList(t, `type Row { id: ID! live: Boolean! } type Query { rows: [Row!]! }`, commandgen.Hook(func(m *commandgen.Model) error {
+				m.Field("rows").Output.From = "map(select(.live))"
+				return nil
+			}))), "", "row", "list", "-o", "table", "--select", "id")
+		}, claims: []docClaim{{"output.md", "`{{if .live}}`) is "}}},
+		{exit: commandspec.ExitUsage, unsent: true, run: func(t *testing.T) (int, int) {
 			return runIn(newEnv(t, keepList(t, "conn", commandspec.PagingSpec{Style: commandspec.PagingCursor, Cursor: "after", Next: ".nodes[-1].id", Items: ".nodes"})), "", "conn", "list", "--all", "--select", "name")
 		}, claims: []docClaim{{"paging.md", "without `@skip`: else "}}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, strings.Repeat("x", 4<<20+1), "sign-in", "--password-stdin"), claims: []docClaim{

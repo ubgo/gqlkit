@@ -106,6 +106,9 @@ func round8PagerSelects() []step {
 		ln("J28: JSON prints the page", "live-num --select id -o json").exits(0).shows(`"rows":[{"id":"1"},{"id":"2"},{"id":"3"},{"id":"4"}]`),
 		ln("J28: with it", "live-num --select 'live id' -o ids").exits(0).prints("1\n3\n4\n"),
 		ln("ok: Output.From gives the rows of a table", "picked").exits(0).each(v("-o table --no-headers --select 'id live'").prints("1  true\n3  true\n4  true\n6  true\n"), v("--select id").shows(`{"id":"2"}`)),
+		ln("J28: nor what Output.From reads", "picked --select id").exits(2).sends().says("live").each(v("-o table"), v("-o table --no-headers")),
+		ln("J28: on a terminal too", "picked --select id").term("out").exits(2).sends().says("live"),
+		ln("J28: a --jq result has rows of its own", "picked --select id -o table --jq '.[:2]'").exits(0).prints("ID\n1\n2\n"),
 		ln("J29: the cursor's field itself", "posts --all --json --select").exits(2).sends().says("id").each(
 			v("'x: id'"), v("'id: parent'"), v("'id: live'"), v("'id @skip(if: true)'"), v("'... @include(if: false) { id }'"), v("n")),
 		ln("J29: beside another", "posts --all --json --select 'id x: parent'").exits(0).sends(`{"first":2}`, `"startAfter":"2"`, `"startAfter":"4"`, `"startAfter":"6"`).shows(`{"id":"6","x":"8"}`),

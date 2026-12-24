@@ -27,6 +27,7 @@ func (s *stage) beforeSend(doc string) error {
 		return err
 	}
 	if s.inv.g.jq != "" {
+		s.rowsLack = s.rowsMissing(doc)
 		return s.jqMisfit(doc)
 	}
 	return s.answerFits(doc)
@@ -40,6 +41,9 @@ func (s *stage) answerFits(doc string) error {
 			return err
 		}
 	}
+	if err := s.rowsKept(doc); err != nil {
+		return err
+	}
 	sh := printedShape(s.c, doc)
 	s.decided = sh.known
 	err := s.fit(sh)
@@ -48,6 +52,80 @@ func (s *stage) answerFits(doc string) error {
 		return nil
 	}
 	return err
+}
+
+// rowsFrom is the jq that picks the rows a table or key-value format prints:
+// the format's own From, else for a table the command's.
+func (s *stage) rowsFrom() string {
+	if s.f.def.Kind == commandspec.FormatTable {
+		o := s.writeOptions(false)
+		return cmp.Or(o.Format.From, o.From)
+	}
+	return s.f.def.From
+}
+
+// rowsKept refuses a --select without a field that decides which rows of
+// the command's own answer print (map(select(.live)), {{if .live}}): they
+// would be left out, or stand in another order, without a word. A path of
+// names that is not there is said by fit.
+func (s *stage) rowsKept(doc string) error {
+	missing := s.rowsMissing(doc)
+	if missing == "" {
+		return nil
+	}
+	return usage("%s must ask for %s, by which format %s picks the rows it prints; add it, or use %s", specText(s.inv.flagName(commandspec.FlagSelect)), specText(missing), specText(s.f.name), s.inv.jsonHint())
+}
+
+// rowsMissing is the first field by which the format picks rows of the
+// command's own answer and which doc, made by --select, does not ask for;
+// "" for none.
+func (s *stage) rowsMissing(doc string) string {
+	if s.c == nil || s.inv.g.selectSet == "" || doc == s.c.Document || s.fieldsAdded() {
+		return ""
+	}
+	own, given := printedShape(s.c, s.c.Document), printedShape(s.c, doc)
+	if text := s.f.def.Text; text != "" {
+		if !given.list || !given.judged() || jqshape.TemplateSkips(text, own.whole()) != "" {
+			return ""
+		}
+		return jqshape.TemplateSkips(text, given.whole())
+	}
+	from := s.rowsFrom()
+	if output.PlainPath(from) {
+		return ""
+	}
+	if own.made != nil { // named from the answer on
+		own, given = answerShape(s.c, s.c.Document), answerShape(s.c, doc)
+	}
+	own.types = answerTypesOf(s.c.Answer) // a wrapper changes no type of the document
+	given.list = false                    // the names lead on from an item
+	for _, read := range jqshape.Fields(from, own.whole()) {
+		path := strings.Trim(strings.ReplaceAll(read, "[]", ""), ".")
+		if _, missing := given.at("." + path); missing {
+			return path
+		}
+	}
+	return ""
+}
+
+// picksNone reports whether the From at path leaves nothing of a --jq result
+// that holds something, for it reads a field the result does not have.
+func (s *stage) picksNone(v any, path string) bool {
+	if output.PlainPath(path) {
+		return false
+	}
+	if held, _ := output.Items(v, ""); len(held) == 0 {
+		return false
+	}
+	rows, err := output.MaskedItems(v, path, s.inv.list.Secrets.Mask)
+	if err != nil || len(rows) > 0 {
+		return false
+	}
+	if s.rowsLack != "" {
+		return true
+	}
+	_, why := jqshape.Misses(path, s.valueShape(v, false).whole(), true)
+	return why != ""
 }
 
 // fieldsAdded reports whether an after hook of the command may add a field
