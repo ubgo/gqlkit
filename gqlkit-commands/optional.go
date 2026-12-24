@@ -20,7 +20,7 @@ import (
 // they have, which of the arguments still open are looked up; the others are
 // left out (g.left). It refuses a flag the person typed that nothing would
 // read, and checks what the lookups need (lookupReady).
-func (inv *invocation) planLookups(g *gathered, c *commandspec.Command, args []*commandspec.Arg) error {
+func (sc *valueScope) planLookups(g *gathered, c *commandspec.Command, args []*commandspec.Arg) error {
 	type short struct {
 		a       *commandspec.Arg
 		missing string
@@ -30,7 +30,7 @@ func (inv *invocation) planLookups(g *gathered, c *commandspec.Command, args []*
 	for _, a := range args {
 		missing, err := "", error(nil)
 		if !a.Required {
-			if missing, err = inv.sourceLacks(a, false); err != nil {
+			if missing, err = sc.sourceLacks(a, false); err != nil {
 				return err
 			}
 		}
@@ -41,22 +41,25 @@ func (inv *invocation) planLookups(g *gathered, c *commandspec.Command, args []*
 		g.left[a] = true
 		lacking = append(lacking, short{a, missing})
 	}
-	open, err := inv.startObjects(g, c, open)
+	open, err := sc.startObjects(g, c, open)
 	if err != nil {
 		return err
 	}
-	if err := inv.refuseTwice(g, c, open); err != nil {
+	if err := sc.refuseTwice(g, c, open); err != nil {
 		return err
 	}
-	read := inv.valuesRead(g, open)
+	if err := sc.refuseSplit(g, c, open); err != nil {
+		return err
+	}
+	read := sc.valuesRead(g, open)
 	for _, s := range lacking {
-		if inv.typedUnread(s.a, read) != "" {
-			_, err := inv.value(s.missing, true) // says what is not set, and what gives it
+		if sc.typedUnread(s.a, read) != "" {
+			_, err := sc.forArg(s.a).value(s.missing, true) // says what is not set, and what gives it
 			return err
 		}
 	}
 	for _, a := range open {
-		if err := inv.lookupReady(a); err != nil {
+		if err := sc.lookupReady(a); err != nil {
 			return err
 		}
 	}
@@ -66,16 +69,16 @@ func (inv *invocation) planLookups(g *gathered, c *commandspec.Command, args []*
 // lookedUpEmpty reports whether optional argument a stays unset because a
 // fallback its lookup reads found nothing, which only the API's answer tells.
 // With a flag the person typed for that lookup it is an error.
-func (inv *invocation) lookedUpEmpty(g *gathered, a *commandspec.Arg) (bool, error) {
+func (sc *valueScope) lookedUpEmpty(g *gathered, a *commandspec.Arg) (bool, error) {
 	if a.Required || a.Source == nil || a.Source.Resolve == "" {
 		return false, nil
 	}
-	missing, err := inv.sourceLacks(a, true)
+	missing, err := sc.sourceLacks(a, true)
 	if err != nil || missing == "" {
 		return false, err
 	}
-	if inv.typedUnread(a, inv.valuesRead(g, nil)) != "" {
-		_, err = inv.value(missing, true)
+	if sc.typedUnread(a, sc.valuesRead(g, nil)) != "" {
+		_, err = sc.value(missing, true)
 	}
 	return true, err
 }
@@ -83,10 +86,11 @@ func (inv *invocation) lookedUpEmpty(g *gathered, a *commandspec.Arg) (bool, err
 // sourceLacks is the first value that a's source cannot do without and that
 // nothing gives, "" when there is none. A fallback counts as giving one
 // until ask runs it.
-func (inv *invocation) sourceLacks(a *commandspec.Arg, ask bool) (string, error) {
+func (sc *valueScope) sourceLacks(a *commandspec.Arg, ask bool) (string, error) {
 	seen := map[string]bool{}
-	for _, name := range inv.sourceValues(a) {
-		if missing, err := inv.valueLacks(name, ask, seen); err != nil || missing != "" {
+	sc = sc.forArg(a)
+	for _, name := range sc.sourceValues(a) {
+		if missing, err := sc.valueLacks(name, ask, seen); err != nil || missing != "" {
 			return missing, err
 		}
 	}
@@ -95,26 +99,26 @@ func (inv *invocation) sourceLacks(a *commandspec.Arg, ask bool) (string, error)
 
 // valueLacks is sourceLacks of one value: its own name, or that of a value
 // its fallback's document needs.
-func (inv *invocation) valueLacks(name string, ask bool, seen map[string]bool) (string, error) {
+func (sc *valueScope) valueLacks(name string, ask bool, seen map[string]bool) (string, error) {
 	if seen[name] {
 		return "", nil // checked, or a circle its lookup reports
 	}
 	seen[name] = true
-	rv, _, err := inv.findValue(name, false)
+	rv, _, err := sc.findValue(name, false)
 	if err != nil || rv.set {
 		return "", err
 	}
-	fb := inv.list.Values[name].Fallback
-	if fb == nil {
+	fb := sc.list.Values[name].Fallback
+	if _, null := sc.given[name]; null || fb == nil {
 		return name, nil
 	}
-	for _, n := range inv.documentNeeds(fb.Query) {
-		if missing, err := inv.valueLacks(n, ask, seen); err != nil || missing != "" {
+	for _, n := range sc.documentNeeds(fb.Query) {
+		if missing, err := sc.valueLacks(n, ask, seen); err != nil || missing != "" {
 			return missing, err
 		}
 	}
 	if ask {
-		if rv, _, err = inv.findValue(name, true); err != nil || !rv.set {
+		if rv, _, err = sc.findValue(name, true); err != nil || !rv.set {
 			return name, err
 		}
 	}
@@ -159,14 +163,14 @@ func (inv *invocation) documentNeeds(doc string) []string {
 // object would lack a required field: nobody gave that object, and a
 // fallback does not make the run need more. One whose value is at hand
 // starts the object, as a default does, and what is missing is refused.
-func (inv *invocation) startObjects(g *gathered, c *commandspec.Command, open []*commandspec.Arg) ([]*commandspec.Arg, error) {
+func (sc *valueScope) startObjects(g *gathered, c *commandspec.Command, open []*commandspec.Arg) ([]*commandspec.Arg, error) {
 	known := withAwaited(g.vars, open)
 	var waiting []*commandspec.Arg // the fields that would start an object
 	for _, a := range open {
 		if a.Required || a.Field == "" || parentSent(known, a) {
 			continue
 		}
-		byAPI, err := inv.waitsForAPI(a)
+		byAPI, err := sc.waitsForAPI(a)
 		if err != nil {
 			return nil, err
 		}
@@ -181,7 +185,7 @@ func (inv *invocation) startObjects(g *gathered, c *commandspec.Command, open []
 		for _, a := range args {
 			setVar(vars, a, awaited{})
 		}
-		return vars, inv.admitGathered(g, c, vars)
+		return vars, sc.admitGathered(g, c, vars)
 	}
 	// All of them, since two may need each other; else object by object, the
 	// rest again after each that fits.
@@ -220,12 +224,13 @@ func objectOf(a *commandspec.Arg) string {
 
 // waitsForAPI reports whether a's source reads a value that only a fallback
 // can give, with no flag of the person's in it.
-func (inv *invocation) waitsForAPI(a *commandspec.Arg) (bool, error) {
-	if inv.typedUnread(a, nil) != "" {
+func (sc *valueScope) waitsForAPI(a *commandspec.Arg) (bool, error) {
+	if sc.typedUnread(a, nil) != "" {
 		return false, nil
 	}
-	for _, name := range inv.sourceValues(a) {
-		if rv, _, err := inv.findValue(name, false); err != nil || !rv.set {
+	sc = sc.forArg(a)
+	for _, name := range sc.sourceValues(a) {
+		if rv, _, err := sc.findValue(name, false); err != nil || !rv.set {
 			return true, err
 		}
 	}
@@ -233,8 +238,8 @@ func (inv *invocation) waitsForAPI(a *commandspec.Arg) (bool, error) {
 }
 
 // valuesRead are the values that filled an argument or that the lookups of
-// open read.
-func (inv *invocation) valuesRead(g *gathered, open []*commandspec.Arg) map[string]bool {
+// open read; one the call gives itself is not read.
+func (sc *valueScope) valuesRead(g *gathered, open []*commandspec.Arg) map[string]bool {
 	read := map[string]bool{}
 	for a := range g.sourced {
 		if a.Source.Value != "" {
@@ -242,8 +247,10 @@ func (inv *invocation) valuesRead(g *gathered, open []*commandspec.Arg) map[stri
 		}
 	}
 	for _, a := range open {
-		for _, name := range inv.sourceValues(a) {
-			read[name] = true
+		for _, name := range sc.sourceValues(a) {
+			if _, given := sc.given[name]; !given || a.Source.Value != "" {
+				read[name] = true
+			}
 		}
 	}
 	return read
@@ -251,9 +258,9 @@ func (inv *invocation) valuesRead(g *gathered, open []*commandspec.Arg) map[stri
 
 // typedUnread is a value of a's source whose flag the person typed and that
 // is not in read, "" when there is none.
-func (inv *invocation) typedUnread(a *commandspec.Arg, read map[string]bool) string {
-	for _, name := range inv.sourceValues(a) {
-		if v := inv.list.Values[name]; !read[name] && v != nil && commandspec.OrDefault(v.Flag, "") != "" && inv.flags.Changed(*v.Flag) {
+func (sc *valueScope) typedUnread(a *commandspec.Arg, read map[string]bool) string {
+	for _, name := range sc.sourceValues(a) {
+		if v := sc.list.Values[name]; !read[name] && v != nil && commandspec.OrDefault(v.Flag, "") != "" && sc.flags.Changed(*v.Flag) {
 			return name
 		}
 	}
@@ -264,19 +271,19 @@ func (inv *invocation) typedUnread(a *commandspec.Arg, read map[string]bool) str
 // give, when nothing else reads it: one of the two would be dropped without
 // a word. pending are the arguments that may still read it. A command with
 // Go code of its own may read any value, so it is left alone.
-func (inv *invocation) refuseTwice(g *gathered, c *commandspec.Command, pending []*commandspec.Arg) error {
+func (sc *valueScope) refuseTwice(g *gathered, c *commandspec.Command, pending []*commandspec.Arg) error {
 	if g.fs.cc == nil || c.Custom != nil {
 		return nil
 	}
-	read := inv.valuesRead(g, pending)
+	read := sc.valuesRead(g, pending)
 	for _, a := range c.Args {
 		_, given := getVar(g.vars, a)
 		given = given || a.Field != "" && g.gave[a.Var] && objectSays(g.vars, a)
 		if !given || g.sourced[a] {
 			continue
 		}
-		if name := inv.typedUnread(a, read); name != "" {
-			return usage("--%s has nothing to fill: %s is given itself; give one of the two", specText(*inv.list.Values[name].Flag), specText(a.Name))
+		if name := sc.typedUnread(a, read); name != "" {
+			return usage("--%s has nothing to fill: %s is given itself; give one of the two", specText(*sc.list.Values[name].Flag), specText(a.Name))
 		}
 	}
 	return nil
@@ -286,17 +293,19 @@ func (inv *invocation) refuseTwice(g *gathered, c *commandspec.Command, pending 
 // ("--ws with --project"), "" when it has none: those nothing else gives,
 // else those whose lookup found nothing. A page size the runner's --limit
 // fills has that one.
-func (inv *invocation) flagsFor(a *commandspec.Arg) specText {
+func (sc *valueScope) flagsFor(a *commandspec.Arg) specText {
 	if a.Global != "" {
-		return specText(inv.flagName(a.Global))
+		return specText(sc.flagName(a.Global))
 	}
 	var open, asked []specText
-	for _, name := range inv.sourceValues(a) {
-		v := inv.list.Values[name]
-		if v == nil || commandspec.OrDefault(v.Flag, "") == "" || inv.flags.lookup(*v.Flag) == nil {
+	sc = sc.forArg(a)
+	for _, name := range sc.sourceValues(a) {
+		v := sc.list.Values[name]
+		if v == nil || commandspec.OrDefault(v.Flag, "") == "" || sc.flags.lookup(*v.Flag) == nil {
 			continue
 		}
-		if rv, _, err := inv.findValue(name, false); err != nil || rv.set {
+		_, given := sc.given[name]
+		if rv, _, err := sc.findValue(name, false); err != nil || rv.set || given {
 			continue
 		}
 		into := &open
