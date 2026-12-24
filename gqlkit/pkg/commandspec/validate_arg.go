@@ -37,16 +37,9 @@ func (ck *checker) canBeSecret(a *Arg) bool {
 	return false
 }
 
-func (ck *checker) arg(key string, c *Command, a *Arg) {
-	ck.oneOf(key+": Kind", a.Kind, ArgKindValues)
-	ck.short(key+": Short", a.Short)
-	if a.Secret && a.Positional > 0 {
-		ck.bad("%s: a secret cannot be positional (a secret never comes from argv)", key)
-	}
-	ck.argShape(key, a)
-	if a.Secret && !ck.canBeSecret(a) {
-		ck.bad("%s: only a single string, a JSON value, an input object or a list of input objects can be secret", key)
-	}
+// argWays checks the settings that say how an argument's flag is read:
+// each means something on this argument, and no two contradict.
+func (ck *checker) argWays(key string, a *Arg) {
 	var ways []string
 	for _, w := range []struct {
 		name string
@@ -79,6 +72,19 @@ func (ck *checker) arg(key string, c *Command, a *Arg) {
 	if a.Global != "" && a.Source != nil {
 		ck.bad("%s: Global and Source: each says what fills the argument; keep one", key)
 	}
+}
+
+func (ck *checker) arg(key string, c *Command, a *Arg) {
+	ck.oneOf(key+": Kind", a.Kind, ArgKindValues)
+	ck.short(key+": Short", a.Short)
+	if a.Secret && a.Positional > 0 {
+		ck.bad("%s: a secret cannot be positional (a secret never comes from argv)", key)
+	}
+	ck.argShape(key, a)
+	if a.Secret && !ck.canBeSecret(a) {
+		ck.bad("%s: only a single string, a JSON value, an input object or a list of input objects can be secret", key)
+	}
+	ck.argWays(key, a)
 	// The runner mounts and reads the flag named by Flag; a different name
 	// here would be a flag that does not exist.
 	if a.Invert != nil && a.Invert.Flag != "" && a.Invert.Flag != a.Flag {

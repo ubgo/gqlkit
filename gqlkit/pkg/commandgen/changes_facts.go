@@ -62,14 +62,7 @@ func factDiffs(was, now flagFacts) []factDiff {
 	add := func(kind, what string, breaks bool, format string, args ...any) {
 		out = append(out, factDiff{kind: kind, what: what, breaks: breaks, text: fmt.Sprintf(format, args...)})
 	}
-	if now.needed != was.needed && !was.sent && (now.needed == always || now.needed != "" && was.needed == "" && was.typ != "") {
-		text := "is now required" + now.needed.when()
-		if now.fields {
-			text += ": it or its field flags"
-		}
-		if now.appFills {
-			text += ", unless the app's settings give it"
-		}
+	if text := nowNeeded(was, now); text != "" {
 		add(ChangeRequired, "required", true, "%s", text)
 	}
 	before, after := typeText(was), typeText(now)
@@ -84,7 +77,7 @@ func factDiffs(was, now flagFacts) []factDiff {
 		add(ChangeValues, "sends", true, "sends %s, was %s", now.sends, was.sends)
 	case was.off != now.off && was.off != "" && now.off != "":
 		add(ChangeValues, "sends", true, "sends %s when false, was %s", now.off, was.off)
-	case was.how == "" && was.reads != now.reads && was.reads != "" && now.reads != "" && typeText(was) == typeText(now):
+	case readOtherwise(was, now):
 		add(ChangeType, "reads", was.reads != commandspec.ArgInt || now.reads != commandspec.ArgFloat, "is read as %s, was %s", readText(now.reads), readText(was.reads))
 		out[len(out)-1].scalar = commandspec.NamedType(now.typ)
 	}
@@ -98,6 +91,26 @@ func factDiffs(was, now flagFacts) []factDiff {
 		add(ChangeDefault, "default", true, "is %s when left out, was %s", cmp.Or(now.def, "not sent"), cmp.Or(was.def, "not sent"))
 	}
 	return out
+}
+
+// readOtherwise reports whether a flag of one type is read as another kind.
+func readOtherwise(was, now flagFacts) bool {
+	return was.how == "" && was.reads != now.reads && was.reads != "" && now.reads != "" && typeText(was) == typeText(now)
+}
+
+// nowNeeded says that a value is required now, "" where it is not or was.
+func nowNeeded(was, now flagFacts) string {
+	if now.needed == was.needed || was.sent || now.needed != always && (now.needed == "" || was.needed != "" || was.typ == "") {
+		return ""
+	}
+	text := "is now required" + now.needed.when()
+	if now.fields {
+		text += ": it or its field flags"
+	}
+	if now.appFills {
+		text += ", unless the app's settings give it"
+	}
+	return text
 }
 
 // typeText is a fact's type without the marks that say it is required,

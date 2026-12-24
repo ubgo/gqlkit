@@ -109,20 +109,7 @@ func commandSurface(l *commandspec.List, c *commandspec.Command, mount commandsp
 		}
 		s.words = append(s.words, w)
 	}
-	for _, name := range c.Values {
-		v := l.Values[name]
-		if v == nil {
-			continue
-		}
-		f := valueFacts(l, c, name)
-		f.word = "the value " + name
-		s.given[f.word] = f
-		if commandspec.OrDefault(v.Flag, "") != "" {
-			flag(*v.Flag, v.Short, f)
-		} else {
-			s.alone[f.word] = true
-		}
-	}
+	s.values(c, flag)
 	for _, a := range c.Args {
 		f := factsOf(l, c, a)
 		if a.Positional > 0 {
@@ -166,6 +153,24 @@ func commandSurface(l *commandspec.List, c *commandspec.Command, mount commandsp
 		s.paging = cmp.Or(c.Paging.Style, "paged")
 	}
 	return s
+}
+
+// values adds the command's named values.
+func (s *surface) values(c *commandspec.Command, flag func(name, short string, f flagFacts)) {
+	for _, name := range c.Values {
+		v := s.list.Values[name]
+		if v == nil {
+			continue
+		}
+		f := valueFacts(s.list, c, name)
+		f.word = "the value " + name
+		s.given[f.word] = f
+		if commandspec.OrDefault(v.Flag, "") != "" {
+			flag(*v.Flag, v.Short, f)
+		} else {
+			s.alone[f.word] = true
+		}
+	}
 }
 
 // custom adds the words and flags of a custom command.
