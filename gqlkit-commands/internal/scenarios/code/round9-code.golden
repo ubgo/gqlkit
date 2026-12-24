@@ -14,6 +14,7 @@
   |   product create (createProduct)
   |   product delete (deleteProduct)
   | notes:
+  |   FillAll("org", "OrgID") fills file, part list, wipe; not del, drop, gadget list, gadget show, me, one, product create, product delete, row list, user list, widget show
   |   command file: --org would be the flag of several arguments, so d.org is --d-org
 
 ## K8: a count over a list that an error cut

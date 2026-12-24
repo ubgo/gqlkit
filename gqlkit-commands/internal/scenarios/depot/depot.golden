@@ -38,6 +38,9 @@
   |   widget create (createWidget)
   |   widget move (moveWidget)
   |   widget tag (tagWidget)
+  | notes:
+  |   FillAll("input.workspaceId", "WorkspaceID") fills bin create, carrier create, label create, order create, return create, shelf create, shipment create, supplier create, widget create; not alert ack, alert get, alert list, bin delete, bin get, bin list, bin tidy, carrier delete, carrier get, carrier list, label delete, label get, label list, label print, movement get, movement list, operator get, operator invite, operator list, operator remove, operator role, order cancel, order close, order get, order list, return approve, return get, return list, shelf delete, shelf get, shelf list, shipment assign, shipment get, shipment list, shipment receive, shipment track, stock summary, supplier delete, supplier get, supplier list, whoami, widget delete, widget get, widget list, widget move, widget tag, workspace list
+  |   FillAll("workspaceId", "WorkspaceID") fills alert ack, alert get, alert list, bin delete, bin get, bin list, bin tidy, carrier delete, carrier get, carrier list, label delete, label get, label list, label print, movement get, movement list, operator get, operator invite, operator list, operator remove, operator role, order cancel, order close, order get, order list, return approve, return get, return list, shelf delete, shelf get, shelf list, shipment assign, shipment get, shipment list, shipment receive, shipment track, stock summary, supplier delete, supplier get, supplier list, widget delete, widget get, widget list, widget move, widget tag; not bin create, carrier create, label create, order create, return create, shelf create, shipment create, supplier create, whoami, widget create, workspace list
 
 ## every row of every list
 $ depot 

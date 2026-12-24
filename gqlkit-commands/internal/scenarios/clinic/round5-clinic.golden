@@ -11,6 +11,8 @@
   |   visit doses (recordDoses)
   |   visit letter (attachLetter)
   |   visit plan (planVisit)
+  | notes:
+  |   FillAll("clinicId", "ClinicID") fills owner reset-phrase, pet create, pet list, pet tag, report, visit cancel, visit doses, visit get, visit letter, visit list, visit plan, visit purge; not whoami
 
 ## F5: a switch that sends one of two texts, in describe
 $ clinic describe --json pet tag

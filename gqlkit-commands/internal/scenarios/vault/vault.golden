@@ -15,6 +15,9 @@
   |   project archive (archiveProject)
   |   project create (createProject)
   |   var set (setVariable)
+  | notes:
+  |   FillAll("environmentId", "EnvironmentID") fills env delete, export, history, var get, var import, var list, var set, var unset; not env list, key create, key list, key revoke, me rename, project archive, project create, project get, project list, whoami
+  |   FillAll("projectId", "ProjectID") fills env delete, env list, export, history, key create, key list, project archive, var get, var import, var list, var set, var unset; not key revoke, me rename, project create, project get, project list, whoami
 
 ## who
 $ vault whoami

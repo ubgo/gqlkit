@@ -34,6 +34,7 @@
   |   vessel move (moveVessel)
   |   vessel update (updateVessel)
   | notes:
+  |   FillAll("harborId", "HarborID") fills berth get, berth list, close-harbor, crew list, manifest import, setting delete, setting get, setting list, setting set; not asset get, assign-captain, boarding-pass create, boarding-pass list, boarding-pass revoke, case get, clash get, count get, describe-query, func get, grid list, harbor-by-slug get, help-query, login, manifest list, me get, meta set, node get, notice list, notice send, old-search list, pin set, ping get, ping-mutation, place-orders, price-cap list, purge-all, raw-meta get, report get, scrap-vessels, search list, total get, type get, version get, vessel create, vessel delete, vessel get, vessel list, vessel move, vessel update, voyage get, voyage list, weather get
   |   Vessel.oldName is deprecated, so the answer leaves it out (m.Select can name it): assign-captain, berth get, berth list, harbor-by-slug get, price-cap list, scrap-vessels, search list, vessel create, vessel get, vessel list, vessel move, vessel update, voyage get, voyage list
   |   command clash get: --user-id is argument userId, so argument userID is --arg-user-id
   |   command clash get: --user-id is argument userId, so argument user_id is --arg-user-id-2
@@ -76,7 +77,7 @@
   | error: commandgen: hook: Edit: no command for the field "zork" (is it in the schema, and kept by the filters?) ⏎(no newline)
 
 ## probe ok: refused: Rename of no field
-  | error: commandgen: hook: Edit: no command for the field "zork" (is it in the schema, and kept by the filters?) ⏎(no newline)
+  | error: commandgen: hook: Rename: no command for the field "zork" (is it in the schema, and kept by the filters?) ⏎(no newline)
 
 ## probe ok: refused: Fill of no argument
   | error: commandgen: hook: Fill berth get: no argument zork; the command has harborId, id ⏎(no newline)

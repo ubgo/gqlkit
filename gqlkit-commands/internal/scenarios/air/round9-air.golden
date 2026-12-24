@@ -19,6 +19,8 @@
   |   station import (importPlaylist)
   |   station mute (setMuted)
   |   station set-key (setStreamKey)
+  | notes:
+  |   FillAll("networkId", "NetworkID") fills network link, network quota, show create, show delete, show get, show host, show list, show update, station get, station list; not episode last, episode list, episode prioritize, episode purge, episode schedule, me, network current, network get, show copy, show search, station import, station mute, station set-key, station stats
 
 ## K7: a lookup answered with data and an error stops the change
 $ air station mute -s north -w net1

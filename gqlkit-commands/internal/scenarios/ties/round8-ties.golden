@@ -26,6 +26,8 @@
   |   sign-in-b (signInB)
   |   store (store)
   |   upload (upload)
+  | notes:
+  |   FillAll("workspaceId", "WorkspaceID") fills drop, project, purge-todos, tasks, tasks-req, todos, todos-req; not count, current-key, facts, purge-tasks, say, seal, set-mode, set-num, set-size, set-slot, set-text, set-yes, sign-in, sign-in-b, store, team-tasks, todos-by, todos-for, todos-in, upload
 
 ## probe J14, J63: a secret that is filled
   | error: commandgen: command sign-in: argument pin has both Fill("Pin") and Secret; use one ⏎(no newline)
