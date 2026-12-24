@@ -166,12 +166,18 @@ func (c combo) trials(app, name string) []trial {
 				one.value = value(c.kind.schema)
 			default:
 				one.fill(c.kind.filled, end)
+				if end == "nil" && c.kind.name == "lr" {
+					// No list for a required one: Go's nil list is also an empty
+					// list, so either that is sent or the run is refused.
+					one.value, one.missing, one.either = []any{}, false, true
+				}
 			}
 			given = append(given, one)
 		})
 		tr := trial{
 			hook: c.String(), group: (s & (sources | flagName | positional)).String() + " | " + c.place.name,
-			app: app, command: name, asks: s.has(ask), question: c.question, sources: given, required: required,
+			functions: map[string]string{path: function},
+			app:       app, command: name, asks: s.has(ask), question: c.question, sources: given, required: required,
 			secret: s.has(secret), values: map[string]json.RawMessage{function: json.RawMessage(c.kind.filled)},
 		}
 		if end != "" {

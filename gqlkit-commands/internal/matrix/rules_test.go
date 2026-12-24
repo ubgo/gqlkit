@@ -1,6 +1,9 @@
 package matrix
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // clash is one reason why a combination must be refused: what the message
 // names beside the command and the argument.
@@ -79,6 +82,9 @@ func (c combo) clashes() []clash {
 	}
 	if s.has(marked | markedElsewhere) { // C22
 		each(s&(set|byDefault), func(one setting) { out = append(out, clash{settingNames[one], "ecret"}) })
+	}
+	if s.all(sameDefault|choices) && !slices.Contains(c.kind.choices, strings.Trim(c.kind.schema, `"`)) {
+		out = append(out, clash{"Default", "choices"})
 	}
 	if s.has(whenGiven) && !c.place.object() {
 		out = append(out, clash{"FillWhenGiven", "object"})

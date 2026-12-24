@@ -199,13 +199,11 @@ func (p pair) trials(name string) []trial {
 	var out []trial
 	for _, vEnd := range ends(p.v) {
 		for _, wEnd := range ends(p.w) {
-			if vEnd != "" && wEnd != "" && vEnd != wEnd && !long {
-				continue
-			}
 			tr := trial{
 				hook: p.String(), group: p.family.field + " | " + orNothing(p.v) + ", " + orNothing(p.w), app: "pairs", command: name, required: p.family.required,
-				values: map[string]json.RawMessage{"FillV": json.RawMessage(`"FILLv"`), "FillW": json.RawMessage(`"FILLw"`)},
-				ends:   map[string]string{}, asks: true, question: p.question,
+				values:    map[string]json.RawMessage{"FillV": json.RawMessage(`"FILLv"`), "FillW": json.RawMessage(`"FILLw"`)},
+				functions: map[string]string{p.family.v: "FillV", p.family.w: "FillW"},
+				ends:      map[string]string{}, asks: true, question: p.question,
 			}
 			for _, one := range []struct {
 				path, end, function string
@@ -229,7 +227,7 @@ func (p pair) trials(name string) []trial {
 				}
 				tr.sources = append(tr.sources, s)
 			}
-			for _, tr.in = range p.inputs(vEnd == "notset" && wEnd == "notset") {
+			for _, tr.in = range p.inputs(vEnd != "" && wEnd != "") {
 				out = append(out, tr)
 			}
 		}

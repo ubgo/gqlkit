@@ -26,6 +26,8 @@ type source struct {
 	// value is what it gives; missing says that it has none this time.
 	value   any
 	missing bool
+	// either says that a refusal is as good as the value.
+	either bool
 	// open says that the person may give another.
 	open bool
 }
@@ -36,11 +38,16 @@ type request struct {
 	// mayRefuse allows exit 2 beside what is sent.
 	mayRefuse bool
 	sent      tree
-	// asked are the paths of the app's functions that are called.
-	asked []string
+	// quiet are the paths whose functions must not be called: the person gave
+	// the value. A line refused for what is typed calls none at all.
+	quiet []string
+	early bool
 }
 
-var refusal = request{refused: true}
+var (
+	refusal = request{refused: true}
+	early   = request{refused: true, early: true}
+)
 
 // at walks to a path: whether its parent is there, and is an object.
 func at(t tree, path string) (parent tree, key string, null bool) {
@@ -85,7 +92,7 @@ func model(gifts []gift, app []source, required []string) (r request) {
 	r = request{sent: tree{}}
 	for _, g := range gifts { // one way for each field
 		if !put(r.sent, g.path, copied(g.value)) {
-			return refusal
+			return early
 		}
 		// null for a whole object is sent or refused, and never dropped.
 		r.mayRefuse = r.mayRefuse || g.object && g.value == nil
@@ -96,8 +103,9 @@ func model(gifts []gift, app []source, required []string) (r request) {
 		_, given := parent[key]
 		switch {
 		case given && !s.open:
-			return refusal
+			return early
 		case given:
+			r.quiet = append(r.quiet, s.path)
 		case null && !s.open && s.how != byDefault:
 			return refusal
 		case null: // never replaced by an object of the app's making
@@ -138,9 +146,7 @@ func model(gifts []gift, app []source, required []string) (r request) {
 }
 
 func (r *request) give(s source) {
-	if s.how == fill || s.how == whenGiven {
-		r.asked = append(r.asked, s.path)
-	}
+	r.mayRefuse = r.mayRefuse || s.either
 	if !s.missing {
 		put(r.sent, s.path, copied(s.value))
 	}

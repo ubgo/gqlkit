@@ -14,12 +14,13 @@ type trial struct {
 	group              string // what its failures have in common with others'
 	in                 input
 	// ends are those of the app's functions, by their names.
-	ends     map[string]string
-	sources  []source
-	required []string
-	values   map[string]json.RawMessage
-	secret   bool // the value typed is one, and a dry run hides it
-	asks     bool
+	ends      map[string]string
+	sources   []source
+	functions map[string]string // by the paths they fill
+	required  []string
+	values    map[string]json.RawMessage
+	secret    bool // the value typed is one, and a dry run hides it
+	asks      bool
 	// question gives the texts that may be asked for what is sent.
 	question func(tree) []string
 }
@@ -46,7 +47,7 @@ func (tr trial) looksUp() bool {
 
 func (tr trial) expected() request {
 	if tr.in.refused {
-		return refusal
+		return early
 	}
 	return model(tr.in.gifts, tr.sources, tr.required)
 }
@@ -114,8 +115,13 @@ func (tr trial) jobs(report *report) (out []job) {
 			if s.Panic != "" || !refused && (s.Exit != 0 || len(s.Sent) != 1) || !matches(refused, first(s.Sent)) {
 				fail("sends", r, s, sent)
 			}
-			if !refused && len(s.Called) != len(want.asked) && !want.refused {
-				fail("calls the app's functions "+fmt.Sprint(s.Called), r, s, fmt.Sprint(len(want.asked), " calls"))
+			if want.early && len(s.Called) > 0 {
+				fail("calls the app for a command line it refuses", r, s, "no call of "+strings.Join(s.Called, ", "))
+			}
+			for _, path := range want.quiet {
+				if name := tr.functions[path]; slices.Contains(s.Called, name) {
+					fail("calls the app for a value the person gave", r, s, "no call of "+name)
+				}
 			}
 		})
 	}
