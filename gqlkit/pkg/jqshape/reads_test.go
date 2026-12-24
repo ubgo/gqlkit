@@ -159,6 +159,9 @@ func TestReadsTellsWhatEveryRunDoes(t *testing.T) {
 					if form == `X | join(",")` && sh.name == "objects" || path == ".[0]" && (sh.name == "text" || sh.name == "id") || strings.Contains(form, "map(.id)") || strings.Contains(form, "[] | .id]") {
 						tells = false // a text's first character, an object's every value
 					}
+					if strings.Contains(path, "[0]") && (strings.HasSuffix(form, ` + "s"`) || strings.HasSuffix(form, ` + 1`) || strings.HasPrefix(form, `"P_" +`) || strings.Contains(form, "| has(")) {
+						tells = false // a list with no items gives null, which these take
+					}
 					missed++
 					if tells {
 						t.Errorf("%s over %s: every run fails, and it is not refused", text, sh.name)

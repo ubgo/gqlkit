@@ -50,11 +50,17 @@ type Value struct {
 	// which is text or a number.
 	Scalar bool
 
+	// MayNull: null may stand in the value's place (a nullable field, one a
+	// fragment or a directive may leave out).
+	MayNull bool
+
 	// every: the value is each of these in turn (an object's .[]).
 	every []*Value
 	// literal is the value's text as jq writes it, for one the expression
 	// spells (3, "OPEN", true).
 	literal string
+	// exact is the one value it is, for one made of literals alone.
+	exact []any
 	// fails: the expression fails at every run, wherever there is a value
 	// to read at all, and absent: it finds null at every run, for the
 	// field it reads is not there.
@@ -105,8 +111,39 @@ func (v *Value) orFailing() *Value {
 	return &Value{absent: &why}
 }
 
+// orNull is v, or null: an item of a list that may have none.
+func (v *Value) orNull() *Value {
+	if v == nil || v.MayNull || v.fails != nil || v.null() || v.Kind == None || v.every != nil {
+		return v
+	}
+	may := *v
+	may.MayNull, may.literal, may.exact = true, "", nil
+	return &may
+}
+
 // merged is a value that is a or b.
 func merged(a, b *Value) *Value {
+	switch {
+	case a.fails != nil || b.fails != nil || a.absent != nil || b.absent != nil:
+		return mergedMiss(a, b)
+	case a.Kind == None:
+		return b
+	case b.Kind == None || a == b:
+		return a
+	case a.Kind == Null:
+		return b.orNull()
+	case b.Kind == Null:
+		return a.orNull()
+	case a.Kind == List && b.Kind == List && a.Elem != nil && b.Elem != nil:
+		return &Value{Kind: List, Elem: merged(a.Elem, b.Elem), MayNull: a.MayNull || b.MayNull}
+	case a.Kind == b.Kind && a.Kind != Object && a.Kind != List:
+		return &Value{Kind: a.Kind, Scalar: a.Scalar && b.Scalar, MayNull: a.MayNull || b.MayNull}
+	}
+	return Any
+}
+
+// mergedMiss is merged where one of the two fails or is not there.
+func mergedMiss(a, b *Value) *Value {
 	switch {
 	case a.fails != nil && b.fails != nil, a.absent != nil && b.absent != nil:
 		return a
@@ -114,16 +151,6 @@ func merged(a, b *Value) *Value {
 		return b.orFailing()
 	case b.fails != nil && a.absent != nil:
 		return a.orFailing()
-	case a.fails != nil || b.fails != nil || a.absent != nil || b.absent != nil:
-		return Any
-	case a.Kind == None || a.Kind == Null:
-		return b
-	case b.Kind == None || b.Kind == Null || a == b:
-		return a
-	case a.Kind == List && b.Kind == List && a.Elem != nil && b.Elem != nil:
-		return &Value{Kind: List, Elem: merged(a.Elem, b.Elem)}
-	case a.Kind == b.Kind && a.Kind != Object && a.Kind != List:
-		return &Value{Kind: a.Kind}
 	}
 	return Any
 }

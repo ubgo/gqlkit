@@ -41,9 +41,9 @@ func (g *generator) namedValue(name string, t *ast.Type, object func(name string
 		return anyValue
 	}
 	if t.Elem != nil {
-		return &jqValue{Kind: kindList, Name: name, Type: t.String(), Elem: g.namedValue(name+"[]", t.Elem, object)}
+		return &jqValue{Kind: kindList, Name: name, Type: t.String(), Elem: g.namedValue(name+"[]", t.Elem, object), MayNull: !t.NonNull}
 	}
-	v := &jqValue{Name: name, Type: t.String()}
+	v := &jqValue{Name: name, Type: t.String(), MayNull: !t.NonNull}
 	def := g.schema.Types[t.Name()]
 	switch {
 	case def == nil:
@@ -51,9 +51,9 @@ func (g *generator) namedValue(name string, t *ast.Type, object func(name string
 	case def.Kind == ast.Enum:
 		v.Kind, v.Enum = kindText, enumValues(def)
 	case def.Kind != ast.Scalar && object != nil:
-		return object(name, def)
+		return orNull(object(name, def), !t.NonNull)
 	case def.Kind != ast.Scalar:
-		return g.typeFields(name, def)
+		return orNull(g.typeFields(name, def), !t.NonNull)
 	case def.Name == "Int" || def.Name == "Float":
 		v.Kind = kindNumber
 	case def.Name == "String":
@@ -66,6 +66,16 @@ func (g *generator) namedValue(name string, t *ast.Type, object func(name string
 		return anyValue // a custom scalar
 	}
 	return v
+}
+
+// orNull is v, a value of its own, that may be null.
+func orNull(v *jqValue, may bool) *jqValue {
+	if !may || v == nil || v == anyValue || v.MayNull {
+		return v
+	}
+	out := *v
+	out.MayNull = true
+	return &out
 }
 
 // typeFields is an object with every field of its type: an input object of
@@ -143,7 +153,7 @@ func (g *generator) variables(c *commandspec.Command) *jqValue {
 			if !ok {
 				return nil
 			}
-			return orDefault(g.sentValue("."+n, t, kinds["."+n], kindAt), defaults[n])
+			return orNull(orDefault(g.sentValue("."+n, t, kinds["."+n], kindAt), defaults[n]), true) // or left out
 		},
 		Lacks: func(n string) string {
 			var names []string
@@ -250,6 +260,23 @@ func fieldsUnder(set ast.SelectionSet) map[string][]*ast.Field {
 	return out
 }
 
+// alwaysAsked reports whether every object of type on answers a response key
+// of the selection: a field in a fragment on another type, or one with a
+// directive (@skip, @include) on it or around it, may be left out.
+func alwaysAsked(set ast.SelectionSet, on, key string) bool {
+	return slices.ContainsFunc(set, func(s ast.Selection) bool {
+		switch v := s.(type) {
+		case *ast.Field:
+			return v.Alias == key && len(v.Directives) == 0
+		case *ast.InlineFragment:
+			return len(v.Directives) == 0 && (v.TypeCondition == "" || v.TypeCondition == on) && alwaysAsked(v.SelectionSet, on, key)
+		case *ast.FragmentSpread:
+			return len(v.Directives) == 0 && v.Definition != nil && v.Definition.TypeCondition == on && alwaysAsked(v.Definition.SelectionSet, on, key)
+		}
+		return false
+	})
+}
+
 // selectedField is the value the fields of one response key answer, nil
 // for none.
 func (g *generator) selectedField(name string, fields []*ast.Field) *jqValue {
@@ -273,8 +300,10 @@ func (g *generator) selected(name string, def *ast.Definition, set ast.Selection
 	fields := fieldsUnder(set)
 	return &jqValue{
 		Kind: kindObject, Name: name, Type: def.Name,
-		Keys:  func() []string { return sortedKeys(fields) },
-		Field: func(n string) *jqValue { return g.selectedField(joinPath(name, n), fields[n]) },
+		Keys: func() []string { return sortedKeys(fields) },
+		Field: func(n string) *jqValue {
+			return orNull(g.selectedField(joinPath(name, n), fields[n]), !alwaysAsked(set, def.Name, n))
+		},
 		Lacks: func(n string) string {
 			var names []string
 			for k := range fields {

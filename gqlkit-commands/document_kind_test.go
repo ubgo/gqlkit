@@ -161,6 +161,29 @@ func TestEveryWayInSaysItsKind(t *testing.T) {
 	}
 }
 
+// lookupWays put a document in each place a lookup of an argument has one.
+func lookupWays(doc string) map[string]func(e *env, l *commandspec.List, a *commandspec.Arg) {
+	return map[string]func(e *env, l *commandspec.List, a *commandspec.Arg){
+		"Fallback": func(_ *env, l *commandspec.List, a *commandspec.Arg) {
+			l.Values = map[string]*commandspec.Value{"own": {Fallback: &commandspec.Fallback{Query: doc, Pick: ".item.id"}}}
+			a.Source = &commandspec.ArgSource{Value: "own"}
+		},
+		"Resolve": func(_ *env, l *commandspec.List, a *commandspec.Arg) {
+			look := &commandspec.Resolve{Query: doc, Pick: ".item.id"}
+			l.Arguments = map[string]*commandspec.ListBinding{"own": {Resolve: look}}
+			a.Source = &commandspec.ArgSource{Resolve: "own"}
+		},
+		"commands.Query": func(e *env, l *commandspec.List, a *commandspec.Arg) {
+			l.Values = map[string]*commandspec.Value{"own": {}}
+			a.Source = &commandspec.ArgSource{Value: "own"}
+			e.value = func(ctx context.Context, _ *cobra.Command, _ string) (string, bool, error) {
+				_, err := Query(ctx, doc, nil)
+				return "i1", err == nil, err
+			}
+		},
+	}
+}
+
 // TestALookupNeverChanges: a lookup is sent before the confirmation and by
 // commands that only read. One that Go code made a change or a subscription
 // (the generator refuses a list's own) ends the run with nothing sent, in a
@@ -175,24 +198,7 @@ func TestALookupNeverChanges(t *testing.T) {
 	}
 	docs["a query"] = "fragment mutation on Item { id } query { item { ...mutation } }"
 	for name, doc := range docs {
-		for way, set := range map[string]func(e *env, l *commandspec.List, a *commandspec.Arg){
-			"Fallback": func(_ *env, l *commandspec.List, a *commandspec.Arg) {
-				l.Values = map[string]*commandspec.Value{"own": {Fallback: &commandspec.Fallback{Query: doc, Pick: ".item.id"}}}
-				a.Source = &commandspec.ArgSource{Value: "own"}
-			},
-			"Resolve": func(_ *env, l *commandspec.List, a *commandspec.Arg) {
-				l.Arguments = map[string]*commandspec.ListBinding{"own": {Resolve: &commandspec.Resolve{Query: doc, Pick: ".item.id"}}}
-				a.Source = &commandspec.ArgSource{Resolve: "own"}
-			},
-			"commands.Query": func(e *env, l *commandspec.List, a *commandspec.Arg) {
-				l.Values = map[string]*commandspec.Value{"own": {}}
-				a.Source = &commandspec.ArgSource{Value: "own"}
-				e.value = func(ctx context.Context, _ *cobra.Command, _ string) (string, bool, error) {
-					_, err := Query(ctx, doc, nil)
-					return "i1", err == nil, err
-				}
-			},
-		} {
+		for way, set := range lookupWays(doc) {
 			for _, dry := range []bool{false, true} {
 				e := newEnv(t, genList(t, kindSDL))
 				e.edit = func(l *commandspec.List) {

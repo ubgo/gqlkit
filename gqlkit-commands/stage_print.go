@@ -254,7 +254,7 @@ func (s *stage) columnsFit(v any) bool {
 		if col.Func != nil {
 			continue
 		}
-		if _, why := jqshape.Misses(col.Path, shape.row(rowName), true); why != "" {
+		if _, why := jqshape.Misses(col.Path, shape.oneRow(), true); why != "" {
 			return false
 		}
 		for _, r := range rows {

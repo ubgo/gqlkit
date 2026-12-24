@@ -244,18 +244,26 @@ func operations(doc string) (out []operation, whole bool) {
 		case lexer.BraceR, lexer.ParenR, lexer.BracketR:
 			depth = max(depth-1, 0)
 		case lexer.Name:
-			after := before.Kind == lexer.Name
-			opens := slices.Contains([]string{"query", "mutation", "subscription"}, before.Value)
-			named := before.Kind == lexer.At || after && (opens || before.Value == "fragment" || before.Value == "on")
-			switch {
-			case depth == 0 && !named && slices.Contains([]string{"query", "mutation", "subscription"}, tok.Value):
-				out = append(out, operation{kind: tok.Value})
-			case depth == 0 && after && opens && len(out) > 0:
-				out[len(out)-1].name = tok.Value
+			if depth == 0 {
+				out = nextName(out, before, tok.Value)
 			}
 		}
 		before = tok
 	}
+}
+
+// nextName adds to a document's operations a name outside every bracket: one
+// that starts an operation, or the name of the last one.
+func nextName(out []operation, before lexer.Token, word string) []operation {
+	kinds := []string{"query", "mutation", "subscription"}
+	switch opened := before.Kind == lexer.Name && slices.Contains(kinds, before.Value); {
+	case opened && len(out) > 0:
+		out[len(out)-1].name = word
+	case opened, before.Kind == lexer.At, before.Kind == lexer.Name && (before.Value == "fragment" || before.Value == "on"):
+	case slices.Contains(kinds, word):
+		out = append(out, operation{kind: word})
+	}
+	return out
 }
 
 // mutationWord finds a change in a document that cannot be read to its end.

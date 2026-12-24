@@ -1173,7 +1173,7 @@ stderr:
 $ probe put --s x --jq .id.a
 exit: 2
 stderr:
-  | {"code":"usage","message":"--jq fails over this answer: it reads a field of a plain value","exit":2}
+  | {"code":"usage","message":"--jq fails over this answer: it reads a field of an ID","exit":2}
 
 ## ok: data and errors of api graphql
 $ probe api graphql --query '{ int str }'

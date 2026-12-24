@@ -41,6 +41,9 @@ type rowShape struct {
 	types *answerTypes
 	path  string
 	typ   string
+	// gql is the GraphQL type of the printed value as the schema writes it
+	// ("[Todo!]!"), "" where nothing says: it may be null then.
+	gql string
 	// made is a row that jq makes of the value (at), where the document's
 	// own fields do not say what it is.
 	made *jqshape.Value
@@ -59,8 +62,8 @@ var (
 // printedShape is the shape of what c's formats print for the document:
 // the root field's value (a page's items for a paged command), or for api
 // graphql (c nil) the data object.
-func printedShape(c *commandspec.Command, doc string) rowShape {
-	sh := answerShape(c, doc)
+func printedShape(l *commandspec.List, c *commandspec.Command, doc string) rowShape {
+	sh := answerShape(l, c, doc)
 	if c != nil && c.Paging != nil {
 		return pageShape(c, sh)
 	}
@@ -69,7 +72,7 @@ func printedShape(c *commandspec.Command, doc string) rowShape {
 
 // answerShape is the shape of the answer to the document: the root field's
 // value, or for api graphql (c nil) the data object.
-func answerShape(c *commandspec.Command, doc string) rowShape {
+func answerShape(l *commandspec.List, c *commandspec.Command, doc string) rowShape {
 	q, err := parser.ParseQuery(&ast.Source{Input: doc})
 	if err != nil || len(q.Operations) != 1 {
 		return rowShape{}
@@ -85,9 +88,14 @@ func answerShape(c *commandspec.Command, doc string) rowShape {
 	}
 	sh.path, sh.wrapped = "", c.Custom != nil
 	if doc == c.Document && !sh.wrapped {
-		sh.types = answerTypesOf(c.Answer)
+		if sh.types = answerTypesOf(c.Answer); sh.types != nil {
+			sh.types.outputs = l.Outputs
+		}
 	}
-	sh.typ = strings.Trim(strings.ReplaceAll(c.Returns, "!", ""), "[]")
+	if sh.gql = c.Returns; foundNothing(c) {
+		sh.gql += "!" // a null one ends the run with exit 5, unread
+	}
+	sh.typ = bareType(c.Returns)
 	depth := strings.Count(c.Returns, "[")
 	sh.list, sh.nested = depth > 0 || c.List && c.Paging == nil, depth > 1
 	if !sh.known {
@@ -157,8 +165,11 @@ func (s rowShape) at(path string) (sh rowShape, missing bool) {
 	if s.held {
 		return s.heldAt(path, strings.Split(list[1:], "."), each)
 	}
-	set := s.set
+	set, gql := s.set, s.gql
 	for _, n := range strings.Split((list + each)[1:], ".") {
+		if s.types != nil {
+			gql, _ = s.fieldType(set, bareType(gql), n)
+		}
 		next, ok := s.child(set, n)
 		switch {
 		case !ok:
@@ -170,7 +181,7 @@ func (s rowShape) at(path string) (sh rowShape, missing bool) {
 		}
 		set = next
 	}
-	out := rowShape{known: true, set: set, frags: s.frags, types: s.types, wrapped: s.wrapped, path: strings.TrimPrefix(s.path+list+each, ".")}
+	out := rowShape{known: true, set: set, frags: s.frags, types: s.types, wrapped: s.wrapped, path: strings.TrimPrefix(s.path+list+each, "."), gql: gql}
 	out.fields, out.known = out.read(set)
 	return out, false
 }

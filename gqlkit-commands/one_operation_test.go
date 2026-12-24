@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -9,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
@@ -103,7 +101,7 @@ func documentWays(t *testing.T) map[string]func(doc string) documentRun {
 	source := func(set func(e *env, l *commandspec.List, a *commandspec.Arg)) documentRun {
 		return app(func(e *env, l *commandspec.List) { set(e, l, l.Command("mk").Arg("name")) }, "mk")
 	}
-	return map[string]func(doc string) documentRun{
+	ways := map[string]func(doc string) documentRun{
 		"--query": func(doc string) documentRun { return app(nil, "api", "graphql", "--query", doc) },
 		"--file": func(doc string) documentRun {
 			file := filepath.Join(t.TempDir(), "op.graphql")
@@ -126,29 +124,11 @@ func documentWays(t *testing.T) map[string]func(doc string) documentRun {
 		"c.Call": func(doc string) documentRun {
 			return handler(func(c *Ctx) error { _, err := c.Call("item get", nil); return err }, func(l *commandspec.List) { own(l, doc) })
 		},
-		"a lookup, Fallback": func(doc string) documentRun {
-			return source(func(_ *env, l *commandspec.List, a *commandspec.Arg) {
-				l.Values = map[string]*commandspec.Value{"own": {Fallback: &commandspec.Fallback{Query: doc, Pick: ".item.id"}}}
-				a.Source = &commandspec.ArgSource{Value: "own"}
-			})
-		},
-		"a lookup, Resolve": func(doc string) documentRun {
-			return source(func(_ *env, l *commandspec.List, a *commandspec.Arg) {
-				l.Arguments = map[string]*commandspec.ListBinding{"own": {Resolve: &commandspec.Resolve{Query: doc, Pick: ".item.id"}}}
-				a.Source = &commandspec.ArgSource{Resolve: "own"}
-			})
-		},
-		"a lookup, commands.Query": func(doc string) documentRun {
-			return source(func(e *env, l *commandspec.List, a *commandspec.Arg) {
-				l.Values = map[string]*commandspec.Value{"own": {}}
-				a.Source = &commandspec.ArgSource{Value: "own"}
-				e.value = func(ctx context.Context, _ *cobra.Command, _ string) (string, bool, error) {
-					_, err := Query(ctx, doc, nil)
-					return "i1", err == nil, err
-				}
-			})
-		},
 	}
+	for way := range lookupWays("") {
+		ways["a lookup, "+way] = func(doc string) documentRun { return source(lookupWays(doc)[way]) }
+	}
+	return ways
 }
 
 // TestSendNeedsOneOperation: the last check before Send, for a way in that

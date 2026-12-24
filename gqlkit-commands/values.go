@@ -114,11 +114,6 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 			return rv, nil, nil // another goroutine found it meanwhile
 		}
 	}
-	set := func(val, src string) (resolvedValue, []specText, error) {
-		rv := resolvedValue{v: val, source: src, set: true}
-		inv.cache.keepValue(name, rv)
-		return rv, tried, nil
-	}
 	if f := commandspec.OrDefault(v.Flag, ""); f != "" && inv.flags.lookup(f) != nil {
 		tried = append(tried, "--"+specText(*v.Flag))
 		if rv, err := inv.valueOfFlag(v); err != nil || rv.set {
@@ -138,29 +133,40 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 		}
 	}
 	if v.Default != nil {
-		return set(*v.Default, ValueFromDefault)
+		rv := resolvedValue{v: *v.Default, source: ValueFromDefault, set: true}
+		inv.cache.keepValue(name, rv)
+		return rv, tried, nil
 	}
 	if v.Fallback != nil && withFallback {
 		tried = append(tried, "a lookup")
-		if err := checkLookupDocument("the Fallback of the value", name, v.Fallback.Query); err != nil {
-			return resolvedValue{}, tried, err
-		}
-		if inv.g.dryRun {
-			inv.cache.list(dryLookup{Fallback: name, Document: inv.shownDocument(v.Fallback.Query, nil)})
-			rv := resolvedValue{v: inv.standIn("fallback:" + name), source: ValueFromFallback, set: true, pending: true}
-			inv.cache.keepValue(name, rv)
-			return rv, tried, nil
-		}
-		s, ok, err := inv.runFallback(v.Fallback)
-		if err != nil {
-			return resolvedValue{}, tried, err
-		}
-		if ok {
-			return set(s, ValueFromFallback)
+		if rv, err := inv.fallbackValue(name, v.Fallback); err != nil || rv.set {
+			return rv, tried, err
 		}
 	}
 	inv.cache.keepValue(name, resolvedValue{asked: inv.app.opts.Value != nil})
 	return resolvedValue{}, tried, nil
+}
+
+// fallbackValue looks a value up with its Fallback and keeps what it finds;
+// set is false when the lookup answered nothing. A dry run lists the lookup
+// and gives a stand-in.
+func (inv *invocation) fallbackValue(name string, f *commandspec.Fallback) (resolvedValue, error) {
+	if err := checkLookupDocument("the Fallback of the value", name, f.Query); err != nil {
+		return resolvedValue{}, err
+	}
+	if inv.g.dryRun {
+		inv.cache.list(dryLookup{Fallback: name, Document: inv.shownDocument(f.Query, nil)})
+		rv := resolvedValue{v: inv.standIn("fallback:" + name), source: ValueFromFallback, set: true, pending: true}
+		inv.cache.keepValue(name, rv)
+		return rv, nil
+	}
+	s, ok, err := inv.runFallback(f)
+	if err != nil || !ok {
+		return resolvedValue{}, err
+	}
+	rv := resolvedValue{v: s, source: ValueFromFallback, set: true}
+	inv.cache.keepValue(name, rv)
+	return rv, nil
 }
 
 // appValue asks the app's Options.Value for a value; set is false when it

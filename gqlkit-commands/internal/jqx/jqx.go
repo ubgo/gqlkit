@@ -15,6 +15,7 @@ import (
 	"sync"
 
 	"github.com/itchyny/gojq"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/jqshape"
 )
 
 // Run evaluates expr over v with the given $variables and returns every
@@ -104,7 +105,7 @@ func compile(expr string, names []string) (*gojq.Code, error) {
 	for i, n := range names {
 		dollar[i] = "$" + n
 	}
-	code, err := gojq.Compile(q, gojq.WithVariables(dollar))
+	code, err := jqshape.Compile(q, dollar)
 	if err != nil {
 		return nil, &Error{Expr: expr, Err: err}
 	}

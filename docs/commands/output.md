@@ -53,7 +53,7 @@ environments:
   name: staging
 ```
 
-`--jq` needs no `jq` program. It runs once over the root field's value (under `--all`, the whole list) before any format, wherever stdout goes:
+`--jq` needs no `jq` program. It runs once over the root field's value (`--all`: the whole list) before any format, wherever stdout goes:
 
 ```console
 $ acme-env variable list --project widgets --jq '.[] | select(.secret) | .key' --json
@@ -61,11 +61,11 @@ $ acme-env variable list --project widgets --jq '.[] | select(.secret) | .key' -
 "SIGNING_KEY"
 ```
 
-An unknown format, or a `--jq` that does not parse or fails over every possible answer (`.name` of a list, `test("(")`), is exit 2, nothing sent. Under `-o table` a plain `--jq` result (`.[0].id`, a list of values) prints as the text itself, like `jq -r`: no quotes, no ages, line breaks kept (a terminal gets no other control characters). Objects with every field the command's columns read go through these; others (counts, a renamed field) show their plain fields. With none, or none a named format's columns read, it is exit 12 (`output_failed`). Numbers keep every digit, sent or printed (a template prints `1.10` as `1.1`).
+An unknown format, or a `--jq` that fails whatever the answer holds, is exit 2, nothing sent: it does not parse, names an unknown function or `@format`, has an always wrong argument (`test("(")`, `1/0`), or fails over every value of a field's type (`.title | todate`). What hangs on a value (`tonumber`, a null) or an unknown type (a custom scalar, all under `--select` or `api graphql`) is exit 12 once answered. Under `-o table` a plain `--jq` result (`.[0].id`, a list of values) prints as its text, like `jq -r`: unquoted, no ages, line breaks kept (other control characters not on a terminal). Objects with every field its columns read go through these; others (counts, a renamed field) show their plain fields; with none, or none a named format's columns read, exit 12 (`output_failed`). Numbers keep every digit, sent or printed (a template prints `1.10` as `1.1`).
 
 ## Step 2 — Change how JSON and YAML look
 
-`Output.Pretty` indents JSON only on a terminal (`PrettyTTY`, the default), always, in a pipe too (`PrettyAlways`; not `--json` or streamed items), or never (`PrettyNever`). `Output.Unwrap` (on by default) prints the root field's value; off, the answer keeps the field's name around it. `Output.YAML` (on by default) offers `-o yaml`; several `--jq` results are several documents. `commandspec.Ptr` makes their pointers.
+`Output.Pretty` indents JSON only on a terminal (`PrettyTTY`, the default), always, in a pipe too (`PrettyAlways`; not `--json` or streamed items), or never (`PrettyNever`). `Output.Unwrap` (on by default) prints the root field's value; off keeps the field's name around it. `Output.YAML` (on by default) offers `-o yaml`, a document per `--jq` result. `commandspec.Ptr` makes their pointers.
 
 <!-- ds:block id=jsonlook-v7v4j4ud -->
 **jsonLook** · [`examples/commands/output/gen/main.go:177-182`](../../examples/commands/output/gen/main.go#L177-L182)
@@ -107,7 +107,7 @@ $ acme-env variable get API_URL --project widgets -o yaml
 {"code":"usage","message":"unknown output format; use one of json, keys, markdown, report, table","exit":2}
 ```
 
-With `Unwrap` off, only JSON and YAML put the name back; masks, `--all`, `--jq` and columns work on the value.
+With `Unwrap` off, only JSON and YAML have the name; masks, `--all`, `--jq` and columns work on the value.
 
 ## Step 3 — Choose table columns
 
@@ -160,7 +160,7 @@ SIGNING_KEY   ••••••                   true    production
 feature.beta  on                       false   staging
 ```
 
-`acme-env` sets `m.Output.Table.MaxColumns = 3` in its `formats` hook ([Step 5](#step-5--add-formats-every-command-can-use)), so a table the runner makes shows the selection's first three plain fields; columns a hook set are never cut, and where the request lacks the field a default table gives way to JSON. A single object is one row (a handler's or `--jq` object of objects: a row per key); `--no-headers` drops the title row. A plain value (a scalar, a list of strings) prints alone, one per line, untitled, so such a command has no `--no-headers`. Columns align by terminal width (CJK, emoji). Times print as ages (`Output.Table.Time`: `TimeRelative`, the default, `TimeLocal` or `TimeRFC3339`):
+`acme-env` sets `m.Output.Table.MaxColumns = 3` in its `formats` hook ([Step 5](#step-5--add-formats-every-command-can-use)), so the runner's own tables show the first three plain fields; a hook's columns are never cut; where the request lacks their field a default table gives way to JSON. A single object is one row (a handler's or `--jq` object of objects: a row per key); `--no-headers` drops the title row. A plain value (a scalar, a list of strings) prints one per line, untitled (no `--no-headers`). Columns align by terminal width (CJK, emoji). Times print as ages (`Output.Table.Time`: `TimeRelative`, the default, `TimeLocal` or `TimeRFC3339`):
 
 ```console
 $ acme-env variable get DB_PASSWORD --project widgets -o table
@@ -221,7 +221,7 @@ A field `--select` asks for is masked too, alias or not ([Step 7](#step-7--mark-
 | `FormatKeyValue` | `Key`, `Value`, `From`, `Style` | Key-value lines; see [Step 6](#step-6--give-one-command-formats-of-its-own). |
 | `FormatTable` | `Columns`, `From` | A table of its own columns. |
 
-A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value`, `From`, column or template that reads what it lacks, `.a // .b` too, a range over one object) is refused with exit 2 before sending, so no mutation runs for nothing; what only the answer tells (a `--jq` result, `c.Print` value, custom scalar, `tonumber`), exit 12, as under an [`AddsFields` hook](runner.md#step-8--rewrite-the-answer-after-it-arrives). Settings of another kind fail generation. In a partial answer (exit 11) only JSON and YAML show rows that are null.
+A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value`, `From`, column or template that reads what it lacks, `.a // .b` too, a range over one object) is refused with exit 2 before sending; what only the answer tells (a `--jq` result, `c.Print` value), exit 12, as under an [`AddsFields` hook](runner.md#step-8--rewrite-the-answer-after-it-arrives). Settings of another kind fail generation. In a partial answer (exit 11) only JSON and YAML show rows that are null.
 
 <!-- ds:block id=formats-je8ht9np -->
 **formats** · [`examples/commands/output/gen/main.go:88-96`](../../examples/commands/output/gen/main.go#L88-L96)
@@ -239,7 +239,7 @@ func formats(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=4eaeb9 -->
 
-The Go format is a `commands.Renderer`, `func(w io.Writer, data any) error`; its error is exit 12, its text not shown. `data` is the answer after `--jq`; its objects are the runner's ordered type, so marshal it and decode into a type of yours:
+The Go format is a `commands.Renderer`, `func(w io.Writer, data any) error`; its error is exit 12, its text not shown. `data` is the answer after `--jq`, in the runner's ordered type: marshal it and decode into yours:
 
 <!-- ds:block id=markdown-px5bxrqp -->
 **markdown** · [`examples/commands/output/main.go:106-126`](../../examples/commands/output/main.go#L106-L126)
@@ -407,11 +407,11 @@ ID  NAME  TOKEN
 t3  ci    ••••••
 ```
 
-Masking happens before `--jq`, so a filter cannot read a masked value back. A field of a masked object or row prints the mask; a key-value format whose key may be masked is exit 2, nothing sent.
+Masking happens before `--jq`, which cannot read a masked value back. A field of a masked object or row prints the mask; a key-value format whose key may be masked is exit 2, nothing sent.
 
 ## Step 8 — Mask every secret in an agent's mode
 
-A coding agent keeps all your command line prints in its transcript. `Options.MaskSecrets` is a `func() bool` the runner asks on every run; while it returns true, every secret field prints as the mask in every format, over `--show-secrets` and `SecretsShow`. `acme-env` reads `ACME_ENV_AGENT`:
+A coding agent keeps what your command line prints. `Options.MaskSecrets` is a `func() bool` the runner asks on every run; while true, every format masks every secret field, over `--show-secrets` and `SecretsShow`. `acme-env` reads `ACME_ENV_AGENT`:
 
 <!-- ds:block id=newapp-y2vzvm6q -->
 **newApp** · [`examples/commands/output/main.go:46-57`](../../examples/commands/output/main.go#L46-L57)

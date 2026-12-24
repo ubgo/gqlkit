@@ -1,6 +1,7 @@
 package jqshape
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"slices"
@@ -38,30 +39,23 @@ func (c *check) termValue(t *gojq.Term, in *Value, s scope) *Value {
 	switch t.Type {
 	case gojq.TermTypeIdentity:
 		return in
-	case gojq.TermTypeNull:
-		return &Value{Kind: Null, literal: "null"}
-	case gojq.TermTypeTrue:
-		return &Value{Kind: Bool, literal: "true"}
-	case gojq.TermTypeFalse:
-		return &Value{Kind: Bool, literal: "false"}
-	case gojq.TermTypeNumber:
-		return &Value{Kind: Number, literal: t.Number}
+	case gojq.TermTypeNull, gojq.TermTypeTrue, gojq.TermTypeFalse, gojq.TermTypeNumber:
+		return literal(t)
 	case gojq.TermTypeUnary:
 		return c.negated(c.term(t.Unary.Term, in, s))
-	case gojq.TermTypeFormat, gojq.TermTypeString:
-		return c.text(t.Str, in, s)
+	case gojq.TermTypeString:
+		return c.text(t.Str, "", in, s)
+	case gojq.TermTypeFormat:
+		if t.Str == nil {
+			return c.formatted(t.Format, in)
+		}
+		return c.text(t.Str, t.Format, in, s)
 	case gojq.TermTypeIndex:
 		return c.index(t.Index, in, in, s)
 	case gojq.TermTypeFunc:
 		return c.call(t.Func, in, s)
-	case gojq.TermTypeObject:
-		return c.object(t.Object, in, s)
-	case gojq.TermTypeArray:
-		elem := &Value{Kind: None}
-		if t.Array.Query != nil {
-			elem = c.gathered(t.Array.Query, in, s)
-		}
-		return firstFailed(elem, &Value{Kind: List, Elem: elem})
+	case gojq.TermTypeObject, gojq.TermTypeArray:
+		return c.made(t, in, s)
 	case gojq.TermTypeIf:
 		return c.branches(t.If, in, s)
 	case gojq.TermTypeTry:
@@ -94,6 +88,36 @@ func (c *check) termValue(t *gojq.Term, in *Value, s scope) *Value {
 	return Any
 }
 
+// literal is null, true, false or a number.
+func literal(t *gojq.Term) *Value {
+	switch t.Type {
+	case gojq.TermTypeNull:
+		return &Value{Kind: Null, literal: "null", exact: []any{nil}}
+	case gojq.TermTypeNumber:
+		return exactly(&Value{Kind: Number, literal: t.Number}, spelledNumber(t.Number))
+	}
+	is := t.Type == gojq.TermTypeTrue
+	return &Value{Kind: Bool, literal: strconv.FormatBool(is), exact: []any{is}}
+}
+
+// made is {...} or [...], the one value it is where it is all literals.
+func (c *check) made(t *gojq.Term, in *Value, s scope) *Value {
+	var out *Value
+	if t.Type == gojq.TermTypeObject {
+		out = c.object(t.Object, in, s)
+	} else {
+		elem := &Value{Kind: None}
+		if t.Array.Query != nil {
+			elem = c.gathered(t.Array.Query, in, s)
+		}
+		out = firstFailed(elem, &Value{Kind: List, Elem: elem})
+	}
+	if x, ok := spells(t); ok {
+		return exactly(out, x)
+	}
+	return out
+}
+
 // gathered is what q makes of in for a part that takes any number of values
 // ([q], reduce). It gives something with none of them, so where q may leave
 // values out, its failure is not certain.
@@ -121,7 +145,9 @@ func (c *check) unless(q *gojq.Query, in *Value, s scope, has ...string) *Value 
 	if may(strings.TrimSuffix(lead.String(), "[]")) {
 		return Any
 	}
-	return firstFailed((&check{either: true, depth: c.depth}).query(lead, in, s), Any)
+	again := c.part()
+	again.either = true
+	return firstFailed(again.query(lead, in, s), Any)
 }
 
 // leading is the part of q that runs first, up to where it gives several
@@ -169,8 +195,15 @@ func (c *check) negated(v *Value) *Value {
 		return v
 	case v.null():
 		return overAbsent(v)
-	case v.Kind == Number && v.literal != "" && v.literal[0] != '-':
-		return &Value{Kind: Number, literal: "-" + v.literal}
+	case v.Kind == Number && v.exact != nil:
+		out := &Value{Kind: Number}
+		if v.literal != "" && v.literal[0] != '-' {
+			out.literal = "-" + v.literal
+		}
+		if got, failed, _ := run(compiled("-."), v.exact[0], nil, nil, nil); !failed && len(got) == 1 {
+			return exactly(out, got[0])
+		}
+		return out
 	case v.Kind == Unknown || v.Kind == None || v.Kind == Number:
 		return &Value{Kind: Number}
 	}
@@ -210,19 +243,38 @@ func caught(v *Value) *Value {
 	return v
 }
 
-// text is a string term, its \(...) parts read too.
-func (c *check) text(str *gojq.String, in *Value, s scope) *Value {
-	if str == nil {
-		return &Value{Kind: Text}
-	}
+// text is a string term, its \(...) parts read too, each through the
+// format before it (@csv "\(.tags)"), if any.
+func (c *check) text(str *gojq.String, format string, in *Value, s scope) *Value {
 	if len(str.Queries) == 0 {
-		return &Value{Kind: Text, literal: strconv.Quote(str.Str)}
+		return exactly(&Value{Kind: Text, literal: strconv.Quote(str.Str)}, str.Str)
 	}
 	parts := make([]*Value, 0, len(str.Queries)+1)
 	for _, q := range str.Queries {
-		parts = append(parts, c.query(q, in, s))
+		part := c.query(q, in, s)
+		if format != "" && (q.Term == nil || q.Term.Type != gojq.TermTypeString) {
+			part = c.formatted(format, part)
+		}
+		parts = append(parts, part)
 	}
 	return firstFailed(append(parts, &Value{Kind: Text})...)
+}
+
+// formatted is v through a format (@csv).
+func (c *check) formatted(format string, v *Value) *Value {
+	switch {
+	case v.fails != nil || v.Kind == None:
+		return v
+	case v.every != nil:
+		return c.forEvery(v, func(c *check, one *Value) *Value { return c.formatted(format, one) })
+	case !KnownFormat(format):
+		return &Value{Kind: Text} // Compile says so
+	case v.null() && c.failsAll(format, v.operand()):
+		return overAbsent(v)
+	case c.failsAll(format, v.operand()):
+		return c.fail(format+" does not take "+v.kindName(), "%s, which %s does not take", v.What(), format)
+	}
+	return &Value{Kind: Text}
 }
 
 // index is v.name, v["name"], v[0], v[2:3] or v[<jq>]; in is what the jq in
@@ -234,33 +286,57 @@ func (c *check) index(x *gojq.Index, v, in *Value, s scope) *Value {
 	var key *Value
 	switch {
 	case x.Str != nil:
-		key = c.text(x.Str, in, s)
+		key = c.text(x.Str, "", in, s)
 	case x.Start != nil:
 		key = c.query(x.Start, in, s)
 	}
-	slice := x.IsSlice || x.End != nil
 	if key == nil {
-		key = Any
+		key = &Value{Kind: Null, exact: []any{nil}} // [:2]
 	}
+	end := &Value{Kind: Null, exact: []any{nil}}
 	if x.End != nil {
-		key = firstFailed(key, c.query(x.End, in, s), key)
+		end = c.query(x.End, in, s)
 	}
 	switch {
 	case v.fails != nil || v.null() || v.Kind == None:
 		return v
-	case key.fails != nil:
-		return key
-	case slice && (v.Kind == Object || v.Kind == Number || v.Kind == Bool):
+	case key.fails != nil || end.fails != nil:
+		return firstFailed(key, end)
+	case key.Kind == None || end.Kind == None:
+		return &Value{Kind: None}
+	case x.IsSlice || x.End != nil:
+		return c.slice(v, key, end)
+	}
+	return c.item(v, key)
+}
+
+// slice is v[from:to].
+func (c *check) slice(v, from, to *Value) *Value {
+	switch {
+	case v.Kind == Object || v.Kind == Number || v.Kind == Bool:
 		return c.fail("it takes a part of "+v.kindName(), "%s, so it has no parts", v.What())
-	case slice:
-		return v
+	case c.failsAll(".[$a0:$a1]", v.operand(), from.operand(), to.operand()):
+		return c.fail("it takes a part of "+cmp.Or(v.kindName(), "a value")+" from or up to what is no number", "%s, and a part of it is from a number up to a number", v.What())
+	}
+	v = v.orNull()
+	if v.literal != "" || v.exact != nil {
+		v = &Value{Kind: v.Kind, Elem: v.Elem} // not the one it was
+	}
+	return v
+}
+
+// item is v[key].
+func (c *check) item(v, key *Value) *Value {
+	switch {
 	case key.Kind == Text && key.literal != "":
 		if name, err := strconv.Unquote(key.literal); err == nil {
 			return c.field(v, name)
 		}
 	case key.Kind == Number && (v.Kind == Object || v.Kind == Number || v.Kind == Bool):
 		return c.fail("it reads an item of "+v.kindName(), "%s, so it has no items", v.What())
-	case key.Kind != Text:
+	case c.failsAll(".[$a0]", v.operand(), key.operand()):
+		return c.fail("it reads "+v.kindName()+" by "+cmp.Or(key.kindName(), "a value")+", which it is not read by", "%s, which is not read by %s", v.What(), key.said())
+	case key.Kind == Number || key.Kind == Unknown:
 		return c.first(v)
 	}
 	return Any
@@ -271,7 +347,7 @@ func (c *check) index(x *gojq.Index, v, in *Value, s scope) *Value {
 func (c *check) first(v *Value) *Value {
 	if v.Kind == List {
 		c.picked = append(c.picked, v.Name)
-		return v.Elem
+		return v.Elem.orNull()
 	}
 	return Any
 }
@@ -284,7 +360,7 @@ func (c *check) object(o *gojq.Object, in *Value, s scope) *Value {
 		key := kv.Key
 		switch {
 		case kv.KeyString != nil:
-			k := c.text(kv.KeyString, in, s)
+			k := c.text(kv.KeyString, "", in, s)
 			key, _ = strconv.Unquote(k.literal)
 			known, failed = known && k.literal != "", firstFailed(failed, k)
 		case kv.KeyQuery != nil:

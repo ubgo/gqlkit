@@ -61,7 +61,7 @@ func ownWordsList(t *testing.T) []byte {
 		m.Errors.Messages = map[string]string{"LIST_TEXT": "The order is locked, ask the shop: {message}"}
 		m.Output.Formats["gobad"] = &commandspec.Format{Kind: commandspec.FormatGo}
 		m.Output.Formats["kvbad"] = &commandspec.Format{Kind: commandspec.FormatKeyValue, Key: "key", Value: "value"}
-		m.Output.Formats["tplbad"] = &commandspec.Format{Kind: commandspec.FormatTemplate, Text: "{{range .number}}{{.}}{{end}}"}
+		m.Output.Formats["tplbad"] = &commandspec.Format{Kind: commandspec.FormatTemplate, Text: "{{slice .number 99}}"}
 		m.Output.Formats["colbad"] = &commandspec.Format{Kind: commandspec.FormatTable, Columns: []commandspec.Column{{Title: "X", Path: ".number.y"}}}
 		m.Add(&commandspec.Command{Name: "probe", Kind: commandspec.KindCustom, Summary: "Probe", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
 		return nil
