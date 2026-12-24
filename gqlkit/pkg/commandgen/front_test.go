@@ -199,6 +199,9 @@ func TestConflicts(t *testing.T) {
 		{"C12 nested column", out("widget", commandspec.CommandOutput{Columns: commandspec.Columns("owner.nme")}), []string{".owner.nme"}},
 		{"C12 From", out("widgets", commandspec.CommandOutput{From: "row"}), []string{`Output.From ".row"`, "no such field"}},
 		{"C12 From finds none", out("widgets", commandspec.CommandOutput{From: `.rows | map(select(.color == "GREEN"))`}), []string{"finds no rows"}},
+		{"C12 column of made rows", out("names", commandspec.CommandOutput{From: `[.[] | {name: .}]`, Columns: commandspec.Columns("nme")}), []string{"name list", ".nme", "a row has name"}},
+		{"C12 made rows with a typed column", out("names", commandspec.CommandOutput{From: `[.[] | {name: .}]`, Columns: []commandspec.Column{commandspec.ColumnFromFunc("A", "Cell")}}), []string{"needs rows with a type"}},
+		{"C12 jq that fails", out("names", commandspec.CommandOutput{From: `[.[] | .name]`}), []string{"Output.From", "does not fit the answer"}},
 		{"C12 key", out("widgets", commandspec.CommandOutput{From: "rows", Define: map[string]*commandspec.Format{"env": {Kind: "keyvalue", Key: "kee", Value: "name"}}}), []string{`Define["env"].Key`, ".kee"}},
 		{"C12 template", out("widget", commandspec.CommandOutput{Define: map[string]*commandspec.Format{"card": {Kind: "template", Text: "{{.nme}}"}}}), []string{`Define["card"]`, "nme"}},
 		{"C12 after Select", both(func(m *Model) error { return m.Select(m.Field("widget"), "id") }, out("widget", commandspec.CommandOutput{Columns: commandspec.Columns("name")})), []string{".name", "a row has id"}},
@@ -295,6 +298,17 @@ func TestSettingsThatAgree(t *testing.T) {
 		"paging": func(m *Model) error { return m.Page(m.Field("widgets"), offsets()) },
 		"rows of an enum value": func(m *Model) error {
 			m.Field("widgets").Output = &commandspec.CommandOutput{From: `.rows | map(select(.color == "BLUE"))`}
+			return nil
+		},
+		"rows made by jq": func(m *Model) error {
+			m.Field("widgets").Output = &commandspec.CommandOutput{
+				From:    `[.total as $n | .rows[] | . + {of: $n}, (.owner | {name, made: "yes"})]`,
+				Columns: commandspec.Columns("name", "of", "made"),
+			}
+			return m.Select(m.Field("widgets"), "rows { id name owner { name } } total")
+		},
+		"rows made of a list": func(m *Model) error {
+			m.Field("names").Output = &commandspec.CommandOutput{From: `[.[] | {name: .}]`, Columns: commandspec.Columns("name")}
 			return nil
 		},
 		"an enum in another case":    func(m *Model) error { return m.Set(m.Field("widgets"), "color", "red") },

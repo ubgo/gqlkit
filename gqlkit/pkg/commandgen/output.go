@@ -137,10 +137,6 @@ func fieldNamed(set ast.SelectionSet, name string) *ast.Field {
 	return nil
 }
 
-// startsAtField is what Output.From may start with: the library finds the
-// rows by the field they are under.
-var startsAtField = regexp.MustCompile(`^\[?\.[A-Za-z_]`)
-
 // checkOutput checks a command's selection and what its output reads of it.
 func (g *generator) checkOutput(c *commandspec.Command) error {
 	var errs []error
@@ -212,9 +208,6 @@ func (g *generator) checkFormats(c *commandspec.Command) []error {
 		errs = append(errs, checkFormat(name, f)...)
 	}
 	errs = append(errs, checkColumns(o.Columns)...)
-	if o.From != "" && !startsAtField.MatchString(commandspec.FieldPath(o.From)) {
-		bad("Output.From %q must start at a field of the answer: .rows, or [.rows[] | select(.on)]", o.From)
-	}
 	if len(o.Columns) > 0 && !slices.Contains(names, commandspec.FormatTable) {
 		bad("Output.Columns are a table's, and Output.Formats leaves table out")
 	}

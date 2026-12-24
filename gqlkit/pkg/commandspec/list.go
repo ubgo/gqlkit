@@ -73,7 +73,7 @@ type Paging struct {
 }
 
 // Errors maps an API error to an exit code. The first that matches wins:
-// Exact, Prefix (the longest), Segment (a part of a dotted code), HTTP.
+// Exact, Segment (a part of a dotted code), Prefix (the longest), HTTP.
 type Errors struct {
 	Exact, Prefix, Segment map[string]int
 	// HTTP is by status ("401") or HTTP5xx.
