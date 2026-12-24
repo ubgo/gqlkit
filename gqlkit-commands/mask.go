@@ -43,6 +43,7 @@ func (inv *invocation) forceMask() bool {
 // aliases of the documents written by hand followed.
 func (inv *invocation) mask(c *commandspec.Command, data any, byName bool) any {
 	text := inv.list.Secrets.Mask
+	data = inv.joined.masked(data, text)
 	if byName {
 		c = nil
 	}

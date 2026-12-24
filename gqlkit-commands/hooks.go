@@ -32,9 +32,10 @@ const (
 // Without NeedsSecrets it sees no secret there either: each secret field of
 // Data (List.Secrets), and each text that holds a secret, is a string
 // "[redacted:1]", "[redacted:2]"..., which is the real value again wherever
-// the hook leaves it, and Errors hold [redacted] in place of a secret. An
-// after hook that fails on an answer the API refused leaves the API's code
-// and exit, unless it returns an *Error of its own (Exit).
+// the hook leaves it (a longer text it makes with one prints masked whole
+// unless the run shows secrets), and Errors hold [redacted] in place of a
+// secret. An after hook that fails on an answer the API refused leaves the
+// API's code and exit, unless it returns an *Error of its own (Exit).
 type HookCtx struct {
 	Phase     Phase
 	Command   string
@@ -104,7 +105,7 @@ func (inv *invocation) runAfterHooks(c *call, resp *Response) error {
 		if err := reg.fn(hc); err != nil {
 			return hookError(err)
 		}
-		resp.Data = answer.back(hc.Data)
+		resp.Data = answer.back(hc.Data, inv.joined.add)
 	}
 	return nil
 }
