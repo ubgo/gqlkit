@@ -171,6 +171,8 @@ func TestConflicts(t *testing.T) {
 		{"C7 wrong type of argument", page(commandspec.PagingSpec{Style: "offset", Offset: "color", Items: "rows"}), []string{"argument color is Color", "cannot be a position"}},
 		{"C7 no such field", page(commandspec.PagingSpec{Style: "offset", Offset: "offset", Items: "rows", Total: "count"}), []string{"Paging.Total", `no field "count"`, "total Int!"}},
 		{"C7 wrong type of field", page(commandspec.PagingSpec{Style: "offset", Offset: "offset", Items: "rows", Total: "note"}), []string{"Paging.Total: note is String", "cannot be a number of items"}},
+		{"C7 items as jq", page(commandspec.PagingSpec{Style: "offset", Offset: "offset", Items: ".rows"}), []string{`".rows" is not a path of fields`, "rows [Widget!]!"}},
+		{"C7 items that are a dot", page(commandspec.PagingSpec{Style: "offset", Offset: "offset", Items: "."}), []string{`"." is not a path of fields`}},
 		{"C7 items no list", page(commandspec.PagingSpec{Style: "offset", Offset: "offset", Items: "total"}), []string{"total is no list", "rows"}},
 		{"C7 relay without pageInfo", page(commandspec.PagingSpec{Style: "relay", Cursor: "offset", Items: "rows"}), []string{"pageInfo"}},
 		{"C7 no Next", page(commandspec.PagingSpec{Style: "cursor", Cursor: "offset", Items: "rows"}), []string{"names no Next", "next String"}},
