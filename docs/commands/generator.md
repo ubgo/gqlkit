@@ -168,7 +168,7 @@ func ownCommands(m *commandgen.Model) error {
 | `Positional` | Its words: `KEY` is required, `[KEY]` optional, `KEY...` a list. |
 | `Passthrough` | Everything after `--` is another program's command line. |
 | `Flags` | Its flags: `string`, `bool`, `int`, `strings` or `duration`, with `Doc`, `Short`, `Required`, `Choices`. |
-| `DryRun`, `Asks` | Give it `--dry-run` and `--yes`. The output flags come with `Command.Output`. |
+| `DryRun`, `Asks`, `Risky` | Give it `--dry-run`, `--yes` and `--force`. The output flags come with `Command.Output`. |
 
 A command has only the flags it says it uses. [The app's Go](runner.md) shows the handlers.
 

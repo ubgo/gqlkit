@@ -14,9 +14,10 @@ Beside the flags of its own arguments, a command has flags of the library: for o
 | `--show-secrets` | commands that can print a secret field | Print it unmasked. |
 | `--all`, `--limit N` | [paged](paging.md) commands | Every item, or the first N. |
 | `-y, --yes` | commands that ask | Answer yes. |
+| `--force` | [risky](hooks.md#step-6--ask-before-data-is-lost) commands | Mean it, beside `--yes`. |
 | `--dry-run` | generated commands; your own with `DryRun` | Print the request, send nothing. |
 
-A flag that takes one value is refused when it is given twice. `--select` and `--jq` change the fields, so they go with `json`, `yaml` and `table` only: a template or a key-value format reads fields of its own, and naming one beside them is exit 2 before anything is sent. With `--dry-run`, `--jq` is only checked: the request is printed as it is.
+A flag for one value is refused when given twice. `--select` and `--jq` change the fields, so they go with `json`, `yaml` and `table` only: a template or a key-value format reads fields of its own, and naming one beside them is exit 2. With `--dry-run`, `--jq` is only checked: the request is printed as it is.
 
 A `--jq` with an argument that is wrong for any input (`splits(1)`, `test("(")`) is exit 2 before sending, but inside `try` or before `?`.
 
@@ -50,8 +51,8 @@ func config(root string) commandgen.Config {
 ```
 <!-- /ds:block hash=f9a339 -->
 
-- `Name` and `Short` rename a flag on every command, `Off` takes it away. `--yes` cannot be off while a command asks.
-- `Everywhere`, for `--yes` only, puts it on every command, your own cobra commands and `describe` too. A script can always pass it.
+- `Name` and `Short` rename a flag on every command, `Off` takes it away. `--yes` and `--force` cannot be off where needed.
+- `Everywhere`, for `--yes` only, puts it on every command, your own and `describe` too. A script can always pass it.
 
 Help, `describe` and `llms.txt` use your names. `NoFlags` leaves a flag out of one command.
 

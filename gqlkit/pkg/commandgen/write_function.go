@@ -22,6 +22,8 @@ type fn struct {
 	objects, values map[string]string
 	// fills run after everything the person gave was read and checked.
 	fills []func()
+	// checks are functions of this command's own, for objects a hook narrows.
+	checks []string
 	// hasErr says, for each open block, that err is declared; early that the
 	// function has to declare it before anything else.
 	hasErr []bool
@@ -52,7 +54,7 @@ func (p *plan) function(f *goFile, c *commandspec.Command) {
 	p.cobraCommand(f, c, use, args)
 	w.declareFlags()
 	if c.Confirm != nil {
-		f.p("app.Asks(cmd)")
+		f.p("app.%s(cmd)", map[bool]string{false: "Asks", true: "Risky"}[risky(c)])
 	}
 	p.output(f, c, "out := ")
 	if !slices.Contains(c.NoFlags, commandspec.FlagDryRun) {
@@ -89,6 +91,9 @@ func (p *plan) function(f *goFile, c *commandspec.Command) {
 		f.body.WriteString(rest)
 	}
 	f.p("})\nreturn cmd\n}\n")
+	for _, check := range w.checks {
+		f.p("%s", check)
+	}
 }
 
 // fits writes the check of --jq against the made-up answers.

@@ -55,6 +55,18 @@ var kinds = []kind{
 	{name: "p", typ: "[Part!]", fixed: `[{"code":"HIDDEN","name":"sv"}]`, filled: `[{"name":"FILL"}]`, typed: `[{"name":"tv"}]`, inJSON: `[{"name":"tv"}]`, word: `{"name":"tv"}`},
 }
 
+// outside is a value of the type, as JSON, that is none of the choices.
+func (k kind) outside() string {
+	v := `"neither"`
+	if k.is("Level") {
+		v = `"TEAM"`
+	}
+	if strings.HasPrefix(k.typ, "[") {
+		return "[" + v + "]"
+	}
+	return v
+}
+
 // place is where the argument stands.
 type place struct {
 	name string

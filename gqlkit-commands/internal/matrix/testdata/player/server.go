@@ -129,6 +129,7 @@ func (s Server) write(field, rows string, more bool, next string, size, n int) (
 		"relay":  fmt.Sprintf(`"pageInfo":{"hasNextPage":%t,"endCursor":%s}`, more, cursor),
 		"cursor": `"next":` + map[bool]string{true: cursor, false: "null"}[more],
 		"window": fmt.Sprintf(`"total":%d`, total),
+		"strict": fmt.Sprintf(`"total":%d`, total),
 		"number": fmt.Sprintf(`"hasMore":%t`, more),
 		"pages":  fmt.Sprintf(`"totalPages":%d`, pages),
 	}[field]

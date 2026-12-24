@@ -66,6 +66,7 @@ func (w *fn) object(whole *commandspec.Arg) {
 			w.decode(whole, fields, obj)
 		}
 	}
+	w.pageNeeds(whole, obj)
 	if w.always(whole) {
 		settle()
 	} else {
@@ -139,7 +140,11 @@ func (w *fn) giveField(a *commandspec.Arg, obj, value string) {
 		put()
 		return
 	}
-	w.f.p("if !%s.Has(%q) {", obj, a.Field)
+	when := "!%s.Has(%q)"
+	if w.g.pageStart[a] != nil && len(w.g.pageNeeds(w.c, a)) > 0 {
+		when = "%s.Lacks(%q)" // the page alone would make an object that lacks another field
+	}
+	w.f.p("if "+when+" {", obj, a.Field)
 	put()
 	w.f.p("}")
 }
@@ -233,7 +238,7 @@ func (w *fn) neededBeside(fields []*commandspec.Arg, obj string) {
 // command sets after it: those are refused in the JSON. One the person may
 // give may only be missing.
 func (w *fn) checkObject(whole *commandspec.Arg, fields []*commandspec.Arg, obj string) {
-	args := "check" + exported(commandspec.NamedType(whole.Type))
+	args := w.checkOf(w.g.inputType(commandspec.NamedType(whole.Type)), "", fields)
 	var set []string
 	for _, a := range fields {
 		v, always := w.fixed(a)

@@ -192,7 +192,7 @@ func (c combo) trials(app, name string) []trial {
 		tr := trial{
 			hook: c.String(), group: (s & (sources | flagName | positional)).String() + " | " + c.place.name,
 			functions: map[string]string{path: function},
-			app:       app, command: name, asks: s.has(ask), question: c.question, sources: given, required: required,
+			app:       app, command: name, asks: s.has(ask), risky: c.risky(), question: c.question, sources: given, required: required,
 			secret: s.has(secret), values: map[string]json.RawMessage{function: json.RawMessage(c.kind.filled)},
 		}
 		if end != "" {

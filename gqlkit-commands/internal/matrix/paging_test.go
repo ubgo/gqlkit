@@ -22,12 +22,14 @@ type Window { rows: [Row!]! total: Int! }
 type Number { rows: [Row!]! hasMore: Boolean! }
 type Pages { rows: [Row!]! totalPages: Int! }
 input WindowInput { limit: Int offset: Int }
+input StrictInput { limit: Int offset: Int sort: String! }
 input ListInput { size: Int page: Int }
 type Query {
   relay(first: Int, after: String): Relay!
   cursor(size: Int, token: String): Cursor!
   offset(limit: Int, offset: Int): [Row!]!
   window(window: WindowInput): Window!
+  strict(window: StrictInput): Window!
   number(size: Int, page: Int): Number!
   pages(list: ListInput): Pages!
 }
@@ -43,18 +45,21 @@ type style struct {
 	numbered bool
 	// faults are the ones that make sense for it.
 	faults []string
+	// needs is the flag of another field that the object of the page requires.
+	needs string
 }
 
 // everyFault are the errors a server or a network tells of itself.
 var everyFault = []string{"error", "partial", "gone"}
 
 var styles = []style{
-	{"relay", commandspec.PagingSpec{Style: commandspec.PagingRelay, Limit: "first", Cursor: "after", Items: "rows"}, "--first", "--after", false, []string{"no end", "null end", "no items", "loop", "no way on"}},
-	{"cursor", commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: "size", Cursor: "token", Next: "next", Items: "rows"}, "--size", "--token", false, []string{"no end", "no items", "loop"}},
-	{"offset", commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset"}, "", "--offset", false, nil},
-	{"window", commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "window.limit", Offset: "window.offset", Items: "rows", Total: "total"}, "", "--offset", false, []string{"no end", "null end", "no items", "shrinks", "counts none", "counts less"}},
-	{"number", commandspec.PagingSpec{Style: commandspec.PagingPage, Limit: "size", Page: "page", HasNext: "hasMore", Items: "rows"}, "--size", "--page", true, []string{"no end", "null end", "no items"}},
-	{"pages", commandspec.PagingSpec{Style: commandspec.PagingPage, Limit: "list.size", Page: "list.page", TotalPages: "totalPages", Items: "rows"}, "--size", "--page", true, []string{"no end", "null end", "no items", "shrinks", "counts none", "counts less"}},
+	{"relay", commandspec.PagingSpec{Style: commandspec.PagingRelay, Limit: "first", Cursor: "after", Items: "rows"}, "--first", "--after", false, []string{"no end", "null end", "no items", "loop", "no way on"}, ""},
+	{"cursor", commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: "size", Cursor: "token", Next: "next", Items: "rows"}, "--size", "--token", false, []string{"no end", "no items", "loop"}, ""},
+	{"offset", commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset"}, "", "--offset", false, nil, ""},
+	{"window", commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "window.limit", Offset: "window.offset", Items: "rows", Total: "total"}, "", "--offset", false, []string{"no end", "null end", "no items", "shrinks", "counts none", "counts less"}, ""},
+	{"strict", commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "window.limit", Offset: "window.offset", Items: "rows", Total: "total"}, "", "--offset", false, []string{"no end", "shrinks"}, "--sort"},
+	{"number", commandspec.PagingSpec{Style: commandspec.PagingPage, Limit: "size", Page: "page", HasNext: "hasMore", Items: "rows"}, "--size", "--page", true, []string{"no end", "null end", "no items"}, ""},
+	{"pages", commandspec.PagingSpec{Style: commandspec.PagingPage, Limit: "list.size", Page: "list.page", TotalPages: "totalPages", Items: "rows"}, "--size", "--page", true, []string{"no end", "null end", "no items", "shrinks", "counts none", "counts less"}, ""},
 }
 
 // contradicted are the faults the rows themselves put right: the whole list has
@@ -78,7 +83,9 @@ type reading struct {
 	run    run
 	want   []string
 	capped bool // stops at mostItems with more to come
-	size   int
+	// refused is a page in an object that lacks the field it needs.
+	refused bool
+	size    int
 }
 
 // random makes a run and a server.
@@ -123,6 +130,13 @@ func random(r *rand.Rand, s style) reading {
 		limit := 1 + r.IntN(most+4)
 		add("--limit", strconv.Itoa(limit))
 		to, out.capped = min(srv.Rows, from+limit), false
+	}
+	if s.needs != "" {
+		if r.IntN(3) > 0 {
+			add(s.needs, "x")
+		} else { // without a page nor a start there is no such object
+			out.refused = how != 0 || slices.Contains(out.run.Args, s.startFlag)
+		}
 	}
 	rows := ".[]"
 	if how == 0 && s.field != "offset" {
@@ -170,6 +184,10 @@ func (g reading) check(s seen) string {
 	switch {
 	case s.Panic != "":
 		return "a panic"
+	case g.refused && (s.Exit != exitUsage || len(s.Sent) > 0 || !strings.Contains(s.Err, "missing --sort")):
+		return "a page in an object without the field it needs"
+	case g.refused:
+		return ""
 	case s.Exit == 0 && !whole:
 		return "exit 0 with a list that is not whole"
 	case s.Exit == 0 && g.capped:

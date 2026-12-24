@@ -40,6 +40,11 @@
       "doc": "answer yes to confirmations"
     },
     {
+      "key": "force",
+      "flag": "force",
+      "doc": "beside --yes, where a command says that it is risky"
+    },
+    {
       "key": "dry-run",
       "flag": "dry-run",
       "doc": "print the request and send nothing"
@@ -126,11 +131,13 @@
         "json",
         "jq",
         "yes",
+        "force",
         "dry-run"
       ],
       "confirm": {
         "message": "Delete {environment} of {project}?",
-        "asks": "always"
+        "asks": "always",
+        "risky": true
       },
       "output": {
         "formats": [

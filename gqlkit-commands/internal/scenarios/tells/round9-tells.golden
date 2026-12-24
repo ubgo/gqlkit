@@ -8,7 +8,7 @@
   |   make-site (makeSite)
 
 ## probe K29: a short form the runner has
-  | error: commandgen: command widget: -o is given by both argument id and the runner's flag (Config.Flags renames it, NoFlags leaves it out); give one another name in a hook ⏎(no newline)
+  | error: commandgen: command widget: -o is given by both argument id and the runner's output flag (Config.Flags renames it, NoFlags leaves it out); give one another name in a hook ⏎(no newline)
 
 ## probe K21: one function for two kinds
   | error: commandgen: the function Code.When has two uses that need two functions: Fill("When") for from of command between (func(*commands.Ctx) (commands.Date, error)) and Fill("When") for to of command between (func(*commands.Ctx) (Power, error)); give one another name ⏎(no newline)

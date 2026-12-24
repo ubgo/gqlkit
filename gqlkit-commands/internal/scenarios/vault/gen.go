@@ -73,7 +73,7 @@ func arguments(m *commandgen.Model) error {
 	load.Arg("quiet").Invert = &commandspec.Invert{Flag: "report"}
 	load.Confirm = &commandspec.Confirm{Message: "Replace every variable of {environment} in {project}?", If: "Replaces", With: where}
 	m.Field("archiveProject").Arg("archived").Invert = &commandspec.Invert{Flag: "restore"}
-	m.Field("deleteEnvironment").Confirm = &commandspec.Confirm{Message: "Delete {environment} of {project}?", With: where}
+	m.Field("deleteEnvironment").Confirm = &commandspec.Confirm{Message: "Delete {environment} of {project}?", With: where, Risky: true}
 	m.Field("unsetVariables").Confirm = &commandspec.Confirm{Message: "Remove {keys} from {environment}?", With: map[string]string{"environment": "EnvironmentName"}}
 	m.Field("createProject").Arg("input.color").Default = "GREEN"
 	for field, args := range map[string]map[string]string{

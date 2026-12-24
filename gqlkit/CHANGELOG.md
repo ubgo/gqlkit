@@ -35,6 +35,7 @@ Why: an author of hooks finds a mistake when the code is generated, not when som
 - `commandspec.ArgDate`, a scalar that is a day, and flags of the type `duration`, `Required` and `Choices` on a command written in Go.
 - `describe.json` beside `llms.txt`, from which the program describes itself.
 - The summary lists the changes that run without asking.
+- `Confirm.Risky`, and `CustomSpec.Risky` for a command written in Go: `--yes` is not enough without `--force`.
 - `CustomSpec.OwnRequest`, for a wrapper that sends its own request: its command has no `--select` and no `--show-secrets`.
 - Made-up answers of each mutation in the generated code (`Samples`), over which the library tries `--jq` before it sends.
 - `describe` and `llms.txt` list exit 129 and 143 beside 130, all `interrupted`; `commandspec` has `ExitHangup` and `ExitTerminated`.
@@ -53,6 +54,8 @@ Why: an author of hooks finds a mistake when the code is generated, not when som
 - A short form that is no ASCII letter or digit (`-`, `$`) is refused wherever a hook gives one.
 - A field that `FilterFields` drops and the paging reads is asked for and no longer printed; the summary names it.
 - A summary made from a name reads its verb first or last (`accessTokenCreate` is "Create an access token") and, where it finds none, says "Run the zone word mutation" instead of an odd sentence.
+- `Choices` of a hook hold for the same field in the JSON of its object too, in that command alone. The JSON took any value of the type.
+- `--all` and `--limit` on a page inside an object that requires another field are exit 2 without it, naming its flag. The object was made and sent without the field.
 - `Choices` on an enum whose values differ in case alone: a value that is left out is refused, where it was sent as the choice it looks like.
 - A field of an input type that one command marks secret (`Arg.Secret`, `SecretFields`) is secret in every command and at every depth: its own flag is read from stdin, and JSON around it is refused in the command line. It was the marked command and path alone.
 - A command whose `Formats` leave out `json` prints one of them where nobody names a format: the table of a list, else the first. It printed JSON in a pipe.

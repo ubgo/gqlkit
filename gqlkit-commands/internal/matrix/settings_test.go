@@ -79,6 +79,11 @@ func (c combo) makes() bool {
 		(!s.has(sameDefault) || c.kind.schema != "") && (!s.has(marked|markedElsewhere) || c.kind.name == "p")
 }
 
+// risky says whether the command that asks needs --force beside --yes: some do.
+func (c combo) risky() bool {
+	return c.settings.has(ask) && (c.kind.name == "s" || c.kind.name == "er")
+}
+
 func plain(text string) any {
 	var v any
 	if err := json.Unmarshal([]byte(text), &v); err != nil {
@@ -150,7 +155,7 @@ func (c combo) apply(m *commandgen.Model, cmd *commandspec.Command) error {
 		case markedElsewhere:
 			m.Field("mark").Arg("p").SecretFields = []string{"code"}
 		case ask:
-			cmd.Confirm = &commandspec.Confirm{Message: question(c.place)}
+			cmd.Confirm = &commandspec.Confirm{Message: question(c.place), Risky: c.risky()}
 		}
 		if err != nil {
 			return err

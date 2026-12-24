@@ -234,6 +234,9 @@ type Confirm struct {
 	If string
 	// With gives words of the message from functions of Code.
 	With map[string]string
+	// Risky asks for more than --yes: without a terminal the command needs
+	// --force beside it, and on one --yes alone does not answer the question.
+	Risky bool
 }
 
 // CommandOutput is how one command prints.

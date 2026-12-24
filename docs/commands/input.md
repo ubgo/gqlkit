@@ -45,7 +45,7 @@ $ acme todo create --text "Buy milk"
 {"code":"usage","message":"missing --user-id (or userId in --input-json)","exit":2}
 ```
 
-`null` in the JSON is sent as `null`, which clears a field; a field left out is left out. `Choices` a hook set limit the flag and not the same field in the JSON, where the schema's type decides.
+`null` in the JSON is sent as `null`, which clears a field; a field left out is left out. `Choices` a hook set hold for the flag, the word and the same field in the JSON, in this command alone.
 
 ## Defaults
 
