@@ -24,6 +24,8 @@ type ownFlag struct {
 	text   string
 	given  bool
 	toggle bool
+	// choices are the values the shell offers.
+	choices []string
 	// wrong is why the flag cannot be meant; said once the command runs.
 	wrong string
 }

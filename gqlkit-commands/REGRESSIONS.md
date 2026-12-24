@@ -595,6 +595,7 @@ Most of these bugs were in a text, in help or in the look of the output. The fil
 | Blind test 7, I21 (follow-up): completion offered an enum's values for its flag and nothing for its positional word. | `internal/scenarios/hand` and `freight` steps I21 |
 | Shell completion: `__complete describe ''` offered nothing; date and time flags and `--confirm` fell back to file names (blind test 2, C15). | `internal/scenarios/library` steps C15 |
 | Blind test 8, J6: JSON on stdin that starts wrong was refused only after 512 bytes or the end, and after the rewrite only at the end. | `TestAWrongStartOfJSONIsRefusedAtOnce` (a pipe nobody closes; right starts a byte at a time) |
+| Value completion registered each flag in cobra's process-wide map at `Mount`; the map keeps the flag, whose value points into the app, so every mounted app stayed in memory (125 KB a mount, 270 KB after the rewrite) and the fuzz runs ran out of memory (G51). | `TestAMountedAppIsLetGoOf` (200 apps); the scenarios no longer reach into cobra to forget them |
 
 ## Promises that are broken
 
@@ -602,7 +603,6 @@ What the first version had fixed and the rewrite does not do. They are known and
 
 | Bug of the first version | Now |
 |---|---|
-| Value completion registered each flag in cobra's process-wide map at `Mount`; the map keeps the flag, whose value points into the app, so every mounted app stayed in memory (125 KB a mount) and the fuzz runs ran out of memory (G51). | The values are registered at `Mount` again, so every mounted app stays in memory. A program mounts one; the scenario apps forget them by hand (`harness/release.go`). |
 | Blind test 6, H19: names nobody can type passed (a blank or `$` in an alias, a short form `-`, a format `a b`, a negative `Width`, a `Short` without its flag) | A short form `-` still passes, and help shows it as `--, --id`. A blank or `$` in an alias, a format of two words and a `Short` without a flag are refused (`repro`, probes H19). `Width` is gone. |
 | Blind test 8, J42: the paging page said a paging path whose field a filter dropped fails generation; a nested one was asked for and printed without a word, and only a top-level one failed. No test filtered a field that paging reads. | A field the paging reads is asked for and printed though `FilterFields` drops it, and neither the summary nor a page says so. |
 | A summary made from the operation's name reads the first word as a verb. | "Sign an in" of `signIn`, "Access a token create" of `accessTokenCreate`. A description in the schema or a hook's `Summary` replaces it. |

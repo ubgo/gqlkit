@@ -244,6 +244,5 @@ func (sc *Scenario) help(t *testing.T, args []string) Result {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer release(app)
 	return Result{Code: app.Execute(args), Stdout: out.String(), Stderr: errs.String()}
 }
