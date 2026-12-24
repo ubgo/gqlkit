@@ -236,6 +236,7 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Blind test of v2, L5, L6, L9: a kind for an enum or a scalar of GraphQL's own took its checks away; `Naming.Flag` could give a name no flag has; an argument that is not there ended a hook with a Go trace. | `gqlkit/pkg/commandgen` `TestRegressionSettingsRefused` (L5, L6, L9) |
 | Blind test of v2, L7, L10: `Choices`, `Bool` or `File` beside a fill without a flag did nothing; an optional word before a required one took its word. | `gqlkit/pkg/commandgen` `TestConflicts` (L7, L10) |
 | Blind test of v2, L8: `Columns("name", "owner.name")` gave two columns one title, and a column of jq had its code for a title. | `gqlkit/pkg/commandspec` `TestColumnTitles` |
+| The matrix of v2: `total: 0` beside rows, or `totalPages` behind the page just read, ended a run with a cut list and exit 0. The end was "the total is reached", also where it was long past. | `gqlkit-commands/internal/matrix` `TestPaging` ("counts none", "counts less") |
 
 ## Bugs replayed by a scenario app
 

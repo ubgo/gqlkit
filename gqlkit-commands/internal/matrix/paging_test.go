@@ -52,10 +52,14 @@ var styles = []style{
 	{"relay", commandspec.PagingSpec{Style: commandspec.PagingRelay, Limit: "first", Cursor: "after", Items: "rows"}, "--first", "--after", false, []string{"no end", "null end", "no items", "loop", "no way on"}},
 	{"cursor", commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: "size", Cursor: "token", Next: "next", Items: "rows"}, "--size", "--token", false, []string{"no end", "no items", "loop"}},
 	{"offset", commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset"}, "", "--offset", false, nil},
-	{"window", commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "window.limit", Offset: "window.offset", Items: "rows", Total: "total"}, "", "--offset", false, []string{"no end", "null end", "no items", "shrinks"}},
+	{"window", commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "window.limit", Offset: "window.offset", Items: "rows", Total: "total"}, "", "--offset", false, []string{"no end", "null end", "no items", "shrinks", "counts none", "counts less"}},
 	{"number", commandspec.PagingSpec{Style: commandspec.PagingPage, Limit: "size", Page: "page", HasNext: "hasMore", Items: "rows"}, "--size", "--page", true, []string{"no end", "null end", "no items"}},
-	{"pages", commandspec.PagingSpec{Style: commandspec.PagingPage, Limit: "list.size", Page: "list.page", TotalPages: "totalPages", Items: "rows"}, "--size", "--page", true, []string{"no end", "null end", "no items", "shrinks"}},
+	{"pages", commandspec.PagingSpec{Style: commandspec.PagingPage, Limit: "list.size", Page: "list.page", TotalPages: "totalPages", Items: "rows"}, "--size", "--page", true, []string{"no end", "null end", "no items", "shrinks", "counts none", "counts less"}},
 }
+
+// contradicted are the faults the rows themselves put right: the whole list has
+// to come.
+var contradicted = []string{"counts none", "counts less"}
 
 // server is the player's (testdata/player/server.go).
 type server struct {
@@ -161,7 +165,7 @@ func ids(out string) []string {
 // order, or an exit that says it is not so.
 func (g reading) check(s seen) string {
 	got, srv := ids(s.Out), g.run.Server
-	faulty := srv.Fault != "" && len(s.Sent) >= srv.FaultAt
+	faulty := srv.Fault != "" && !slices.Contains(contradicted, srv.Fault) && len(s.Sent) >= srv.FaultAt
 	whole := slices.Equal(got, g.want)
 	switch {
 	case s.Panic != "":

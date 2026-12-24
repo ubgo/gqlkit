@@ -108,6 +108,13 @@ func (s Server) write(field, rows string, more bool, next string, size, n int) (
 	if size > 0 {
 		pages = (s.Rows + size - 1) / size
 	}
+	switch s.Fault { // on every page: a count of fewer rows than were sent
+	case "counts none":
+		total, pages = 0, 0
+	case "counts less":
+		sent, _ := strconv.Atoi(next)
+		total, pages = max(0, sent-1), max(0, n-1)
+	}
 	switch fault {
 	case "loop":
 		more = true

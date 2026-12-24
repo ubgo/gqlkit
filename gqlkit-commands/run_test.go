@@ -438,6 +438,11 @@ func TestEveryPairOfFlags(t *testing.T) {
 					args[i] = strings.Replace(args[i], "@FILE", "@"+file, 1)
 				}
 				s := &session{t: t}
+				if command == "report list" { // page 3 is there
+					s.answer = func(asked) string {
+						return `{"data":{"reports":{"rows":[{"id":"r1","name":"One"}],"totalPages":3}}}`
+					}
+				}
 				code := s.run(args...)
 				if code == 2 {
 					continue // refused

@@ -56,8 +56,8 @@ type PageRequest struct {
 }
 
 // OffsetPages count the rows received. The run ends at Total, the path of the
-// number of all rows, or without one on an empty page: a short page may only
-// mean that the server caps the page size.
+// number of all rows, or on an empty page without one or past it, since such a
+// total is wrong. A short page may only mean that the server caps the page size.
 type OffsetPages struct {
 	LimitVar, OffsetVar, Items, Total string
 	// Start is the schema's default of OffsetVar.
@@ -78,7 +78,7 @@ type RelayPages struct {
 }
 
 // NumberPages count pages. HasNext or TotalPages says where they end; without
-// either an empty page does.
+// either, or past TotalPages, an empty page does.
 type NumberPages struct {
 	PageVar, LimitVar, HasNext, TotalPages, Items string
 	// Start is the number of the first page.
@@ -99,11 +99,12 @@ func (p OffsetPages) pager() pages {
 			switch {
 			case err != nil:
 				return nil, ended, err
-			case p.Total != "" && total != nil && next < *total:
+			case total != nil && next < *total:
 				return next, follows, nil
-			case p.Total != "" && total != nil, rows == 0:
+			case rows == 0, total != nil && next == *total:
 				return nil, ended, nil
 			}
+			// There is no total, or more rows than it says came: it is wrong.
 			return next, unsaid, nil
 		},
 	}
@@ -151,9 +152,9 @@ func (p NumberPages) pager() pages {
 				return nil, ended, err
 			}
 			switch {
-			case p.HasNext != "" && more != nil && *more, p.TotalPages != "" && total != nil && next < p.Start+*total:
+			case more != nil && *more, total != nil && next < p.Start+*total:
 				return next, follows, nil
-			case p.HasNext != "" && more != nil, p.TotalPages != "" && total != nil, rows == 0:
+			case more != nil, rows == 0, total != nil && next == p.Start+*total:
 				return nil, ended, nil
 			}
 			return next, unsaid, nil
