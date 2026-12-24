@@ -24,7 +24,7 @@ Examples run `acme` ([`examples/commands/acme/`](../../examples/commands/acme/RE
 
 ## The short version
 
-- Sign in as the app says (`acme --help`); acme reads its token from `ACME_TOKEN`.
+- Sign in as `acme --help` says (acme: `ACME_TOKEN`).
 - Pipe a secret argument to its `--<flag>-stdin` switch. `--<flag> VALUE` is refused.
 - Pass `--yes` to commands that ask; without it they exit 10, unsent. One with a `match` takes `--confirm <value>`; one that asks only `sometimes` may run at once: `--dry-run` first. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) all accept `-y`.
 - Stdout is JSON (piped `--all`: NDJSON), stderr's last line the JSON error.
@@ -101,7 +101,7 @@ Every app has the same codes and maps its errors to them with [`Errors`](generat
 | 8 | `unavailable` | Server unreachable, timeout, HTTP 5xx or a mapped code. | Retry later; check a change first. |
 | 9 | `schema_mismatch` | A field or argument the server lacks (`GRAPHQL_VALIDATION_FAILED`). | Update the binary or fix `--select`. |
 | 10 | `confirmation_required` | No `--yes` (or right `--confirm`) without a terminal, or the answer was no. | Re-run with the flag it names, if intended. |
-| 11 | `partial` | Data and errors came; the data is printed. `code` is the server's, if any. Also `paging_loop`, `paging_cut`, `paging_capped` (`subCodes`): paging cut short. | Use the data; report it. |
+| 11 | `partial` | Data and errors came; the data is printed (an app's own command may not). `code` is the server's, if any. Also `paging_loop`, `paging_cut`, `paging_capped` (`subCodes`): paging cut short. | Use the data; report it. |
 | 12 | `output_failed` | Printing the answer failed (a key the style cannot write, a full disk). `message` says when nothing was sent (`describe`, a dry run). | Do not retry a change; read it with `-o json`. |
 | 64 to 113 | app | The app's own codes ([`Errors.Exits`](generator.md#errors); acme's [exit 70](example-walkthrough.md#errors-and-exit-codes)). | See `describe --json`. |
 | 130 | `interrupted` | Ctrl-C, at any time ([output](example-walkthrough.md#errors-and-exit-codes)); outside a shell, SIGINT. | Check a change `message` names. |

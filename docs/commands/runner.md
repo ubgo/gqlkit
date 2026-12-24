@@ -1,6 +1,6 @@
 # The runner in Go
 
-The `commands` package: mount the generated list, then extend it. A Go command gets the generated ones' `Send`, values, hooks, errors, formats and exit codes. A generator hook declares it for help and `llms.txt`; start-up compares both.
+The `commands` package: mount the generated list, then extend it. A Go command gets the generated ones' `Send`, values, hooks, errors, formats and exit codes. A generator hook declares it; start-up compares both.
 
 Snippets: [`examples/commands/custom`](../../examples/commands/custom) (`widgets`); outputs: its test files, [`tryit/`](../../examples/commands/custom/tryit). [Which extension point?](../choosing/commands-extension-point.md) compares them.
 
@@ -25,7 +25,7 @@ Snippets: [`examples/commands/custom`](../../examples/commands/custom) (`widgets
 ## Before you start
 
 - A generated list (`cmdlist.List()`): [Getting started](getting-started.md); its hooks: [generator reference](generator.md).
-- To run the example: `go run ./cmd/fakeapi` in `examples/commands/custom` (an in-memory API on `127.0.0.1:8099`), then `go build -o widgets .` and `./widgets` in another terminal.
+- To run the example: `go run ./cmd/fakeapi` in `examples/commands/custom` (an API on `127.0.0.1:8099`), then `go build -o widgets .` and `./widgets` in another terminal.
 - Values (`c.Value`, `Options.Value`, `commands.Query`): [Values and lookups](values.md).
 
 ## Mount: the app and the runner
@@ -81,9 +81,9 @@ A GraphQL error belongs in `Response.Errors`, where the list's `Errors` mapping 
 | Kind | Declared in a generator hook | Registered in Go | Use it for |
 |---|---|---|---|
 | Add | `m.Add(&commandspec.Command{Kind: KindCustom, Custom: &CustomSpec{Mode: ModeAdd}})` | `app.Handle(name, Handler)` | A new command. |
-| Replace | `c.Custom = &CustomSpec{Mode: ModeReplace}` on the generated command | `app.Handle(name, Handler)` | Take over a generated command, keeping its flags and document. |
-| Wrap | `c.Custom = &CustomSpec{Mode: ModeWrap}` on the generated command | `app.Wrap(command, Wrapper)` | Run code before and after a generated command, which still runs. |
-| Hook | `m.Hooks.Before` / `m.Hooks.After` | `app.Hook(name, Hook)` | Look at or change every request or answer of a set of commands. |
+| Replace | `c.Custom = &CustomSpec{Mode: ModeReplace}` on the generated command | `app.Handle(name, Handler)` | Take over a generated command. |
+| Wrap | `c.Custom = &CustomSpec{Mode: ModeWrap}` on the generated command | `app.Wrap(command, Wrapper)` | Run code around a generated command. |
+| Hook | `m.Hooks.Before` / `m.Hooks.After` | `app.Hook(name, Hook)` | See or change requests and answers. |
 
 Plus `app.Format(name, Renderer)` for an output format written in Go.
 
@@ -131,7 +131,7 @@ func custom(m *commandgen.Model) error {
 
 ### Step 3 — Write the handler
 
-A handler is a `func(c *commands.Ctx) error`. `widget exists` answers with its exit code only (`widgets widget exists w1 && ...`). It sends its own document with `c.Query` and ends with `commands.SilentExit` when the widget is missing:
+A handler is a `func(c *commands.Ctx) error`. `widget exists` answers with its exit code only (`widgets widget exists w1 && ...`). It sends its own document with `c.Query`; a missing widget is `commands.SilentExit`:
 
 <!-- ds:block id=custom-widgetexists-f7n2ddwx -->
 **widgetExists** · [`examples/commands/custom/handlers.go:98-115`](../../examples/commands/custom/handlers.go#L98-L115)
@@ -167,10 +167,10 @@ exit 5
 ```
 <!-- /ds:block hash=e112d8 -->
 
-`exec` runs another program with the workspace and project in its environment, and hands back the program's exit code with `commands.PassExit`.
+`exec` runs a program with both values in its environment and passes on its exit code with `commands.PassExit`.
 
 <!-- ds:block id=custom-execprogram-une5amye -->
-**execProgram** · [`examples/commands/custom/handlers.go:153-172`](../../examples/commands/custom/handlers.go#L153-L172)
+**execProgram** · [`examples/commands/custom/handlers.go:156-175`](../../examples/commands/custom/handlers.go#L156-L175)
 
 ```go
 func execProgram(c *commands.Ctx) error {
@@ -221,7 +221,7 @@ $ widgets exec --project docs -n -- make deploy
 
 ### Step 4 — Take over a generated command
 
-`replace` hands a generated command to Go under its name, keeping its flags, positional arguments and document; the arguments are checked and its confirmation asked before the handler runs. `c.Call` of the replaced name runs the original operation with the run's arguments (`vars` win). The hook ([`gen/main.go`](../../examples/commands/custom/gen/main.go), `extensions`) renames `widget` to `widget show` and sets `Custom: &commandspec.CustomSpec{Mode: commandspec.ModeReplace}`; the handler adds the widget's web address:
+`replace` hands a generated command to Go, keeping its name, flags, positional arguments and document; its arguments are checked and its confirmation asked first. `c.Call` of the replaced name runs the original operation with the run's arguments (`vars` win). The hook (`extensions` in [`gen/main.go`](../../examples/commands/custom/gen/main.go)) renames `widget` to `widget show` and sets `Custom: &commandspec.CustomSpec{Mode: commandspec.ModeReplace}`; the handler adds a web address:
 
 <!-- ds:block id=custom-showwidget-wubjchvn -->
 **showWidget** · [`examples/commands/custom/handlers.go:79-93`](../../examples/commands/custom/handlers.go#L79-L93)
@@ -271,7 +271,7 @@ exit 5
 `wrap` runs Go code around the generated command: its arguments are checked and its confirmation asked first; `next` sends the request. The hook sets `Custom: &commandspec.CustomSpec{Mode: commandspec.ModeWrap}` on `deleteWidget`:
 
 <!-- ds:block id=custom-deletewidget-nq7jstpu -->
-**deleteWidget** · [`examples/commands/custom/handlers.go:178-191`](../../examples/commands/custom/handlers.go#L178-L191)
+**deleteWidget** · [`examples/commands/custom/handlers.go:181-194`](../../examples/commands/custom/handlers.go#L181-L194)
 
 ```go
 func deleteWidget(c *commands.Ctx, next func() (*commands.Result, error)) (*commands.Result, error) {
@@ -306,7 +306,7 @@ A wrapper that returns `nil, nil` prints nothing. Set `res.Raw`, or return `&com
 
 ## Hooks
 
-A hook runs before each request reaches `Send`, or after each answer, for the commands the list names. It is registered by name in Go and switched on by glob in a generator hook ([`gen/main.go`](../../examples/commands/custom/gen/main.go), `extensions`):
+A hook runs before each request reaches `Send`, or after each answer, for the commands the list names. Go registers it by name, a generator hook switches it on by glob ([`gen/main.go`](../../examples/commands/custom/gen/main.go), `extensions`):
 
 <!-- ds:block id=custom-extensions-ndnsgb3a lines=15-19 title="extensions (the hooks)" -->
 **extensions (the hooks)** · [`examples/commands/custom/gen/main.go:159-163`](../../examples/commands/custom/gen/main.go#L159-L163)
@@ -361,7 +361,7 @@ The first line is the workspace fallback: hooks see lookups too.
 
 ### Step 7 — See real secrets when the hook needs them
 
-`checkkey` refuses a signing key under 16 characters, so it sees the real value: it is registered with `app.Hook(names.HookCheckKey, checkKey, commands.NeedsSecrets)`. A hook that returns an error stops the command with exit 1 (`hook_failed`), or with the exit of a `commands.Exit` error:
+`checkkey` refuses a signing key under 16 characters, so it is registered with `app.Hook(names.HookCheckKey, checkKey, commands.NeedsSecrets)`. A hook that returns an error stops the command with exit 1 (`hook_failed`), or with the exit of a `commands.Exit` error:
 
 <!-- ds:block id=custom-checkkey-ssurm5kx -->
 **checkKey** · [`examples/commands/custom/hooks.go:39-45`](../../examples/commands/custom/hooks.go#L39-L45)
@@ -442,10 +442,10 @@ A format of your own is a `func(w io.Writer, data any) error`, declared with kin
 
 ### Step 9 — Prompt, confirm and print from a handler
 
-`widget rotate-key` reads the new key from stdin or a no-echo prompt (never from argv), asks, then sets the key through the generated `widget set-key` with `c.Call`:
+`widget rotate-key` reads the new key from stdin or a no-echo prompt (never argv), asks, then sets it through the generated `widget set-key` with `c.Call`:
 
 <!-- ds:block id=custom-rotatekey-389qb98a -->
-**rotateKey** · [`examples/commands/custom/handlers.go:127-148`](../../examples/commands/custom/handlers.go#L127-L148)
+**rotateKey** · [`examples/commands/custom/handlers.go:127-151`](../../examples/commands/custom/handlers.go#L127-L151)
 
 ```go
 func rotateKey(c *commands.Ctx) error {
@@ -465,13 +465,16 @@ func rotateKey(c *commands.Ctx) error {
 		return err
 	}
 	res, err := c.Call(names.CommandSetKey, map[string]any{"id": c.Args[0], "key": key})
-	if err != nil || res == nil {
+	if err != nil || res == nil { // res is nil on --dry-run
+		return err
+	}
+	if err := res.Partial(); err != nil { // an error beside the answer: do not say it was rotated
 		return err
 	}
 	return c.Print(rotation{Widget: c.Args[0], RotatedAt: c.Now().UTC().Format(time.RFC3339), Command: c.Name()})
 }
 ```
-<!-- /ds:block hash=02544b -->
+<!-- /ds:block hash=78d5dd -->
 
 <!-- ds:block id=custom-out-rotate-key-fh8yfd97 title="output" -->
 **output** · [`examples/commands/custom/tryit/rotate-key.txt:1-2`](../../examples/commands/custom/tryit/rotate-key.txt#L1-L2)
@@ -501,22 +504,35 @@ What a handler gets:
 | `c.Flags.String(name)`, `.Bool(name)`, `.Int(name)`, `.Strings(name)`, `.Duration(name)`, `.Changed(name)` | Its flags; unknown: zero value. A `duration` flag takes a Go duration (`90m`, `500ms`, `0`), `7d` or `2w`. |
 | `c.Stdin`, `c.Stdout`, `c.Stderr` | The app's streams. |
 | `c.Context` | The run's `context.Context`; cancelled on Ctrl-C (`c.Print` still prints). |
-| `c.Name()` | The command's name. |
+| `c.Name()` | Its name. |
 | `c.Value(name)`, `c.RequireValue(name)` | A [value](values.md#values) with its source, or the exit-2 error naming the sources tried. |
-| `c.Call(command, vars) (*Result, error)` | Run a generated command by name. `vars` by argument name, filled ones optional; no confirmation. `--dry-run`: the request, `nil, nil`. A query's `null` object is the exit-5 `not_found` error. Vars, [any Go value](input.md), are checked as flags (`"overdue"` sends `OVERDUE`); a wrong one is exit 2. Paged: one page. The command a handler replaces starts from the run's arguments and pages under `--all` and `--limit`. |
-| `c.CallAll(command, vars) (*Result, error)` | `c.Call` following every page, as `--all` does, up to `Paging.MaxItems` (`Partial()` is `paging_capped` when more follow); one list. `--dry-run`: the first page's request, `nil, nil`. Not paged: exit 1 (`internal`). |
+| `c.Call(command, vars) (*Result, error)` | Run a generated command by name. `vars` by argument name, filled ones optional; no confirmation. `--dry-run`: the request, `nil, nil`. A query's `null` object is the exit-5 `not_found` error. Vars, [any Go value](input.md), are checked as flags (`"overdue"` sends `OVERDUE`); a wrong one is exit 2. Data with errors: [below](#answers-that-are-not-whole). Paged: one page. The command a handler replaces starts from the run's arguments and pages under `--all` and `--limit`. |
+| `c.CallAll(command, vars) (*Result, error)` | `c.Call` following every page, as `--all` does, up to `Paging.MaxItems` (`paging_capped` when more follow); one list. `--dry-run`: the first page's request, `nil, nil`. Not paged: exit 1 (`internal`). |
 | `c.Query(doc, vars, &out) error` | Send a document through `Send` and the hooks; decodes `data` into `out` (when not nil). `--dry-run`: prints the request (secrets `[redacted]`), sends nothing. |
-| `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected format, with `--jq` and masking: a `*Result` at its command's secret fields, any other value by field name, any case (`c.Query` aliases followed), and [the secrets of its answers](../choosing/commands-secrets.md#what-a-handler-prints), unless `--show-secrets` or `SecretsShow`; in mask mode always. A partial `*Result` prints, then returns its exit-11 error. A format the value cannot fill is exit 12 naming the field; an empty/nil list prints nothing (JSON: `[]`). |
+| `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected format, with `--jq` and masking: a `*Result` at its command's secret fields, any other value by field name, any case (`c.Query` aliases followed), and [the secrets of its answers](../choosing/commands-secrets.md#what-a-handler-prints), unless `--show-secrets` or `SecretsShow`; in mask mode always. A partial `*Result` prints, then returns its error. A format the value cannot fill is exit 12 naming the field; an empty/nil list prints nothing (JSON: `[]`). |
 | `c.DryRun() bool` | `--dry-run` was given. |
 | `c.IsTerminal() bool` | Stdin is a terminal. |
 | `c.ReadSecret(prompt, stdinFlag) (string, error)` | A secret from stdin when the bool flag `stdinFlag` is set, else a no-echo prompt on a terminal (nothing typed, Ctrl-D: exit 2), else exit 2. |
-| `c.Confirm(msg) error` | A further question to the list's `Confirm`: `[y/N]` on a terminal; `--yes` skips it; with neither, the exit-10 error naming that flag. Known secrets show `[redacted]`. |
+| `c.Confirm(msg) error` | A question beside the list's `Confirm`: `[y/N]` on a terminal; `--yes` skips it; with neither, the exit-10 error naming that flag. Known secrets show `[redacted]`. |
 | `c.MaskSecrets() bool`, `c.Mask() string` | Whether [mask mode](agents.md#secrets) is on, and the text a masked value prints. |
 | `c.Now()` | The app's clock (`Options.Now` in tests). |
 
 A `Ctx` may be used from several goroutines: lookups are shared, prints stay whole. Your `Send`, hooks and `Value` then run at once too.
 
 `*commands.Result`, from `c.Call` or `c.CallAll`, has `Raw` (the unwrapped answer as JSON, real values), `Decode(&v) error` and `Partial() error` (an answer's exit-11 error: errors, cut pages).
+
+### Answers that are not whole
+
+Data with errors, or a cut list, is a `*Result` and no error. How your handler or wrapper ends decides:
+
+| It | The run ends with |
+|---|---|
+| prints its own value or nothing, returns `nil` | the answer's error line, exit 11, after the output |
+| returns `c.Print(res)` or `res.Partial()` | the same |
+| asked either, but returns `nil` | exit 0 |
+| returns another error | that |
+
+The first answer not dealt with counts. Before saying that a change is done, return `res.Partial()`, as `rotateKey` does.
 
 ## Errors and exit codes from Go
 
@@ -615,18 +631,16 @@ gqlkit-commands: widget list: translation flag --jq clashes with a flag of the a
 
 ## The start-up check and the freshness test
 
-Two things drift: Go registrations from the list, generated code from the schema and `gen/main.go`.
-
 `app.Run` first compares the custom commands, wrappers, hooks and `go` formats declared with those registered; a difference, or a nil function, ends every run with exit 1 (`internal`). `app.Check()` returns the same comparison as an error (`declared but not registered: [add whereami]`), and runs the generator's list checks (jq paths, templates, globs); [`main_test.go`](../../examples/commands/custom/main_test.go) calls it in `TestRegistrations`.
 
 [`gen/main_test.go`](../../examples/commands/custom/gen/main_test.go) runs `commandgen.Build` with the same settings: the files must match the committed ones, and the compiled `List()` the model the hooks built (`commandspec.Equal` compares Go functions (a column's `Func`) by identity).
 
 ### Step 11 — Test the app in-process
 
-No binary is built: `Options.Stdin`, `Stdout`, `Stderr`, `Terminal` and `Now` replace the process's streams, terminal detection and clock, and `getenv` is a map:
+No binary is built: `Options` replaces the streams, terminal detection and clock, `getenv` is a map:
 
 <!-- ds:block id=custom-session-run-4s8qpt7y -->
-**session.run** · [`examples/commands/custom/main_test.go:68-85`](../../examples/commands/custom/main_test.go#L68-L85)
+**session.run** · [`examples/commands/custom/main_test.go:69-86`](../../examples/commands/custom/main_test.go#L69-L86)
 
 ```go
 func (s *session) run(c call) result {
@@ -650,40 +664,36 @@ func (s *session) run(c call) result {
 ```
 <!-- /ds:block hash=0e580b -->
 
-With every stream a terminal and `stdin` set to `"the-new-key-1234567\ny\n"`, `rotate-key` prompts for both on stderr (`TestPromptsOnATerminal`); a fixed `Now` fixes `rotatedAt`.
+With every stream a terminal and `stdin` set to `"the-new-key-1234567\ny\n"`, `rotate-key` prompts for both on stderr (`TestPromptsOnATerminal`).
 
 ## Try it
 
 <!-- tryit: unchecked: timings differ per run -->
 
 ```console
-$ cd examples/commands/custom && go test ./...
+$ cd examples/commands/custom && go test . ./gen
 ok  	examples/commands/custom	0.468s
-?   	examples/commands/custom/cmd/fakeapi	[no test files]
-?   	examples/commands/custom/cmdlist	[no test files]
-?   	examples/commands/custom/fakeapi	[no test files]
 ok  	examples/commands/custom/gen	0.205s
-?   	examples/commands/custom/names	[no test files]
 ```
 
 `go test -update` rewrites the `tryit/` files; `ds refresh` copies them here.
 
 ## Pitfalls
 
-- **`c.Call` of a missing object is an error** (`widget show found nothing`), never a `Result` of `null`; `showWidget` turns it into its own message with `errors.As`.
+- **`c.Call` of a missing object is an error** (`widget show found nothing`), never a `Result` of `null`; `showWidget` words it anew.
 - **A dry run fills nothing** (`c.Query`, `c.Call`, `c.CallAll`): check `c.DryRun()` first, as `whereami` does.
-- **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` would refuse every key.
+- **A hook without `NeedsSecrets` sees `[redacted]`.**
 - **An answer's unselected field is dropped**: a fake `Send` may answer whole rows.
 - **An added command takes only the words its `Positional` names** ([`CustomSpec`](generator.md#custom-commands)); the handler checks for fewer (`len(c.Args)`).
 - **`*Ctx` is not a `context.Context`**: its `Value(name)` resolves a list value. Pass `c.Context` where one is needed.
 
 ## Related
 
-- [Values and lookups](values.md): values, list lookups and their order.
-- [Which extension point?](../choosing/commands-extension-point.md): add, replace, wrap, hook, `Value` or `Format`.
-- [Generator reference](generator.md): custom commands, hooks and translation flags.
-- [Output and secrets](output.md): formats, masking and `go` renderers.
-- [Agents and scripts](agents.md#exit-codes): the exit codes.
+- [Values and lookups](values.md)
+- [Which extension point?](../choosing/commands-extension-point.md)
+- [Generator reference](generator.md)
+- [Output and secrets](output.md)
+- [Exit codes](agents.md#exit-codes)
 
 <!-- ds:def id=custom-out-exists-7jcqdnee file=examples/commands/custom/tryit/exists.txt pick=file -->
 <!-- ds:def id=custom-out-exec-g3yac2cx file=examples/commands/custom/tryit/exec.txt pick=file -->

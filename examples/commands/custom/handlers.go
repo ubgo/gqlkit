@@ -141,7 +141,10 @@ func rotateKey(c *commands.Ctx) error {
 		return err
 	}
 	res, err := c.Call(names.CommandSetKey, map[string]any{"id": c.Args[0], "key": key})
-	if err != nil || res == nil {
+	if err != nil || res == nil { // res is nil on --dry-run
+		return err
+	}
+	if err := res.Partial(); err != nil { // an error beside the answer: do not say it was rotated
 		return err
 	}
 	return c.Print(rotation{Widget: c.Args[0], RotatedAt: c.Now().UTC().Format(time.RFC3339), Command: c.Name()})

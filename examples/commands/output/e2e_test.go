@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
@@ -18,6 +20,7 @@ import (
 	"tryit"
 
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // The end-to-end test builds the acme-env binary and runs every command
@@ -116,6 +119,19 @@ func TestExitCodes(t *testing.T) {
 		if out, code := run(t, srv.URL, nil, tc.args...); code != tc.code {
 			t.Errorf("%v: exit %d, want %d\n%s", tc.args, code, tc.code, out)
 		}
+	}
+}
+
+// TestValueWithAnError: a script that reads an empty value is told that the
+// answer was not whole, though the handler looks at the value alone.
+func TestValueWithAnError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"data":{"variable":{"key":"LOG_LEVEL","value":null,"secret":false}},"errors":[{"message":"the store is down","extensions":{"code":"STORE_DOWN"}}]}`)
+	}))
+	t.Cleanup(srv.Close)
+	out, code := run(t, srv.URL, nil, "variable", "value", "LOG_LEVEL", "--project", fakeapi.Project)
+	if want := "\n" + `{"code":"STORE_DOWN","message":"the store is down","exit":11}` + "\n"; code != commandspec.ExitPartial || out != want {
+		t.Errorf("exit %d, %q, want 11, %q", code, out, want)
 	}
 }
 

@@ -1,4 +1,4 @@
-# docsync ledger format=2 extract=6 repo=gqlkit commit=9d3986f scanned_at=2026-12-23T23:36:41Z
+# docsync ledger format=2 extract=6 repo=gqlkit commit=4f95840 scanned_at=2026-12-24T02:29:23Z
 id	repo	kind	file	symbol	lines	hash	owner	stability	env	args
 adminswitch-nfgm6yc6	gqlkit	func	examples/commands/acme/gen/main.go	adminSwitch	203-210	8352a928b2f6e6ab6590cfd55f733cbe7df2dc46a1ef205238c51712f4864930		stable		id=adminswitch-nfgm6yc6
 behaviour-smk5f986	gqlkit	func	examples/commands/acme/gen/main.go	behaviour	110-137	41223c64653f7c0b826d59d489fc8d401269d9f29135c08c2805cf4317e1bb8e		stable		id=behaviour-smk5f986
@@ -6,8 +6,8 @@ custom-appvalue-v4vahuf8	gqlkit	func	examples/commands/custom/main.go	appValue	7
 custom-audit-592k85gm	gqlkit	func	examples/commands/custom/hooks.go	audit	21-33	16323d87dfce3366353f9a6057c1310fdf22f26c73282146e5021022acddc91d		stable		id=custom-audit-592k85gm
 custom-checkkey-ssurm5kx	gqlkit	func	examples/commands/custom/hooks.go	checkKey	39-45	5467aef52cad0ec1fac88b9e092cd578f64f74e8c3fdf87b05abab0846a62c39		stable		id=custom-checkkey-ssurm5kx
 custom-custom-qatb5sd9	gqlkit	func	examples/commands/custom/gen/main.go	custom	169-197	c91ea6164add2a74a78d549ffd9ee618f0741bcac6ddad1ccb4fb930a3461cc2		stable		id=custom-custom-qatb5sd9
-custom-deletewidget-nq7jstpu	gqlkit	func	examples/commands/custom/handlers.go	deleteWidget	178-191	0760f9eb4b10110d55f3ca80083e5df92ad2db2af7cafc6c934fe34caa4e887d		stable		id=custom-deletewidget-nq7jstpu
-custom-execprogram-une5amye	gqlkit	func	examples/commands/custom/handlers.go	execProgram	153-172	2a32be47cb6ab851e6f6f57a0606a2e2dcb415c6fcb983eee8b3bb5b72d4f5ea		stable		id=custom-execprogram-une5amye
+custom-deletewidget-nq7jstpu	gqlkit	func	examples/commands/custom/handlers.go	deleteWidget	181-194	0760f9eb4b10110d55f3ca80083e5df92ad2db2af7cafc6c934fe34caa4e887d		stable		id=custom-deletewidget-nq7jstpu
+custom-execprogram-une5amye	gqlkit	func	examples/commands/custom/handlers.go	execProgram	156-175	2a32be47cb6ab851e6f6f57a0606a2e2dcb415c6fcb983eee8b3bb5b72d4f5ea		stable		id=custom-execprogram-une5amye
 custom-extensions-ndnsgb3a	gqlkit	func	examples/commands/custom/gen/main.go	extensions	145-165	08928caf1e8795a9e97b10867e476f13ae6f7d6d5f51c8c73a898eca381df8f7		stable		id=custom-extensions-ndnsgb3a
 custom-lookups-84v74mxr	gqlkit	func	examples/commands/custom/gen/main.go	lookups	102-118	ee0a4ce5564f5dfa7ef743880a6303f1f8cc262fffaed98d017d2bba9c561560		stable		id=custom-lookups-84v74mxr
 custom-newapp-kjz3yan4	gqlkit	func	examples/commands/custom/main.go	newApp	45-68	9714c854139e04a08ed690f4de72066d6150d56f8c4ba1b8112e9b0a053c70a4		stable		id=custom-newapp-kjz3yan4
@@ -35,8 +35,8 @@ custom-out-show-missing-n9gdqb5k	gqlkit	file	examples/commands/custom/tryit/show
 custom-out-whereami-app-xw73jg68	gqlkit	file	examples/commands/custom/tryit/whereami-app.txt	file	1-2	e76c22f3fca02feafb852f0ccc8300359874662fdcbcb9971c4121705c2bb9f3		stable		file=examples/commands/custom/tryit/whereami-app.txt id=custom-out-whereami-app-xw73jg68 pick=file
 custom-out-whereami-fallback-9cdu6c58	gqlkit	file	examples/commands/custom/tryit/whereami-fallback.txt	file	1-2	c1f7864be4544acd0b3192035a2c7274da646314dcf6ff69ca47d168b325d8b1		stable		file=examples/commands/custom/tryit/whereami-fallback.txt id=custom-out-whereami-fallback-9cdu6c58 pick=file
 custom-out-whereami-flag-over-app-ggxyn2xb	gqlkit	file	examples/commands/custom/tryit/whereami-flag-over-app.txt	file	1-2	417244f2cb087ff59a9192d6b46bf59a521a982a7068bf336dd2efdffa19fd0d		stable		file=examples/commands/custom/tryit/whereami-flag-over-app.txt id=custom-out-whereami-flag-over-app-ggxyn2xb pick=file
-custom-rotatekey-389qb98a	gqlkit	func	examples/commands/custom/handlers.go	rotateKey	127-148	02544b2d4f99a0c4f9bb3cb900989c4ce8beb689249e51dcb29a3cdf02771c0c		stable		id=custom-rotatekey-389qb98a
-custom-session-run-4s8qpt7y	gqlkit	func	examples/commands/custom/main_test.go	session.run	68-85	0e580bcd4fa1dfd4e899551bdb981ec96c02057a1c35646f4b010d1adcdbc9b7		stable		id=custom-session-run-4s8qpt7y
+custom-rotatekey-389qb98a	gqlkit	func	examples/commands/custom/handlers.go	rotateKey	127-151	78d5dd5dcc4d9cc10bb1a0f213ce0aaf85435bff11fdd46164df6f28c2e2e0f6		stable		id=custom-rotatekey-389qb98a
+custom-session-run-4s8qpt7y	gqlkit	func	examples/commands/custom/main_test.go	session.run	69-86	0e580bcd4fa1dfd4e899551bdb981ec96c02057a1c35646f4b010d1adcdbc9b7		stable		id=custom-session-run-4s8qpt7y
 custom-showwidget-wubjchvn	gqlkit	func	examples/commands/custom/handlers.go	showWidget	79-93	7578b16cff761a4061bf5cd5fe41d381459dc3eb4909aa99f9502c45ce06f679		stable		id=custom-showwidget-wubjchvn
 custom-spelling-bct2jfc5	gqlkit	func	examples/commands/custom/hooks.go	spelling	50-59	c0fd8b7550466c268ea4e341c8de2d872fc988ca4de9e738bad9f4a8cf08745f		stable		id=custom-spelling-bct2jfc5
 custom-values-2eh3k3t4	gqlkit	func	examples/commands/custom/gen/main.go	values	74-97	10a403ec163ac2b487dcb97828de27b8224b5b1f4d7a4d4252db152c1e46891a		stable		id=custom-values-2eh3k3t4
@@ -84,4 +84,4 @@ startmain-qpr83tq5	gqlkit	const	examples/commands/start/main.go	commands	5-34	e9
 thecall-74qrwg3s	gqlkit	func	examples/commands/acme/gen/main.go	main	24-46	904e6689d99a787c024b4bc1aeaec5d24292f68a5ad676b4da1847b34a32d7b8		stable		id=thecall-74qrwg3s span=+22
 tokens-82rkm42g	gqlkit	func	examples/commands/output/gen/main.go	tokens	144-153	bcec52f37066579ac0e243592aeeaf7360e7e394ca5658b65aa54fdbd0ce46cc		stable		id=tokens-82rkm42g
 variabletable-7rmspu3p	gqlkit	func	examples/commands/output/gen/main.go	variableTable	101-107	1ec2c8ea5e08b89b3b79a94254ca45917244233811fc482542595ee3bf5d654f		stable		id=variabletable-7rmspu3p
-variablevalue-96c7vvj4	gqlkit	func	examples/commands/output/main.go	variableValue	138-155	56dca3694b37bae0c98fcf3a4bcbb3ff83d78b7ead6a67508aed7db4f72b76d2		stable		id=variablevalue-96c7vvj4
+variablevalue-96c7vvj4	gqlkit	func	examples/commands/output/main.go	variableValue	139-156	56dca3694b37bae0c98fcf3a4bcbb3ff83d78b7ead6a67508aed7db4f72b76d2		stable		id=variablevalue-96c7vvj4

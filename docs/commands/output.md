@@ -435,7 +435,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 A custom command gets real values from `Ctx.Call`, so it applies the mode itself: `Ctx.MaskSecrets()` says whether it is on, `Ctx.Mask()` is the text.
 
 <!-- ds:block id=variablevalue-96c7vvj4 -->
-**variableValue** · [`examples/commands/output/main.go:138-155`](../../examples/commands/output/main.go#L138-L155)
+**variableValue** · [`examples/commands/output/main.go:139-156`](../../examples/commands/output/main.go#L139-L156)
 
 ```go
 func variableValue(c *commands.Ctx) error {

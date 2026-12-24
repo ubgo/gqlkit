@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -263,6 +264,30 @@ func TestExitCodes(t *testing.T) {
 	for code := range commandspec.ExitNames {
 		if code != commandspec.ExitInterrupted && !documented[code] {
 			t.Errorf("exit %d has no row", code)
+		}
+	}
+}
+
+// TestStatsOfAListThatIsNotWhole: the second page of the todos comes with an
+// error, so what todo stats counts is said not to be all of them.
+func TestStatsOfAListThatIsNotWhole(t *testing.T) {
+	page := `{"id":"1","text":"a","done":false,"user":{"id":"u1","name":"Alice"}}`
+	page = strings.Repeat(page+",", 99) + page
+	n := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if n++; n%2 == 1 {
+			_, _ = io.WriteString(w, `{"data":{"todos":[`+page+`]}}`)
+			return
+		}
+		_, _ = io.WriteString(w, `{"data":{"todos":[]},"errors":[{"message":"a part is down","extensions":{"code":"SHARD_DOWN"}}]}`)
+	}))
+	t.Cleanup(srv.Close)
+	for _, tc := range []struct{ flag, want string }{
+		{"--by-user=false", `{"open":100,"done":0}`}, {"--by-user", `{"Alice":{"open":100,"done":0}}`},
+	} {
+		r := newShell(t, srv.URL).run("", "todo", "stats", tc.flag)
+		if r.code != commandspec.ExitPartial || r.line() != tc.want || !strings.Contains(r.stderr, `"code":"SHARD_DOWN"`) {
+			t.Errorf("%s: exit %d %q %q, want 11 and %s", tc.flag, r.code, r.stdout, r.stderr, tc.want)
 		}
 	}
 }

@@ -133,7 +133,8 @@ type variable struct {
 
 // variableValue prints one variable's value alone. Ctx.Call returns real
 // values (no masking), so a custom command applies the agent mode itself:
-// Ctx.MaskSecrets says whether it is on, Ctx.Mask is the mask text.
+// Ctx.MaskSecrets says whether it is on, Ctx.Mask is the mask text. An
+// error beside the value ends the run with exit 11 after the print.
 // ds:def id=variablevalue-96c7vvj4
 func variableValue(c *commands.Ctx) error {
 	if len(c.Args) != 1 {

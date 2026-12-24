@@ -41,9 +41,11 @@ type invocation struct {
 	picked atomic.Pointer[askedSecrets]
 	// did is what the run did so far, cache what it looked up; both are
 	// shared by the goroutines of a handler (shared.go).
-	did   runFlags
-	cache *runCache
-	now   callTime // the time of the calls being gathered (clock)
+	did runFlags
+	// notWhole are the answers the app's Go code got that are not whole.
+	notWhole notWholes
+	cache    *runCache
+	now      callTime // the time of the calls being gathered (clock)
 	// busy has the lookups on their way and the print being drawn.
 	busy *keyedLock
 	// printInside is the error of a print asked for inside the one being

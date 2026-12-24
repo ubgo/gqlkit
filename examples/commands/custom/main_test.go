@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"flag"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -209,6 +210,30 @@ func TestLookupsAreSentOncePerRun(t *testing.T) {
 	}
 	if got := strings.Join(fields, ","); got != "currentAccessKey,projectBySlug,widgets" {
 		t.Fatalf("requests: %s", got)
+	}
+}
+
+// TestAnAnswerWithErrors: the server answers with data and an error. No
+// handler says that all is well: a key that was not set is not "rotated", and
+// what is printed of a widget ends with the error's line and exit 11.
+func TestAnAnswerWithErrors(t *testing.T) {
+	for _, tc := range []struct{ name, data, want string }{
+		{"rotate-key", `{"setWidgetKey":false}`, `{"code":"STORE_READ_ONLY","message":"key store is read-only (the change had run)","exit":11}` + "\n"},
+		{"show", `{"widget":{"id":"w1","name":"Bolt","color":null,"paintedBy":null}}`, `{"id":"w1","name":"Bolt","color":"","paintedBy":null,"url":"https://widgets.example.com/w/w1"}` + "\n" + `{"code":"STORE_READ_ONLY","message":"key store is read-only","exit":11}` + "\n"},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = io.WriteString(w, `{"data":`+tc.data+`,"errors":[{"message":"key store is read-only","extensions":{"code":"STORE_READ_ONLY"}}]}`)
+		}))
+		t.Cleanup(srv.Close)
+		s := &session{t: t, url: srv.URL}
+		args := []string{"widget", tc.name, "w1"}
+		if tc.name == "rotate-key" {
+			args = append(args, "--key-stdin", "--yes")
+		}
+		r := s.run(call{env: map[string]string{envWorkspace: "ws_acme"}, stdin: "the-new-key-1234567\n", args: args})
+		if r.code != commandspec.ExitPartial || r.output != tc.want {
+			t.Errorf("%s: exit %d\n%swant\n%s", tc.name, r.code, r.output, tc.want)
+		}
 	}
 }
 

@@ -25,6 +25,9 @@ type Result struct {
 	data    any
 	command *commandspec.Command
 	partial *Error
+	// held is partial as the run keeps it for the app's Go code (hand); a
+	// copy of the Result shares it. nil: the runner's own Result.
+	held *notWhole
 	// items marks the items of every page a paged run collected: printed
 	// as a list, never put back under the command's field; pages are the
 	// pages they came from (the output stage masks a page).
@@ -48,11 +51,16 @@ func (r *Result) Decode(v any) error {
 // whose pages the server said go on but could not be followed (code
 // paging_cut or paging_loop; an answer with errors has the server's code,
 // or partial when it gave none). c.Print of the Result returns it
-// after printing; a handler that reads the items itself (a count, a
-// report) checks it so a cut list is not taken as the whole one.
+// after printing. A handler that stops for it (a change that failed must not
+// be told as done) returns it; one that asks and goes on has decided that the
+// run is fine without. An answer whose handler did neither ends the run with
+// this error, after what the handler printed.
 func (r *Result) Partial() error {
 	if r == nil || r.partial == nil {
 		return nil
+	}
+	if r.held != nil {
+		return r.held.give()
 	}
 	return r.partial
 }
@@ -102,7 +110,7 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 			return err
 		}
 		inv.asked = true
-		return inv.app.handlers[c.Name](ctx)
+		return inv.codeEnded(inv.app.handlers[c.Name](ctx))
 	}
 	replaced := c.Custom != nil && c.Custom.Mode == commandspec.ModeReplace
 	p, err := inv.admitGenerated(cc, c, ctx.Args, replaced)
@@ -114,18 +122,15 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 	if replaced {
 		ctx.Args = p.words
 		inv.replaced = p
-		return inv.app.handlers[c.Name](ctx)
+		return inv.codeEnded(inv.app.handlers[c.Name](ctx))
 	}
 	if w, ok := inv.app.wrappers[c.Name]; ok {
 		ctx.Args = p.words
-		res, err := w(ctx, func() (*Result, error) { return inv.sendGenerated(p, false) })
-		if err != nil {
-			return err
+		res, err := w(ctx, func() (*Result, error) { return inv.hand(inv.sendGenerated(p, false)) })
+		if err == nil && res != nil {
+			err = inv.printResult(c, res)
 		}
-		if res == nil {
-			return nil
-		}
-		return inv.printResult(c, res)
+		return inv.codeEnded(err)
 	}
 	res, err := inv.sendGenerated(p, true)
 	if err != nil || res == nil {

@@ -126,6 +126,11 @@ func (c *Ctx) RequireValue(name string) (string, error) {
 // generated command does (errors.As to an *Error with Code
 // commandspec.CodeNotFound tells it apart). A command or an argument the
 // list does not have is an "internal" error.
+//
+// An answer with data and errors is a Result, with no error here: a Print of
+// the Result returns its exit-11 error, Result.Partial gives it. When the
+// handler did neither and returns no error of its own, the run still ends with
+// it: the first such answer's, whichever goroutine asked.
 func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 	cmd, cl, err := c.prepareCall("Ctx.Call", name, vars, nil)
 	if err != nil {
@@ -142,7 +147,7 @@ func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 	if c.inv.g.dryRun {
 		return nil, c.inv.dryRunCall(cmd, cl, paged)
 	}
-	return c.inv.fetch(cmd, cl, paged)
+	return c.inv.hand(c.inv.fetch(cmd, cl, paged))
 }
 
 // CallAll runs a paged generated command as Call does and follows every
@@ -154,8 +159,8 @@ func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 // returns a nil Result. A command that is not paged is an "internal"
 // error. Pages the server said go on but that could not be followed (no
 // next cursor, a page the server calls not the last though it is empty, a
-// cursor given twice, 100 pages in a row without an item) keep the items read,
-// and Result.Partial reports the exit-11 error.
+// cursor given twice, 100 pages in a row without an item) keep the items read:
+// the Result is not whole, which ends the run with exit 11 as in Call.
 func (c *Ctx) CallAll(name string, vars map[string]any) (*Result, error) {
 	cmd, cl, err := c.prepareCall("Ctx.CallAll", name, vars, &pageRun{})
 	if err != nil {
@@ -173,7 +178,7 @@ func (c *Ctx) CallAll(name string, vars map[string]any) (*Result, error) {
 		first.vars = p.firstVars()
 		return nil, c.inv.printDryRun(cmd, &first)
 	}
-	return collect(p)
+	return c.inv.hand(collect(p))
 }
 
 // prepareCall finds a generated command by name and builds its call from
