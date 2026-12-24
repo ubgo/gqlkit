@@ -129,7 +129,7 @@ func TestADocumentsOwnDefaultByHand(t *testing.T) {
 				text = llmsSection(text, "acme", c.Name)
 			}
 			_, says, _ := strings.Cut(text, "default ")
-			if got := strings.TrimSpace(says[:min(len(says), 1)]); got != want && !(want == "" && !strings.Contains(text, "default 3")) {
+			if got := strings.TrimSpace(says[:min(len(says), 1)]); got != want && (want != "" || strings.Contains(text, "default 3")) {
 				t.Errorf("document%s: %v says default %q, a run uses %q\n%s", own, args, got, want, text)
 			}
 		}

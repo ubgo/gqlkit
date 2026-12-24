@@ -446,57 +446,59 @@ type Query { look(zone: ID!): P  fill(zone: ID!): P  both(zone: ID!, near: ID): 
 			return nil
 		}))
 	}
-	for _, tc := range []struct{ line, app, want string }{
-		{"fill --zone z1", "", `{"zone":"z1"}`},
-		{"fill --zone z1", "za", `{"zone":"z1"}`},
-		{"fill", "za", `{"zone":"za"}`},
-		{"fill", "", "zone is not set; give it with --zone, or the app's settings"},
-		{"both --zone z1", "", `{"near":"z1","zone":"z1"}`},
-		{"both --zone z1 --near z2", "", `{"near":"z2","zone":"z1"}`},
-		{"both --near z2", "za", `{"near":"z2","zone":"za"}`},
-		{"reads --zone z1", "", `{"placeId":"in z1","zone":"z1"}`},
-		{"reads --zone z1 --place-id p", "", `{"placeId":"p","zone":"z1"}`},
-		{"reads --place-id p", "za", `{"placeId":"p","zone":"za"}`},
-		{"other --zone z1", "", `{"zone":"z1"}`}, // the argument's own: the lookup has no zone
-		{"other --zone z1", "za", `{"placeId":"in za","zone":"z1"}`},
-		{"other --zone z1 --place-id p", "za", `{"placeId":"p","zone":"z1"}`},
-		{"word z1", "", `{"zone":"z1"}`},
-		{"word --zone z1", "za", `{"zone":"z1"}`},
-		{"word", "za", `{"zone":"za"}`},
+	// What is typed and the app's setting: what is sent, or the refusal.
+	for in, want := range map[[2]string]string{
+		{"fill --zone z1", ""}:                 `{"zone":"z1"}`,
+		{"fill --zone z1", "za"}:               `{"zone":"z1"}`,
+		{"fill", "za"}:                         `{"zone":"za"}`,
+		{"fill", ""}:                           "zone is not set; give it with --zone, or the app's settings",
+		{"both --zone z1", ""}:                 `{"near":"z1","zone":"z1"}`,
+		{"both --zone z1 --near z2", ""}:       `{"near":"z2","zone":"z1"}`,
+		{"both --near z2", "za"}:               `{"near":"z2","zone":"za"}`,
+		{"reads --zone z1", ""}:                `{"placeId":"in z1","zone":"z1"}`,
+		{"reads --zone z1 --place-id p", ""}:   `{"placeId":"p","zone":"z1"}`,
+		{"reads --place-id p", "za"}:           `{"placeId":"p","zone":"za"}`,
+		{"other --zone z1", ""}:                `{"zone":"z1"}`, // the argument's own: the lookup has no zone
+		{"other --zone z1", "za"}:              `{"placeId":"in za","zone":"z1"}`,
+		{"other --zone z1 --place-id p", "za"}: `{"placeId":"p","zone":"z1"}`,
+		{"word z1", ""}:                        `{"zone":"z1"}`,
+		{"word --zone z1", "za"}:               `{"zone":"z1"}`,
+		{"word", "za"}:                         `{"zone":"za"}`,
 	} {
+		line, app := in[0], in[1]
 		for _, custom := range []string{"", commandspec.ModeWrap} {
 			e := newEnv(t, list(custom))
 			e.fake.handlers["look"] = func(r gqlReq) (int, string, map[string]string) {
 				return 200, fmt.Sprintf(`{"data":{"look":{"id":"in %v"}}}`, r.Variables["zone"]), nil
 			}
-			name, _, _ := strings.Cut(tc.line, " ")
+			name, _, _ := strings.Cut(line, " ")
 			e.fake.on(name, `{"id":"ok"}`)
-			if tc.app != "" {
-				e.appValues["zone"] = tc.app
+			if app != "" {
+				e.appValues["zone"] = app
 			}
 			if custom != "" {
 				e.setup = func(a *App) {
 					a.Wrap("fill", func(c *Ctx, next func() (*Result, error)) (*Result, error) {
-						if v, _, err := c.Value("zone"); err != nil || !strings.Contains(tc.want, v) {
-							t.Errorf("%s: c.Value gives %q, %v", tc.line, v, err)
+						if v, _, err := c.Value("zone"); err != nil || !strings.Contains(want, v) {
+							t.Errorf("%s: c.Value gives %q, %v", line, v, err)
 						}
 						return next()
 					})
 				}
 			}
-			r := e.run("", strings.Fields(tc.line)...)
-			if !strings.HasPrefix(tc.want, "{") {
-				if r.code != commandspec.ExitUsage || !strings.Contains(r.stderr, tc.want+`"`) {
-					t.Errorf("%s: exit %d, want 2 saying %q: %s", tc.line, r.code, tc.want, r.stderr)
+			r := e.run("", strings.Fields(line)...)
+			if !strings.HasPrefix(want, "{") {
+				if r.code != commandspec.ExitUsage || !strings.Contains(r.stderr, want+`"`) {
+					t.Errorf("%s: exit %d, want 2 saying %q: %s", line, r.code, want, r.stderr)
 				}
 				continue
 			}
 			if r.code != 0 {
-				t.Errorf("%s (app %q): exit %d: %s", tc.line, tc.app, r.code, r.stderr)
+				t.Errorf("%s (app %q): exit %d: %s", line, app, r.code, r.stderr)
 				continue
 			}
-			if got, _ := lastSent(t, e, r, false); sentJSON(got) != tc.want {
-				t.Errorf("%s (app %q): sent %s, want %s", tc.line, tc.app, sentJSON(got), tc.want)
+			if got, _ := lastSent(t, e, r, false); sentJSON(got) != want {
+				t.Errorf("%s (app %q): sent %s, want %s", line, app, sentJSON(got), want)
 			}
 		}
 	}

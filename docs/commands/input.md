@@ -26,7 +26,7 @@ $ acme todo get 1 --json true
 {"code":"usage","message":"--json takes no word after it: give --json=true, or put the word after -- if it is one of its own","exit":2}
 ```
 
-Write `--json=true`. After `--` it is a word: `--replace -- p1 merge` passes `merge`. Any other word there is ordinary (`--replace p1`).
+Write `--json=true`. After `--` it is a word: `--replace -- p1 merge` passes `merge`. Any other word is ordinary (`--replace p1`).
 
 A flag that takes one value is given once: a second is refused. A switch may come twice with one value, not with two (`--all --all=false`). A list flag repeats, once per item; [`Flags.Lists.Comma`](generator.md#list-wide-settings) says which split at commas too. JSON never splits (`--sizes '{"w":1,"h":2}'`). A list of input objects takes JSON lists too, adding their items (`--sizes @sizes.json`); a list of lists or of any JSON takes one item each time.
 

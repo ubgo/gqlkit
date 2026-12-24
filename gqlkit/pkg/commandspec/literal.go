@@ -391,8 +391,8 @@ func TextFits(l *List, a *Arg, text string) bool { return (&checker{list: l}).va
 // flag would be, but is the value itself, never a file's name or "-".
 func (ck *checker) valueText(a *Arg, s string) string {
 	a = a.AsValue()
-	switch {
-	case a.Kind == ArgJSON || a.Kind == ArgObject:
+	switch a.Kind {
+	case ArgJSON, ArgObject:
 		var v any
 		if json.Unmarshal([]byte(s), &v) != nil {
 			return strconv.Quote(s) + " is not JSON (a value's text is the value itself, never a file or stdin to read)"
