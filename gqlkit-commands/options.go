@@ -95,11 +95,12 @@ type Settings struct {
 	Flags FlagNames
 	// Secrets are the secret answer fields by their name in the schema, for
 	// --select and api graphql. The value is the Boolean field beside it that
-	// says whether it is secret, "" when it always is.
+	// says whether it is secret, "" when it always is. A type whose field goes by
+	// another condition than the name's has its own: "Var.value".
 	Secrets map[string]string
 	// Public are the fields that are named as a secret one and are none,
 	// "Badge.token". Leads says which type a field gives, for the types on the
-	// way to those: {"query": {"badges": "Badge"}}. A field of a type they do
+	// way to those and to a type with its own condition: {"query": {"badges": "Badge"}}. A field of a type they do
 	// not know is masked by its name.
 	Public []string
 	Leads  map[string]map[string]string

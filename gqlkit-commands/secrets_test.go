@@ -397,3 +397,43 @@ func TestRawDocumentMasksByType(t *testing.T) {
 		}
 	}
 }
+
+// Two types have a secret field of one name, one of them only where the field
+// beside it says so: a raw document goes by the type's own condition, and by
+// "always" where it tells no type.
+func TestRawDocumentTakesATypesOwnCondition(t *testing.T) {
+	t.Parallel()
+	set := commands.Settings{
+		RawAPI: true, Mask: "XX", Secrets: map[string]string{"value": "", "Var.value": "secret"},
+		Leads: map[string]map[string]string{"query": {"vars": "Var"}},
+	}
+	for doc, want := range map[string]string{
+		"{ vars { value secret } }":                  `[{"value":"XX","secret":true},{"value":"plain","secret":false}]`,
+		"{ vars { value } }":                         `[{"value":"XX"},{"value":"XX"}]`, // nothing says that it is plain
+		"{ other: vars { value secret } }":           `[{"value":"XX","secret":true},{"value":"plain","secret":false}]`,
+		"{ reveal { value secret } }":                `[{"value":"XX","secret":true},{"value":"XX","secret":false}]`,
+		"{ any { value secret } }":                   `[{"value":"XX","secret":true},{"value":"XX","secret":false}]`,
+		"{ any { ... on Var { value secret } } }":    `[{"value":"XX","secret":true},{"value":"plain","secret":false}]`,
+		"{ any { ... on Reveal { value secret } } }": `[{"value":"XX","secret":true},{"value":"XX","secret":false}]`,
+	} {
+		key, _, _ := strings.Cut(strings.TrimPrefix(doc, "{ "), " ")
+		key = strings.TrimSuffix(key, ":")
+		rows := `[{"value":"hidden","secret":true},{"value":"plain","secret":false}]`
+		if !strings.Contains(doc, "secret") {
+			rows = `[{"value":"hidden"},{"value":"plain"}]`
+		}
+		var out, errs strings.Builder
+		app, err := commands.New(&cobra.Command{Use: "acme"}, set, commands.Options{Stdout: &out, Stderr: &errs, Terminal: &commands.Terminal{}, Send: func(contextOf, cobraCommand, commands.Request) (*commands.Response, error) {
+			return &commands.Response{Status: 200, Data: json.RawMessage(`{"` + key + `":` + rows + `}`)}, nil
+		}})
+		if err == nil {
+			err = app.Add()
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if code := app.Execute([]string{"api", "graphql", "--query", doc}); code != 0 || strings.TrimSpace(out.String()) != `{"`+key+`":`+want+`}` {
+			t.Errorf("%s: exit %d, %s%s, want %s", doc, code, out.String(), errs.String(), want)
+		}
+	}
+}

@@ -35,6 +35,9 @@ func (s Settings) secretsOf(document string) ([]SecretField, error) {
 				walk(f.SelectionSet, s.Leads[types[f]][f.Name], path, depth+1)
 				continue
 			}
+			if own, has := s.Secrets[types[f]+"."+f.Name]; has {
+				when = own
+			}
 			if !standsFor(fields, when) {
 				when = ""
 			}

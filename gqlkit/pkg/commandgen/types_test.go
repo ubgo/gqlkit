@@ -58,6 +58,30 @@ func TestTypes(t *testing.T) {
 	}
 }
 
+// TestOwnConditions: where two types have a secret field of one name and other
+// conditions, the settings say which type has which.
+func TestOwnConditions(t *testing.T) {
+	t.Parallel()
+	const sdl = `type Var { value: String! secret: Boolean! } type Reveal { value: String! } type Box { vars: [Var!]! }
+type Query { box: Box } type Mutation { reveal: Reveal }`
+	m, err := front(t, sdl, Config{}, Hook(func(m *Model) error {
+		m.App.Name, m.Secrets.Fields = "acme", []string{"Var.value", "Reveal.value"}
+		m.Secrets.When = map[string]string{"Var.value": "secret"}
+		return nil
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := m.g.settled.mountFile().source()
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Join(strings.Fields(string(b)), " ")
+	if want := `Secrets: map[string]string{ "Var.value": "secret", "value": "", }, Leads: map[string]map[string]string{ "Box": {"vars": "Var"}, "query": {"box": "Box"}, },`; !strings.Contains(text, want) {
+		t.Errorf("mount_gen.go lacks %s\n%s", want, b)
+	}
+}
+
 // TestArgsHoldFilledFlag: an argument a function fills and that has a flag of
 // its own is in the Args of a wrapper or a condition, since it can be typed.
 func TestArgsHoldFilledFlag(t *testing.T) {

@@ -9,13 +9,14 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
-// publicNames writes the fields that are named as a secret one and are none,
+// publicNames writes the names of the secret fields, the types with a condition
+// of their own, the fields that are named as a secret one and are none,
 // each named by a hook (checkPublicFields), and how a document gets to them.
 // --select and api graphql see a document without the schema, and would mask a
 // badge's token for a session's.
 func (p *plan) publicNames(f *goFile, secrets map[string]string) {
 	g := p.g
-	var public []string
+	var public, own []string // own: secret by another condition than the name's
 	reach := map[string]bool{}
 	for _, name := range sortedKeys(g.schema.Types) {
 		d := g.schema.Types[name]
@@ -26,12 +27,24 @@ func (p *plan) publicNames(f *goFile, secrets map[string]string) {
 			if _, named := secrets[x.Name]; !named {
 				continue
 			}
-			if _, secret := g.secretBy(d, x.Name); !secret {
-				public, reach[name] = append(public, name+"."+x.Name), true
+			key := name + "." + x.Name
+			switch when, secret := g.secretBy(d, x.Name); {
+			case !secret:
+				public, reach[name] = append(public, key), true
+			case when != secrets[x.Name] && d.Kind == ast.Object:
+				own, reach[name] = append(own, fmt.Sprintf("%q: %q,", key, when)), true
 			}
 		}
 	}
-	if len(public) == 0 {
+	f.p("Secrets: map[string]string{")
+	for _, line := range own {
+		f.p("%s", line)
+	}
+	for _, name := range sortedKeys(secrets) {
+		f.p("%q: %q,", name, secrets[name])
+	}
+	f.p("},")
+	if len(reach) == 0 {
 		return
 	}
 	for grown := true; grown; {
@@ -42,7 +55,9 @@ func (p *plan) publicNames(f *goFile, secrets map[string]string) {
 			}
 		}
 	}
-	f.p("Public: []string{%s},", quotedList(public))
+	if len(public) > 0 {
+		f.p("Public: []string{%s},", quotedList(public))
+	}
 	f.p("Leads: map[string]map[string]string{")
 	for _, name := range sortedKeys(reach) {
 		d := g.schema.Types[name]

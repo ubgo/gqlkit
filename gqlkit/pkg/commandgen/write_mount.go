@@ -126,11 +126,6 @@ func (p *plan) settings(f *goFile, describes, llms bool) {
 	f.p("Mask: %q,", l.Secrets.Mask)
 	p.flagNames(f)
 	if names := g.secretNames(); len(names) > 0 {
-		f.p("Secrets: map[string]string{")
-		for _, name := range sortedKeys(names) {
-			f.p("%q: %q,", name, names[name])
-		}
-		f.p("},")
 		p.publicNames(f, names)
 	}
 	if inputs := g.secretInputs(); len(inputs) > 0 {
