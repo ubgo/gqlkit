@@ -76,6 +76,8 @@ func (p *plan) baseType(name string, secret bool) string {
 		return "json.RawMessage"
 	case name == "ID":
 		return "commands.ID"
+	case g.saidText(name):
+		return p.typeNames[name]
 	}
 	return "string"
 }
@@ -173,9 +175,13 @@ func (p *plan) planTypes() error {
 	p.typeNames = map[string]string{}
 	p.vars, p.argTypes, p.inputTypes = map[*commandspec.Command]*goType{}, map[*commandspec.Command]*goType{}, map[string]*goType{}
 	p.results, p.rows = map[*commandspec.Command]string{}, map[*commandspec.Command]string{}
-	enums := p.usedEnums()
+	enums, scalars := p.usedTypes()
 	for _, d := range enums {
 		p.typeNames[d.Name] = n.name(exported(d.Name), "Enum", "the enum "+d.Name)
+	}
+	for _, d := range scalars {
+		p.typeNames[d.Name] = n.name(exported(d.Name), "Scalar", "the scalar "+d.Name)
+		p.scalars = append(p.scalars, d.Name)
 	}
 	for _, d := range p.objects {
 		p.typeNames[d.Name] = n.name(exported(d.Name), "Input", "the input type "+d.Name)
@@ -197,8 +203,10 @@ func (p *plan) planTypes() error {
 	return joinErrors(n.errs)
 }
 
-// usedEnums are the enums of the arguments and the answers, by name.
-func (p *plan) usedEnums() []*ast.Definition {
+// usedTypes are the enums of the arguments and the answers, by name, and the
+// scalars Config.Scalars reads as text: each is a Go type of its own, so that
+// one kind of id cannot stand where another belongs.
+func (p *plan) usedTypes() (enums, scalars []*ast.Definition) {
 	g := p.g
 	used := map[string]bool{}
 	var walk func(set ast.SelectionSet)
@@ -233,13 +241,14 @@ func (p *plan) usedEnums() []*ast.Definition {
 			used[v.Type.Name()] = true
 		}
 	}
-	var out []*ast.Definition
 	for _, name := range sortedKeys(used) {
 		if g.kindOf(name) == commandspec.ArgEnum {
-			out = append(out, g.schema.Types[name])
+			enums = append(enums, g.schema.Types[name])
+		} else if g.saidText(name) {
+			scalars = append(scalars, g.schema.Types[name])
 		}
 	}
-	return out
+	return enums, scalars
 }
 
 // enumType names a constant for each value: ColorRed. Two that would be one
@@ -340,6 +349,9 @@ func (p *plan) flagType(t *ast.Type) *ast.Type {
 // typesFile writes types_gen.go.
 func (p *plan) typesFile() *goFile {
 	f := newGoFile(p.m.Package)
+	for _, name := range p.scalars {
+		f.p("// %s is the scalar %s, a text.\ntype %s string\n", p.typeNames[name], name, p.typeNames[name])
+	}
 	for _, e := range p.enumTypes {
 		f.p("// %s is the enum %s.\ntype %s string\n", e.name, e.graphql, e.name)
 		if len(e.values) > 0 {

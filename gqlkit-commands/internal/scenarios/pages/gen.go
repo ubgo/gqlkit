@@ -21,6 +21,7 @@ func Lists() []harness.List {
 func hook(m *commandgen.Model) error {
 	m.App = commandspec.App{Name: "pages", Summary: "Pages and tables"}
 	m.Secrets.Fields = []string{"Key.id", "Crate.codes"}
+	m.Secrets.Public = []string{"*.id"}
 	errs := hooks.Renames(m, map[string]string{"events": "event list", "users": "user list", "orders": "order list", "crates": "crate list", "feed": "feed", "notes": "note list", "items": "item list", "media": "medium list", "widgets": "widget list", "widget": "widget get", "createWidget": "widget create", "createCrate": "crate create"})
 	// feed is not paged: a page would replace the default of its page object.
 	for field, spec := range map[string]commandspec.PagingSpec{

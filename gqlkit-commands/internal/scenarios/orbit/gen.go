@@ -77,6 +77,7 @@ func shape(m *commandgen.Model) error {
 }
 
 func secrets(m *commandgen.Model) error {
+	m.Secrets.Public = []string{"Note.value"}
 	m.Secrets.Fields = []string{
 		"Variable.value", "Credential.token", "SshKey.privateKey", "Session.token", "Environment.deployKey", "Project.deployKey",
 		"Project.pin", "Project.ratio", "Project.meta", "Project.codes", "Project.matrix", "Query.recoveryCodes", "Query.masterKey",
@@ -129,6 +130,7 @@ func valued(variant string) func(m *commandgen.Model) error {
 		m.App = commandspec.App{Name: "orbit2", Summary: "Orbit, with values"}
 		m.Secrets.Mask = "***"
 		m.Secrets.Fields = []string{"Variable.value", "Credential.token", "SshKey.privateKey", "Session.token", "Project.deployKey", "Environment.deployKey", "Query.masterKey"}
+		m.Secrets.Public = []string{"Note.value"}
 		errs := []error{
 			m.Document("AtlasKey", `{ project(slug: "atlas") { deployKey } }`), m.Document("Master", "{ masterKey }"),
 			m.Fill(m.Field("deploysWithKey"), "deployKey", "DeployKey"),

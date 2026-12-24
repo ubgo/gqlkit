@@ -219,6 +219,18 @@ func StringFlag(cmd *cobra.Command, name, doc string) *Flag[string] {
 	return newFlag(e, func(text string) (string, error) { return text, nil })
 }
 
+// As is a flag of a text as a Go type of its own, a custom scalar's.
+func As[T ~string](f *Flag[string]) *Flag[T] {
+	return &Flag[T]{
+		entry: f.entry,
+		one:   func(text string) (T, error) { return T(text), nil },
+		all: func(texts []string) (T, error) {
+			v, err := f.all(texts)
+			return T(v), err
+		},
+	}
+}
+
 // IDFlag is an ID: a text that is not blank.
 func IDFlag(cmd *cobra.Command, name, doc string) *Flag[ID] {
 	return newFlag(newEntry(cmd, name, doc, "string"), readID)

@@ -305,8 +305,8 @@ type LoginVars struct{}
 
 // LoginResult is the answer of `repro login`.
 type LoginResult struct {
-	Token *string `json:"token,omitzero"`
-	User  *string `json:"user,omitzero"`
+	Token *commands.Secret `json:"token,omitzero"`
+	User  *string          `json:"user,omitzero"`
 }
 
 // LogoutVars are the variables of `repro logout`.

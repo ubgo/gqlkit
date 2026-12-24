@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // The generator promises that whatever a schema or a hook says, what it writes
@@ -237,6 +238,22 @@ func goIn(t *testing.T, dir string, args ...string) {
 	}
 }
 
+// textScalars reads every custom scalar of a schema as text.
+func textScalars(t *testing.T, cfg Config) map[string]string {
+	t.Helper()
+	res, err := Build(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]string{}
+	for name, d := range res.Model.Schema.Types {
+		if d.Kind == ast.Scalar && !d.BuiltIn {
+			out[name] = commandspec.ArgString
+		}
+	}
+	return out
+}
+
 // TestEverythingCompiles writes and compiles the package of every schema with
 // no settings, with the names of GroupVerb, and with every argument set in
 // every way.
@@ -264,16 +281,26 @@ func TestEverythingCompiles(t *testing.T) {
 		put(name, cfg)
 		cfg.Naming, cfg.InputObjects.Flatten = Naming{Command: GroupVerb()}, commandspec.Ptr(2)
 		put(name+", grouped", cfg)
+		if cfg.Scalars = textScalars(t, cfg); len(cfg.Scalars) > 0 {
+			put(name+", each scalar a text", cfg)
+		}
 	}
 	front := filepath.Join(t.TempDir(), "front.graphql")
 	if err := os.WriteFile(front, []byte(frontSDL), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, schema := range []string{front, "testdata/words/schema.graphql", "testdata/shapes/schema.graphql"} {
+	ids := filepath.Join(t.TempDir(), "ids.graphql")
+	if err := os.WriteFile(ids, []byte(idsSDL), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, schema := range []string{front, ids, "testdata/words/schema.graphql", "testdata/shapes/schema.graphql"} {
 		cfg := scalars()
 		cfg.Schema, cfg.Package, cfg.InputObjects.Flatten = []string{schema}, "list", commandspec.Ptr(2)
 		if schema != front {
 			cfg.Scalars = nil
+		}
+		if schema == ids {
+			cfg.Scalars = textScalars(t, cfg)
 		}
 		for turn := range ways {
 			var first []Option

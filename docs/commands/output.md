@@ -255,7 +255,9 @@ $ acme-env token list --select 'alias: token'
 
 In Go a secret field is a `commands.Secret`, which prints `[redacted]` however it is printed or logged ([more](runner.md#secrets-in-go)).
 
-Two things are masked too much rather than too little. Under `--select` and in `api graphql` a field is recognised by its name, so a public field with the name of a secret one is masked as well. And a value whose `When` field was not asked for is treated as secret.
+Another type may have a field of the same name. The generator does not guess whether that one is secret: it fails until a hook says so for each, in `Secrets.Fields` or in `Secrets.Public`, and prints the two lines to paste. `"*.value"` in `Public` is every `value` that `Fields` does not name. With that said, `--select` and `api graphql` tell the types apart.
+
+Where a document does not tell the type, as below an interface, the name decides. A value whose `When` field was not asked for is treated as secret.
 
 ## Step 6 — Mask every secret for an agent
 

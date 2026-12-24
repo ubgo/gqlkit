@@ -32,7 +32,7 @@ var clashing = []struct{ one, others setting }{
 
 // fits says whether a setting can stand on a kind.
 func fits(one setting, k kind) bool {
-	text := k.is("String") || k.is("Opaque")
+	text := k.is("String") || k.is("Opaque") || k.is("Zip")
 	list := strings.HasPrefix(k.typ, "[")
 	switch one {
 	case positional:

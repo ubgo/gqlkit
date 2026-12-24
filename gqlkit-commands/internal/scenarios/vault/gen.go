@@ -52,6 +52,7 @@ func scope(m *commandgen.Model) error {
 
 func secrets(m *commandgen.Model) error {
 	m.Secrets.Fields = []string{"Variable.value", "AccessKey.token"}
+	m.Secrets.Public = []string{"Change.value"}
 	m.Secrets.When = map[string]string{"Variable.value": "secret"}
 	m.Field("setVariable").Arg("value").Secret = true
 	export, key := m.Field("exportVariables"), m.Field("createAccessKey")

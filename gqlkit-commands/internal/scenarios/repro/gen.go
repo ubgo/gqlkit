@@ -32,7 +32,7 @@ var byOffset = commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "l
 func hook(m *commandgen.Model) error {
 	m.App = commandspec.App{Name: "repro", Summary: "One command per finding"}
 	m.RootFlags = []string{"project"}
-	m.Secrets.Fields = []string{"Account.token"}
+	m.Secrets.Fields = []string{"Account.token", "Login.token"}
 	c := m.Field("label")
 	c.Arg("labels").Default, c.Arg("m").Default, c.Arg("h").Default = map[string]any{"by": "cli"}, []any{[]any{1, 2}}, []any{"OK", "DOWN"}
 	c = m.Field("store")

@@ -122,15 +122,15 @@ func scopes() []h.Step {
 	}
 }
 
-// raw are documents a person writes: a field is known by its name alone.
+// raw are documents a person writes: a field is known by its type.
 func raw() []h.Step {
 	const where = `(projectId: "p_web", environmentId: "e1")`
 	return []h.Step{
 		h.Ln("a raw document", "api graphql --query").Exits(0).Each(
 			h.V(`'{ variables`+where+` { key value secret } }' --jq '.variables | map(.value)'`).Prints(`["https://api.example.com","`+mask+`","info","`+mask+`"]`+"\n"),
 			h.V(`'{ variables`+where+` { v: value } }'`).Never("info").Shows(mask),
-			// History.value is public and has the name of a secret field.
-			h.V(`'{ changes`+where+` { key value } }'`).JSON(`{"changes":[{"key":"LOG_LEVEL","value":"`+mask+`"}]}`)),
+			// Change.value is public, a hook says so, and has the name of a secret field.
+			h.V(`'{ changes`+where+` { key value } }'`).JSON(`{"changes":[{"key":"LOG_LEVEL","value":"from debug to info"}]}`)),
 	}
 }
 

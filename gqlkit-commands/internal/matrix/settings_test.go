@@ -167,7 +167,7 @@ func (c combo) apply(m *commandgen.Model, cmd *commandspec.Command) error {
 func config(schema string) commandgen.Config {
 	return commandgen.Config{
 		Schema: []string{schema}, Package: "cmdlist", InputObjects: commandgen.InputObjects{Flatten: commandspec.Ptr(2)},
-		Scalars: map[string]string{"DateTime": commandspec.ArgTime, "JSON": commandspec.ArgJSON},
+		Scalars: map[string]string{"DateTime": commandspec.ArgTime, "JSON": commandspec.ArgJSON, "Zip": commandspec.ArgString},
 	}
 }
 

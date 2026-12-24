@@ -114,9 +114,7 @@ func (c *Ctx) sendRaw(req Request) error {
 	if c.DryRun() {
 		return c.run.printRequest(req)
 	}
-	set := c.app.set
-	set.Public = nil // the name decides: a type no hook named may hold a secret
-	fields, err := set.secretsOf(req.Document)
+	fields, err := c.app.set.secretsOf(req.Document)
 	if err != nil {
 		return usage("the document cannot be read: %v", err)
 	}

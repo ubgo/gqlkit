@@ -35,11 +35,11 @@ Every failure leaves through one place, which replaces the run's secrets: secret
 
 - **What your own code prints.** A `commands.Secret` protects itself: printed, logged or encoded it reads `[redacted]`. The string `Reveal` gives does not.
 - **What your Sender logs.** `Request.Variables` hold real values. Log the command and the document, and no answer where `Request.Sensitive` is true.
-- **A field you did not mark.** Go through the schema once for passwords, tokens, keys and links that sign in, and hold the list in [a test on the model](../commands/hooks.md#when-a-hook-is-wrong).
+- **A field you did not mark**, unless its name is that of one you did: then the generation fails until `m.Secrets.Public` or `Fields` names it too. Go through the schema once for passwords, tokens, keys and links that sign in, and hold the list in [a test on the model](../commands/hooks.md#when-a-hook-is-wrong).
 
 ## Masked too much
 
-Under `--select` and in `api graphql` a field is recognised by its name in the schema. A public `token` of one type is masked there when the `token` of another is a secret, and a value whose `When` field was not asked for is masked. This may hide something harmless, and never shows a secret.
+Under `--select` and in `api graphql` a field is masked by its name where the document does not tell its type (a field of an interface), and so is a value whose `When` field was not asked for. This may hide something harmless, and never shows a secret.
 
 ## Related
 

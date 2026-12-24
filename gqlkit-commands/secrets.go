@@ -151,7 +151,7 @@ func (s *secretSet) cover(text string, from []int, covered []bool) bool {
 			if !s.lengths[n] || !s.starts[low[i:i+n]] || n < wholeWord && !alone(text, i, i+n) {
 				continue
 			}
-			for at := from[i]; at < from[i+s.longest(low[i:], n)]; at++ {
+			for at, end := from[i], from[i+s.longest(low[i:], n)]; at < end; at++ {
 				covered[at] = true
 			}
 		}

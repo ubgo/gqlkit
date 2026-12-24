@@ -391,7 +391,7 @@ var NeedOp = &commands.Operation[NeedVars, *bool]{
 func needCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "need", Short: "Run the need query", Args: commands.Words(0)}
 	placeJSONFlag := commands.JSONFlag(cmd, "place-json", "the whole Place: JSON, @file or - for stdin")
-	zipFlag := commands.StringFlag(cmd, "zip", "")
+	zipFlag := commands.As[Zip](commands.StringFlag(cmd, "zip", ""))
 	noteFlag := commands.StringFlag(cmd, "note", "")
 	looseFlag := commands.StringFlag(cmd, "loose", "")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -738,10 +738,10 @@ var ShopsOp = &commands.Operation[ShopsVars, []string]{
 
 func shopsCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "shops", Short: "List shops", Args: commands.Words(0)}
-	zipFlag := commands.StringFlag(cmd, "zip", "")
-	zipsFlag := commands.Repeat(commands.StringFlag(cmd, "zips", "(repeat it)"))
+	zipFlag := commands.As[Zip](commands.StringFlag(cmd, "zip", ""))
+	zipsFlag := commands.Repeat(commands.As[Zip](commands.StringFlag(cmd, "zips", "(repeat it)")))
 	placeJSONFlag := commands.JSONFlag(cmd, "place-json", "the whole Place: JSON, @file or - for stdin")
-	placeZipFlag := commands.StringFlag(cmd, "place-zip", "")
+	placeZipFlag := commands.As[Zip](commands.StringFlag(cmd, "place-zip", ""))
 	noteFlag := commands.StringFlag(cmd, "note", "")
 	looseFlag := commands.StringFlag(cmd, "loose", "")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -828,7 +828,7 @@ var UnderOp = &commands.Operation[UnderVars, *string]{
 func underCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "under", Short: "Run the under query", Args: commands.Words(0)}
 	argJSONFlag := commands.JSONFlag(cmd, "arg-json", "the whole Place: JSON, @file or - for stdin")
-	zipFlag := commands.StringFlag(cmd, "zip", "")
+	zipFlag := commands.As[Zip](commands.StringFlag(cmd, "zip", ""))
 	noteFlag := commands.StringFlag(cmd, "note", "")
 	looseFlag := commands.StringFlag(cmd, "loose", "")
 	out := app.Output(cmd, commands.OutputSpec{

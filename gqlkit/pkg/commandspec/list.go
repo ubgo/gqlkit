@@ -60,6 +60,11 @@ type Secrets struct {
 	// Boolean field of the same object, and the field is masked only where
 	// that one is not false.
 	When map[string]string
+	// Public are the fields that have the name of a secret one and hold
+	// nothing secret: "Type.field", or "*.field" for every type that Fields
+	// does not name. A field of such a name in neither list fails the
+	// generation.
+	Public []string
 	// Mask is what stands in a secret's place; "" is DefaultMask.
 	Mask string
 }

@@ -922,12 +922,15 @@ var LoginOp = &commands.Operation[LoginVars, LoginResult]{
 	Document:  "query { login { token user } }",
 	Selection: "token user",
 	Nullable:  true,
+	Secrets: []commands.SecretField{
+		{Path: "token"},
+	},
 }
 
 func loginCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "login", Short: "Show the login", Args: commands.Words(0)}
 	out := app.Output(cmd, commands.OutputSpec{
-		Select: true,
+		Select: true, Secrets: true,
 		Formats: []commands.Format{
 			commands.JSON,
 			commands.Table(

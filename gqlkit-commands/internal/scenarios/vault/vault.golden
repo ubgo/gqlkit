@@ -667,6 +667,6 @@ $ vault api graphql --query
   request 1 variables: null
 + '{ changes(projectId: "p_web", environmentId: "e1") { key value } }'
   exit 0
-  | {"changes":[{"key":"LOG_LEVEL","value":"••••••"}]}
+  | {"changes":[{"key":"LOG_LEVEL","value":"from debug to info"}]}
   request 1 variables: null
 

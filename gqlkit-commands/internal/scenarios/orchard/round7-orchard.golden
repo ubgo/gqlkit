@@ -835,7 +835,7 @@ $ orchard setting list --select
 $ orchard api graphql --query '{ settings(orchardId: "o") { key v: value secret } }'
 exit: 0
 stdout:
-  | {"settings":[{"key":"••••••","v":"https://api.example.com","secret":false},{"key":"••••••","v":"••••••","secret":true},{"key":"••••••","v":"info","secret":false}]}
+  | {"settings":[{"key":"API_URL","v":"https://api.example.com","secret":false},{"key":"DOOR","v":"••••••","secret":true},{"key":"LOG_LEVEL","v":"info","secret":false}]}
 request 1: { settings(orchardId: "o") { key v: value secret } }
   variables: null
 

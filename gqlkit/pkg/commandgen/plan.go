@@ -32,6 +32,7 @@ type plan struct {
 	types     []*goType
 	typeNames map[string]string
 	enumTypes []*enumType
+	scalars   []string // the ones with a type of their own
 	// vars and argTypes are the variables and the arguments of each command,
 	// results and rows the names of its answer's types; inputTypes are the
 	// input types by their name in the schema.

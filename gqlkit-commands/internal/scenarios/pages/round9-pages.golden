@@ -136,7 +136,7 @@ request 1: mutation($name: String!) { createCrate(name: $name) { id codes } }
 $ pages api graphql --query 'mutation { createCrate(name: "a") { id codes } }'
 exit: 0
 stdout:
-  | {"createCrate":{"id":"••••••","codes":["••••••","••••••"]}}
+  | {"createCrate":{"id":"c1","codes":["••••••","••••••"]}}
 request 1: mutation { createCrate(name: "a") { id codes } }
   variables: null
 

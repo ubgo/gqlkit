@@ -37,7 +37,64 @@ func (g *generator) checkSecretFields() error {
 			}
 		}
 	}
+	if len(errs) == 0 {
+		errs = append(errs, g.checkPublicFields())
+	}
 	return errors.Join(errs...)
+}
+
+// checkPublicFields wants a word about every field that has the name of a
+// secret one: a second type with a secret of that name would print it.
+func (g *generator) checkPublicFields() error {
+	var errs []error
+	sec, names, used, open := g.list.Secrets, g.secretNames(), map[string]bool{}, []string{}
+	for _, typ := range sortedKeys(g.schema.Types) {
+		def := g.schema.Types[typ]
+		if def.BuiltIn || def.Kind != ast.Object && def.Kind != ast.Interface {
+			continue
+		}
+		for _, f := range def.Fields {
+			key, all := typ+"."+f.Name, "*."+f.Name
+			_, named := names[f.Name]
+			_, secret := g.secretBy(def, f.Name)
+			own, every := slices.Contains(sec.Public, key), slices.Contains(sec.Public, all)
+			used[key], used[all] = named, used[all] || named && !secret
+			switch {
+			case own && secret:
+				errs = append(errs, fmt.Errorf("%s is both in Secrets.Public and secret by Secrets.Fields; use one", key))
+			case named && !secret && !own && !every && !g.isObject(f.Type):
+				open = append(open, key)
+			}
+		}
+	}
+	for _, key := range sec.Public {
+		if !used[key] {
+			errs = append(errs, fmt.Errorf("Secrets.Public: %q is no field with the name of a secret one, so it says nothing (Type.field, or *.field)", key))
+		}
+	}
+	if len(open) > 0 {
+		beside := slices.DeleteFunc(slices.Clone(sec.Fields), func(key string) bool {
+			_, name, _ := strings.Cut(key, ".")
+			return !slices.ContainsFunc(open, func(o string) bool { return strings.HasSuffix(o, "."+name) })
+		})
+		errs = append(errs, fmt.Errorf("%d field(s) have the name of a secret one (%s), and no hook says whether they are secret too. Keep each in one of these two lists; in Public \"*.name\" stands for all the others of a name:\n%s\n%s",
+			len(open), strings.Join(beside, ", "), pasted("Fields", open), pasted("Public", open)))
+	}
+	return errors.Join(errs...)
+}
+
+// pasted is the line that puts fields into a list of Secrets.
+func pasted(list string, keys []string) string {
+	const most = 4 // on one line
+	text := "  m.Secrets." + list + " = append(m.Secrets." + list + ", "
+	if len(keys) <= most {
+		return text + quotedList(keys) + ")"
+	}
+	text = strings.TrimSpace(text)
+	for some := range slices.Chunk(keys, most) {
+		text += "\n    " + quotedList(some) + ","
+	}
+	return "  " + text + "\n  )"
 }
 
 // secretBy is whether a field of a type is secret, and the Boolean field
