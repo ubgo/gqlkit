@@ -29,6 +29,8 @@ type Error struct {
 	RequestID string          `json:"requestId,omitempty"`
 	// own is the app's own sentence about the run (Exit).
 	own bool
+	// status is the exit code of a partial answer had it no data.
+	status int
 }
 
 func (e *Error) Error() string {

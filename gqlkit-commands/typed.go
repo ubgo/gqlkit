@@ -77,6 +77,9 @@ func wordAfterSwitch(cmd *cobra.Command, args, root []string) error {
 		}
 		if takesNext {
 			i++
+			if err := flagAsValue(cmd, f, args[i:min(i+1, len(args))], root); err != nil {
+				return err
+			}
 			continue
 		}
 		if f == nil || f.NoOptDefVal == "" || strings.Contains(args[i], "=") || i+1 == len(args) {
@@ -89,6 +92,25 @@ func wordAfterSwitch(cmd *cobra.Command, args, root []string) error {
 		if slices.ContainsFunc(words, func(w string) bool { return strings.EqualFold(w, args[i+1]) }) {
 			return usage("--%s takes no word after it: write --%s=%s, or put the word after -- if it is one of its own", f.Name, f.Name, args[i+1])
 		}
+	}
+	return nil
+}
+
+// flagAsValue refuses a flag as the value of the one before it: --name $NAME
+// --dry-run, with no NAME, would name a thing "--dry-run" and run for real.
+func flagAsValue(cmd *cobra.Command, f *pflag.Flag, next, root []string) error {
+	_, input := f.Value.(*entry)
+	_, own := f.Value.(*ownFlag)
+	if !input && !own && !slices.Contains(root, f.Name) || len(next) == 0 {
+		return nil // the app's own business, or pflag says that the value is missing
+	}
+	name, _, _ := strings.Cut(strings.TrimLeft(next[0], "-"), "=")
+	long, short := strings.HasPrefix(next[0], "--"), len(next[0]) == 2 && next[0][0] == '-'
+	switch known := cmd.Flags().Lookup(name) != nil; {
+	case short && cmd.Flags().ShorthandLookup(name) != nil, long && known:
+		return usage("--%s has no value: %s after it is a flag; if it is the value, write --%s=%s", f.Name, next[0], f.Name, next[0])
+	case long:
+		return usage("--%s has no value: what comes after it starts with --; if it is the value, write it with = behind --%s", f.Name, f.Name)
 	}
 	return nil
 }
