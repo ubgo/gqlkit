@@ -4,10 +4,10 @@
   | paged:
   |   crate list (crates): page
   |   event list (events): relay
-  |   feed (feed): relay
   |   order list (orders): cursor
   |   user list (users): offset
   | not paged (fetched once, as the server answers):
+  |   feed (feed)
   |   medium list (media)
   |   note list (notes)
   |   widget list (widgets)
@@ -21,6 +21,10 @@
   |   command note list: --before would be the flag of several arguments, so from.before is --from-before
   |   command note list: --before would be the flag of several arguments, so to.before is --to-before
   |   command user list: --limit would be the flag of several arguments, so filter.limit is --filter-limit
+
+## probe ok: a page over an object's default
+  | error: commandgen: hook: command feed: Paging.Limit: argument page.first is a field of page, which has a default in the schema ({first:2,dir:DESC,archived:false}); a page would replace all of it, its order and filters too. Leave the paging out, or take the default out of the schema
+  | command feed: Paging.Cursor: argument page.after is a field of page, which has a default in the schema ({first:2,dir:DESC,archived:false}); a page would replace all of it, its order and filters too. Leave the paging out, or take the default out of the schema ⏎(no newline)
 
 ## K59: a cursor beside a filter that has one
 $ pages event list --all --jq 'map(.id) | join(" ")'
@@ -242,14 +246,18 @@ $ pages
 $ pages feed
 + 
   exit 0
-  | {"edges":[{"node":{"id":"u1","name":"User 1","key":{"id":"••••••"}}},{"node":{"id":"u2","name":"User 2","key":{"id":"••••••"}}}],"pageInfo":{"hasNextPage":true,"endCursor":"2"}}
+  | {"edges":[{"node":{"id":"u1","name":"User 1"}},{"node":{"id":"u2","name":"User 2"}}],"pageInfo":{"hasNextPage":true,"endCursor":"2"}}
   request 1 variables: null
-+ --page-json '{"dir":"DESC","archived":false}' --all --jq length
++ --page-json '{"dir":"DESC","archived":false,"first":3}' --jq '.edges|length'
   exit 0
-  | 7
+  | 3
   request 1 variables: {"page":{"archived":false,"dir":"DESC","first":3}}
-  request 2 variables: {"page":{"after":"3","archived":false,"dir":"DESC","first":3}}
-  request 3 variables: {"page":{"after":"6","archived":false,"dir":"DESC","first":3}}
+
+## ok: noted difference: its pages are not followed
+$ pages feed --all
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --all","exit":2}
 
 ## ok: a change whose answer cannot be printed
 $ pages widget create --name a

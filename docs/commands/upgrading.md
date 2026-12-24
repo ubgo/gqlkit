@@ -98,7 +98,7 @@ Look through this list for the scripts that call your program.
 | A flag for one value given twice | the last one counts | exit 2 |
 | An empty ID, `todo get ""` | sent | exit 2 |
 | `api graphql --yes` | taken | exit 2, unless `--yes` is on every command |
-| A flag of the root in `m.RootFlags` that a command does not use | ignored | exit 2 |
+| A flag of the root in `m.RootFlags` that is not used, or empty | ignored | exit 2 |
 | A field the app fills, in `--input-json` | taken | exit 2 |
 | `--select` or `--jq` beside a template or key-value format | often blank output | exit 2; without `-o` they print JSON |
 | A field missing that the schema says is there | printed as empty | exit 1 |
@@ -108,7 +108,7 @@ Look through this list for the scripts that call your program.
 
 The runner's flags stand after the command's words: `acme todo list --json`. `acme --json todo list` is exit 2, as it was in v0.1.2. After a group's name they are taken.
 
-`describe --json` has another shape. Change the programs that read it:
+`describe --json` has another shape. Programs that read it change:
 
 | What | v0.1.2 | Now |
 |---|---|---|

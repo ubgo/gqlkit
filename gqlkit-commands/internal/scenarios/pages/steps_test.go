@@ -59,10 +59,11 @@ func pagesRuns() []h.Step {
 	return []h.Step{
 		h.Ln("ok: the first N lines of --all", "").Exits(0).Each(
 			h.V("order list --limit 4 --jq length").Prints("4\n").Sends(`{"limit":3}`, `"after":"3"`), h.V("crate list --limit 4 --jq length").Prints("4\n"), h.V("event list --limit 7 --jq length").Prints("7\n"), h.V("event list --limit 9 --jq length").Prints("7\n"), h.V("user list --all --offset 5 --jq length").Prints("2\n")),
-		// Open fault: `feed --all` alone sends {"page":{"first":3}} and so loses the
-		// dir and archived of the default page object, which v1 sent with every page.
+		// Noted difference: v1 paged feed and sent the default's dir and archived with
+		// every page; now the generation refuses that paging, so there is no --all.
 		h.Ln("ok: a page object that is given keeps its other fields", "feed").Exits(0).Each(
-			h.V("").Sends("null"), h.V("--page-json '{\"dir\":\"DESC\",\"archived\":false}' --all --jq length").Prints("7\n").Sends(`"archived":false,"dir":"DESC","first":3`, `"after":"3"`, `"after":"6"`)),
+			h.V("").Sends("null"), h.V("--page-json '{\"dir\":\"DESC\",\"archived\":false,\"first\":3}' --jq '.edges|length'").Prints("3\n").Sends(`"archived":false,"dir":"DESC","first":3`)),
+		h.Ln("ok: noted difference: its pages are not followed", "feed --all").Exits(2).Sends(),
 		h.Ln("ok: a change whose answer cannot be printed", "widget create --name a").Answer(`{"data":{"createWidget":{"id":"x1","s":"bad key=\n","j":null,"n":5}}}`).Exits(12).Sends(`"name":"a"`).Says(ran).Each(
 			h.V("--jq '.s | tonumber'"), h.V("-o env")),
 		h.Ln("ok: nor written", "widget create --name a").Full(1).Exits(12).Says(ran),

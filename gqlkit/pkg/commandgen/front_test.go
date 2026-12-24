@@ -19,6 +19,7 @@ type Query {
   widget(id: ID!, workspaceId: ID!): Widget
   widgets(workspaceId: ID!, color: Color, limit: Int, offset: Int, tags: [String!], since: Time, big: Boolean): Page!
   names: [String!]!
+  feed(page: Paged = {size: 2, dir: DESC}, first: Paged = {}, open: Paged, none: Paged = null, deep: Deep): Page!
 }
 type Mutation {
   createWidget(input: WidgetInput!, filter: Filter, meta: JSON, note: String): Widget!
@@ -32,7 +33,8 @@ input WidgetInput { name: String! workspaceId: ID! color: Color = RED case: Case
 input Style { width: Int! border: Color }
 input Filter { teamId: ID kind: String! }
 input Place { id: ID room: String }
-input Paged { size: Int }
+input Paged { size: Int = 5 at: Int dir: String }
+input Deep { page: Paged = {size: 2} open: Paged }
 `
 
 // front runs the generator up to the code: the model and what hooks made of
@@ -82,6 +84,25 @@ func arg(field, name string, change func(a *commandspec.Arg)) func(*Model) error
 			}
 			return err
 		})
+	}
+}
+
+func pagedFeed(limit, offset string) func(*Model) error {
+	return func(m *Model) error {
+		return m.Page(m.Field("feed"), commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: limit, Offset: offset, Items: "rows"})
+	}
+}
+
+// A page written into an object is fine where the schema gives the object no
+// default.
+func TestPagingInAnObject(t *testing.T) {
+	t.Parallel()
+	cfg := scalars()
+	cfg.InputObjects.Flatten = commandspec.Ptr(2)
+	for _, limit := range []string{"open.size", "none.size", "deep.open.size"} {
+		if _, err := front(t, frontSDL, cfg, Hook(pagedFeed(limit, "open.at"))); err != nil {
+			t.Errorf("%s: %v", limit, err)
+		}
 	}
 }
 
@@ -165,6 +186,10 @@ func TestConflicts(t *testing.T) {
 		{"C6 Set", both(page(offsets()), set("widgets", "limit", 5)), []string{"limit", "Set", "Paging.Limit"}},
 		{"C6 Default", both(page(offsets()), arg("widgets", "limit", func(a *spec) { a.Default = 5 })), []string{"Default", "Paging.Limit"}},
 		{"C6 Secret", both(page(offsets()), arg("widgets", "limit", secret)), []string{"Secret", "Paging.Limit"}},
+		{"C20 size", pagedFeed("page.size", "open.at"), []string{"command feed", "Paging.Limit", "argument page.size is a field of page, which has a default", "size:2"}},
+		{"C20 position", pagedFeed("open.size", "page.at"), []string{"Paging.Offset", "argument page.at is a field of page", "a page would replace all of it"}},
+		{"C20 an empty default", pagedFeed("first.size", "open.at"), []string{"first.size is a field of first"}},
+		{"C20 a deeper object", pagedFeed("deep.page.size", "open.at"), []string{"deep.page.size is a field of deep.page"}},
 		{"C7 no position", page(commandspec.PagingSpec{Style: "offset", Limit: "limit", Items: "rows"}), []string{"names no Offset", "limit Int, offset Int"}},
 		{"C7 no items", page(commandspec.PagingSpec{Style: "offset", Offset: "offset"}), []string{"command widget list: Paging.Items", "rows [Widget!]!"}},
 		{"C7 no such argument", page(commandspec.PagingSpec{Style: "offset", Offset: "skip", Items: "rows"}), []string{"no argument skip", "offset Int"}},

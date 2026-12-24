@@ -332,7 +332,7 @@ env: APP_workspace=locked
 $ ties todos --workspace ''
 exit: 2
 stderr:
-  | {"code":"usage","message":"missing a value of --workspace","exit":2}
+  | {"code":"usage","message":"--workspace is empty","exit":2}
 
 ## ok: a value is read as the argument's flag is
 $ ties count --count

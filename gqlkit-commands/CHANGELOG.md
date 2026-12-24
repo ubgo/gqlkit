@@ -26,7 +26,7 @@ Why: the runner read a command list at run time and settled there what its setti
 - `--limit N` without `--all` gives the first N items, not the server's page of N. A run that reaches `Paging.MaxItems` with more to come, and a server that repeats a cursor (exit 1 before), are exit 11 with the codes `paging_capped` and `paging_loop`.
 - An age with a minus is in the past: `-7d` is `7d`, and `+7d` is in seven days. `-7d` meant the future.
 - A flag for one value given twice is exit 2, where the last one counted. So is an empty ID.
-- A flag of the app's root that is named in the generator's `RootFlags` and that a command does not use is exit 2. One that is not named there is ignored as before.
+- A flag of the app's root that is named in the generator's `RootFlags` and that a command does not use, or that is typed empty (`--workspace ""`), is exit 2. One that is not named there is ignored as before.
 - An answer that came and cannot be printed is exit 12, `output_failed`, and not exit 1, since the request had run.
 - `api graphql` takes no `--yes` unless it is on every command: it asks nothing.
 - A plain value as a table has no header row.

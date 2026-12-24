@@ -410,15 +410,15 @@ $ fills
 + mk --org ''
   exit 2
   stderr:
-  | {"code":"usage","message":"missing a value of --org","exit":2}
+  | {"code":"usage","message":"--org is empty","exit":2}
 + one --slug ''
   exit 2
   stderr:
-  | {"code":"usage","message":"missing a value of --slug","exit":2}
+  | {"code":"usage","message":"--slug is empty","exit":2}
 + clear --org ''
   exit 2
   stderr:
-  | {"code":"usage","message":"missing a value of --org","exit":2}
+  | {"code":"usage","message":"--org is empty","exit":2}
 
 ## ok: a team that is not found
 $ fills clear

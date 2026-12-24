@@ -22,11 +22,11 @@ func hook(m *commandgen.Model) error {
 	m.App = commandspec.App{Name: "pages", Summary: "Pages and tables"}
 	m.Secrets.Fields = []string{"Key.id", "Crate.codes"}
 	errs := hooks.Renames(m, map[string]string{"events": "event list", "users": "user list", "orders": "order list", "crates": "crate list", "feed": "feed", "notes": "note list", "items": "item list", "media": "medium list", "widgets": "widget list", "widget": "widget get", "createWidget": "widget create", "createCrate": "crate create"})
+	// feed is not paged: a page would replace the default of its page object.
 	for field, spec := range map[string]commandspec.PagingSpec{
 		"events": {Style: commandspec.PagingRelay, Limit: "first", Cursor: "after", Items: "edges.node"},
 		"users":  {Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset"},
 		"orders": {Style: commandspec.PagingCursor, Limit: "limit", Cursor: "after", Next: "nextCursor", Items: "items"},
-		"feed":   {Style: commandspec.PagingRelay, Limit: "page.first", Cursor: "page.after", Items: "edges.node"},
 		"crates": {Style: commandspec.PagingPage, Page: "pageNo", Limit: "pageSize", TotalPages: "totalPages", Items: "rows"},
 	} {
 		spec.Max = 3 // lets a few rows be several pages

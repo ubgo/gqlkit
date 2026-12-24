@@ -380,3 +380,32 @@ func TestAJSONListIsNoItem(t *testing.T) {
 		}
 	}
 }
+
+// A flag the app's Go reads from the root, typed as "", ends the run before a
+// lookup, a request or a handler: the app would use another workspace.
+func TestEmptyRootFlags(t *testing.T) {
+	t.Parallel()
+	for _, line := range []string{"widget list", "widget delete draft-1", "variable list", "status", "init d --name x -y", "run -- ls", "api graphql --query {x}", "widget list --dry-run"} {
+		for _, empty := range [][]string{{"--workspace", ""}, {"--workspace="}, {"--project", " "}} {
+			s := &session{t: t}
+			words := append(empty, strings.Fields(line)...)
+			if code := s.run(words...); code != 2 || len(s.sent()) > 0 || s.stdout.String() != "" || !strings.Contains(s.stderr.String(), "is empty") {
+				t.Errorf("%q: exit %d, %d requests, stdout %q: %s", words, code, len(s.sent()), s.stdout.String(), s.stderr.String())
+			}
+		}
+	}
+}
+
+// --jq that is no jq is refused before anything is sent, on every kind of
+// command.
+func TestWrongJQSendsNothing(t *testing.T) {
+	t.Parallel()
+	for _, line := range []string{"widget get w1", "widget list", "widget list --all", "widget create --name A", "widget delete draft-1", "status", "whoami", "api graphql --query {x}", "widget get w1 --dry-run"} {
+		for _, jq := range []string{".[", ".id |", "nosuch(1)", "@nosuch"} {
+			s := &session{t: t}
+			if code := s.run(append(strings.Fields(line), "--jq", jq)...); code != 2 || len(s.sent()) > 0 || s.stdout.String() != "" || !strings.Contains(s.stderr.String(), "--jq") {
+				t.Errorf("%s --jq %s: exit %d, %d requests, stdout %q: %s", line, jq, code, len(s.sent()), s.stdout.String(), s.stderr.String())
+			}
+		}
+	}
+}

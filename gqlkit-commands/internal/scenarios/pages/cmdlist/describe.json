@@ -303,7 +303,7 @@
           "arg": "page.first",
           "type": "Int",
           "kind": "int",
-          "doc": "the page size (default 2, or 7 once another field of page is given)",
+          "doc": "(default 2, or 7 once another field of page is given)",
           "default": 2,
           "defaultWhen": [
             {
@@ -317,7 +317,7 @@
           "arg": "page.after",
           "type": "String",
           "kind": "string",
-          "doc": "start after this cursor"
+          "doc": ""
         },
         {
           "flag": "dir",
@@ -357,30 +357,14 @@
         "json",
         "jq",
         "select",
-        "all",
-        "limit",
         "dry-run",
-        "show-secrets",
-        "no-headers"
+        "show-secrets"
       ],
       "output": {
         "formats": [
           "json",
-          "table",
           "yaml"
-        ],
-        "terminal": "table",
-        "columns": [
-          "ID",
-          "NAME"
         ]
-      },
-      "paging": {
-        "style": "relay",
-        "items": "edges.node",
-        "pageSize": 3,
-        "max": 3,
-        "maxItems": 10000
       },
       "returns": "EventConnection!"
     },

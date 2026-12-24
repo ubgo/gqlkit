@@ -116,6 +116,10 @@ func (g *generator) checkPaging(c *commandspec.Command) error {
 			bad("Paging.%s: there is no argument %s; %s", part.setting, part.name, g.argsThere(c))
 		case a.List, part.kinds != nil && !slices.Contains(part.kinds, a.Kind), a.Kind == commandspec.ArgBool, a.Kind == commandspec.ArgEnum, a.Kind == commandspec.ArgJSON:
 			bad("Paging.%s: argument %s is %s, which cannot be a %s; %s", part.setting, part.name, kindText(a), pageWords[part.setting], g.argsThere(c))
+		default:
+			if object, value := g.defaultAbove(c, part.name); object != "" {
+				bad("Paging.%s: argument %s is a field of %s, which has a default in the schema (%s); a page would replace all of it, its order and filters too. Leave the paging out, or take the default out of the schema", part.setting, part.name, object, value)
+			}
 		}
 	}
 	answer := g.ops[c].Field.Type
@@ -138,6 +142,28 @@ func (g *generator) checkPaging(c *commandspec.Command) error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// defaultAbove is the object around an argument that has a default object in the
+// schema, and that default; "" for none.
+func (g *generator) defaultAbove(c *commandspec.Command, name string) (object, value string) {
+	names := strings.Split(name, ".")
+	var def *ast.Value
+	var t *ast.Type
+	if a := g.ops[c].Field.Arguments.ForName(names[0]); a != nil {
+		def, t = a.DefaultValue, a.Type
+	}
+	for i := 1; i < len(names) && t != nil; i++ {
+		if def != nil && def.Kind != ast.NullValue {
+			return strings.Join(names[:i], "."), def.String()
+		}
+		f := g.schema.Types[t.Name()].Fields.ForName(names[i])
+		if f == nil {
+			break
+		}
+		def, t = f.DefaultValue, f.Type
+	}
+	return "", ""
 }
 
 // pageWords says what a part is.
