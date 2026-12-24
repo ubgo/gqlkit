@@ -127,7 +127,7 @@ func TestRegressionGeneratedCode(t *testing.T) {
 		"a secret with and without a condition":            {root, `Secrets: []commands.SecretField{ {Path: "value"}, }`, `When: "hidden"`},
 		"and by its name":                                  {code["mount_gen.go"], `Secrets: map[string]string{ "value": "", }`, `"value": "hidden"`},
 		"a needed switch with a default is not needed":     {command("import"), "vars.Apply = true", `Missing("--preview")`},
-		"in its texts":                                     {code["llms.txt"], "--preview", "opposite of apply (required"},
+		"and is not said to be required in llms.txt":       {code["llms.txt"], "--preview", "opposite of apply (required"},
 	} {
 		if !strings.Contains(x.in, x.has) || x.never != "" && strings.Contains(x.in, x.never) {
 			t.Errorf("%s: want %s and not %q in\n%s", name, x.has, x.never, x.in)

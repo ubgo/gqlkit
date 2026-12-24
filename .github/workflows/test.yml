@@ -27,6 +27,14 @@ jobs:
         with:
           go-version-file: ${{ matrix.module }}/go.mod
           cache-dependency-path: ${{ matrix.module }}/go.sum
+      # The generator's tests compile what it writes against the library, with
+      # no download allowed.
+      - name: Fetch what the generated code needs
+        if: matrix.module == 'gqlkit'
+        working-directory: gqlkit-commands
+        env:
+          GOWORK: "off"
+        run: go mod download
       # GOWORK=off so each module is tested in isolation, exactly as it ships —
       # the repo's go.work is only for local cross-module development.
       # gqlkit-commands runs every test once, then all but its big matrices of
