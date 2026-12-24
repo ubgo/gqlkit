@@ -280,7 +280,7 @@ func (a *app) rotateKey(c *commands.Ctx, in cmdlist.WidgetRotateKeyInput) error 
 ```
 <!-- /ds:block hash=741a30 -->
 
-`c.Confirm` is answered by `--yes`; without that and without a terminal it is exit 10. Declare the command with `Asks: true`, which gives it the flag, or `Risky: true`, which asks for `--force` too. `c.ReadSecret(prompt, fromStdin)` reads from stdin, or asks on a terminal without showing what is typed.
+`c.Confirm` is answered by `--yes`; without that and without a terminal it is exit 10. Declare the command with `Asks: true`, which gives it the flag. `c.ReadSecret(prompt, fromStdin)` reads from stdin, or asks on a terminal without showing what is typed.
 
 ## Secrets in Go
 

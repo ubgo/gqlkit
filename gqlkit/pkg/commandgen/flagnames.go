@@ -171,7 +171,6 @@ func (g *generator) runnerFlags(c *commandspec.Command) []runnerFlag {
 		commandspec.FlagAll:         c.Paging != nil,
 		commandspec.FlagLimit:       c.Paging != nil,
 		commandspec.FlagYes:         asks(c) || g.cfg.Flags[commandspec.FlagYes].Everywhere,
-		commandspec.FlagForce:       risky(c),
 		commandspec.FlagDryRun:      !added(c) || c.Custom.DryRun,
 		commandspec.FlagShowSecrets: g.masks(c),
 		commandspec.FlagNoHeaders:   shows && g.hasHeaders(c),
@@ -208,30 +207,13 @@ func (g *generator) isRunnerLimit(c *commandspec.Command, a *commandspec.Arg) bo
 
 // asker is the setting by which a command asks.
 func asker(c *commandspec.Command) string {
-	switch {
-	case c.Confirm != nil:
+	if c.Confirm != nil {
 		return "Confirm"
-	case c.Custom.Asks:
-		return "Custom.Asks"
 	}
-	return "Custom.Risky"
-}
-
-// risky is whether a command needs --force beside --yes, and riskyBy the setting
-// that says so.
-func risky(c *commandspec.Command) bool { return riskyBy(c) != "" }
-
-func riskyBy(c *commandspec.Command) string {
-	switch {
-	case c.Confirm != nil && c.Confirm.Risky:
-		return "Confirm.Risky"
-	case added(c) && c.Custom.Risky:
-		return "Custom.Risky"
-	}
-	return ""
+	return "Custom.Asks"
 }
 
 // asks is whether a command may ask before it runs.
 func asks(c *commandspec.Command) bool {
-	return c.Confirm != nil || added(c) && (c.Custom.Asks || c.Custom.Risky)
+	return c.Confirm != nil || added(c) && c.Custom.Asks
 }

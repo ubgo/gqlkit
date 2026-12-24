@@ -213,19 +213,9 @@ $ vault env delete -p web -e prod
 + 
   exit 10
   stderr:
-  | {"code":"confirmation_required","message":"Delete prod of Web shop? There is no terminal to ask: pass --yes and --force for yes. (only lookups were sent)","exit":10}
+  | {"code":"confirmation_required","message":"Delete prod of Web shop? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
   request 1 variables: {"slug":"web"}
 + --yes
-  exit 10
-  stderr:
-  | {"code":"confirmation_required","message":"Delete prod of Web shop? There is no terminal to ask: pass --yes and --force for yes. (only lookups were sent)","exit":10}
-  request 1 variables: {"slug":"web"}
-+ --force
-  exit 10
-  stderr:
-  | {"code":"confirmation_required","message":"Delete prod of Web shop? There is no terminal to ask: pass --yes and --force for yes. (only lookups were sent)","exit":10}
-  request 1 variables: {"slug":"web"}
-+ --yes --force
   exit 0
   | true
   request 1 variables: {"slug":"web"}

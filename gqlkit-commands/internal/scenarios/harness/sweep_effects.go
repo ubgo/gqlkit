@@ -51,8 +51,8 @@ func (w *sweeper) effect(a typed, others []typed, o outcome) string {
 		return unless(strings.Contains(documents(o)+o.r.Stdout, "sweptname"), "the selection is not in the request")
 	case a.key == "all":
 		return unlessBy(changed, a.need(others, "dry-run") || a.need(others, "limit") || slices.ContainsFunc(others, typed.number), "--all", "the pages are not followed")
-	case a.key == "yes", a.key == "force":
-		return w.answers(a.key, others)
+	case a.key == "yes":
+		return w.yes(others)
 	case a.key != "" && a.key != "limit":
 		if a.need(others, "dry-run") {
 			return excuse("dry-run")
@@ -88,12 +88,11 @@ func (w *sweeper) dryRun(o outcome) string {
 	return ""
 }
 
-// answers is whether a command asks without --yes, or --force.
-func (w *sweeper) answers(key string, others []typed) string {
+func (w *sweeper) yes(others []typed) string {
 	if w.c.Confirm == nil || w.c.Confirm.Asks != "always" || slices.ContainsFunc(others, func(x typed) bool { return x.key == "dry-run" }) {
 		return excuse("yes")
 	}
-	code := w.do(append(slices.Clone(others), typed{name: "no --" + key, key: key})).r.Code
+	code := w.do(append(slices.Clone(others), typed{name: "no --yes", key: "yes"})).r.Code
 	return unless(code == 10 || code == 2, fmt.Sprintf("without it nothing asks: exit %d", code))
 }
 

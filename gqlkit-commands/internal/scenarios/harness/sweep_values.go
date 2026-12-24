@@ -33,7 +33,7 @@ func (w *sweeper) flags() []typed {
 			out = append(out, typed{name: "--" + name, key: key, words: append([]string{"--" + name}, words...)})
 		}
 	}
-	for _, key := range []string{"json", "all", "yes", "force", "dry-run", "show-secrets", "no-headers"} {
+	for _, key := range []string{"json", "all", "yes", "dry-run", "show-secrets", "no-headers"} {
 		on(key)
 	}
 	on("jq", `"sweptjq"`)

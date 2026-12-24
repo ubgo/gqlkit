@@ -39,8 +39,7 @@ func (r *run) unasked() string {
 }
 
 // Confirm asks a yes-or-no question. --yes answers it; without that and
-// without a terminal it is exit 10. A risky command (App.Risky) needs --force
-// beside it. A dry run asks nothing and says that the
+// without a terminal it is exit 10. A dry run asks nothing and says that the
 // command would.
 func (c *Ctx) Confirm(question string) error {
 	if c.DryRun() {
@@ -49,8 +48,7 @@ func (c *Ctx) Confirm(question string) error {
 		c.run.question = question
 		return nil
 	}
-	force := &c.flags.force
-	if c.flags.yes.on() && (force.name == "" || force.on()) {
+	if c.flags.yes.on() {
 		return nil
 	}
 	refuse := func(why string) error {
@@ -59,11 +57,7 @@ func (c *Ctx) Confirm(question string) error {
 	if !c.prompts() {
 		why := "There " + c.run.unasked()
 		if c.flags.yes.name != "" {
-			why += ": pass --" + c.flags.yes.name
-			if force.name != "" {
-				why += " and --" + force.name
-			}
-			why += " for yes"
+			why += ": pass --" + c.flags.yes.name + " for yes"
 		}
 		return refuse(why + ".")
 	}

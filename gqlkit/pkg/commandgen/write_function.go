@@ -55,7 +55,7 @@ func (p *plan) function(f *goFile, c *commandspec.Command) {
 	p.cobraCommand(f, c, use, args)
 	w.declareFlags()
 	if c.Confirm != nil {
-		f.p("app.%s(cmd)", map[bool]string{false: "Asks", true: "Risky"}[risky(c)])
+		f.p("app.Asks(cmd)")
 	}
 	p.output(f, c, "out := ")
 	if !slices.Contains(c.NoFlags, commandspec.FlagDryRun) {

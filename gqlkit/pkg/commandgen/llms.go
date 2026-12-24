@@ -148,11 +148,7 @@ func (c *aboutCommand) llms(p func(string, ...any), runner map[string]aboutRunne
 		if c.Confirm.Asks != "always" {
 			asks = "May ask"
 		}
-		pass := "--" + orKey(runner, commandspec.FlagYes)
-		if c.Confirm.Risky {
-			pass += " and --" + orKey(runner, commandspec.FlagForce)
-		}
-		p("%s before it runs; pass %s without a terminal (else exit 10).\n", asks, pass)
+		p("%s before it runs; pass --%s without a terminal (else exit 10).\n", asks, orKey(runner, commandspec.FlagYes))
 	}
 	if o := c.Output; o != nil {
 		text := "Formats: " + strings.Join(o.Formats, ", ")

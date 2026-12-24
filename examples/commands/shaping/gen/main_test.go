@@ -51,7 +51,7 @@ func TestMistakes(t *testing.T) {
 		shape.MistakeFlagClash:    "commandgen: command widget create: --name is given by both argument input.size.height and argument input.name; give one another name in a hook",
 		shape.MistakeNoHelp: "commandgen: RequireHelp: 1 without help (describe it in the schema, or set Doc, Summary or GroupSummaries in a hook):\n" +
 			"  widget import: --file has no help",
-		shape.MistakeBadNoFlag: `commandgen: command report sales: NoFlags: "dryrun" is not one of output, json, jq, select, all, limit, yes, force, dry-run, show-secrets, no-headers`,
+		shape.MistakeBadNoFlag: `commandgen: command report sales: NoFlags: "dryrun" is not one of output, json, jq, select, all, limit, yes, dry-run, show-secrets, no-headers`,
 	}
 	for _, mk := range shape.Mistakes {
 		opts, err := shape.MistakeOptions(mk)

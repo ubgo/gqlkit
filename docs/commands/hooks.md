@@ -221,7 +221,7 @@ func deletesOrders(args cmdlist.WidgetDeleteArgs) bool { return *args.Force }
 ```
 <!-- /ds:block hash=9e868f -->
 
-Rename `force` in the schema and this no longer compiles. The question comes after every check, right before the request. `--yes` answers it; without that and without a terminal the run ends with exit 10 and nothing is sent. For a change that cannot be undone set `Risky: true`: `-y` alone is then not enough, and the command has a flag `--force` that must stand beside it.
+Rename `force` in the schema and this no longer compiles. The question comes after every check, right before the request. `--yes` answers it; without that and without a terminal the run ends with exit 10 and nothing is sent.
 
 ## Step 7 — Hide, remove and trim
 
@@ -325,7 +325,7 @@ gen: commandgen: RequireHelp: 1 without help (describe it in the schema, or set 
   widget import: --file has no help
 exit status 1
 $ go run ./gen -mistake bad-noflag
-gen: commandgen: command report sales: NoFlags: "dryrun" is not one of output, json, jq, select, all, limit, yes, force, dry-run, show-secrets, no-headers
+gen: commandgen: command report sales: NoFlags: "dryrun" is not one of output, json, jq, select, all, limit, yes, dry-run, show-secrets, no-headers
 exit status 1
 ```
 

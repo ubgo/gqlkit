@@ -201,9 +201,6 @@ func (g *generator) checkKind(c *commandspec.Command) error {
 		return fmt.Errorf("Custom.Mode %q is not one of %s", c.Custom.Mode, strings.Join(commandspec.ModeValues, ", "))
 	}
 	x := c.Custom
-	if x.Risky && x.Mode == commandspec.ModeWrap {
-		return errors.New("Custom.Risky is for a command written in Go (ModeAdd); a wrapped one says it with Confirm.Risky")
-	}
 	if x.Mode == commandspec.ModeWrap {
 		var with string
 		switch {
