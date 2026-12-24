@@ -1,0 +1,528 @@
+# Scenario round9-kinds: rewritten by go test -run TestScenarios/round9-kinds -update; review every change.
+
+## generator summary
+  | paged: none (nothing is paged unless a hook says so)
+  | not paged (fetched once, as the server answers):
+  |   crate list (crates)
+  |   user list (users)
+  |   widget list (widgets)
+  | notes:
+  |   command user import: --json is the API's argument json, sent as given; the runner adds no --json here (where it needs one, it is --cli-json)
+
+## probe K56: a decimal for a list of lists of Int
+  | error: commandgen: command set-grid: argument f: Default [0] "5.0" is not a whole number ⏎(no newline)
+
+## probe K51: a value's default that fits no argument
+  | error: commandgen: Values["v"].Default [0] [0] "x" is not a whole number (it fills command set-grid-by: argument f) ⏎(no newline)
+
+## probe K9, K68: an age as a page once showed it
+  | error: commandgen: command find: argument at: Default "7d ago" is not a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w) ⏎(no newline)
+
+## probe K18: Required taken off
+  | error: commandgen: command set-grid: Document: it needs $f ([[Int!]!]!), and a run without --f sends none: set the argument's Required: the API takes no call without it ⏎(no newline)
+
+## probe ok: a default out of the enum
+  | error: commandgen: command widget list: argument color: Default "GREEN" is not one of its choices ⏎(no newline)
+
+## probe ok: a word for a number
+  | error: commandgen: command widget list: argument first: Default "ten" is not a whole number ⏎(no newline)
+
+## probe ok: a switch on an enum that sends no value of it
+  | error: commandgen: command widget list: argument color: Bool: it sends "GREEN", which Color does not have; it has RED, BLUE ⏎(no newline)
+
+## K51: a wrong kind inside a list of lists
+$ kinds 
++ set-grid --f '["x"]'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--f[0][0] takes a whole number","exit":2}
++ set-grid-by --v '[["x"]]'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--v[0][0] takes a whole number","exit":2}
+
+## K51: from the app's settings
+$ kinds set-grid-by
+env: APP_v=[["x"]]
+exit: 2
+stderr:
+  | {"code":"usage","message":"value v[0][0] takes a whole number","exit":2}
+
+## K51: no list at all
+$ kinds 
++ set-grid-by --v '{}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--v takes a whole number","exit":2}
++ set-grid-by --v null
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--v is null, and it takes no null","exit":2}
++ set-any-by --v null
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--v is null, and it takes no null","exit":2}
++ set-any-by --v '[null]'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--v[0] is null, and its list takes no null items","exit":2}
++ set-any --f null
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--f[0] is null, and its list takes no null items","exit":2}
+
+## K51: an enum's spelling
+$ kinds 
++ set-shades --f '["red"]'
+  exit 0
+  | 1
+  request 1 variables: {"f":[["RED"]]}
++ set-shades-by --v '[["red"]]'
+  exit 0
+  | 1
+  request 1 variables: {"f":[["RED"]]}
++ set-shades-by --v '[["RED"]]'
+  exit 0
+  | 1
+  request 1 variables: {"f":[["RED"]]}
+
+## K51: from the app's settings too
+$ kinds set-shades-by
+env: APP_v=[["red"]]
+exit: 0
+stdout:
+  | 1
+request 1: mutation($f: [[Color!]!]!) { setShadesBy(f: $f) }
+  variables: {"f":[["RED"]]}
+
+## K51: and one the enum has not
+$ kinds 
++ set-shades --f '["green"]'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--f[0][0] must be one of RED, BLUE","exit":2}
++ set-shades-by --v '[["green"]]'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--v[0][0] must be one of RED, BLUE","exit":2}
+
+## K51: what fits is sent
+$ kinds 
++ set-grid-by --v '[[1,2],[3]]'
+  exit 0
+  | 1
+  request 1 variables: {"f":[[1,2],[3]]}
++ set-any-by --v '[1,"a",{"b":2}]'
+  exit 0
+  | 1
+  request 1 variables: {"f":[1,"a",{"b":2}]}
+
+## ok: a list of lists of objects
+$ kinds set-cells-by --v
++ '[[{"b":1}]]'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"f[0][0] has no field \"b\"; Cell takes a, c","exit":2}
++ '[[{"a":1,"c":"red"}]]'
+  exit 0
+  | 1
+  request 1 variables: {"f":[[{"a":1,"c":"RED"}]]}
+
+## K52: broken JSON for a scalar of kind json
+$ kinds 
++ set-json --f '{"a":1'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--f takes JSON; what it got is not JSON (broken at «byte», text not shown)","exit":2}
++ api graphql --query 'mutation($f: JSON!) { setJson(f: $f) }' --var 'f={"a":1'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--var f takes JSON; what it got is not JSON (broken at «byte», text not shown)","exit":2}
++ api graphql --query 'mutation($f: JSON!) { setJson(f: $f) }' --var 'f={"a":1,}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--var f takes JSON; what it got is not JSON (broken at «byte», text not shown)","exit":2}
++ api graphql --query 'mutation($f: JSON!) { setJson(f: $f) }' --var 'f=[1,2'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--var f takes JSON; what it got is not JSON (broken at «byte», text not shown)","exit":2}
++ api graphql --query 'mutation($f: JSON!) { setJson(f: $f) }' --var 'f={a:1}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--var f takes JSON; what it got is not JSON (broken at «byte», text not shown)","exit":2}
++ api graphql --query 'mutation($f: JSON!) { setJson(f: $f) }' --var f=abc
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--var f takes JSON; what it got is not JSON (broken at «byte», text not shown)","exit":2}
+
+## K52: and good JSON
+$ kinds 
++ api graphql --query 'mutation($f: JSON!) { setJson(f: $f) }' --var 'f={"a":1}'
+  exit 0
+  | {"setJson":1}
+  request 1 variables: {"f":{"a":1}}
++ api graphql --query 'mutation($f: JSON!) { setJson(f: $f) }' --var f=2025
+  exit 0
+  | {"setJson":1}
+  request 1 variables: {"f":2025}
++ api graphql --query 'mutation($f: JSON!) { setJson(f: $f) }' --var 'f="abc"'
+  exit 0
+  | {"setJson":1}
+  request 1 variables: {"f":"abc"}
+
+## K55: a Boolean as its flag reads it
+$ kinds 
++ set-on --f=1
+  exit 0
+  | 1
+  request 1 variables: {"f":true}
++ api graphql --query 'mutation($f: Boolean) { setOn(f: $f) }' --var f=1
+  exit 0
+  | {"setOn":1}
+  request 1 variables: {"f":true}
++ set-on --f=0
+  exit 0
+  | 1
+  request 1 variables: {"f":false}
++ api graphql --query 'mutation($f: Boolean) { setOn(f: $f) }' --var f=0
+  exit 0
+  | {"setOn":1}
+  request 1 variables: {"f":false}
++ api graphql --query 'mutation($f: Boolean) { setOn(f: $f) }' --var f=T
+  exit 0
+  | {"setOn":1}
+  request 1 variables: {"f":true}
+
+## K55: and what neither takes
+$ kinds 
++ set-on --f=yes
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--f takes true or false","exit":2}
++ api graphql --query 'mutation($f: Boolean) { setOn(f: $f) }' --var f=yes
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--var f takes true or false","exit":2}
+
+## K66: a number kept as text
+$ kinds 
++ set-json-found
+  server answers {"data":{"look":"5"}}
+  server answers {"data":{"setJsonFound":1,"setJsonFell":1}}
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"f":5}
++ set-json-fell
+  server answers {"data":{"look":"5"}}
+  server answers {"data":{"setJsonFound":1,"setJsonFell":1}}
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"f":5}
+
+## K66: an object kept as text
+$ kinds 
++ set-json-found
+  server answers {"data":{"look":"{\"a\":1}"}}
+  server answers {"data":{"setJsonFound":1,"setJsonFell":1}}
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"f":{"a":1}}
++ set-json-fell
+  server answers {"data":{"look":"{\"a\":1}"}}
+  server answers {"data":{"setJsonFound":1,"setJsonFell":1}}
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"f":{"a":1}}
+
+## K66: an object
+$ kinds 
++ set-json-found
+  server answers {"data":{"look":{"a":1}}}
+  server answers {"data":{"setJsonFound":1,"setJsonFell":1}}
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"f":{"a":1}}
++ set-json-fell
+  server answers {"data":{"look":{"a":1}}}
+  server answers {"data":{"setJsonFound":1,"setJsonFell":1}}
+  exit 2
+  stderr:
+  | {"code":"usage","message":"fell is not set (its lookup found nothing); give it with the app's settings","exit":2}
+  request 1 variables: null
+
+## K66: text that is no JSON
+$ kinds 
++ set-json-found
+  server answers {"data":{"look":"x y"}}
+  server answers {"data":{"setJsonFound":1,"setJsonFell":1}}
+  exit 2
+  stderr:
+  | {"code":"usage","message":"f (from the lookup found) takes JSON; what it got is not JSON (broken at «byte», text not shown)","exit":2}
+  request 1 variables: null
++ set-json-fell
+  server answers {"data":{"look":"x y"}}
+  server answers {"data":{"setJsonFound":1,"setJsonFell":1}}
+  exit 2
+  stderr:
+  | {"code":"usage","message":"value fell takes JSON; what it got is not JSON (broken at «byte», text not shown)","exit":2}
+  request 1 variables: null
+
+## K53: a hook's default keeps its digits
+$ kinds 
++ set-rate
+  exit 0
+  | 1
+  request 1 variables: {"f":9007199254740993}
++ set-rate --f 9007199254740993
+  exit 0
+  | 1
+  request 1 variables: {"f":9007199254740993}
++ set-rates
+  exit 0
+  | 1
+  request 1 variables: {"f":[[9007199254740993,0.1000000000000000055511]]}
+
+## K53: as does what a lookup finds
+$ kinds set-rate-found
+server answers: {"data":{"look":9007199254740993}}
+server answers: {"data":{"setRateFound":1}}
+exit: 0
+stdout:
+  | 1
+request 1: { look }
+  variables: null
+request 2: mutation($f: Float) { setRateFound(f: $f) }
+  variables: {"f":9007199254740993}
+
+## ok: a whole number of any length
+$ kinds set-long --f 123456789012345678901
+exit: 0
+stdout:
+  | 1
+request 1: mutation($f: Long) { setLong(f: $f) }
+  variables: {"f":123456789012345678901}
+
+## ok: ids as they are typed
+$ kinds widget get
++ --id -5
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: {"id":"-5"}
++ --id 007
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: {"id":"007"}
++ --id 1e3
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: {"id":"1e3"}
+
+## ok: after a --
+$ kinds widget delete --yes -- -5
+exit: 0
+stdout:
+  | 1
+request 1: mutation($id: ID!) { deleteWidget(id: $id) }
+  variables: {"id":"-5"}
+
+## ok: what is refused before it is sent
+$ kinds 
++ widget delete '' -y
+  exit 2
+  stderr:
+  | {"code":"usage","message":"ID (or --id) is empty; it is a required ID","exit":2}
++ widget delete 1 --id 2 -y
+  exit 2
+  stderr:
+  | {"code":"usage","message":"ID is given twice, as a word and as --id; give it one way","exit":2}
++ widget list --color=
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--color must be one of RED, BLUE","exit":2}
++ widget list --order red,
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--order has an empty item: take it out, or give [] alone for an empty list","exit":2}
++ widget list --first 1e2
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--first takes a whole number","exit":2}
++ widget list --first 1 --first 2
+  exit 2
+  stderr:
+  | {"code":"usage","message":"\"--first\" flag is given twice; give it once","exit":2}
++ widget list --on false
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--on takes no word after it: give --on=false, or put the word after -- if it is one of its own","exit":2}
++ widget list --name a --name b
+  exit 2
+  stderr:
+  | {"code":"usage","message":"\"--name\" flag is given twice; give it once","exit":2}
++ widget list --json -o yaml
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--json and --output (-o) choose different formats; pass one of them","exit":2}
++ widget list -o json -o yaml
+  exit 2
+  stderr:
+  | {"code":"usage","message":"\"-o, --output\" flag is given twice; give it once","exit":2}
+
+## ok: a field's flag over the object's
+$ kinds widget list --name a --filter-json '{"name":"b","n":1}'
+exit: 0
+stdout:
+  | [{"id":"id-1"},{"id":"id-2"}]
+request 1: query($color: Color, $order: [Color!], $first: Int = 10, $on: Boolean, $filter: Filter) { widgets(color: $color, order: $order, first: $first, on: $on, filter: $filter) { id } }
+  variables: {"filter":{"n":1,"name":"a"}}
+
+## K54: a switch before the name, that another command gives a value
+$ kinds 
++ crate create --archived --color RED
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: {"archived":true,"color":"RED"}
++ --color RED --archived crate create
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: {"archived":true,"color":"RED"}
++ --archived --color RED crate create
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: {"archived":true,"color":"RED"}
++ --archived=true --color RED crate create
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: {"archived":true,"color":"RED"}
++ --color RED crate --archived create
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: {"archived":true,"color":"RED"}
+
+## K54: the runner's own
+$ kinds 
++ --json --state x user list
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: {"state":"x"}
++ --json --state=x user list
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: {"state":"x"}
++ user list --state x --json
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: {"state":"x"}
+
+## K54: and where it takes a word
+$ kinds --archived old crate list
+exit: 0
+stdout:
+  | [{"id":"id-1"},{"id":"id-2"}]
+request 1: query($archived: String) { crates(archived: $archived) { id } }
+  variables: {"archived":"old"}
+
+## K68: the forms of a time
+$ kinds find
++ --at '7d ago'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
++ --at '+7d ahead'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
++ --day '7d ago'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--day takes a date (YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
+
+## ok: one time in many forms
+$ kinds find
++ --at 7d
+  exit 0
+  | 1
+  request 1 variables: {"at":"2026-12-16T12:00:00Z"}
++ --at 168h
+  exit 0
+  | 1
+  request 1 variables: {"at":"2026-12-16T12:00:00Z"}
++ --at 1w
+  exit 0
+  | 1
+  request 1 variables: {"at":"2026-12-16T12:00:00Z"}
++ --at 2026-01-02
+  exit 0
+  | 1
+  request 1 variables: {"at":"2026-01-02T00:00:00Z"}
++ --day 1d
+  exit 0
+  | 1
+  request 1 variables: {"day":"2026-12-22"}
++ --day 24h
+  exit 0
+  | 1
+  request 1 variables: {"day":"2026-12-22"}
++ --days 1d --days 24h
+  exit 0
+  | 1
+  request 1 variables: {"days":["2026-12-22","2026-12-22"]}
+
+## ok: a day nobody has
+$ kinds find
++ --at 2026-02-30
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
++ --day 2026-13-01
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--day takes a date (YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
++ --at '2026-01-02 10:00'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
+
+## ok: text from the app's settings names no file
+$ kinds 
+env: APP_v=@go.mod
++ set-word-by
+  exit 0
+  | 1
+  request 1 variables: {"f":"@go.mod"}
++ set-json-by
+  exit 2
+  stderr:
+  | {"code":"usage","message":"value v takes JSON; what it got is not JSON (broken at «byte», text not shown)","exit":2}
+
+## ok: nor stdin
+$ kinds set-word-by
+stdin: "x"
+env: APP_v=-
+exit: 0
+stdout:
+  | 1
+request 1: mutation($f: String!) { setWordBy(f: $f) }
+  variables: {"f":"-"}
+
+## ok: odd texts in YAML
+$ kinds look -o yaml
+server answers: {"data":{"look":["no","1e3","","0x10",": x","2026-01-02","null","~"]}}
+exit: 0
+stdout:
+  | - "no"
+  | - "1e3"
+  | - ""
+  | - "0x10"
+  | - ": x"
+  | - "2026-01-02"
+  | - "null"
+  | - "~"
+request 1: query { look }
+  variables: null
+
