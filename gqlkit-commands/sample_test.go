@@ -135,7 +135,7 @@ func TestSampleRefuses(t *testing.T) {
 		"a null input":             {args: []string{"widget", "create", "--input-json", "@FILE"}, stdin: "null", says: "must be a JSON object"},
 		"an unknown field":         {args: []string{"widget", "create", "--input-json", "@FILE"}, stdin: `{"name":"A","nme":1}`, says: "input has no field nme"},
 		"a wrong kind, deep":       {args: []string{"widget", "create", "--name", "A", "--parts", `{"name":"p","parts":[{"name":7}]}`}, says: "input.parts[0].parts[0].name must be a text"},
-		"a missing nested field":   {args: []string{"widget", "create", "--name", "A", "--border", "RED"}, says: "input.style.width is missing"},
+		"a missing nested field":   {args: []string{"widget", "create", "--name", "A", "--border", "RED"}, says: "missing --width (or style.width in --input-json)"},
 		"a field of a null object": {args: []string{"widget", "create", "--name", "A", "--style-json", "null", "--width", "1"}, says: "--style-json gives no object"},
 		"a key twice":              {args: []string{"widget", "create", "--name", "A", "--metadata", `{"a":1,"a":2}`}, says: "stands twice"},
 		"half an emoji":            {args: []string{"widget", "create", "--name", "A", "--metadata", `"\ud83d"`}, says: "half of a character"},

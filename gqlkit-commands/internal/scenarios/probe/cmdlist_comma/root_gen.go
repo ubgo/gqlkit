@@ -2251,6 +2251,9 @@ func putOptCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if inputObject.Given() {
+			if inputObject.Lacks("w") {
+				return commands.Missing("--w (or w in --input-json)")
+			}
 			if err := inputObject.Check(checkSize); err != nil {
 				return err
 			}

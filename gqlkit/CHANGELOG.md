@@ -19,6 +19,9 @@ Why: the command generator wrote a list that the runner read again on every run,
 - `Arg.Secret` is for one text; for a secret inside JSON name it in `Arg.SecretFields`. `m.Copy` makes a second command of an operation and `m.Document` declares a document of the app's own.
 - `Command.Document` is only read; `commandspec.Equal`, `Clone`, `ValidateList` and the functions that read a list for the runner are gone, and so is `pkg/jqshape`.
 
+- `Default`, `Fill` and `Set` are for an argument and the fields right under one. Further down they are refused, as is a value for a secret field, one argument for two parts of a page, a question word the paging writes, and `Config.Flags` without `--yes` where a command asks. Each sent something else than was said, or could not be answered.
+- `Config.Scalars` is for custom scalars: an enum or a scalar of GraphQL's own is refused there, since it lost its checks.
+- `Arg.Default` is empty while the hooks run, also where the schema has a default (`m.Schema` has it). One a hook sets is sent, the schema's own value too, and checked against `Choices`.
 - `Config.Flags` holds the settings of the runner's flags, which were `Options.Flags` of the app.
 - An age (`7d`) is refused in `Arg.Default` and `Model.Set`: it would be the day of the generation for ever.
 
@@ -37,6 +40,9 @@ Why: an author of hooks finds a mistake when the code is generated, not when som
 ### Fixed
 
 - `GroupVerb` makes a plural the singular people use: `movies` is `movie` and no longer `movy`.
+- `Positional` with `Default` on a required argument is a word that may be left out; the code did not compile. An optional word before a required one is refused.
+- A hook that uses an argument or a command that is not there is told its line, not a Go trace. A name `Naming.Flag` makes that is no flag name, and `Choices`, `Bool` or `File` beside a fill without a flag, are refused.
+- Two columns of `Columns` with one title have the title of their whole path (`OWNER NAME`), and a column of longer jq that of the field it starts from.
 - `Choices` on an enum whose values differ in case alone: a value that is left out is refused, where it was sent as the choice it looks like.
 - A field of an input type that one command marks secret (`Arg.Secret`, `SecretFields`) is secret in every command and at every depth: its own flag is read from stdin, and JSON around it is refused in the command line. It was the marked command and path alone.
 - A command whose `Formats` leave out `json` prints one of them where nobody names a format: the table of a list, else the first. It printed JSON in a pipe.

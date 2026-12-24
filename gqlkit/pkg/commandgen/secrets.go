@@ -235,6 +235,40 @@ func (g *generator) secretsIn(c *commandspec.Command, a *commandspec.Arg) []stri
 	return out
 }
 
+// secretGiven is the first secret field in a value a hook fixed for an
+// argument, "" for none, whichever command marked it.
+func (g *generator) secretGiven(c *commandspec.Command, a *commandspec.Arg, v any) string {
+	if over := g.objectsOver(c, a); len(over) > 0 && g.secretTypes[over[len(over)-1].def.Name+"."+ownName(a)] {
+		return a.Name
+	}
+	var find func(typeName, at string, v any) string
+	find = func(typeName, at string, v any) string {
+		if items, isList := v.([]any); isList {
+			for _, x := range items {
+				if found := find(typeName, at, x); found != "" {
+					return found
+				}
+			}
+			return ""
+		}
+		in := g.inputType(typeName)
+		o, isObject := v.(map[string]any)
+		if in == nil || !isObject {
+			return ""
+		}
+		for _, name := range sortedKeys(o) {
+			if g.secretTypes[in.Name+"."+name] {
+				return at + "." + name
+			}
+			if found := find(in.Fields.ForName(name).Type.Name(), at+"."+name, o[name]); found != "" {
+				return found
+			}
+		}
+		return ""
+	}
+	return find(g.typeOf(c, a).Name(), a.Name, v)
+}
+
 // spreadSecrets makes the flag of a field secret in every command, when one
 // command marks it so: the field has one type, and its value one rule.
 func (g *generator) spreadSecrets() {
@@ -242,7 +276,7 @@ func (g *generator) spreadSecrets() {
 	for _, c := range g.list.Commands {
 		for _, a := range c.Args {
 			over := g.objectsOver(c, a)
-			if len(over) > 0 && g.givenBy(a) == "" && g.secretTypes[over[len(over)-1].def.Name+"."+a.Field[strings.LastIndex(a.Field, ".")+1:]] {
+			if len(over) > 0 && g.givenBy(a) == "" && g.secretTypes[over[len(over)-1].def.Name+"."+ownName(a)] {
 				a.Secret = true
 			}
 		}

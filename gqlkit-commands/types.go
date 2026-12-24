@@ -3,6 +3,7 @@ package commands
 import (
 	"encoding/json"
 	"errors"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -107,15 +108,20 @@ func DefaultEach[T any](list []T, fill func(T) T) []T {
 	return out
 }
 
-// Word is an argument as a question shows it. On a dry run a value that waits
-// for a lookup is "$lookup:<path>". A line break shows as \n: the rest would
-// pass for a line of the question.
-func Word[T any](c *Ctx, path string, v T) string {
+// Word is an argument as a question shows it: null and an empty text as JSON
+// writes them, so that neither looks like nothing. none stands for an argument
+// that is left out. On a dry run a value that waits for a lookup is
+// "$lookup:<path>". A line break shows as \n: the rest would pass for a line
+// of the question.
+func Word[T any](c *Ctx, path string, v T, none ...string) string {
 	c.run.planning.Lock()
 	awaited := slices.Contains(c.run.awaited, path)
 	c.run.planning.Unlock()
 	if awaited {
 		return lookupMark + path
+	}
+	if len(none) > 0 && reflect.ValueOf(v).IsZero() {
+		return none[0]
 	}
 	b, err := json.Marshal(v) // a Secret stays hidden
 	if err != nil {
@@ -125,5 +131,8 @@ func Word[T any](c *Ctx, path string, v T) string {
 	if err != nil {
 		return ""
 	}
-	return strings.ReplaceAll(strings.TrimSpace(output.Text(x)), "\n", `\n`)
+	if text := strings.TrimSpace(output.Text(x)); text != "" {
+		return strings.ReplaceAll(text, "\n", `\n`)
+	}
+	return string(b)
 }

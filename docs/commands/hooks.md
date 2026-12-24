@@ -178,7 +178,7 @@ func Flags(m *commandgen.Model) error {
 | Field | What it does |
 |---|---|
 | `Flag`, `Short`, `Doc` | The flag's name, its letter and its help. An empty `Flag` takes the flag away. |
-| `Default` | A value that is sent when the person gives none. The schema's own default is only shown: the server applies it. |
+| `Default` | A value that is sent when the person gives none, also when it is the schema's own. That one is otherwise only shown, since the server applies it, and is not in `Default` while the hooks run. |
 | `Choices` | The only values taken. |
 | `Bool` | One switch for two values: `--newest` and `--newest=false`. |
 | `Invert` | A switch that sends the opposite: `--open` for `done: false`. |
@@ -209,7 +209,7 @@ func Safety(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=eb0007 -->
 
-`{color}` is an argument of the command. For a word the command does not know, such as a workspace's name, `Confirm.With` names a function of yours (`With: map[string]string{"workspace": "WorkspaceTitle"}`).
+`{color}` is an argument of the command. Where nobody gives it, the question shows what the server takes: the schema's default, else `(none)`. A typed `null` shows as `null` and an empty text as `""`. For a word the command does not know, such as a workspace's name, `Confirm.With` names a function of yours (`With: map[string]string{"workspace": "WorkspaceTitle"}`).
 
 `If` names a function too, which says whether to ask. It gets a generated struct with every argument, the schema's defaults filled in:
 

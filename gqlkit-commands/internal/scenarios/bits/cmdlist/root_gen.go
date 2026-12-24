@@ -205,12 +205,9 @@ func deleteUserCommand(app *commands.App, _ Code) *cobra.Command {
 			vars.Ticket = &ticketValue
 		}
 
-		ticketNoteWord := ""
+		ticketNoteWord := "(none)"
 		if vars.Ticket != nil {
-			ticketNoteWord = commands.Word(c, "ticket.note", vars.Ticket.Note)
-		}
-		if ticketNoteWord == "" {
-			ticketNoteWord = "(none)"
+			ticketNoteWord = commands.Word(c, "ticket.note", vars.Ticket.Note, "(none)")
 		}
 		if err := c.Confirm("Delete user " + commands.Word(c, "id", vars.ID) + "? (" + ticketNoteWord + ")"); err != nil {
 			return err
@@ -821,17 +818,11 @@ func wipeCommand(app *commands.App, _ Code) *cobra.Command {
 
 		optsDaysWord := "0"
 		if vars.Opts != nil {
-			optsDaysWord = commands.Word(c, "opts.days", vars.Opts.Days)
-			if optsDaysWord == "" {
-				optsDaysWord = "30"
-			}
+			optsDaysWord = commands.Word(c, "opts.days", vars.Opts.Days, "30")
 		}
 		optsForceWord := "true"
 		if vars.Opts != nil {
-			optsForceWord = commands.Word(c, "opts.force", vars.Opts.Force)
-			if optsForceWord == "" {
-				optsForceWord = "false"
-			}
+			optsForceWord = commands.Word(c, "opts.force", vars.Opts.Force, "false")
 		}
 		if err := c.Confirm("Wipe days=" + optsDaysWord + " force=" + optsForceWord + "?"); err != nil {
 			return err

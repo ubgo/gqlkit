@@ -123,11 +123,7 @@ func projectDeleteCommand(app *commands.App, code Code) *cobra.Command {
 
 		args := ProjectDeleteArgs{ID: vars.ID, Purge: vars.Purge, KeepBackupsDays: vars.KeepBackupsDays}
 		if commands.When(c, args.withDefaults(), code.Risky) {
-			keepBackupsDaysWord := commands.Word(c, "keepBackupsDays", vars.KeepBackupsDays)
-			if keepBackupsDaysWord == "" {
-				keepBackupsDaysWord = "7"
-			}
-			if err := c.Confirm("Delete " + commands.Word(c, "id", vars.ID) + ", keep backups " + keepBackupsDaysWord + " days?"); err != nil {
+			if err := c.Confirm("Delete " + commands.Word(c, "id", vars.ID) + ", keep backups " + commands.Word(c, "keepBackupsDays", vars.KeepBackupsDays, "7") + " days?"); err != nil {
 				return err
 			}
 		}

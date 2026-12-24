@@ -20,7 +20,7 @@ func (g *generator) flagDoc(c *commandspec.Command, a *commandspec.Arg) string {
 		}
 	}
 	lead, marks := "", []string{}
-	needed := a.Required && a.Kind != commandspec.ArgObject && g.givenBy(a) == "" && g.pageStart[a] == nil
+	needed := g.needed(a) && a.Kind != commandspec.ArgObject
 	switch {
 	case needed && word != "":
 		lead = "(required: " + word + ")"

@@ -203,11 +203,7 @@ func purgeWarehouseCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 
-		keepDaysWord := commands.Word(c, "keepDays", vars.KeepDays)
-		if keepDaysWord == "" {
-			keepDaysWord = "(none)"
-		}
-		if err := c.Confirm("Purge warehouse " + commands.Word(c, "id", vars.ID) + " keeping " + keepDaysWord + " days?"); err != nil {
+		if err := c.Confirm("Purge warehouse " + commands.Word(c, "id", vars.ID) + " keeping " + commands.Word(c, "keepDays", vars.KeepDays, "(none)") + " days?"); err != nil {
 			return err
 		}
 		return commands.Run(c, out, PurgeWarehouseOp, vars)

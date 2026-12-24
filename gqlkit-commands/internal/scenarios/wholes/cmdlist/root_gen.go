@@ -448,10 +448,7 @@ func purgeCommand(app *commands.App, code Code) *cobra.Command {
 
 		optsPreviewWord := "true"
 		if vars.Opts != nil {
-			optsPreviewWord = commands.Word(c, "opts.preview", vars.Opts.Preview)
-			if optsPreviewWord == "" {
-				optsPreviewWord = "false"
-			}
+			optsPreviewWord = commands.Word(c, "opts.preview", vars.Opts.Preview, "false")
 		}
 		if err := c.Confirm("Purge, preview " + optsPreviewWord + "?"); err != nil {
 			return err

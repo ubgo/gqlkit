@@ -97,6 +97,12 @@ func customerCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if !inputObject.Has("displayName") {
 			return commands.Missing("--display-name (or displayName in --input-json)")
 		}
+		if inputObject.Lacks("defaultAddress.line1") {
+			return commands.Missing("--line1 (or defaultAddress.line1 in --input-json)")
+		}
+		if inputObject.Lacks("defaultAddress.city") {
+			return commands.Missing("--city (or defaultAddress.city in --input-json)")
+		}
 		if err := inputObject.Check(checkCustomerInput); err != nil {
 			return err
 		}
@@ -429,6 +435,12 @@ func customerUpdateCommand(app *commands.App, _ Code) *cobra.Command {
 		}
 		if !inputObject.Has("id") {
 			return commands.Missing("INPUT_ID (or --id, or id in --input-json)")
+		}
+		if inputObject.Lacks("defaultAddress.line1") {
+			return commands.Missing("--line1 (or defaultAddress.line1 in --input-json)")
+		}
+		if inputObject.Lacks("defaultAddress.city") {
+			return commands.Missing("--city (or defaultAddress.city in --input-json)")
 		}
 		if err := inputObject.Check(checkCustomerUpdateInput); err != nil {
 			return err

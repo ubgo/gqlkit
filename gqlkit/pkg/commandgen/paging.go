@@ -68,6 +68,19 @@ func (g *generator) pagedBy(c *commandspec.Command, a *commandspec.Arg) string {
 	return ""
 }
 
+// pagedWord is the paging part that writes an argument, or a field of it, "" for
+// none: a question before it could not say what is sent.
+func (g *generator) pagedWord(c *commandspec.Command, a *commandspec.Arg) string {
+	if c.Paging != nil {
+		for _, p := range pageArgs(c.Paging) {
+			if p.name == a.Name || strings.HasPrefix(p.name, a.Name+".") {
+				return p.setting
+			}
+		}
+	}
+	return ""
+}
+
 // pageSize is what a page is asked for when nobody says.
 func (g *generator) pageSize(p *commandspec.PagingSpec) int {
 	if p.Max > 0 {
@@ -121,6 +134,9 @@ func (g *generator) checkPaging(c *commandspec.Command) error {
 				bad("Paging.%s: argument %s is a field of %s, which has a default in the schema (%s); a page would replace all of it, its order and filters too. Leave the paging out, or take the default out of the schema", part.setting, part.name, object, value)
 			}
 		}
+	}
+	if args[0].name == args[1].name && args[0].name != "" {
+		bad("Paging.%s and Paging.%s both name the argument %s; each is an argument of its own", args[0].setting, args[1].setting, args[0].name)
 	}
 	answer := g.ops[c].Field.Type
 	if _, err := g.itemsAt(answer, p.Items); err != nil {

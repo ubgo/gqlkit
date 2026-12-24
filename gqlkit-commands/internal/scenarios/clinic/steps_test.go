@@ -50,7 +50,7 @@ func clinicSteps() []h.Step {
 		h.Ln("F16: in the page", "describe --llms").Exits(0).Shows("NEWEST", "dog"),
 	}
 	return append(steps, []h.Step{
-		h.Ln("task: a required field of an optional object", "pet create --name T --company ACME").Exits(2).NotSent("createPet").Says("input.insurance.policy is missing"),
+		h.Ln("task: a required field of an optional object", "pet create --name T --company ACME").Exits(2).NotSent("createPet").Says("missing --policy (or insurance.policy in --input-json)"),
 		h.Ln("task: with its secret", "pet create --name T --company ACME --policy P1 --pin-stdin").Input("«phrase»").Exits(0).Sends("", `"insurance":{"company":"ACME","pin":"«phrase»","policy":"P1"}`),
 		h.Ln("task: cancel three quietly", "visit cancel v1 v2 v3 --yes --quiet --reason snow").Exits(0).Sends("", `"ids":["v1","v2","v3"],"notify":false,"reason":"snow"`),
 		h.Ln("task: a report since a time", "report --from 30d --json").Exits(0).Sends("", `"from":"2026-11-23T12:00:00Z"`).Prints(`{"visits":5,"revenueCents":1500}` + "\n"),

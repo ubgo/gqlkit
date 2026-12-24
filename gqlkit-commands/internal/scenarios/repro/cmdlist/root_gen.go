@@ -258,11 +258,7 @@ func deployCommand(app *commands.App, code Code) *cobra.Command {
 
 		args := DeployArgs{Env: vars.Env}
 		if commands.When(c, args.withDefaults(), code.Production) {
-			envWord := commands.Word(c, "env", vars.Env)
-			if envWord == "" {
-				envWord = "PROD"
-			}
-			if err := c.Confirm("Deploy to " + envWord + "?"); err != nil {
+			if err := c.Confirm("Deploy to " + commands.Word(c, "env", vars.Env, "PROD") + "?"); err != nil {
 				return err
 			}
 		}
@@ -354,6 +350,9 @@ func dropCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if inputObject.Given() {
+			if inputObject.Lacks("title") {
+				return commands.Missing("--title (or title in --input-json)")
+			}
 			if err := inputObject.Check(checkDrop); err != nil {
 				return err
 			}
@@ -517,6 +516,9 @@ func insertCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if onConflictObject.Given() {
+			if onConflictObject.Lacks("constraint") {
+				return commands.Missing("--constraint (or constraint in --on-conflict-json)")
+			}
 			if err := onConflictObject.Check(checkOnConflict); err != nil {
 				return err
 			}
@@ -1498,6 +1500,9 @@ func saveCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if inputObject.Given() {
+			if inputObject.Lacks("title") {
+				return commands.Missing("--title (or title in --input-json)")
+			}
 			if err := inputObject.Check(checkDraft); err != nil {
 				return err
 			}

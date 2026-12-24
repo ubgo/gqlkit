@@ -264,7 +264,22 @@ func TestConflicts(t *testing.T) {
 			return nil
 		}, []string{"command x", "add and paging"}},
 		{"C18", fill("createWidget", "filter.teamId", "TeamID"), []string{"widget create", "filter.teamId", "filter.kind", "FillWhenGiven"}},
-		{"C18 nested", fill("createWidget", "input.style.border", "Border"), []string{"input.style.border", "input.style.width"}},
+		{"C21 Fill", fill("createWidget", "input.style.border", "Border"), []string{"widget create", `argument input.style.border: Fill("Border")`, "one object deep at most", `m.Fill(c, "input.style", ...)`, "ModeAdd"}},
+		{"C21 FillWhenGiven", func(m *Model) error { return m.FillWhenGiven(m.Field("createWidget"), "input.style.border", "Border") }, []string{`input.style.border: FillWhenGiven("Border")`, "one object deep"}},
+		{"C21 FillAll", func(m *Model) error { return m.FillAll("input.style.border", "Border") }, []string{`input.style.border: FillAll("Border")`, "one object deep"}},
+		{"C21 Set", set("createWidget", "input.style.width", 2), []string{"input.style.width: Set", "one object deep"}},
+		{"C21 Default with its flag", arg("createWidget", "input.style.width", func(a *spec) { a.Default = 2 }), []string{"input.style.width: Default", "one object deep"}},
+		{"C23 offset", page(commandspec.PagingSpec{Style: "offset", Limit: "limit", Offset: "limit", Items: "rows"}), []string{"widget list", "Paging.Limit and Paging.Offset both name the argument limit"}},
+		{"C23 page", page(commandspec.PagingSpec{Style: "page", Limit: "limit", Page: "limit", HasNext: "more", Items: "rows"}), []string{"Paging.Limit and Paging.Page both name"}},
+		{"C23 cursor", page(commandspec.PagingSpec{Style: "cursor", Limit: "limit", Cursor: "limit", Next: "next", Items: "rows"}), []string{"Paging.Limit and Paging.Cursor both name"}},
+		{"C24", both(page(offsets()), edit("widgets", func(c *commandspec.Command) { c.Confirm = &commandspec.Confirm{Message: "Read {limit}?"} })), []string{"widget list", "Confirm.Message: {limit}", "Paging.Limit"}},
+		{"C24 the object around it", both(pagedFeed("open.size", "open.at"), edit("feed", func(c *commandspec.Command) { c.Confirm = &commandspec.Confirm{Message: "Read {open}?"} })), []string{"Confirm.Message: {open}", "Paging.Limit"}},
+		{"L7 Fill Choices", both(fill("deleteWidget", "note", "Note"), arg("deleteWidget", "note", func(a *spec) { a.Choices = []string{"a"} })), []string{"argument note", `Fill("Note") and Choices`, "no flag"}},
+		{"L7 Fill File", both(fill("deleteWidget", "note", "Note"), arg("deleteWidget", "note", func(a *spec) { a.File = true })), []string{`Fill("Note") and File`, "no flag"}},
+		{"L7 Fill Bool", both(fill("deleteWidget", "note", "Note"), arg("deleteWidget", "note", func(a *spec) { a.Bool = &commandspec.BoolMap{True: "a", False: "b"} })), []string{`Fill("Note") and Bool`, "no flag"}},
+		{"L7 Set File", both(set("deleteWidget", "note", "a"), arg("deleteWidget", "note", func(a *spec) { a.File = true })), []string{"Set and File", "no flag"}},
+		{"L10", func(m *Model) error { return m.Positional(m.Field("deleteWidget"), "note", "id") }, []string{"widget delete", "argument id is required", "optional word NOTE"}},
+		{"M7 a default outside the choices, the schema's own too", arg("createWidget", "input.color", func(a *spec) { a.Default, a.Choices = "RED", []string{"BLUE"} }), []string{"input.color: Default", `"RED" is not one of its choices`}},
 		{"C18 default object", fill("moveWidget", "page.size", "Size"), []string{"page.size", "default the schema gives the whole object"}},
 		{"C15 one wrapper of two commands", func(m *Model) error {
 			w := &commandspec.CustomSpec{Mode: "wrap", Code: "Around"}
@@ -344,7 +359,20 @@ func TestSettingsThatAgree(t *testing.T) {
 			m.Field("names").Output = &commandspec.CommandOutput{From: `[.[] | {name: .}]`, Columns: commandspec.Columns("name")}
 			return nil
 		},
-		"an enum in another case":    func(m *Model) error { return m.Set(m.Field("widgets"), "color", "red") },
+		"an enum in another case": func(m *Model) error { return m.Set(m.Field("widgets"), "color", "red") },
+		"a fill beside a flag with choices": func(m *Model) error {
+			c := m.Field("deleteWidget")
+			if err := m.Fill(c, "note", "Note"); err != nil {
+				return err
+			}
+			c.Arg("note").Flag, c.Arg("note").Choices = "note", []string{"a", "b"}
+			return nil
+		},
+		"an object one deep from the app": func(m *Model) error { return m.Fill(m.Field("createWidget"), "input.style", "Style") },
+		"a word with a default before a later one": func(m *Model) error {
+			m.Field("deleteWidget").Arg("workspaceId").Default = "w"
+			return m.Positional(m.Field("deleteWidget"), "id", "workspaceId", "note")
+		},
 		"a whole object by its JSON": arg("createWidget", "filter.kind", func(a *commandspec.Arg) { a.Flag = "" }),
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -74,11 +74,6 @@ func connectionCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if err := tlsJSONFlag.Into(inputObject, "auth.tls"); err != nil {
 			return err
 		}
-		if privateKeyFlag.Given() {
-			if err := privateKeyFlag.Into(c, inputObject, "auth.tls.privateKey"); err != nil {
-				return err
-			}
-		}
 		if phraseFlag.Given() {
 			if err := phraseFlag.Into(c, inputObject, "auth.tls.phrase"); err != nil {
 				return err
@@ -89,6 +84,11 @@ func connectionCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		}
 		if err := headersFlag.Into(inputObject, "headers"); err != nil {
 			return err
+		}
+		if privateKeyFlag.Given() || inputObject.Given() && inputObject.Lacks("auth.tls.privateKey") {
+			if err := privateKeyFlag.Into(c, inputObject, "auth.tls.privateKey"); err != nil {
+				return err
+			}
 		}
 		if !inputObject.Has("name") {
 			return commands.Missing("--name (or name in --input-json)")
@@ -168,11 +168,6 @@ func connectionImportCommand(app *commands.App, _ Code) *cobra.Command {
 		if err := tlsJSONFlag.Into(inputObject, "auth.tls"); err != nil {
 			return err
 		}
-		if privateKeyFlag.Given() {
-			if err := privateKeyFlag.Into(c, inputObject, "auth.tls.privateKey"); err != nil {
-				return err
-			}
-		}
 		if phraseFlag.Given() {
 			if err := phraseFlag.Into(c, inputObject, "auth.tls.phrase"); err != nil {
 				return err
@@ -183,6 +178,11 @@ func connectionImportCommand(app *commands.App, _ Code) *cobra.Command {
 		}
 		if err := headersFlag.Into(inputObject, "headers"); err != nil {
 			return err
+		}
+		if privateKeyFlag.Given() || inputObject.Given() && inputObject.Lacks("auth.tls.privateKey") {
+			if err := privateKeyFlag.Into(c, inputObject, "auth.tls.privateKey"); err != nil {
+				return err
+			}
 		}
 		if !inputObject.Has("name") {
 			return commands.Missing("--name (or name in --input-json)")

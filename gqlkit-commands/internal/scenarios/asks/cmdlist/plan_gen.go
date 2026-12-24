@@ -53,15 +53,7 @@ func planFreeCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 
-		applyWord := commands.Word(c, "apply", vars.Apply)
-		if applyWord == "" {
-			applyWord = "(none)"
-		}
-		modeWord := commands.Word(c, "mode", vars.Mode)
-		if modeWord == "" {
-			modeWord = "(none)"
-		}
-		if err := c.Confirm("apply " + applyWord + " mode " + modeWord + "?"); err != nil {
+		if err := c.Confirm("apply " + commands.Word(c, "apply", vars.Apply, "(none)") + " mode " + commands.Word(c, "mode", vars.Mode, "(none)") + "?"); err != nil {
 			return err
 		}
 		return commands.Run(c, out, PlanFreeOp, vars)
@@ -151,15 +143,7 @@ func planSetCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 
-		applyWord := commands.Word(c, "apply", vars.Apply)
-		if applyWord == "" {
-			applyWord = "true"
-		}
-		modeWord := commands.Word(c, "mode", vars.Mode)
-		if modeWord == "" {
-			modeWord = "REPLACE"
-		}
-		if err := c.Confirm("apply " + applyWord + " mode " + modeWord + "?"); err != nil {
+		if err := c.Confirm("apply " + commands.Word(c, "apply", vars.Apply, "true") + " mode " + commands.Word(c, "mode", vars.Mode, "REPLACE") + "?"); err != nil {
 			return err
 		}
 		return commands.Run(c, out, PlanSetOp, vars)
@@ -221,17 +205,11 @@ func planWholeCommand(app *commands.App, _ Code) *cobra.Command {
 
 		oApplyWord := "false"
 		if vars.O != nil {
-			oApplyWord = commands.Word(c, "o.apply", vars.O.Apply)
-			if oApplyWord == "" {
-				oApplyWord = "true"
-			}
+			oApplyWord = commands.Word(c, "o.apply", vars.O.Apply, "true")
 		}
 		oModeWord := "REPLACE"
 		if vars.O != nil {
-			oModeWord = commands.Word(c, "o.mode", vars.O.Mode)
-			if oModeWord == "" {
-				oModeWord = "MERGE"
-			}
+			oModeWord = commands.Word(c, "o.mode", vars.O.Mode, "MERGE")
 		}
 		if err := c.Confirm("apply " + oApplyWord + " mode " + oModeWord + "?"); err != nil {
 			return err

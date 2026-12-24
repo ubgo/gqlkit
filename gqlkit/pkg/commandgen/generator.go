@@ -26,6 +26,8 @@ type generator struct {
 	// hook's. defaults are the schema's.
 	flags    map[*commandspec.Arg]string
 	defaults map[*commandspec.Arg]any
+	// chosen are the arguments whose Default a hook set.
+	chosen map[*commandspec.Arg]bool
 	// required is each argument's Required as the schema has it.
 	required map[*commandspec.Arg]bool
 	// sent are the values a hook's Default, or paging, makes the code send
@@ -58,7 +60,7 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		schema: schema, cfg: cfg, opts: o, list: &commandspec.List{}, nouns: schemaNouns(schema),
 		ops: map[*commandspec.Command]*Operation{}, generated: map[*commandspec.Command]string{},
 		selects: map[*commandspec.Command]string{}, written: map[*commandspec.Command]string{},
-		flags: map[*commandspec.Arg]string{}, defaults: map[*commandspec.Arg]any{}, required: map[*commandspec.Arg]bool{}, sent: map[*commandspec.Arg]any{},
+		flags: map[*commandspec.Arg]string{}, defaults: map[*commandspec.Arg]any{}, chosen: map[*commandspec.Arg]bool{}, required: map[*commandspec.Arg]bool{}, sent: map[*commandspec.Arg]any{},
 		pageStart: map[*commandspec.Arg]any{},
 		renamed:   map[*commandspec.Command]map[string]string{},
 	}
@@ -75,7 +77,7 @@ func (g *generator) build(pkg string) (*Model, error) {
 	}
 	m := &Model{List: g.list, Package: pkg, Schema: g.schema, g: g}
 	for _, h := range g.opts.hooks {
-		if err := h(m); err != nil {
+		if err := callHook(h, m); err != nil {
 			return nil, fmt.Errorf("hook: %w", err)
 		}
 	}
@@ -83,7 +85,7 @@ func (g *generator) build(pkg string) (*Model, error) {
 		return nil, err
 	}
 	p := g.plan(m)
-	if err := errors.Join(p.checkSecretFields(), p.planTypes()); err != nil {
+	if err := p.planTypes(); err != nil {
 		return nil, err
 	}
 	var err error
@@ -118,6 +120,7 @@ func (g *generator) finish() error {
 	if err := g.checkNames(); err != nil {
 		return err
 	}
+	g.takeDefaults()
 	g.spreadSecrets()
 	var errs []error
 	for _, c := range l.Commands {
@@ -126,6 +129,23 @@ func (g *generator) finish() error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// takeDefaults tells the defaults the hooks set from the schema's, which only
+// now stand in the arguments: a hook may set the very value the schema has, so
+// that it is sent.
+func (g *generator) takeDefaults() {
+	for _, c := range g.list.Commands {
+		for _, a := range c.Args {
+			switch {
+			case a == nil:
+			case a.Default != nil:
+				g.chosen[a] = true
+			default:
+				a.Default = g.defaults[a]
+			}
+		}
+	}
 }
 
 // inCommand puts a command's name before each of its faults.

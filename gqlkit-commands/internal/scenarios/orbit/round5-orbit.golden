@@ -1254,7 +1254,7 @@ $ orbit connection create --input-json -
 stdin: "{\"name\":\"n\",\"url\":\"u\",\"auth\":{\"user\":\"u\",\"pin\":\"«pin»\",\"tls\":{}}}"
 exit: 2
 stderr:
-  | {"code":"usage","message":"--input-json: input.auth.tls.privateKey is missing","exit":2}
+  | {"code":"usage","message":"there is no terminal to ask for private-key; pass it with --private-key-stdin","exit":2}
 
 ## ok: two readers of stdin
 $ orbit connection create --name pg --url u --user app --pin-stdin --private-key-stdin
@@ -1321,7 +1321,7 @@ $ orbit connection create --name pg --url u --user app --pin-stdin --server-name
 stdin: "«pin»"
 exit: 2
 stderr:
-  | {"code":"usage","message":"input.auth.tls.privateKey is missing","exit":2}
+  | {"code":"usage","message":"there is no terminal to ask for private-key; pass it with --private-key-stdin","exit":2}
 
 ## task: a connection with tls
 $ orbit connection create --input-json - --name pg

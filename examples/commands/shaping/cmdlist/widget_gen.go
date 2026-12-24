@@ -154,6 +154,12 @@ func widgetCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if !inputObject.Has("priceCents") {
 			return commands.Missing("--price-cents (or priceCents in --input-json)")
 		}
+		if inputObject.Lacks("size.width") {
+			return commands.Missing("--width (or size.width in --input-json)")
+		}
+		if inputObject.Lacks("size.height") {
+			return commands.Missing("--height (or size.height in --input-json)")
+		}
 		if err := inputObject.Check(checkWidgetInput); err != nil {
 			return err
 		}

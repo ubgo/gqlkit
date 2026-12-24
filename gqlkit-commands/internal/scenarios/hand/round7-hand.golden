@@ -667,7 +667,7 @@ request 2: query($projectId: ID!, $env: Env! = PROD) { variables(projectId: $pro
 $ hand service create --name api --env dev --image i --path /up --cert c --matrix '[[1,2]]' --cpu 0.5
 exit: 2
 stderr:
-  | {"code":"usage","message":"spec.healthCheck.tls.key is missing","exit":2}
+  | {"code":"usage","message":"there is no terminal to ask for key; pass it with --key-stdin","exit":2}
 
 ## ok: and what sends it
 $ hand service create --name api --env dev --image i --path /up --matrix '[[1,2]]' --cpu 0.5 --spec-json @«tmp»/spec.json

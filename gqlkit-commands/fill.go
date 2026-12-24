@@ -42,7 +42,7 @@ func Fill[T any](c *Ctx, path string, f func(*Ctx) (T, error)) (T, error) {
 }
 
 // FillOptional is Fill for an argument that may be left out: nil when the app
-// has no value.
+// has no value, which a nil list or nil JSON is too.
 func FillOptional[T any](c *Ctx, path string, f func(*Ctx) (T, error)) (*T, error) {
 	v, err := f(c)
 	switch {
@@ -53,8 +53,8 @@ func FillOptional[T any](c *Ctx, path string, f func(*Ctx) (T, error)) (*T, erro
 		c.run.planning.Lock()
 		defer c.run.planning.Unlock()
 		c.run.awaited = append(c.run.awaited, path)
-		return nil, nil
-	case errors.Is(err, ErrNotSet), err == nil && isBlank(v):
+		return new(T), nil // there, so that its object is, as in the run
+	case errors.Is(err, ErrNotSet), err == nil && (isBlank(v) || reflect.TypeFor[T]().Kind() == reflect.Slice && reflect.ValueOf(v).IsNil()):
 		return nil, nil
 	case err != nil:
 		return nil, err

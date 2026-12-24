@@ -220,6 +220,20 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Blind test of the rewrite, L2: with `--json` on a terminal the message was "There is no terminal to ask". | `TestRegressionWhyNobodyIsAsked` |
 | Blind test of the rewrite, L11: a dry run on a terminal asked for the secret, which it neither sends nor shows. | `TestRegressionDryRunAsksForNoSecret` |
 | Blind test of the rewrite, L12: `describe -w x` took a declared root flag it does not use: it is no command of `App.Run`, where that is checked. | `TestRegressionDescribeWithARootFlag` |
+| Blind test of v2, M1, M12, M14: a value the app gave a field two objects deep replaced a typed `null` for the object, sent an empty object where the app had no value, and left out a field filled "when given". Null, left out and made by the app are one and the same in the Go value there, and each test set one field one object deep. Such settings are refused; one object deep, null is sent or exit 2 for each of them. | `gqlkit/pkg/commandgen` `TestConflicts` (C21), `TestWhatIsTypedIsWhatIsSent` ("via-...") |
+| Blind test of v2, M2: the question before a change named the default where `null` or an empty text was sent. A word was a text, in which all three were "". | `gqlkit/pkg/commandgen` `TestWhatIsTypedIsWhatIsSent` (M2) |
+| Blind test of v2, M3: the question of a dry run had `(none)` where the run had a default, when only a lookup gave the object. The object was nil until the lookup had run. | `gqlkit/pkg/commandgen` `TestWhatIsTypedIsWhatIsSent` ("the question of a dry run") |
+| Blind test of v2, M5: `Positional` with `Default` on a required argument generated code that did not compile. Only an optional argument had been tried with both. | `gqlkit/pkg/commandgen` `TestWhatIsTypedIsWhatIsSent` (M5) |
+| Blind test of v2, M6: a fixed value (`Set`, `Default`) for a list of objects lost the field another command had marked secret, or sent it empty. The check looked at the field an argument is, not at what its value holds. | `gqlkit/pkg/commandgen` `TestSecretInAFixedValue` |
+| Blind test of v2, M7: a `Default` a hook set to the schema's own value was not sent, nor checked against `Choices`. Both stood in one field, and equal ones could not be told apart. | `gqlkit/pkg/commandgen` `TestWhatIsTypedIsWhatIsSent` (M7), `TestConflicts` (M7) |
+| Blind test of v2, M8: a question named the page size nobody would send, since the paging writes it after the question. | `gqlkit/pkg/commandgen` `TestConflicts` (C24) |
+| Blind test of v2, M13: a nil list or nil JSON a fill gave was left out as an argument, and `[]` or `null` in an object. | `gqlkit/pkg/commandgen` `TestWhatIsTypedIsWhatIsSent` (M13) |
+| Blind test of v2, M16: one argument named for the size and the position of a page was accepted, and every list came back empty, exit 0. | `gqlkit/pkg/commandgen` `TestConflicts` (C23) |
+| Blind test of v2, M17: `Config.Flags` could turn off `--yes` where a command asks, which `NoFlags` could not. | `gqlkit/pkg/commandgen` `TestRegressionSettingsRefused` (C25) |
+| Blind test of v2, M18, L3: a secret an optional object requires was not asked for on a terminal, and any missing field of such an object was named without its flag. | `gqlkit/pkg/commandgen` `TestWhatIsTypedIsWhatIsSent` (M18, L3) |
+| Blind test of v2, L5, L6, L9: a kind for an enum or a scalar of GraphQL's own took its checks away; `Naming.Flag` could give a name no flag has; an argument that is not there ended a hook with a Go trace. | `gqlkit/pkg/commandgen` `TestRegressionSettingsRefused` (L5, L6, L9) |
+| Blind test of v2, L7, L10: `Choices`, `Bool` or `File` beside a fill without a flag did nothing; an optional word before a required one took its word. | `gqlkit/pkg/commandgen` `TestConflicts` (L7, L10) |
+| Blind test of v2, L8: `Columns("name", "owner.name")` gave two columns one title, and a column of jq had its code for a title. | `gqlkit/pkg/commandspec` `TestColumnTitles` |
 
 ## Bugs replayed by a scenario app
 

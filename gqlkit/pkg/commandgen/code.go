@@ -208,21 +208,7 @@ func (p *plan) fillType(c *commandspec.Command, a *commandspec.Arg) string {
 // command marks secret: the type is one for all of them.
 func (p *plan) secretField(c *commandspec.Command, a *commandspec.Arg) bool {
 	over := p.g.objectsOver(c, a)
-	return len(over) > 0 && p.secret[over[len(over)-1].def.Name+"."+a.Field[strings.LastIndex(a.Field, ".")+1:]]
-}
-
-// checkSecretFields refuses a value written into the code for a field that is
-// a secret in another command.
-func (p *plan) checkSecretFields() error {
-	var errs []error
-	for _, c := range p.g.list.Commands {
-		for _, a := range c.Args {
-			if by := p.g.givenBy(a); a.Fill == nil && by != "" && p.secretField(c, a) {
-				errs = append(errs, fmt.Errorf("command %s: argument %s: %s writes it into the code, and another command marks this field Secret; use m.Fill", c.Name, a.Name, by))
-			}
-		}
-	}
-	return errors.Join(errs...)
+	return len(over) > 0 && p.secret[over[len(over)-1].def.Name+"."+ownName(a)]
 }
 
 // codeUse is one function an output setting names.

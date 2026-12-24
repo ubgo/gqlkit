@@ -465,11 +465,7 @@ func vesselScrapCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 
-		reasonWord := commands.Word(c, "reason", vars.Reason)
-		if reasonWord == "" {
-			reasonWord = "(none)"
-		}
-		if err := c.Confirm("Scrap " + commands.Word(c, "ids", vars.Ids) + " because " + reasonWord + "?"); err != nil {
+		if err := c.Confirm("Scrap " + commands.Word(c, "ids", vars.Ids) + " because " + commands.Word(c, "reason", vars.Reason, "(none)") + "?"); err != nil {
 			return err
 		}
 		return commands.Run(c, out, VesselScrapOp, vars)

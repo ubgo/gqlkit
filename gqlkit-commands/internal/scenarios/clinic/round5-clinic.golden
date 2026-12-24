@@ -861,7 +861,7 @@ stdout:
 $ clinic pet create --name T --company ACME
 exit: 2
 stderr:
-  | {"code":"usage","message":"input.insurance.policy is missing","exit":2}
+  | {"code":"usage","message":"missing --policy (or insurance.policy in --input-json)","exit":2}
 
 ## task: with its secret
 $ clinic pet create --name T --company ACME --policy P1 --pin-stdin

@@ -51,7 +51,7 @@ w3  Doohickey  GREEN  800   false
 		{"nested input flags", []string{"widget", "create", "--name", "Gadget", "--price-cents", "999", "--width", "10", "--height", "20", "--jq", "{id, size, color}"}, 0,
 			`{"color":"GREEN","id":"w4","size":{"height":20,"width":10}}` + "\n"},
 		{"a nested field alone", []string{"widget", "create", "--name", "Gadget", "--price-cents", "999", "--width", "10"}, 2,
-			`{"code":"usage","message":"input.size.height is missing","exit":2}` + "\n"},
+			`{"code":"usage","message":"missing --height (or size.height in --input-json)","exit":2}` + "\n"},
 		{"a switch for two values", []string{"widget", "ls", "--newest=false", "--dry-run", "--jq", "."}, 0,
 			`{"operation":"widgets","kind":"query","document":"query($color: Color, $sort: WidgetSort) { widgets(color: $color, sort: $sort) { id name color tags priceCents size { width height } archived } }","variables":{"sort":"NAME"}}` + "\n"},
 		{"variadic position", []string{"widget", "tag", "sale", "w1", "w2", "--jq", "map({id, tags})"}, 0,

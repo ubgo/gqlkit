@@ -47,10 +47,20 @@ func (w *fn) object(whole *commandspec.Arg) {
 		f.p("%s := commands.NewObject(%q)", obj, whole.Name)
 	}
 	for _, a := range fields {
-		w.readField(a, obj)
+		if !w.askedOnce(a) {
+			w.readField(a, obj)
+		}
+	}
+	for _, a := range fields { // once it is known whether their object is there
+		if w.askedOnce(a) {
+			w.block(fmt.Sprintf("%s.Given() || %s.Given() && %s.Lacks(%q)", w.flags[a], obj, obj, a.Field), func() {
+				w.try(fmt.Sprintf("%s.Into(c, %s, %q)", w.flags[a], obj, a.Field))
+			})
+		}
 	}
 	settle := func() {
 		w.required(whole, fields, obj)
+		w.neededBeside(fields, obj)
 		w.checkObject(whole, fields, obj)
 		if w.always(whole) || !w.filled(whole) {
 			w.decode(whole, fields, obj)
@@ -74,6 +84,10 @@ func (w *fn) giveWhole(whole *commandspec.Arg) {
 	at, x := w.field(whole)
 	w.f.p("if !%s.Given() {\n%s = %s\n}", w.objects[whole.Name], at, x.wrapped(w.literal(w.f, x.typ, v)))
 }
+
+// askedOnce is whether an argument is a secret that its object needs, where the
+// object may be left out: nobody is asked for it before the object is there.
+func (w *fn) askedOnce(a *commandspec.Arg) bool { return a.Secret && has(a) && w.g.neededBeside(a) }
 
 // readField writes how one field's flag goes into the object.
 func (w *fn) readField(a *commandspec.Arg, obj string) {
@@ -120,9 +134,7 @@ func (w *fn) giveField(a *commandspec.Arg, obj, value string) {
 	if v == nil {
 		return
 	}
-	put := func() {
-		w.setField(a, value, func(x goField) string { return x.wrapped(w.literal(w.f, x.typ, v)) })
-	}
+	put := func() { w.setField(a, value, v) }
 	if always {
 		put()
 		return
@@ -132,9 +144,10 @@ func (w *fn) giveField(a *commandspec.Arg, obj, value string) {
 	w.f.p("}")
 }
 
-// setField writes an assignment to a field of an input's Go value. An
-// optional object on the way is taken out, changed and put back.
-func (w *fn) setField(a *commandspec.Arg, value string, makes func(x goField) string) {
+// setField writes a value into a field of an input's Go value. Only the paging
+// has a field more than one object deep: an optional object on the way is taken
+// out, changed and put back.
+func (w *fn) setField(a *commandspec.Arg, value string, v any) {
 	t := w.inputTypes[w.g.typeOf(w.c, w.c.Whole(a.Var)).Name()]
 	names := strings.Split(a.Field, ".")
 	var back []string
@@ -142,7 +155,7 @@ func (w *fn) setField(a *commandspec.Arg, value string, makes func(x goField) st
 		x := t.fields[slices.IndexFunc(t.fields, func(x goField) bool { return x.json == name })]
 		at := value + "." + x.name
 		if i == len(names)-1 {
-			w.f.p("%s = %s", at, makes(x))
+			w.f.p("%s = %s", at, x.wrapped(w.literal(w.f, x.typ, v)))
 			break
 		}
 		t = w.inputTypes[x.typ.Name()]
@@ -187,7 +200,7 @@ func (w *fn) required(whole *commandspec.Arg, fields []*commandspec.Arg, obj str
 			continue
 		}
 		if a.Kind == commandspec.ArgObject && slices.ContainsFunc(fields, func(x *commandspec.Arg) bool {
-			return strings.HasPrefix(x.Name, a.Name+".") && (x.Required || g.alwaysSent(x))
+			return strings.HasPrefix(x.Name, a.Name+".") && x.Required
 		}) {
 			continue // its own required fields say so
 		}
@@ -206,6 +219,16 @@ func (w *fn) required(whole *commandspec.Arg, fields []*commandspec.Arg, obj str
 	w.f.p("if !%s.Given() {\nreturn commands.Missing(%q)\n}", obj, ways)
 }
 
+// neededBeside refuses an optional object that is given without a field it
+// needs, naming the field's flag, which the check of the JSON does not know.
+func (w *fn) neededBeside(fields []*commandspec.Arg, obj string) {
+	for _, a := range fields {
+		if has(a) && !a.Secret && w.g.neededBeside(a) && w.g.pageStart[a] == nil {
+			w.missing(fmt.Sprintf("%s.Lacks(%q)", obj, a.Field), a)
+		}
+	}
+}
+
 // checkObject writes the check of the object, which knows the fields the
 // command sets after it: those are refused in the JSON. One the person may
 // give may only be missing.
@@ -219,7 +242,7 @@ func (w *fn) checkObject(whole *commandspec.Arg, fields []*commandspec.Arg, obj 
 			set = append(set, a.Field)
 		case (a.Fill != nil || v != nil) && strings.HasSuffix(a.Type, "!") && w.g.defaults[a] == nil:
 			w.f.p("%s.MayLack(%q)", obj, a.Field)
-		case a.Kind == commandspec.ArgObject && strings.HasSuffix(a.Type, "!") && w.g.defaults[a] == nil && w.setsWithin(a, fields):
+		case a.Kind == commandspec.ArgObject && strings.HasSuffix(a.Type, "!") && w.g.defaults[a] == nil && w.pagedWithin(a, fields):
 			w.f.p("%s.MayLack(%q)", obj, a.Field) // it is there with what is set in it
 		}
 	}
@@ -229,10 +252,10 @@ func (w *fn) checkObject(whole *commandspec.Arg, fields []*commandspec.Arg, obj 
 	w.try(fmt.Sprintf("%s.Check(%s)", obj, args))
 }
 
-// setsWithin is whether the command itself gives a field of a nested object.
-func (w *fn) setsWithin(a *commandspec.Arg, fields []*commandspec.Arg) bool {
+// pagedWithin is whether the paging starts a field of a nested object.
+func (w *fn) pagedWithin(a *commandspec.Arg, fields []*commandspec.Arg) bool {
 	return slices.ContainsFunc(fields, func(x *commandspec.Arg) bool {
-		return strings.HasPrefix(x.Name, a.Name+".") && (w.g.alwaysSent(x) || w.g.pageStart[x] != nil)
+		return strings.HasPrefix(x.Name, a.Name+".") && w.g.pageStart[x] != nil
 	})
 }
 
@@ -287,7 +310,7 @@ func (w *fn) thereByFills(whole *commandspec.Arg, fields []*commandspec.Arg, obj
 		if !w.g.alwaysSent(a) {
 			continue
 		}
-		if a.Fill == nil || strings.Contains(a.Field, ".") || strings.HasSuffix(a.Type, "!") {
+		if a.Fill == nil || strings.HasSuffix(a.Type, "!") {
 			return ""
 		}
 		when = append(when, "!"+w.values[whole.Name]+"."+w.leaf(a).name+".IsZero()")
@@ -300,83 +323,36 @@ func (w *fn) thereByFills(whole *commandspec.Arg, fields []*commandspec.Arg, obj
 
 // fillField writes the call of the app's Go for one field of an object.
 func (w *fn) fillField(a *commandspec.Arg, obj, value string) {
-	var when []string
 	if has(a) {
-		when = append(when, fmt.Sprintf("!%s.Has(%q)", obj, a.Field))
-	}
-	if above := w.optionalAbove(a); above != "" {
-		when = append(when, fmt.Sprintf("%s.Has(%q)", obj, above))
-	}
-	call := func() { w.callFill(a, value) }
-	if len(when) > 0 {
-		w.block(strings.Join(when, " && "), call)
+		w.block(fmt.Sprintf("!%s.Has(%q)", obj, a.Field), func() { w.callFill(a, value) })
 		return
 	}
-	call()
+	w.callFill(a, value)
 }
 
 func (w *fn) callFill(a *commandspec.Arg, value string) {
 	path := fmt.Sprintf("(c, %q, code.%s)", a.Name, a.Fill.Code)
-	t := w.g.typeOf(w.c, a)
-	required := t.NonNull && w.g.defaults[a] == nil
-	if required && !strings.Contains(a.Field, ".") {
-		w.setFieldFrom(a, value, "commands.Fill"+path)
+	x := w.leaf(a)
+	at := value + "." + x.name
+	if strings.HasSuffix(a.Type, "!") && w.g.defaults[a] == nil {
+		w.assign(at, "commands.Fill"+path)
 		return
 	}
-	name := w.names.pick(lowerName(a.Var)+goName(strings.ReplaceAll(a.Field, ".", "-")), "")
-	if required {
-		w.define(name, "commands.Fill"+path)
-		w.setField(a, value, func(goField) string { return name })
-		return
-	}
+	name := w.names.pick(lowerName(a.Var)+goName(a.Field), "")
 	w.define(name, "commands.FillOptional"+path)
-	set := func() {
-		w.setField(a, value, func(x goField) string {
-			if strings.HasPrefix(x.goType, "commands.Opt[") {
-				return "commands.OptOf(" + name + ")"
-			}
-			return name // a pointer already
-		})
+	switch {
+	case strings.HasPrefix(x.goType, "[]"):
+		w.f.p("if %s != nil {\n%s = *%s\n}", name, at, name)
+	case strings.HasPrefix(x.goType, "commands.Opt["):
+		w.f.p("%s = commands.OptOf(%s)", at, name)
+	default:
+		w.f.p("%s = %s", at, name) // a pointer already
 	}
-	if x := w.leaf(a); strings.HasPrefix(x.goType, "[]") {
-		w.f.p("if %s != nil {", name)
-		w.setField(a, value, func(goField) string { return "*" + name })
-		w.f.p("}")
-		return
-	}
-	set()
 }
 
-// leaf is the field of an input type an argument stands for.
+// leaf is the field of an input type that a setting gives, which is right under
+// its argument.
 func (w *fn) leaf(a *commandspec.Arg) goField {
 	t := w.inputTypes[w.g.typeOf(w.c, w.c.Whole(a.Var)).Name()]
-	names := strings.Split(a.Field, ".")
-	for i, name := range names {
-		x := t.fields[slices.IndexFunc(t.fields, func(x goField) bool { return x.json == name })]
-		if i == len(names)-1 {
-			return x
-		}
-		t = w.inputTypes[x.typ.Name()]
-	}
-	return goField{}
-}
-
-// setFieldFrom sets a field right under the object from a call that may fail.
-func (w *fn) setFieldFrom(a *commandspec.Arg, value, call string) {
-	w.assign(value+"."+w.leaf(a).name, call)
-}
-
-// optionalAbove is the nearest optional object inside the argument that a
-// field filled "when given" waits for, "" for none.
-func (w *fn) optionalAbove(a *commandspec.Arg) string {
-	if !a.Fill.WhenGiven {
-		return ""
-	}
-	over := w.g.objectsOver(w.c, a)
-	for i := len(over) - 1; i > 0; i-- {
-		if !over[i].required {
-			return strings.TrimPrefix(over[i].path, a.Var+".")
-		}
-	}
-	return ""
+	return t.fields[slices.IndexFunc(t.fields, func(x goField) bool { return x.json == a.Field })]
 }

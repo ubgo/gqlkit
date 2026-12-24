@@ -125,7 +125,7 @@ func orbitChecked() []h.Step {
 		h.Ln("ok: a missing field of a list item", "connection create --input-json -").Input(`{"name":"n","url":"u","auth":{"user":"u","pin":"«pin»"},"headers":[{"name":"h"}]}`).
 			Exits(2).Sends().Says("input.headers[0].value is missing"),
 		h.Ln("ok: an optional object given empty", "connection create --input-json -").Input(small(`,"pin":"«pin»","tls":{}`)).
-			Exits(2).Sends().Says("input.auth.tls.privateKey is missing"),
+			Exits(2).Sends().Says("pass it with --private-key-stdin"),
 		h.Ln("ok: two readers of stdin", "connection create --name pg --url u --user app --pin-stdin --private-key-stdin").Input("«pin»").
 			Exits(2).Sends().Says("both read stdin"),
 		h.Ln("ok: the end of the line is not part of a secret", "account login --email a --pin-stdin").Each(

@@ -46,7 +46,6 @@ func lookups(m *commandgen.Model) error {
 
 // facts fill an argument from what the API says: a file's text, JSON, a secret.
 func facts(m *commandgen.Model) error {
-	m.Field("upload").Arg("body").File = true
 	for _, field := range []string{"signIn", "signInB"} {
 		m.Field(field).Arg("pin").Secret, m.Field(field).Arg("user").Short = true, "u"
 	}

@@ -88,6 +88,9 @@ func widgetCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if !inputObject.Has("name") {
 			return commands.Missing("--name (or name in --input-json)")
 		}
+		if inputObject.Lacks("style.width") {
+			return commands.Missing("--width (or style.width in --input-json)")
+		}
 		if err := inputObject.Check(checkCreateWidgetInput, "workspaceId", "source"); err != nil {
 			return err
 		}

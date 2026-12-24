@@ -47,7 +47,7 @@ func bitsQuestions() []h.Step {
 		h.Ln("J66: the argument a question names", "delete-user --id u1").Exits(0).Sends().Each(
 			h.V("--dry-run").Shows(`"confirm":"Delete user u1? ((none))"`), h.V("--ticket-id T-77 --dry-run").Shows(`"confirm":"Delete user u1?`, `"ticket":{"id":"T-77"}`), h.V(`--ticket-json '{"id":null}' --dry-run`).Shows("Delete user u1?")),
 		h.Ln("J66: on a terminal", "delete-user --id u1 --ticket-id T-77").Term("in,out,err").Input("n\n").Exits(10).Sends().Says("Delete user u1?"),
-		h.Ln("J67: a null in a question", `delete-user --id u1 --ticket-json '{"note":null}'`).Term("in,out,err").Input("y\n").Exits(0).Sends(`"note":null`).Says("Delete user u1? ((none))").Never("<nil>"),
+		h.Ln("J67: a null in a question", `delete-user --id u1 --ticket-json '{"note":null}'`).Term("in,out,err").Input("y\n").Exits(0).Sends(`"note":null`).Says("Delete user u1? (null)").Never("<nil>"),
 		h.Ln("ok: a question answered", "delete-user --id u1").Term("in,out,err").Each(h.V("").Input("YES\n").Exits(0).Sends(gone), h.V("").Input("yep\n").Exits(10).Sends(), h.V("").Input("\n").Exits(10).Sends(), h.V("--yes").Exits(0).Sends(gone)),
 		h.Ln("ok: a condition over a default", "act").Each(h.V("").Exits(10).Sends(), h.V("--n 5").Exits(10).Sends(), h.V("--n 6").Exits(0).Sends(`{"n":6}`), h.V("--n 5 --yes").Exits(0).Sends(`{"n":5}`)),
 		h.Ln("J32: an ID as text", "act-on").Each(h.V("--id 5").Exits(10).Sends(), h.V("--id 6").Exits(0).Sends(`{"id":"6"}`), h.V("").Exits(0).Sends("null")),

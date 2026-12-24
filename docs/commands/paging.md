@@ -214,7 +214,7 @@ An error beside a page's data is exit 11 too, with the server's code: the other 
 
 ## When a part is wrong
 
-A part nobody named, one the schema does not have, or one of the wrong type fails the generation, and the message lists what there is:
+A part nobody named, one the schema does not have, one of the wrong type, or one argument named for two parts fails the generation, and the message lists what there is:
 
 ```
 commandgen: hook: command report list: Paging.Items is empty, and the answer is no list itself; the answer's lists are rows [Report!]!

@@ -77,8 +77,7 @@ func (g *generator) addArg(c *commandspec.Command, name, variable, field string,
 		a.Choices = enumValues(g.schema.Types[t.Name()])
 	}
 	if def != nil {
-		a.Default = plainValue(def)
-		g.defaults[a] = a.Default
+		g.defaults[a] = plainValue(def) // in a.Default once the hooks have run
 	}
 	g.required[a] = a.Required
 	c.Args = append(c.Args, a)
