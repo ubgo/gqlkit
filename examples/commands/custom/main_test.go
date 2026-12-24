@@ -116,6 +116,8 @@ var tryIts = []tryIt{
 	{name: "paint", args: []string{"widget", "paint", "w2", "blue"}},
 	{name: "show", args: []string{"widget", "show", "w2"}},
 	{name: "show-missing", args: []string{"widget", "show", "w9"}, showExit: true},
+	{name: "rename", args: []string{"widget", "rename", "w2", "Cogwheel"}},
+	{name: "rename-refused", args: []string{"widget", "rename", "w2", "Cog"}, showExit: true},
 	{name: "delete", args: []string{"widget", "delete", "w3"}},
 	{name: "exists", args: []string{"widget", "exists", "w9"}, showExit: true},
 	{name: "rotate-key", stdin: "the-new-key-1234567", args: []string{"widget", "rotate-key", "w1", "--key-stdin", "--yes"}},

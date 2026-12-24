@@ -90,7 +90,7 @@ Every app has the same codes and maps its errors to them with [`Errors`](generat
 
 | Exit | Name | When | What a caller does |
 |---|---|---|---|
-| 0 | `ok` | Success, or stdout's reader left early. | Read stdout. |
+| 0 | `ok` | Success, stdout's reader left early, or a change refused inside the answer (`userErrors`, `ok: false`), if [not mapped](runner.md#step-9--fail-on-a-change-refused-inside-the-answer). | Read stdout. |
 | 1 | `api_error` | The API refused the request, or the answer is not GraphQL (any 2xx status) or has the wrong shape. Also `hook_failed` (an app hook) and `internal` (an app bug). | Read `message`. |
 | 2 | `usage` | A bad command line or input JSON (an unknown field, a wrong kind), a missing value, unreadable files or stdin, a prompt without a terminal, a secret in argv. | Fix it. |
 | 3 | `unauthenticated` | No token or token refused (HTTP 401 or a mapped code). | Sign in. |
@@ -107,7 +107,7 @@ Every app has the same codes and maps its errors to them with [`Errors`](generat
 | 130 | `interrupted` | Ctrl-C, at any time ([output](example-walkthrough.md#errors-and-exit-codes)); outside a shell, SIGINT. | Check a change `message` names. |
 | 128+n | | A program run by a custom command was killed by signal n. | |
 
-The runner never retries. A failure after a mutation was sent says so: `(the change had run)`, `(the change was sent and may have run)` or `(an earlier change had run)`. Check before you run it again. A failed [lookup](values.md) ends the run before that: `(the lookup of projectId failed; only lookups were sent)`.
+The runner never retries. A failure after a mutation was sent says so: `(the change had run)`, `(the change was sent and may have run)` or `(an earlier change had run)`. Check before a retry. A failed [lookup](values.md) ends the run before that: `(the lookup of projectId failed; only lookups were sent)`.
 
 ## Discover commands with describe
 
@@ -155,9 +155,9 @@ A skill is a `SKILL.md`: front matter, then `describe --llms`. Each release:
 
 ## Preview with --dry-run
 
-`--dry-run` prints one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`. Secrets are redacted; `confirm` is the run's question; no URL or headers.
+`--dry-run` prints one line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`. Secrets are redacted; `confirm` is the run's question; no URL or headers.
 
-`lookups` holds each lookup a real run sends, once, with its `document`; its variable a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
+`lookups` holds each lookup a real run sends, with its `document`; its variable a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
 
 ```console
 $ acme todo complete-all --dry-run
@@ -207,7 +207,7 @@ $ acme todo list --select 'id text' --jq 'map(.id)'
 
 ## Pitfalls
 
-- **A pseudo-terminal is a terminal:** tables, prompts and a human error line first; pass `--json` (no prompts), read stderr's last line.
+- **A pseudo-terminal is a terminal:** tables, prompts, a human error line first; pass `--json`.
 - **`--jq` with `-o table`.** A plain result prints as unquoted text; objects without the columns' fields show their own.
 
 ## Related

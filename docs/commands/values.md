@@ -72,7 +72,7 @@ A custom command has the flags of the values its `Command.Values` names; `c.Valu
 The app answers values with `Options.Value`, a `commands.ValueFunc`. It is asked after the flag, before the default; `ok` false passes on. `commands.Query(ctx, document, vars)` looks a value up through the runner: the app's `Send`, the hooks, the error mapping, and one request per document and variables per run, shared with the list's fallbacks:
 
 <!-- ds:block id=custom-appvalue-v4vahuf8 -->
-**appValue** · [`examples/commands/custom/main.go:75-94`](../../examples/commands/custom/main.go#L75-L94)
+**appValue** · [`examples/commands/custom/main.go:76-95`](../../examples/commands/custom/main.go#L76-L95)
 
 ```go
 func appValue(getenv func(string) string) commands.ValueFunc {

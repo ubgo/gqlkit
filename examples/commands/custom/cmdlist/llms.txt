@@ -99,6 +99,16 @@ Paint a widget.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
+### `widgets widget rename ID NAME`
+
+Give a widget another name, one no other widget has.
+
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
+- `NAME` (position 2, or `--name`) string, required: the word NAME or this flag
+- `--workspace` value workspaceId, looked up when left out
+
+Scoped runner flags here: `--select`, `--no-headers`.
+
 ### `widgets widget rotate-key ID`
 
 Set a new signing key on a widget, asking first

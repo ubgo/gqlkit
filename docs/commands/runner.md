@@ -35,7 +35,7 @@ Snippets: [`examples/commands/custom`](../../examples/commands/custom) (`widgets
 The app keeps its own cobra root, flags, sign-in and `version` commands, mounts the list with `commands.MustMount` and registers its Go code by the names the list declares:
 
 <!-- ds:block id=custom-newapp-kjz3yan4 -->
-**newApp** · [`examples/commands/custom/main.go:45-68`](../../examples/commands/custom/main.go#L45-L68)
+**newApp** · [`examples/commands/custom/main.go:45-69`](../../examples/commands/custom/main.go#L45-L69)
 
 ```go
 func newApp(getenv func(string) string, opts commands.Options) *commands.App {
@@ -60,12 +60,13 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	app.Hook(names.HookAudit, audit(getenv, app))
 	app.Hook(names.HookCheckKey, checkKey, commands.NeedsSecrets)
 	app.Hook(names.HookSpelling, spelling)
+	app.Hook(names.HookRefused, refused)
 	return app
 }
 ```
-<!-- /ds:block hash=9714c8 -->
+<!-- /ds:block hash=0251d1 -->
 
-`main` is `commands.End(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` returns the exit code; every failure is one JSON line on stderr. `commands.End` is `os.Exit`, but after Ctrl-C ends by the signal: bash stops a loop only then. Names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile, as are the flag settings ([Step 10](#step-10--rename-translation-flags-and-keep-the-apis-names)).
+`main` is `commands.End(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` returns the exit code; every failure is one JSON line on stderr. `commands.End` is `os.Exit`, but after Ctrl-C ends by the signal: bash stops a loop only then. Names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, as are the flag settings ([Step 11](#step-11--rename-translation-flags-and-keep-the-apis-names)).
 
 `Options.Send` sends every request. `commands.HTTPSender(url, prepare)` (`HTTPSenderWith`: with a client) POSTs `{query, variables}`; `prepare` adds headers or refuses it. Redirects [stay on the host](../choosing/commands-sender.md#what-httpsender-does-for-you). A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps code and message for mapping. Transport errors show the host only; none quotes credentials ([`commands.MarkSecret`](../choosing/commands-secrets.md#what-an-error-line-hides) for your own). Retries, timeouts, logs, app flags (acme's `--host`, [`main.go`](../../examples/commands/acme/main.go)) go in your `Sender`:
 
@@ -94,7 +95,7 @@ Plus `app.Format(name, Renderer)` for an output format written in Go.
 `m.Add` puts the command in the list: its name, summary, positional arguments, flags (`CustomFlag{Type, Doc, Short, Required, Choices}`, `Type` one of `string`, `bool`, `int`, `strings`, `duration`; the runner checks `Required`, `Choices` (case as enums) and `int` or `bool` text before the handler runs), the values it reads and, with `Passthrough`, everything after `--`:
 
 <!-- ds:block id=custom-custom-qatb5sd9 -->
-**custom** · [`examples/commands/custom/gen/main.go:169-197`](../../examples/commands/custom/gen/main.go#L169-L197)
+**custom** · [`examples/commands/custom/gen/main.go:178-206`](../../examples/commands/custom/gen/main.go#L178-L206)
 
 ```go
 func custom(m *commandgen.Model) error {
@@ -309,16 +310,16 @@ A wrapper that returns `nil, nil` prints nothing. Set `res.Raw`, or return `&com
 A hook runs before each request reaches `Send`, or after each answer, for the commands the list names. Go registers it by name, a generator hook switches it on by glob ([`gen/main.go`](../../examples/commands/custom/gen/main.go), `extensions`):
 
 <!-- ds:block id=custom-extensions-ndnsgb3a lines=15-19 title="extensions (the hooks)" -->
-**extensions (the hooks)** · [`examples/commands/custom/gen/main.go:159-163`](../../examples/commands/custom/gen/main.go#L159-L163)
+**extensions (the hooks)** · [`examples/commands/custom/gen/main.go:165-169`](../../examples/commands/custom/gen/main.go#L165-L169)
 
 ```go
 	m.Hooks.Before = []commandspec.HookRef{
 		{Hook: names.HookAudit, Commands: []string{"*"}},
 		{Hook: names.HookCheckKey, Commands: []string{names.CommandSetKey}},
 	}
-	m.Hooks.After = []commandspec.HookRef{{Hook: names.HookSpelling, Commands: []string{"widget *"}}}
+	m.Hooks.After = []commandspec.HookRef{
 ```
-<!-- /ds:block hash=08928c -->
+<!-- /ds:block hash=627d45 -->
 
 `HookRef.Commands` takes globs: `["*"]` is every command, `["widget *"]` a group, `"!glob"` excludes; only exclusions means every other command. A glob matching no command fails generation. A lookup matches `lookup` or `resolve <key>`.
 
@@ -423,6 +424,43 @@ Into an `any`, `json.Unmarshal` rounds an id past 2^53, hence `UseNumber`; keys 
 
 A field added under a secret field's name is masked; a secret moved to another name shows. Text replacing an object with secrets is refused (`hook_failed`).
 
+### Step 9 — Fail on a change refused inside the answer
+
+An API may refuse a change in its answer (`userErrors`, `ok: false`, an error in a union) without a GraphQL error. The runner cannot know: that is exit 0. An after hook ends it with your exit, here for `widget rename`. `commands.Exit` in one means that the change did not run (no `(the change had run)`):
+
+<!-- ds:block id=custom-refused-4tq8vn2c -->
+**refused** · [`examples/commands/custom/hooks.go:84-97`](../../examples/commands/custom/hooks.go#L84-L97)
+
+```go
+func refused(h *commands.HookCtx) error {
+	var answer map[string]struct { // by the root field: renameWidget
+		UserErrors []struct{ Message string }
+	}
+	if err := json.Unmarshal(h.Data, &answer); err != nil {
+		return err
+	}
+	for _, payload := range answer {
+		if len(payload.UserErrors) > 0 {
+			return commands.Exit(commandspec.ExitConflict, commandspec.CodeConflict, "the API refused the change: "+payload.UserErrors[0].Message)
+		}
+	}
+	return nil
+}
+```
+<!-- /ds:block hash=5aef0d -->
+
+<!-- ds:block id=custom-out-rename-refused-7hk2mz5d title="output" -->
+**output** · [`examples/commands/custom/tryit/rename-refused.txt:1-3`](../../examples/commands/custom/tryit/rename-refused.txt#L1-L3)
+
+```text
+$ widgets widget rename w2 Cog; echo "exit $?"
+{"code":"conflict","message":"the API refused the change: the name is taken","exit":6}
+exit 6
+```
+<!-- /ds:block hash=f5cf3a -->
+
+Its message may quote the answer; a secret, or what a person typed, shows as `(not shown)`.
+
 A hook sees (`*commands.HookCtx`):
 
 | Field | Meaning |
@@ -434,7 +472,7 @@ A hook sees (`*commands.HookCtx`):
 | `Data` | After: the answer's `data`; replace it to change the output. A secret is a string `[redacted:1]`..., real again where the hook leaves it; a longer text with one is masked whole without `--show-secrets`. |
 | `Errors` | After: a copy of the GraphQL errors, secrets `[redacted]`. A hook that fails then keeps the API's code; `commands.Exit` does not. |
 
-No hook sees headers or tokens: they are the sender's. Hooks run for every page and lookup, not in a dry run.
+Hooks see no headers or tokens (the sender's), and run for every page and lookup, not in a dry run.
 
 ## Format: a Go renderer
 
@@ -442,7 +480,7 @@ A format of your own is a `func(w io.Writer, data any) error`, declared with kin
 
 ## Ctx reference
 
-### Step 9 — Prompt, confirm and print from a handler
+### Step 10 — Prompt, confirm and print from a handler
 
 `widget rotate-key` reads the new key from stdin or a no-echo prompt (never argv), asks, then sets it through the generated `widget set-key` with `c.Call`:
 
@@ -544,7 +582,7 @@ The first answer not dealt with counts. Before saying a change is done, return `
 | `commands.PassExit(err)` | Pass a child's `*exec.ExitError` code on silently (128+n for signal n); `nil` and other errors pass through. |
 | `commands.SilentExit(code)` | End silently with `code`. Codes outside 0 to 255 are exit 1, in a line. |
 
-Any other error from a handler is exit 1 (`api_error`), a failed write to `c.Stdout` 12; a wrong command, argument or value name is exit 1 (`internal`), as is a panic. A nil pointer as an `error` is none. Return `c.Call` and `c.Query` errors unchanged.
+Any other error from a handler is exit 1 (`api_error`), a failed write to `c.Stdout` 12; a name your code got wrong (a command, argument or value) is exit 1 (`internal`), as is a panic. A nil pointer as an `error` is none. Return `c.Call` and `c.Query` errors unchanged.
 
 <!-- ds:block id=custom-out-exec-missing-9wrmqp9y title="output" -->
 **output** · [`examples/commands/custom/tryit/exec-missing.txt:1-3`](../../examples/commands/custom/tryit/exec-missing.txt#L1-L3)
@@ -565,14 +603,14 @@ exit 2
 | `Send` | Required. `func(ctx context.Context, cmd *cobra.Command, req commands.Request) (*commands.Response, error)`. `cmd` is the running command (nil for a lookup made outside one). |
 | `Value` | Fills a [value](values.md#values) from the app's settings or a `commands.Query` lookup. |
 | `Flags` | `map[string]commands.FlagName{Name, Short, Off, Everywhere}`, keyed by the default name (`commandspec.FlagOutput`, `FlagJSON`, `FlagJQ`, `FlagSelect`, `FlagDryRun`, `FlagAll`, `FlagLimit`, `FlagYes`, `FlagConfirm`, `FlagShowSecrets`, `FlagNoHeaders`): rename, shorten or turn off [translation flags](flags.md), where `Everywhere` and what `Mount` refuses are. Pass the same variable to `commandgen.Config.Flags` ([the pattern](flags.md#share-the-flag-settings-with-mount)). |
-| `ClashPrefix` | Put before a translation flag's name on a command whose API argument takes it (default `cli-`). Lowercase letters, digits and hyphens, starting with a letter. Give `commandgen.Config.ClashPrefix` the same value. |
+| `ClashPrefix` | Put before a translation flag's name on a command whose API argument takes it (default `cli-`). Lowercase letters, digits and hyphens, starting with a letter. Set `commandgen.Config.ClashPrefix` too. |
 | `MaskSecrets` | `func() bool`: the app's [mask mode](agents.md#secrets) for this run. With it on, `describe --llms` says secret fields stay masked even with `--show-secrets`. |
 | `Version` | Shown by `describe`. |
 | `Stdin`, `Stdout`, `Stderr` | Replace the streams (tests). Default: the process's. |
 | `Terminal` | `&commands.Terminal{In, Out, Err}`: which are terminals (tests). |
 | `Now` | The clock (tests). |
 
-### Step 10 — Rename translation flags and keep the API's names
+### Step 11 — Rename translation flags and keep the API's names
 
 The example adds `-n` to `--dry-run`, turns `--json` off, puts `-y, --yes` on every command ([`Everywhere`](flags.md#rename-shorten-or-turn-them-off)) and sets `ClashPrefix` to `x-`. `names.Flags` and `names.ClashPrefix` go to `commandgen.Config` too, so `cmdlist/llms.txt` says what `widgets describe --llms` says ([the pattern](flags.md#share-the-flag-settings-with-mount)). The API's `exportWidget(output: String!)` keeps `--output`, so the runner's is `--x-output` there and keeps `-o`:
 
@@ -698,6 +736,7 @@ ok  	examples/commands/custom/gen	0.205s
 <!-- ds:def id=custom-out-exec-dry-run-6j67c57r file=examples/commands/custom/tryit/exec-dry-run.txt pick=file -->
 <!-- ds:def id=custom-out-show-kr6w22xy file=examples/commands/custom/tryit/show.txt pick=file -->
 <!-- ds:def id=custom-out-show-missing-n9gdqb5k file=examples/commands/custom/tryit/show-missing.txt pick=file -->
+<!-- ds:def id=custom-out-rename-refused-7hk2mz5d file=examples/commands/custom/tryit/rename-refused.txt pick=file -->
 <!-- ds:def id=custom-out-delete-76mtqh52 file=examples/commands/custom/tryit/delete.txt pick=file -->
 <!-- ds:def id=custom-out-set-key-audit-uvvfuj2j file=examples/commands/custom/tryit/set-key-audit.txt pick=file -->
 <!-- ds:def id=custom-out-set-key-short-yep5whuz file=examples/commands/custom/tryit/set-key-short.txt pick=file -->

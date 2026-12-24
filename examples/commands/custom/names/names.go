@@ -38,6 +38,7 @@ const (
 	HookAudit    = "audit"
 	HookCheckKey = "checkkey"
 	HookSpelling = "spelling"
+	HookRefused  = "refused"
 )
 
 // Commands written or taken over in Go.
@@ -49,6 +50,7 @@ const (
 	CommandExec      = "exec"
 	CommandDelete    = "widget delete"
 	CommandSetKey    = "widget set-key"
+	CommandRename    = "widget rename"
 )
 
 // FlagKeyStdin is widget rotate-key's flag that reads the key from stdin.

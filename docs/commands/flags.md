@@ -72,7 +72,7 @@ commands.MustMount(root, cmdlist.List(), commands.Options{Send: send, Flags: nam
 
 ## Related
 
-- [The runner in Go](runner.md#step-10--rename-translation-flags-and-keep-the-apis-names): the `widgets` example renames flags.
+- [The runner in Go](runner.md#step-11--rename-translation-flags-and-keep-the-apis-names): the `widgets` example renames flags.
 - [Generator reference](generator.md): `Config.Flags` and `NoFlags`.
 - [Agents and scripts](agents.md#llmstxt): `llms.txt` and `describe`.
 - [Paging](paging.md#arguments-named-like-the-runners-flags): `--limit` and a page-size argument.

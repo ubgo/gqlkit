@@ -142,7 +142,7 @@ func TestInterruptedCountsEveryChange(t *testing.T) {
 	}{{0, 0, changeNone}, {1, 0, changeSent}, {0, 1, changeRan}, {1, 1, changeSent}} {
 		var d runFlags
 		d.open.Store(int32(tc.open))
-		d.changed.Store(tc.done > 0)
+		d.changed.Store(int32(tc.done))
 		if got := d.change(); got != tc.want {
 			t.Errorf("%d open, %d done: %v, want %v", tc.open, tc.done, got, tc.want)
 		}

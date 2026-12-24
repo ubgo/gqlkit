@@ -117,10 +117,13 @@ func lookups(m *commandgen.Model) error {
 	})
 }
 
-// shapes names the two mutations GroupVerb cannot name well, makes ids
+// shapes names the three mutations GroupVerb cannot name well, makes ids
 // positional and the new key a secret argument.
 func shapes(m *commandgen.Model) error {
 	if err := m.Rename("paintWidget", "widget paint"); err != nil {
+		return err
+	}
+	if err := m.Rename("renameWidget", names.CommandRename); err != nil {
 		return err
 	}
 	if err := m.Rename("setWidgetKey", names.CommandSetKey); err != nil {
@@ -132,6 +135,9 @@ func shapes(m *commandgen.Model) error {
 		}
 	}
 	if err := m.Positional(m.Field("paintWidget"), "id", "color"); err != nil {
+		return err
+	}
+	if err := m.Positional(m.Field("renameWidget"), "id", "name"); err != nil {
 		return err
 	}
 	return m.Edit("setWidgetKey", func(c *commandspec.Command) error {
@@ -160,7 +166,10 @@ func extensions(m *commandgen.Model) error {
 		{Hook: names.HookAudit, Commands: []string{"*"}},
 		{Hook: names.HookCheckKey, Commands: []string{names.CommandSetKey}},
 	}
-	m.Hooks.After = []commandspec.HookRef{{Hook: names.HookSpelling, Commands: []string{"widget *"}}}
+	m.Hooks.After = []commandspec.HookRef{
+		{Hook: names.HookSpelling, Commands: []string{"widget *"}},
+		{Hook: names.HookRefused, Commands: []string{names.CommandRename}},
+	}
 	return nil
 }
 

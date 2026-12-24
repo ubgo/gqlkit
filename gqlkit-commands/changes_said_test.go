@@ -133,7 +133,7 @@ var lateFailures = []struct {
 	}}, exit: 1},
 
 	{name: "an after hook fails", want: saidRan, run: saidRun{after: func(*HookCtx) error { return errors.New("no") }}, exit: 1},
-	{name: "an after hook fails with an exit", want: saidRan, run: saidRun{after: func(*HookCtx) error { return Exit(71, "odd", "odd") }}, exit: 71},
+	{name: "an after hook refuses with an exit", run: saidRun{after: func(*HookCtx) error { return Exit(71, "odd", "odd") }}, exit: 71},
 	{name: "an after hook panics", want: saidRan, run: saidRun{after: func(*HookCtx) error { panic("SEKRIT") }}, exit: 1},
 	{name: "an after hook leaves no JSON", want: saidRan, run: saidRun{after: func(h *HookCtx) error { h.Data = []byte("{"); return nil }}, exit: 1},
 	{name: "a format fails", want: saidRan, run: saidRun{args: []string{"-o", "card"}, format: func(io.Writer, any) error { return errors.New("no") }}, exit: 12},

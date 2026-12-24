@@ -225,6 +225,15 @@ func (s *Server) mutate(field, ws string, str func(string) string) (any, string)
 		by := str("paintedBy")
 		wd.Color, wd.PaintedBy = str("color"), &by
 		return wd, ""
+	case "renameWidget":
+		refusals := []map[string]string{} // in the answer, not a GraphQL error
+		for _, other := range s.widgets[ws] {
+			if other != wd && other.Name == str("name") {
+				return map[string]any{"widget": nil, "userErrors": append(refusals, map[string]string{"message": "the name is taken"})}, ""
+			}
+		}
+		wd.Name = str("name")
+		return map[string]any{"widget": wd, "userErrors": refusals}, ""
 	case "deleteWidget":
 		delete(s.widgets[ws], wd.ID)
 		return true, ""

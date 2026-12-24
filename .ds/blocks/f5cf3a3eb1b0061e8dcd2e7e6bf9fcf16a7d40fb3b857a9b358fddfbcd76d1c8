@@ -1,0 +1,3 @@
+$ widgets widget rename w2 Cog; echo "exit $?"
+{"code":"conflict","message":"the API refused the change: the name is taken","exit":6}
+exit 6

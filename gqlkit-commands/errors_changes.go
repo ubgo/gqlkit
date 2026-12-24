@@ -74,3 +74,22 @@ func hookFailedToo(refused *Error, err error) error {
 	both.Message = both.said.String()
 	return &both
 }
+
+// verdict is the error an after hook chose for an answer (Exit): what the app
+// found in it, such as a change the API refused in userErrors. A change it is
+// about did not run (runFlags.disowned), and its message may quote the answer,
+// as a GraphQL error's does: only secrets and what a person gave are hidden.
+type verdict struct{ err error }
+
+func (v *verdict) Error() string { return v.err.Error() }
+
+func (v *verdict) Unwrap() error { return v.err }
+
+// verdictOf is the error of an after hook, a verdict where the app made it.
+func verdictOf(err error) error {
+	var e *Error
+	if errors.As(err, &e) && e.said.format == "" {
+		return &verdict{err}
+	}
+	return err
+}

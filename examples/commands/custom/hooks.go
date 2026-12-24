@@ -77,3 +77,21 @@ func respell(v any) {
 		}
 	}
 }
+
+// refused is an after hook for a change whose API says in the answer, not as
+// a GraphQL error, that it refused it. Without the hook such a run is exit 0.
+// ds:def id=custom-refused-4tq8vn2c
+func refused(h *commands.HookCtx) error {
+	var answer map[string]struct { // by the root field: renameWidget
+		UserErrors []struct{ Message string }
+	}
+	if err := json.Unmarshal(h.Data, &answer); err != nil {
+		return err
+	}
+	for _, payload := range answer {
+		if len(payload.UserErrors) > 0 {
+			return commands.Exit(commandspec.ExitConflict, commandspec.CodeConflict, "the API refused the change: "+payload.UserErrors[0].Message)
+		}
+	}
+	return nil
+}

@@ -516,6 +516,14 @@ func docExits() []docExit {
 		{exit: commandspec.ExitOK, run: docPartial(func(_ *Ctx, r *Result) error { _ = r.Partial(); return nil }), claims: []docClaim{
 			{"runner.md", "| asked either, but returns `nil` | "},
 		}},
+		{exit: commandspec.ExitOK, run: func(t *testing.T) (int, int) {
+			e := newEnv(t, genListWith(t, "type Fault { message: String } type Paid { userErrors: [Fault!] } type Mutation { pay: Paid }", commandgen.Config{},
+				hook(func(m *commandgen.Model) error { m.App.Name = "acme"; return nil })))
+			e.fake.on("pay", `{"userErrors":[{"message":"no"}]}`)
+			return runIn(e, "", "pay")
+		}, claims: []docClaim{
+			{"runner.md", "without a GraphQL error. The runner cannot know: that is "},
+		}},
 	}
 }
 

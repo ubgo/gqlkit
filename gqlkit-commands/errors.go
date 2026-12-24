@@ -149,7 +149,7 @@ func (e *Error) message() text {
 // Exit returns an error with an exit code (1 to 255; another is exit 1), a
 // code and a message, for a custom command's handler. The message is the app's: the error line
 // keeps it, with any value of the run's command line, input or answers
-// replaced.
+// replaced; an after hook's may quote the answer (secrets are replaced).
 func Exit(code int, errCode, msg string) error {
 	return &Error{Code: errCode, Message: msg, Exit: code}
 }
@@ -447,7 +447,7 @@ func (inv *invocation) errorLine(err error) (*Error, int) {
 		ctx = context.Background() // the line of a run Ctrl-C ended is written
 	}
 	if unlessStopped(ctx, func(work *effort) {
-		k := inv.seen.known(text, inv.secretAnswerKeys(), inv.formatNames(), work)
+		k := inv.seen.judged(text, errors.As(err, new(*verdict)), inv.secretAnswerKeys(), inv.formatNames(), work)
 		line.Message = k.say(said)
 		line.Code = k.code(line.Code, inv.codeNames())
 		line.Path = k.path(line.Path, inv.pathNames())

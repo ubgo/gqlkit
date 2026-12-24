@@ -103,7 +103,7 @@ func (inv *invocation) runAfterHooks(c *call, resp *Response) error {
 			return inv.interrupted()
 		}
 		if err := reg.fn(hc); err != nil {
-			return hookError(err)
+			return verdictOf(hookError(err))
 		}
 		resp.Data = answer.back(hc.Data, inv.joined.add)
 	}

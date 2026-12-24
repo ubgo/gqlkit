@@ -294,13 +294,14 @@ func (inv *invocation) finish(c *call, resp *Response) (*answer, error) {
 	if failed {
 		refused = inv.mapError(resp, firstError(resp))
 	}
-	if c.kind == commandspec.KindMutation && err == nil {
-		inv.did.settle(c, n, resp, data, refused)
-	}
+	ran := c.kind == commandspec.KindMutation && err == nil && inv.did.settle(c, n, resp, data, refused)
 	ans := &answer{Response: resp, served: data, sent: c.vars}
 	if len(inv.hooksFor(inv.list.Hooks.After, c.command)) > 0 {
 		before := bytes.Clone(resp.Data) // a hook may write into Data itself
 		if err := inv.runAfterHooks(c, resp); err != nil {
+			if ran && refused == nil && errors.As(err, new(*verdict)) {
+				inv.did.disowned()
+			}
 			return nil, hookFailedToo(refused, err)
 		}
 		if !bytes.Equal(before, resp.Data) {

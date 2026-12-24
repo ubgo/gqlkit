@@ -27,10 +27,10 @@ type runFlags struct {
 	// more than a lookup for a value or an argument.
 	sent  atomic.Bool
 	asked atomic.Bool
-	// open are the changes sent that may have run, changed says one ran
-	// and refused that one after it did not (changes.go).
+	// open are the changes sent that may have run, changed those that ran,
+	// and refused says that one after them did not (changes.go).
 	open    atomic.Int32
-	changed atomic.Bool
+	changed atomic.Int32
 	refused atomic.Bool
 }
 
