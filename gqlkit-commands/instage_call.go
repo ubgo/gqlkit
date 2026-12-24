@@ -100,12 +100,20 @@ func (inv *invocation) labelOf(a *commandspec.Arg) specText {
 // fills: one of a type the list knows (varLeaf) by the rules of a flag of
 // that type, a JSON value, an object, a list or an unknown type as its text.
 func (inv *invocation) admitLookupVar(vd *ast.VariableDefinition, rv resolvedValue) (any, error) {
-	leaf := inv.varLeaf(vd)
-	if rv.pending || takesJSON(leaf) || vd.Type.Elem != nil {
+	leaf, known := inv.varLeaf(vd)
+	if rv.pending || !known {
 		return rv.v, nil
 	}
 	a := &commandspec.Arg{Name: vd.Variable, Type: vd.Type.String(), Kind: leaf.Kind, Choices: leaf.Choices, Required: vd.Type.NonNull, Source: &commandspec.ArgSource{Value: vd.Variable}}
-	return inv.admit(a, inValue{way: inText, words: []string{rv.v}, label: cmp.Or(rv.label, inv.labelOf(a))})
+	label := cmp.Or(rv.label, inv.labelOf(a))
+	if takesJSON(leaf) || vd.Type.Elem != nil {
+		v, err := inv.varValue(vd, rv.v, label)
+		if err != nil {
+			return nil, err
+		}
+		return inv.admitVar(vd, v, label)
+	}
+	return inv.admit(a, inValue{way: inText, words: []string{rv.v}, label: label})
 }
 
 // admitArgv refuses a secret argument, or the JSON of an object that

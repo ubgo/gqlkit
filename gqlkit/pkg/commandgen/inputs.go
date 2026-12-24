@@ -72,7 +72,7 @@ func (g *generator) fillTypes() {
 			return
 		}
 		if want.Kind == commandspec.ArgString && !named {
-			want.Kind = commandspec.ArgJSON
+			want.Kind = "" // no other kind says this: ArgJSON is one the app gave
 		}
 		if g.list.Types == nil {
 			g.list.Types = map[string]*commandspec.InputField{}

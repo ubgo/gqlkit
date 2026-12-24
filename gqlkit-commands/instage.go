@@ -45,11 +45,10 @@ import (
 //     custom command's declared flags, its int and bool ones read here
 //     as an argument's are (Flags.Int and Flags.Bool read them the same
 //     way); admitVars reads api graphql's --var NAME=VALUE and
-//     --var-stdin NAME (text where the document declares the variable a
-//     String or ID, else JSON when it parses, else text; a variable passed
-//     to a secret argument of the list only from stdin; one the document
-//     declares of a type the list knows is admitted as a field of that
-//     type, admitVarTypes); admitSelect
+//     --var-stdin NAME (varValue reads the text as a flag of the type the
+//     document declares, where the list knows it, else as JSON when it
+//     parses, else as text; admitVarTypes checks it as a field of that type;
+//     a variable passed to a secret argument only from stdin); admitSelect
 //     checks --select is the contents of one selection set.
 //   - asServed (instage_served.go) is the call as the server acts on it,
 //     its defaults in place at every depth, for a confirmation to judge.
