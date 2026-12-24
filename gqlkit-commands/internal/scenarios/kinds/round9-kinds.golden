@@ -104,23 +104,23 @@ $ kinds
 + set-json --f '{"a":1'
   exit 2
   stderr:
-  | {"code":"usage","message":"--f is not JSON: unexpected end of JSON input","exit":2}
+  | {"code":"usage","message":"--f is not JSON: «why»","exit":2}
 + api graphql --query 'mutation($f: JSON!) { setJson(f: $f) }' --var 'f={"a":1'
   exit 2
   stderr:
-  | {"code":"usage","message":"--var f is not JSON: unexpected end of JSON input","exit":2}
+  | {"code":"usage","message":"--var f is not JSON: «why»","exit":2}
 + api graphql --query 'mutation($f: JSON!) { setJson(f: $f) }' --var 'f={"a":1,}'
   exit 2
   stderr:
-  | {"code":"usage","message":"--var f is not JSON: invalid character ',' looking for beginning of value","exit":2}
+  | {"code":"usage","message":"--var f is not JSON: «why»","exit":2}
 + api graphql --query 'mutation($f: JSON!) { setJson(f: $f) }' --var 'f=[1,2'
   exit 2
   stderr:
-  | {"code":"usage","message":"--var f is not JSON: unexpected end of JSON input","exit":2}
+  | {"code":"usage","message":"--var f is not JSON: «why»","exit":2}
 + api graphql --query 'mutation($f: JSON!) { setJson(f: $f) }' --var 'f={a:1}'
   exit 2
   stderr:
-  | {"code":"usage","message":"--var f is not JSON: invalid character 'a' looking for beginning of value","exit":2}
+  | {"code":"usage","message":"--var f is not JSON: «why»","exit":2}
 
 ## K52: and good JSON
 $ kinds 

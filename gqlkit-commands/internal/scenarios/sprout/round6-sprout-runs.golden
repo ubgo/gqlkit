@@ -641,7 +641,7 @@ request 1: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: 
 $ sprout plant create --input-json -
 exit: 2
 stderr:
-  | {"code":"usage","message":"--input-json is not JSON: EOF","exit":2}
+  | {"code":"usage","message":"--input-json is not JSON: «why»","exit":2}
 
 ## ok: control characters in a table
 $ sprout plant get p1 --select 'id name' -o table

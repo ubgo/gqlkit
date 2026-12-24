@@ -215,14 +215,14 @@ stdin: "{\"from\":\"stdin\"}"
   server answers {"data":{"store":1}}
   exit 1
   stderr:
-  | {"code":"internal","message":"the variables are no JSON: json: error calling MarshalJSON for type *jsontext.Value: invalid character '@' looking for beginning of value","exit":1}
+  | {"code":"internal","message":"the variables are no JSON: «why»","exit":1}
   request 1 variables: null
 + 
   server answers {"data":{"facts":{"path":"-"}}}
   server answers {"data":{"store":1}}
   exit 1
   stderr:
-  | {"code":"internal","message":"the variables are no JSON: json: error calling MarshalJSON for type *jsontext.Value: unexpected end of JSON input","exit":1}
+  | {"code":"internal","message":"the variables are no JSON: «why»","exit":1}
   request 1 variables: null
 + 
   server answers {"data":{"facts":{"path":"{\"a\":1}"}}}

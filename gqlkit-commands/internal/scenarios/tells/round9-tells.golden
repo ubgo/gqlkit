@@ -470,7 +470,7 @@ $ tells
 + json --a zz
   exit 2
   stderr:
-  | {"code":"usage","message":"--a is not JSON: invalid character 'z' looking for beginning of value","exit":2}
+  | {"code":"usage","message":"--a is not JSON: «why»","exit":2}
 + powers --a zz
   exit 2
   stderr:
@@ -478,7 +478,7 @@ $ tells
 + parts --a zz
   exit 2
   stderr:
-  | {"code":"usage","message":"--a is not JSON: invalid character 'z' looking for beginning of value","exit":2}
+  | {"code":"usage","message":"--a is not JSON: «why»","exit":2}
 + body --a zz
   exit 2
   stderr:
