@@ -27,12 +27,15 @@ var objectDefaults = map[string]string{
 	"null":     `Opts = null`,
 	"list":     `[Opts!] = [{days: 0}]`,
 	"required": `Must = {days: 0, must: 1}`,
+	"deeper":   `Outer = {note: "o"}`,
 }
 
 const objectDefaultTypes = `enum Dir { ASC DESC }
 input Deep { n: Int = 30 tag: String }
 input Opts { days: Int = 30 force: Boolean = false dir: Dir = ASC note: String tags: [String!] = ["a"] id: ID = 7 mode: String = "on" deep: Deep = {n: 5} bare: Deep }
 input Must { must: Int! days: Int = 30 }
+input Outer { note: String days: Int = 30 deep: Inner! = {n: 5, must: 1} }
+input Inner { must: Int! n: Int = 30 tag: String }
 type Query { a: Int }
 `
 
@@ -79,6 +82,7 @@ type saidDefault struct {
 	Sends            map[string]any
 	FalseForm        string
 	ReplacedByFields bool
+	Required         bool
 	RequiredWhen     string
 	DefaultWhen      []saidDefault
 	When             string
@@ -101,12 +105,18 @@ func (d saidDefault) value(of saidDefault) (v any, said bool) {
 	return v, true
 }
 
-// applies is the claim that counts for a request's variables.
-func (d saidDefault) applies(vars map[string]any, json bool) saidDefault {
+// applies is the claim that counts once the person gave an object by JSON
+// (nil for none) and these arguments by their own flags. An object that is in
+// the request because a value or a hook's default fills a field of it was
+// given by nobody.
+func (d saidDefault) applies(json map[string]any, flags []string) saidDefault {
 	out := d
 	for _, w := range d.DefaultWhen {
-		_, there := pathOf(vars, w.When).(map[string]any)
-		if there && (!w.ByJSON || json) {
+		_, given := pathOf(json, w.When).(map[string]any)
+		if !w.ByJSON {
+			given = given || slices.ContainsFunc(flags, func(arg string) bool { return strings.HasPrefix(arg, w.When+".") })
+		}
+		if given {
 			out = w
 		}
 	}
@@ -127,7 +137,7 @@ func pathOf(v any, path string) any {
 // (default 30)" of `purge(opts: Opts = {days: 0})`, and purge with no flags
 // deleted everything. Every default of the object × the defaults of its
 // fields and of an object in it × flags one and two levels deep × what a
-// hook changed × nothing, each field, and the whole object given: what each
+// hook changed, or a value or the app fills × nothing, each field, and the whole object given: what each
 // page says of a flag left out is what a server acts on, and so are the
 // confirmation's text and its condition; the request holds what was given and
 // no default nobody set.
@@ -162,8 +172,11 @@ func TestObjectDefaultsAreTheOnesTheRunUses(t *testing.T) {
 		"the object's default not shown": onField("opts", func(a *commandspec.Arg) { a.Default = nil }),
 		"the object's default a hook's": onField("opts", func(a *commandspec.Arg) {
 			a.Default = map[string]any{"days": 9, "deep": map[string]any{"tag": "h"}}
-			if a.Type == "Must" {
+			switch a.Type {
+			case "Must":
 				a.Default = map[string]any{"days": 9, "must": 2}
+			case "Outer":
+				a.Default = map[string]any{"days": 9, "deep": map[string]any{"tag": "h", "must": 2}}
 			}
 		}),
 		"a field's default a hook's": onField("opts.days", func(a *commandspec.Arg) { a.Default = 9 }),
@@ -173,6 +186,24 @@ func TestObjectDefaultsAreTheOnesTheRunUses(t *testing.T) {
 				return nil
 			}
 			return m.Fill(c, "opts.days", "days")
+		},
+		"the app fills a field": func(m *commandgen.Model, c *commandspec.Command) error {
+			if c.Arg("opts.note") == nil {
+				return nil
+			}
+			return m.Fill(c, "opts.note", "byapp")
+		},
+		"the app fills a nested field": func(m *commandgen.Model, c *commandspec.Command) error {
+			if c.Arg("opts.deep.tag") == nil || c.Name == "nulls" {
+				return nil // null there: only the run knows whether the app makes an object of it
+			}
+			return m.Fill(c, "opts.deep.tag", "byapp")
+		},
+		"a value fills a nested field": func(m *commandgen.Model, c *commandspec.Command) error {
+			if c.Arg("opts.deep.tag") == nil {
+				return nil
+			}
+			return m.Fill(c, "opts.deep.tag", "days")
 		},
 		"other switches": func(m *commandgen.Model, c *commandspec.Command) error {
 			for _, a := range c.Args {
@@ -193,7 +224,10 @@ func TestObjectDefaultsAreTheOnesTheRunUses(t *testing.T) {
 				t.Parallel()
 				list := genListWith(t, sdl, commandgen.Config{InputObjects: commandgen.InputObjects{Flatten: &levels, Prefix: true}}, hook(func(m *commandgen.Model) error {
 					m.App.Name = "acme"
-					m.Values = map[string]*commandspec.Value{"days": {Flag: commandspec.Ptr("value-days"), Default: commandspec.Ptr("9")}}
+					m.Values = map[string]*commandspec.Value{
+						"days":  {Flag: commandspec.Ptr("value-days"), Default: commandspec.Ptr("9")},
+						"byapp": {Flag: commandspec.Ptr("value-app")},
+					}
 					for _, c := range m.Commands {
 						if c.Field == "a" {
 							continue
@@ -205,7 +239,7 @@ func TestObjectDefaultsAreTheOnesTheRunUses(t *testing.T) {
 					return nil
 				}))
 				for _, name := range sortedKeys(objectDefaults) {
-					checkObjectDefaults(t, schema, list, name, strings.HasSuffix(variant, "not shown"))
+					checkObjectDefaults(t, schema, list, name, variant)
 				}
 			})
 		}
@@ -214,9 +248,11 @@ func TestObjectDefaultsAreTheOnesTheRunUses(t *testing.T) {
 
 // checkObjectDefaults runs one command of the test above with nothing and
 // with each of its flags, and compares the pages with what a server does.
-func checkObjectDefaults(t *testing.T, schema *ast.Schema, list []byte, name string, hidden bool) {
+func checkObjectDefaults(t *testing.T, schema *ast.Schema, list []byte, name, variant string) {
 	t.Helper()
+	hidden := strings.HasSuffix(variant, "not shown")
 	e := newEnv(t, list)
+	e.appValues["byapp"] = "app"
 	message, when, seen := "", "", map[string]any(nil)
 	e.edit = func(l *commandspec.List) {
 		if c := l.Command(name); message != "" {
@@ -238,13 +274,19 @@ func checkObjectDefaults(t *testing.T, schema *ast.Schema, list []byte, name str
 
 	runs := [][]string{nil}
 	hasWhole, hasDays := false, false
+	deep := slices.ContainsFunc(d.Command.Flags, func(f saidDefault) bool { return f.Arg == "opts.deep.must" })
 	for _, f := range d.Command.Flags {
 		hasDays = hasDays || f.Arg == "opts.days"
 		switch f.Arg {
 		case "opts":
 			hasWhole = true
-			runs = append(runs, []string{"--" + f.Flag + `={}`}, []string{"--" + f.Flag + `={"note":"w"}`}, []string{"--" + f.Flag + `={"deep":{}}`}, []string{"--" + f.Flag + `={"bare":{"tag":"w"}}`})
-		case "opts.days", "opts.must", "opts.deep.n", "opts.bare.n":
+			runs = append(runs, []string{"--" + f.Flag + `={}`}, []string{"--" + f.Flag + `={"note":"w"}`})
+			if name != "deeper" {
+				runs = append(runs, []string{"--" + f.Flag + `={"deep":{}}`}, []string{"--" + f.Flag + `={"bare":{"tag":"w"}}`})
+			} else if deep {
+				runs = append(runs, []string{"--" + f.Flag + `={"deep":{}}`})
+			}
+		case "opts.days", "opts.must", "opts.deep.n", "opts.bare.n", "opts.deep.must":
 			runs = append(runs, []string{"--" + f.Flag + "=3"})
 		case "opts.dir":
 			runs = append(runs, []string{"--" + f.Flag + "=DESC"})
@@ -260,11 +302,41 @@ func checkObjectDefaults(t *testing.T, schema *ast.Schema, list []byte, name str
 		runs = append(runs, []string{"--opts-json={}", "--opts-days=3"})
 	}
 	for _, args := range runs {
-		byJSON := slices.ContainsFunc(args, func(a string) bool { return strings.HasPrefix(a, "--opts-json") })
+		var byJSON map[string]any
+		var byFlag []string
+		for _, a := range args {
+			flag, text, _ := strings.Cut(strings.TrimPrefix(a, "--"), "=")
+			if flag == "opts-json" {
+				byJSON = map[string]any{}
+				var obj any
+				_ = json.Unmarshal([]byte(text), &obj)
+				byJSON["opts"] = obj
+				continue
+			}
+			for _, f := range d.Command.Flags {
+				if f.Flag == flag {
+					byFlag = append(byFlag, f.Arg)
+				}
+			}
+		}
 		message, seen = "", nil
 		r := e.run("piped", append([]string{name, "--dry-run"}, args...)...)
-		if r.code == commandspec.ExitUsage && (name == "needed" || name == "required") {
-			continue // the schema requires a field these flags do not give
+		// A run is refused exactly where describe calls something required that
+		// it was not given.
+		needs := ""
+		for _, f := range d.Command.Flags {
+			given := slices.Contains(byFlag, f.Arg) || pathOf(byJSON, f.Arg) != nil || f.Arg == "opts" && len(args) > 0
+			_, inJSON := pathOf(byJSON, f.RequiredWhen).(map[string]any)
+			byHook := variant == "the object's default a hook's" // what a flag goes over; only JSON takes its place
+			if when := inJSON || !byHook && slices.ContainsFunc(byFlag, func(arg string) bool { return strings.HasPrefix(arg, f.RequiredWhen+".") }); !given && (f.Required || f.RequiredWhen != "" && when) {
+				needs += f.Arg + " "
+			}
+		}
+		if appGives := name == "needed" && len(args) == 0 && strings.HasPrefix(variant, "the app fills") && r.code == 0; needs != "" && !appGives != (r.code == commandspec.ExitUsage) {
+			t.Errorf("%s: describe says it needs %q: exit %d %s", at(args), needs, r.code, r.stderr)
+		}
+		if needs != "" && r.code == commandspec.ExitUsage {
+			continue
 		}
 		if r.code != 0 {
 			t.Errorf("%s: exit %d %s", at(args), r.code, r.stderr)
@@ -286,7 +358,7 @@ func checkObjectDefaults(t *testing.T, schema *ast.Schema, list []byte, name str
 			if !strings.HasPrefix(f.Arg, "opts") || pathOf(got.Variables, f.Arg) != nil {
 				continue // no argument of the object, or sent
 			}
-			claim := f.applies(got.Variables, byJSON)
+			claim := f.applies(byJSON, byFlag)
 			v, said := claim.value(f)
 			real := pathOf(server, f.Arg)
 			switch parent, _ := pathOf(server, parentName(f.Arg)).(map[string]any); {

@@ -164,11 +164,11 @@ func (sc *valueScope) valueLacks(name string, ask bool, seen map[string]bool) (s
 // default does, and what is missing is refused; so is an object the call
 // needs that nothing starts.
 func (sc *valueScope) startObjects(g *gathered, c *commandspec.Command, open []*commandspec.Arg) ([]*commandspec.Arg, error) {
-	known := withAwaited(g.vars, open)
+	known := sc.withAwaited(c, g.vars, open)
 	whole := slices.DeleteFunc(slices.Clone(open), func(a *commandspec.Arg) bool { return a.Field != "" })
 	for _, a := range g.later {
 		if g.left[a] && hasDefault(a) {
-			setVar(known, a, awaited{})
+			sc.list.FillField(c, known, a, awaited{})
 		}
 	}
 	var waiting []*commandspec.Arg // the fields that would start an object
@@ -183,13 +183,13 @@ func (sc *valueScope) startObjects(g *gathered, c *commandspec.Command, open []*
 		if byAPI {
 			waiting = append(waiting, a)
 		} else {
-			setVar(known, a, awaited{})
+			sc.list.FillField(c, known, a, awaited{})
 		}
 	}
 	with := func(args []*commandspec.Arg) (map[string]any, error) {
 		vars := output.Clone(known).(map[string]any)
 		for _, a := range args {
-			setVar(vars, a, awaited{})
+			sc.list.FillField(c, vars, a, awaited{})
 		}
 		return vars, sc.admitGathered(g, c, vars, whole)
 	}

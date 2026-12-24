@@ -2,6 +2,7 @@ package commandspec
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"slices"
 	"strings"
@@ -163,10 +164,7 @@ func (l *List) neededWhen(c *Command, a *Arg) (when string, needed bool) {
 	}
 	// An object whose own argument a hook took away is sent by its field
 	// flags alone; it is needed always only where one of them is Required.
-	whole := &Arg{Name: a.Var, Var: a.Var}
-	if i := slices.IndexFunc(c.Args, func(w *Arg) bool { return w.Var == a.Var && w.Field == "" }); i >= 0 {
-		whole = c.Args[i]
-	}
+	whole := wholeOf(c, a.Var)
 	if f := l.fieldAt(whole.Type, a.Field); !a.Required && f != nil && !f.Needed() {
 		return "", false // the schema has a default for it, which a hook hides
 	}
@@ -184,14 +182,36 @@ func (l *List) neededWhen(c *Command, a *Arg) (when string, needed bool) {
 }
 
 // whenNeeded is the object that has to be given for its field at path to be
-// needed: the nearest one not always sent (sentWhen), or the argument where
-// its own default holds the field, since JSON given in its place does not.
+// needed: the nearest one not always sent (sentWhen), or the first below that
+// one whose default, which holds the field, goes once a field of it is typed
+// (startedBy); where the app sends the default, once JSON takes its place.
 func (l *List) whenNeeded(c *Command, whole *Arg, path string) string {
 	when := l.sentWhen(c, whole, path)
-	if when == "" && at(whole.sentDefault(), path) != nil {
-		return whole.Name
+	if strings.Contains(path, "[") {
+		return when // a list's items hold what they hold
 	}
-	return when
+	holds := func(how givenBy, above string) bool {
+		return l.holds(whole.Type, l.startedBy(c, whole, how, above), path)
+	}
+	parts := strings.Split(path, ".")
+	from := 0
+	switch when {
+	case "":
+		if !holds(byNobody, "") {
+			return ""
+		}
+	case whole.Name:
+	default:
+		from = strings.Count(when, ".") + 1
+	}
+	for _, how := range []givenBy{byField, byJSON} {
+		for i := from; i < len(parts); i++ {
+			if above := strings.Join(parts[:i], "."); !holds(how, above) {
+				return cmp.Or(above, whole.Name)
+			}
+		}
+	}
+	return whole.Name
 }
 
 // sentWhen is the nearest object above a field path that is not always

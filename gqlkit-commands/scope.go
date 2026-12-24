@@ -65,7 +65,7 @@ func (g *gathered) givesValue(a *commandspec.Arg) (name string, rv resolvedValue
 	if a.Source == nil || a.Source.Value == "" || g.sourced[a] {
 		return "", rv, false
 	}
-	x, has := getVar(g.vars, a)
+	x, has := g.given(a)
 	if !has && (a.Field == "" || !g.gave[a.Var] || !objectSays(g.vars, a)) {
 		return "", rv, false
 	}
@@ -118,6 +118,9 @@ func (g *gathered) fromBase(inv *invocation, c *commandspec.Command, a *commands
 	if !ok {
 		return false
 	}
+	if !g.base.typed[a] && g.turn == turnTyped {
+		return false // after what was typed, as in the run itself
+	}
 	if g.base.sourced[a] {
 		if g.turn == turnTyped || g.lookedUpAnew(inv, c, a) {
 			return false
@@ -132,7 +135,7 @@ func (g *gathered) fromBase(inv *invocation, c *commandspec.Command, a *commands
 			}
 		}
 	}
-	setVar(g.vars, a, x)
+	g.put(inv, c, a, x, g.base.typed[a])
 	g.sized = g.sized || a.Global != "" && g.base.sized
 	return true
 }
@@ -165,6 +168,12 @@ func dropField(x any, path []string) {
 	default:
 		dropField(obj[path[0]], path[1:])
 	}
+}
+
+// typedFor reports whether the flag of the value that fills argument a was
+// typed.
+func (inv *invocation) typedFor(a *commandspec.Arg) bool {
+	return a.Source != nil && a.Source.Value != "" && inv.typed(a.Source.Value)
 }
 
 // typed reports whether the person typed a value's flag.

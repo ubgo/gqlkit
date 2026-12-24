@@ -44,7 +44,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	slices.SortStableFunc(ordered, func(x, y *commandspec.Arg) int {
 		return boolInt(y.Kind == commandspec.ArgObject) - boolInt(x.Kind == commandspec.ArgObject)
 	})
-	g := &gathered{pages: pages, secret: secret, fs: fs, positional: positional, args: args, preset: preset, base: base, vars: vars, gave: map[string]bool{}, flagged: map[*commandspec.Arg]bool{}, sourced: map[*commandspec.Arg]bool{}, left: map[*commandspec.Arg]bool{}}
+	g := &gathered{pages: pages, secret: secret, fs: fs, positional: positional, args: args, preset: preset, base: base, vars: vars, gave: map[string]bool{}, flagged: map[*commandspec.Arg]bool{}, typed: map[*commandspec.Arg]bool{}, filled: map[*commandspec.Arg]bool{}, sourced: map[*commandspec.Arg]bool{}, left: map[*commandspec.Arg]bool{}}
 	for _, a := range ordered {
 		if a.Secret {
 			secret[a.Name] = true
@@ -53,7 +53,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	if err := inv.gatherInTurns(g, c, ordered, secret, ready); err != nil {
 		return nil, err
 	}
-	return &call{command: c.Name, field: c.Field, kind: commandspec.CommandKind(c), vars: vars, secretVars: secret, sensitive: c.Sensitive, sized: g.sized, sourced: g.sourced, scope: g.scope.ofQuestion(g)}, nil
+	return &call{command: c.Name, field: c.Field, kind: commandspec.CommandKind(c), vars: vars, secretVars: secret, sensitive: c.Sensitive, sized: g.sized, typed: g.typed, filled: g.filled, sourced: g.sourced, scope: g.scope.ofQuestion(g)}, nil
 }
 
 // gathered is a call's variables as buildVars gathers them, with where
@@ -73,6 +73,15 @@ type gathered struct {
 	gave map[string]bool
 	// flagged are the arguments the person gave themselves, by flag or word.
 	flagged map[*commandspec.Arg]bool
+	// typed are the arguments somebody gave (the person by any way, a
+	// Ctx.Call variable), and filled those a value, a lookup or a default
+	// did, the fields that an object given whole holds among them. A field
+	// in neither, that the call has all the same, came with its object's
+	// default (byDefault).
+	typed, filled map[*commandspec.Arg]bool
+	// paged are those the first page of a paged run gives, while the call is
+	// checked with them (admitGathered).
+	paged map[*commandspec.Arg]bool
 	// sourced are the arguments their Source filled, and left the optional
 	// ones whose source has nothing to give (planLookups).
 	sourced, left map[*commandspec.Arg]bool
@@ -95,8 +104,8 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 		return err
 	}
 	val, has, err := inv.givenValue(g.fs, a, g.positional, g.args)
+	typed := has
 	if has {
-		g.gave[a.Var] = g.gave[a.Var] || a.Field == ""
 		g.flagged[a] = true
 	}
 	if !has && err == nil {
@@ -110,9 +119,7 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 		}
 		val, has, err = g.scope.filledValue(g, a)
 		err = g.scope.orItself(g, c, a, err)
-		if has && a.Field == "" && a.Secret && a.Source == nil {
-			g.gave[a.Var] = true // typed at the prompt
-		}
+		typed = has && (a.Secret && a.Source == nil || a.Field == "" && g.scope.typedFor(a)) // at the prompt, or an object by its value's flag
 	}
 	if err != nil {
 		return err
@@ -122,26 +129,81 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 			return err
 		}
 	}
-	inv.put(c, g.vars, a, val)
+	g.put(inv, c, a, val, typed)
 	return nil
 }
 
-// put is setVar of one argument of a call. A whole input object may come from
-// its source in a later turn than its fields: what a field was given stays. A
-// dry run's stand-in for the object stands for its fields too.
-func (inv *invocation) put(c *commandspec.Command, vars map[string]any, a *commandspec.Arg, val any) {
-	if a.Field != "" && inv.isPending(vars[a.Var]) {
+// put puts one argument of a call in its variables. What somebody typed is on
+// top: a whole input object may come from its source in a later turn than its
+// fields, and what those were given stays. A field nobody typed goes over its
+// object's default (FillField). A dry run's stand-in for the object stands for
+// its fields too.
+func (g *gathered) put(inv *invocation, c *commandspec.Command, a *commandspec.Arg, val any, typed bool) {
+	of := g.filled
+	if typed {
+		of = g.typed
+	}
+	if a.Field != "" {
+		of[a] = true
+		switch {
+		case inv.isPending(g.vars[a.Var]):
+		case typed:
+			setVar(g.vars, a, val)
+		default:
+			inv.list.FillField(c, g.vars, a, val)
+		}
 		return
 	}
 	given := map[*commandspec.Arg]any{}
 	for _, f := range c.Args {
-		if v, ok := getVar(vars, f); ok && a.Field == "" && f.Field != "" && f.Var == a.Var && !inv.isPending(val) {
+		if v, ok := g.given(f); ok && f.Field != "" && f.Var == a.Var && !inv.isPending(val) {
 			given[f] = v
 		}
 	}
-	setVar(vars, a, val)
+	g.vars[a.Var] = val
+	g.gave[a.Var] = g.gave[a.Var] || typed
+	of[a] = true
+	for _, f := range c.Args {
+		if _, held := getVar(g.vars, f); held && f.Field != "" && f.Var == a.Var {
+			of[f] = true
+		}
+	}
 	for f, v := range given {
-		setVar(vars, f, v)
+		setVar(g.vars, f, v)
+	}
+}
+
+// given is the value the call has for argument a, but for one that only came
+// with the default of the object it is in.
+func (g *gathered) given(a *commandspec.Arg) (any, bool) {
+	v, ok := getVar(g.vars, a)
+	return v, ok && !g.byDefault(a)
+}
+
+// byDefault reports whether what the call has for argument a came with the
+// default of the object it is in: nobody, and nothing in the list, gave it.
+func (g *gathered) byDefault(a *commandspec.Arg) bool {
+	return a.Field != "" && !g.typed[a] && !g.filled[a] && !g.paged[a]
+}
+
+// openTyped starts, empty, the objects a field of which the person is still
+// to type at the prompt, as its --<flag>-stdin does: a value that comes first
+// does not go over their default.
+func (g *gathered) openTyped(args []*commandspec.Arg) {
+	for _, a := range args {
+		if a.Field == "" || !a.Secret || !a.Required || a.Source != nil || hasDefault(a) || g.gave[a.Var] {
+			continue
+		}
+		if slices.ContainsFunc(args, func(w *commandspec.Arg) bool {
+			return w.Var == a.Var && w.Field == "" && (w.Source != nil || hasDefault(w))
+		}) {
+			continue // the object itself is to come
+		}
+		// Its value is put in at the prompt: until then only the objects are.
+		if _, given := getVar(g.vars, a); !given {
+			setVar(g.vars, a, nil)
+			dropVar(g.vars, a)
+		}
 	}
 }
 
@@ -165,22 +227,22 @@ func (inv *invocation) gatherCalled(g *gathered, c *commandspec.Command, a *comm
 		if err != nil {
 			return false, err
 		}
-		setVar(g.vars, a, x)
-		g.gave[a.Var] = g.gave[a.Var] || a.Field == ""
+		g.put(inv, c, a, x, true)
 		g.sized = g.sized || a.Global != ""
 		return true, nil
 	}
 	return g.fromBase(inv, c, a), nil
 }
 
-// baseValue is a's value in base, unless preset gives a's variable (the
-// whole object, or one of its fields).
+// baseValue is a's value in base, unless preset gives a, or the whole object
+// that a is a field of. An object is there where it was given whole; one that
+// its fields started is started by them again.
 func baseValue(base *call, preset map[string]any, c *commandspec.Command, a *commandspec.Arg) (any, bool) {
-	if base == nil {
+	if base == nil || !base.typed[a] && !base.filled[a] {
 		return nil, false
 	}
 	for _, o := range c.Args {
-		if _, ok := preset[o.Name]; ok && o.Var == a.Var {
+		if _, ok := preset[o.Name]; ok && o.Var == a.Var && (o == a || o.Field == "") {
 			return nil, false
 		}
 	}

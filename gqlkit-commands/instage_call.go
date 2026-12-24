@@ -20,9 +20,9 @@ import (
 // values: each input-object field the object's JSON or a Call variable
 // gave is admitted as its flag would be; then required arguments and
 // fields at every depth, null items where a list takes none, and the page
-// size. flagged are the arguments the person gave by flag or word, so an
+// size. g.flagged are the arguments the person gave by flag or word, so an
 // error blames that and nothing else; later those a source may still fill.
-func (sc *valueScope) admitCall(c *commandspec.Command, vars map[string]any, flagged map[*commandspec.Arg]bool, later []*commandspec.Arg) error {
+func (sc *valueScope) admitCall(g *gathered, c *commandspec.Command, vars map[string]any, later []*commandspec.Arg) error {
 	for _, a := range c.Args {
 		if a.Field == "" {
 			continue
@@ -41,7 +41,7 @@ func (sc *valueScope) admitCall(c *commandspec.Command, vars map[string]any, fla
 	if err != nil {
 		return err
 	}
-	if err := sc.checkRequired(c, vars, later); err != nil {
+	if err := sc.checkRequired(g, c, vars, later); err != nil {
 		return err
 	}
 	for _, a := range c.Args {
@@ -49,7 +49,7 @@ func (sc *valueScope) admitCall(c *commandspec.Command, vars map[string]any, fla
 			if objectAwaited(later, a.Var) {
 				w.missing = nil // what is to come may hold it
 			}
-			if err := sc.checkWalk(c, a, w, flagged); err != nil {
+			if err := sc.checkWalk(c, a, w, g.flagged); err != nil {
 				return err
 			}
 		}
@@ -57,7 +57,7 @@ func (sc *valueScope) admitCall(c *commandspec.Command, vars map[string]any, fla
 	if err := sc.checkFieldsOfSentObjects(c, vars); err != nil {
 		return err
 	}
-	return sc.checkPageSize(c, vars)
+	return sc.checkPageSize(g, c, vars)
 }
 
 // admitInputs checks every input object the call sends, whichever way it
@@ -179,12 +179,12 @@ func holdsPath(obj map[string]any, path string) bool {
 // required input object that nothing fills, naming the flag that gives it. An
 // object is judged once no field of it is waited for (later): a value, a
 // lookup or the app may still start it.
-func (sc *valueScope) checkRequired(c *commandspec.Command, vars map[string]any, later []*commandspec.Arg) error {
+func (sc *valueScope) checkRequired(g *gathered, c *commandspec.Command, vars map[string]any, later []*commandspec.Arg) error {
 	for _, a := range c.Args {
 		if !a.Required || a.Kind == commandspec.ArgObject {
 			continue
 		}
-		if _, ok := getVar(vars, a); !ok && !objectAwaited(later, a.Var) && !sc.isPending(vars[a.Var]) {
+		if v, ok := getVar(vars, a); (!ok || g.byDefault(a) && v != any(awaited{})) && !objectAwaited(later, a.Var) && !sc.isPending(vars[a.Var]) {
 			return usage("%s: %s is required", specText(c.Name), specText(argLabel(a)))
 		}
 	}
@@ -262,12 +262,12 @@ func hasWhole(c *commandspec.Command, f *commandspec.Arg) bool {
 // otherwise replace it silently, and one page would send it as given. A
 // page-size argument --limit fills is checked too: Call vars may give it.
 // The generator's default, sent as it is, is not the person's.
-func (inv *invocation) checkPageSize(c *commandspec.Command, vars map[string]any) error {
+func (inv *invocation) checkPageSize(g *gathered, c *commandspec.Command, vars map[string]any) error {
 	if c.Paging == nil {
 		return nil
 	}
 	a := c.Arg(c.Paging.Limit)
-	if a == nil {
+	if a == nil || g.byDefault(a) {
 		return nil
 	}
 	v, ok := getVar(vars, a)

@@ -95,10 +95,13 @@ type call struct {
 	asked       *commandspec.Command
 	secretPaths []string
 	secretWhen  map[string]string
-	// sourced are the arguments a value or a lookup filled, and scope the
-	// values as the call was given them.
-	sourced map[*commandspec.Arg]bool
-	scope   *valueScope
+	// typed and filled are who gave each argument (gathered.typed): a field
+	// in neither came with its object's default. sourced are the arguments a
+	// value or a lookup filled, and scope the values as the call was given
+	// them.
+	typed, filled map[*commandspec.Arg]bool
+	sourced       map[*commandspec.Arg]bool
+	scope         *valueScope
 }
 
 // send runs one call through the before hooks, the app's Sender, the after

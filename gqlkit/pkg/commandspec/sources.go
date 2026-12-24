@@ -93,14 +93,16 @@ func (l *List) objectFilled(c *Command, whole *Arg) bool {
 		return false
 	}
 	var filled []string
+	vars := map[string]any{}
 	for _, f := range c.Args {
 		if f.Var == whole.Var && f.Field != "" && (f.sentDefault() != nil || l.sourceGives(f, true)) {
 			filled = append(filled, f.Field)
+			l.FillField(c, vars, f, filledIn{})
 		}
 	}
 	return slices.ContainsFunc(filled, func(path string) bool {
 		for path != "" {
-			path = path[:max(strings.LastIndex(path, "."), 0)]
+			path = parentPath(path)
 			typ := whole.Type
 			if path != "" {
 				f := l.fieldAt(typ, path)
@@ -109,7 +111,7 @@ func (l *List) objectFilled(c *Command, whole *Arg) bool {
 				}
 				typ = f.Type
 			}
-			if !l.complete(typ, path, filled) {
+			if !l.complete(typ, at(vars[whole.Var], path)) {
 				return false
 			}
 		}
@@ -117,24 +119,18 @@ func (l *List) objectFilled(c *Command, whole *Arg) bool {
 	})
 }
 
-// complete reports whether the object at path, of the input object type typ,
-// has each field it needs in filled, in the objects it needs too. A type
-// List.Inputs does not hold lacks nothing that is known.
-func (l *List) complete(typ, path string, filled []string) bool {
+// complete reports whether v, an object of the input object type typ, has
+// each field it needs, and the objects it needs theirs. A type List.Inputs
+// does not hold lacks nothing that is known.
+func (l *List) complete(typ string, v any) bool {
 	t := l.Inputs[NamedType(typ)]
-	if t == nil {
+	obj, isObject := v.(map[string]any)
+	if t == nil || !isObject {
 		return true
 	}
-	for _, f := range t.Fields {
-		at := strings.TrimPrefix(path+"."+f.Name, ".")
-		if !f.Needed() || slices.Contains(filled, at) {
-			continue
-		}
-		if !slices.ContainsFunc(filled, func(p string) bool { return strings.HasPrefix(p, at+".") }) || !l.complete(f.Type, at, filled) {
-			return false
-		}
-	}
-	return true
+	return !slices.ContainsFunc(t.Fields, func(f *InputField) bool {
+		return f.Needed() && (obj[f.Name] == nil || !l.complete(f.Type, obj[f.Name]))
+	})
 }
 
 // valueFlag is the flag of the value called name that command c takes, ""
