@@ -2,178 +2,14 @@ package commandgen
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"strconv"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2/ast"
 )
-
-// about is what `describe` prints and what llms.txt is written from.
-type about struct {
-	App         string            `json:"app"`
-	Summary     string            `json:"summary,omitempty"`
-	RunnerFlags []aboutRunner     `json:"runnerFlags"`
-	Groups      []aboutGroup      `json:"groups"`
-	Commands    []aboutCommand    `json:"commands"`
-	Inputs      ordered[fields]   `json:"inputs"`
-	Enums       ordered[[]string] `json:"enums"`
-	ExitCodes   []aboutExit       `json:"exitCodes"`
-
-	raw, describes bool
-}
-
-type aboutRunner struct {
-	Key        string `json:"key"`
-	Flag       string `json:"flag"`
-	Short      string `json:"short,omitempty"`
-	Doc        string `json:"doc"`
-	Everywhere bool   `json:"everywhere,omitempty"`
-}
-
-type aboutGroup struct {
-	Name    string   `json:"name"`
-	Aliases []string `json:"aliases,omitempty"`
-	Summary string   `json:"summary"`
-	Runs    string   `json:"runs,omitempty"`
-}
-
-type aboutCommand struct {
-	Name        string        `json:"name"`
-	Aliases     []string      `json:"aliases,omitempty"`
-	Kind        string        `json:"kind"`
-	Operation   string        `json:"operation,omitempty"`
-	Summary     string        `json:"summary"`
-	Doc         string        `json:"doc,omitempty"`
-	Examples    []string      `json:"examples,omitempty"`
-	Positional  []aboutWord   `json:"positional,omitempty"`
-	Passthrough bool          `json:"passthrough,omitempty"`
-	Flags       []aboutFlag   `json:"flags"`
-	Filled      []string      `json:"filled,omitempty"`
-	RunnerFlags []string      `json:"runnerFlags"`
-	Confirm     *aboutConfirm `json:"confirm,omitempty"`
-	Output      *aboutOutput  `json:"output,omitempty"`
-	Paging      *aboutPaging  `json:"paging,omitempty"`
-	Returns     string        `json:"returns,omitempty"`
-
-	usage string
-}
-
-type aboutWord struct {
-	Word     string `json:"word"`
-	Flag     string `json:"flag,omitempty"`
-	Arg      string `json:"arg,omitempty"`
-	Type     string `json:"type,omitempty"`
-	Required bool   `json:"required,omitempty"`
-	List     bool   `json:"list,omitempty"`
-
-	doc, kind string
-}
-
-type aboutFlag struct {
-	Flag     string           `json:"flag"`
-	Short    string           `json:"short,omitempty"`
-	Arg      string           `json:"arg,omitempty"`
-	Type     string           `json:"type,omitempty"`
-	Kind     string           `json:"kind"`
-	Doc      string           `json:"doc"`
-	Secret   bool             `json:"secret,omitempty"`
-	Required bool             `json:"required,omitempty"`
-	Repeat   bool             `json:"repeat,omitempty"`
-	File     bool             `json:"file,omitempty"`
-	Sends    *ordered[any]    `json:"sends,omitempty"`
-	Choices  []string         `json:"choices,omitempty"`
-	Default  *json.RawMessage `json:"default,omitempty"`
-
-	stdin bool
-	word  string
-}
-
-type aboutConfirm struct {
-	Message string `json:"message"`
-	Asks    string `json:"asks"`
-}
-
-type aboutOutput struct {
-	Formats     []string `json:"formats"`
-	Default     string   `json:"default,omitempty"`
-	Terminal    string   `json:"terminal,omitempty"`
-	FormatFlag  string   `json:"formatFlag,omitempty"`
-	FormatShort string   `json:"formatShort,omitempty"`
-	Columns     []string `json:"columns,omitempty"`
-}
-
-type aboutPaging struct {
-	Style    string `json:"style"`
-	Items    string `json:"items,omitempty"`
-	PageSize int    `json:"pageSize"`
-	Max      int    `json:"max,omitempty"`
-	MaxItems int    `json:"maxItems"`
-}
-
-type aboutExit struct {
-	Exit  int      `json:"exit"`
-	Name  string   `json:"name"`
-	Codes []string `json:"codes,omitempty"`
-}
-
-// fields are the fields of an input type with their GraphQL type.
-type fields = ordered[string]
-
-// ordered is a JSON object that keeps its order.
-type ordered[V any] struct {
-	keys   []string
-	values map[string]V
-}
-
-func (o *ordered[V]) set(key string, v V) {
-	if o.values == nil {
-		o.values = map[string]V{}
-	}
-	o.keys, o.values[key] = append(o.keys, key), v
-}
-
-// MarshalJSON writes the object.
-func (o ordered[V]) MarshalJSON() ([]byte, error) {
-	var b bytes.Buffer
-	b.WriteByte('{')
-	for i, k := range o.keys {
-		if i > 0 {
-			b.WriteByte(',')
-		}
-		key, err := json.Marshal(k)
-		if err != nil {
-			return nil, err
-		}
-		v, err := plainJSON(o.values[k], "")
-		if err != nil {
-			return nil, err
-		}
-		b.Write(key)
-		b.WriteByte(':')
-		b.Write(bytes.TrimSpace(v))
-	}
-	b.WriteByte('}')
-	return b.Bytes(), nil
-}
-
-// plainJSON is v as JSON without the escapes for HTML.
-func plainJSON(v any, indent string) ([]byte, error) {
-	var b bytes.Buffer
-	enc := json.NewEncoder(&b)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", indent)
-	err := enc.Encode(v)
-	return b.Bytes(), err
-}
-
-func (a *about) json() []byte {
-	b, err := plainJSON(a, "  ")
-	if err != nil {
-		panic("commandgen: the description has no JSON form: " + err.Error())
-	}
-	return b
-}
 
 // runnerDocs is what each runner flag does.
 var runnerDocs = map[string]string{
@@ -192,7 +28,7 @@ func (p *plan) describe() *about {
 	g, l := p.g, p.g.list
 	d := &about{
 		App: p.app, Summary: commandspec.LineText(l.App.Summary), Groups: []aboutGroup{}, Commands: []aboutCommand{},
-		raw: commandspec.On(l.Agents.RawAPI), describes: commandspec.On(l.Agents.Describe),
+		raw: commandspec.On(l.Agents.RawAPI), describes: commandspec.On(l.Agents.Describe), runner: map[string]aboutRunner{},
 	}
 	for _, key := range commandspec.GlobalFlagValues {
 		name, short, on := commandspec.FlagFor(g.cfg.Flags, key)
@@ -208,7 +44,11 @@ func (p *plan) describe() *about {
 				doc = "compact JSON (--" + out + " json on one line)"
 			}
 		}
-		d.RunnerFlags = append(d.RunnerFlags, aboutRunner{key, name, short, doc, g.cfg.Flags[key].Everywhere})
+		if g.cfg.Flags[key].Everywhere {
+			doc += " (every command takes it)"
+		}
+		d.Flags = append(d.Flags, aboutListed{commandspec.ShowFlag(name, short), doc})
+		d.runner[key] = aboutRunner{key, name, short}
 	}
 	for _, path := range l.GroupPaths() {
 		group := aboutGroup{Name: path, Aliases: l.Groups[path], Summary: l.GroupSummary(path)}
@@ -218,9 +58,7 @@ func (p *plan) describe() *about {
 		d.Groups = append(d.Groups, group)
 	}
 	for _, c := range l.Commands {
-		if !c.Hidden {
-			d.Commands = append(d.Commands, p.aboutCommand(c))
-		}
+		d.Commands = append(d.Commands, p.aboutCommand(c))
 	}
 	p.aboutTypes(d)
 	exits := map[int]string{}
@@ -233,7 +71,10 @@ func (p *plan) describe() *about {
 	}
 	for code := range 256 {
 		if name, has := exits[code]; has {
-			d.ExitCodes = append(d.ExitCodes, aboutExit{code, name, commandspec.ExitSubCodes[code]})
+			d.ExitCodes.set(strconv.Itoa(code), name)
+		}
+		if codes := commandspec.ExitSubCodes[code]; codes != nil {
+			d.SubCodes.set(strconv.Itoa(code), codes)
 		}
 	}
 	return d
@@ -244,6 +85,8 @@ func (p *plan) describe() *about {
 func (p *plan) aboutTypes(d *about) {
 	g := p.g
 	used := map[string]bool{}
+	var inputs ordered[fields]
+	var enums ordered[[]string]
 	for _, in := range p.objects {
 		var f fields
 		for _, x := range in.Fields {
@@ -254,7 +97,7 @@ func (p *plan) aboutTypes(d *about) {
 			f.set(x.Name, text)
 			used[x.Type.Name()] = true
 		}
-		d.Inputs.set(in.Name, f)
+		inputs.set(in.Name, f)
 	}
 	for _, c := range g.list.Commands {
 		for _, a := range c.Args {
@@ -263,61 +106,133 @@ func (p *plan) aboutTypes(d *about) {
 	}
 	for _, name := range sortedKeys(used) {
 		if g.kindOf(name) == commandspec.ArgEnum {
-			d.Enums.set(name, enumValues(g.schema.Types[name]))
+			enums.set(name, enumValues(g.schema.Types[name]))
 		}
+	}
+	if inputs.keys != nil {
+		d.Inputs = &inputs
+	}
+	if enums.keys != nil {
+		d.Enums = &enums
 	}
 }
 
 func (p *plan) aboutCommand(c *commandspec.Command) aboutCommand {
-	g, o := p.g, outputOf(c)
+	g := p.g
 	d := aboutCommand{
-		Name: c.Name, Aliases: c.Aliases, Kind: c.Kind, Operation: c.Field, Summary: commandspec.LineText(c.Summary),
-		Examples: c.Examples, Flags: []aboutFlag{}, RunnerFlags: []string{}, Returns: c.Returns, usage: p.typed(c),
+		Name: c.Name, Aliases: c.Aliases, Kind: c.Kind, Operation: c.Field, Hidden: c.Hidden, Summary: commandspec.LineText(c.Summary),
+		Examples: c.Examples, Flags: []aboutFlag{}, RunnerFlags: []aboutRunner{}, Returns: c.Returns, usage: p.typed(c),
 	}
 	if doc := strings.TrimSpace(c.Doc); commandspec.LineText(doc) != d.Summary {
 		d.Doc = doc
 	}
+	if x := c.Custom; x != nil {
+		d.Custom = &aboutCustom{x.Mode, x.Passthrough}
+	}
 	for _, f := range g.runnerFlags(c) {
-		d.RunnerFlags = append(d.RunnerFlags, g.runnerName(c, f.key))
+		d.RunnerFlags = append(d.RunnerFlags, aboutRunner{f.key, g.runnerName(c, f.key), f.short})
 	}
 	if q := c.Confirm; q != nil {
-		d.Confirm = &aboutConfirm{q.Message, "always"}
+		d.Confirm = &aboutConfirm{q.Message, "always", q.If}
 		if q.If != "" {
 			d.Confirm.Asks = "sometimes"
 		}
 	}
-	if !added(c) || c.Output != nil {
-		d.Output = &aboutOutput{Formats: g.formatsOf(c), Default: o.Default, FormatFlag: o.FormatFlag, FormatShort: o.FormatShort}
-		if g.hasTable(c) {
-			if o.Default == "" && c.List {
-				d.Output.Terminal = commandspec.FormatTable
-			}
-			for _, col := range g.columnsOf(c) {
-				d.Output.Columns = append(d.Output.Columns, col.Title)
-			}
-		}
-	}
-	if x := c.Paging; x != nil {
-		d.Paging = &aboutPaging{x.Style, x.Items, g.pageSize(x), x.Max, g.list.Paging.MaxItems}
-	}
 	if added(c) {
 		p.aboutAdded(c, &d)
-		return d
+	} else {
+		p.aboutArgs(c, &d)
 	}
+	if !added(c) || c.Output != nil {
+		p.aboutOutput(c, &d)
+	}
+	if x := c.Paging; x != nil {
+		field := func(path string) string {
+			if path == "" {
+				return ""
+			}
+			return "." + path
+		}
+		d.Paging = &aboutPaging{
+			Style: x.Style, Limit: x.Limit, Cursor: x.Cursor, Offset: x.Offset, Page: x.Page, Next: field(x.Next),
+			HasNext: field(x.HasNext), Total: field(x.Total), TotalPages: field(x.TotalPages), Start: x.Start,
+			Items: cmp.Or(g.itemsPath(c), "."), Max: x.Max, PageSize: g.pageSize(x), MaxItems: g.list.Paging.MaxItems,
+		}
+	}
+	return d
+}
+
+// aboutArgs are the words and flags of a generated command.
+func (p *plan) aboutArgs(c *commandspec.Command, d *aboutCommand) {
 	for _, a := range c.PositionalArgs() {
-		w := aboutWord{Word: commandspec.EnvName(a.Name), Flag: a.Flag, Arg: a.Name, Type: a.Type, Required: a.Required, List: a.Variadic, doc: g.flagDoc(c, a), kind: a.Kind}
-		d.Positional = append(d.Positional, w)
-		d.usage += " " + usageWord(w.Word, w.Required, w.List)
+		word := commandspec.EnvName(a.Name)
+		d.Positional = append(d.Positional, a.Name)
+		d.usage += " " + usageWord(word, a.Required, a.Variadic)
+		if a.Flag == "" {
+			d.words = append(d.words, aboutWord{word, p.g.flagDoc(c, a), a.Kind, a.Variadic})
+		}
 	}
 	for _, a := range c.Args {
 		if a.Fill != nil {
 			d.Filled = append(d.Filled, a.Name)
 		}
-		if a.Flag != "" && !g.isRunnerLimit(c, a) {
+		if a.Flag != "" {
 			d.Flags = append(d.Flags, p.aboutFlag(c, a))
 		}
 	}
-	return d
+}
+
+// aboutOutput is how a command prints.
+func (p *plan) aboutOutput(c *commandspec.Command, d *aboutCommand) {
+	g, o := p.g, outputOf(c)
+	d.Output = &aboutOutput{Formats: g.formatsOf(c), Default: o.Default, FormatFlag: o.FormatFlag, FormatShort: o.FormatShort}
+	if g.hasTable(c) {
+		if o.Default == "" && c.List {
+			d.Output.Terminal = commandspec.FormatTable
+		}
+		for _, col := range g.columnsOf(c) {
+			d.Output.Columns = append(d.Output.Columns, aboutColumn{col.Title, col.Path})
+		}
+	}
+	if o.FormatFlag != "" {
+		d.Flags = append(d.Flags, aboutFlag{
+			Flag: o.FormatFlag, Short: o.FormatShort, Kind: commandspec.ArgString, Choices: d.Output.Formats, Doc: runnerDocs[commandspec.FlagOutput], runner: true,
+		})
+	}
+	root := g.rootOf(c)
+	if root == nil {
+		return
+	}
+	for _, s := range g.secretPaths(root) {
+		d.Output.SecretPaths = append(d.Output.SecretPaths, jqTo(root, s.path))
+	}
+	if d.Output.SecretPaths != nil {
+		d.Output.Secrets = cmp.Or(c.Secrets, commandspec.SecretsMask)
+	}
+}
+
+// jqTo is a path of the answer's fields as jq, which names the lists it goes
+// through: ".rows[].value".
+func jqTo(root *ast.Field, path string) string {
+	list := func(t *ast.Type) string {
+		if t.Elem != nil {
+			return "[]"
+		}
+		return ""
+	}
+	out, set := list(root.Definition.Type), root.SelectionSet
+	if path != "" {
+		for _, name := range strings.Split(path, ".") {
+			out += "." + name
+			if f := fieldNamed(set, name); f != nil && f.Definition != nil {
+				out, set = out+list(f.Definition.Type), f.SelectionSet
+			}
+		}
+	}
+	if !strings.HasPrefix(out, ".") {
+		out = "." + out
+	}
+	return out
 }
 
 // usageWord is a word in a usage line: KEY, [KEY], KEY..., [KEY...].
@@ -333,28 +248,39 @@ func usageWord(word string, required, list bool) string {
 
 func (p *plan) aboutFlag(c *commandspec.Command, a *commandspec.Arg) aboutFlag {
 	g := p.g
+	must := a.Required && a.Kind != commandspec.ArgObject && g.givenBy(a) == "" && g.pageStart[a] == nil
 	f := aboutFlag{
-		Flag: typedFlag(a), Short: a.Short, Arg: a.Name, Type: a.Type, Kind: a.Kind, Doc: g.flagDoc(c, a),
-		Secret: a.Secret || len(g.secretsIn(c, a)) > 0, File: a.File, Choices: a.Choices, stdin: a.Secret,
-		Required: a.Required && a.Kind != commandspec.ArgObject && a.Positional == 0 && g.givenBy(a) == "" && g.pageStart[a] == nil,
-		Repeat:   a.List && (plain(a) || g.objectList(c, a)),
+		Flag: typedFlag(a), Short: a.Short, Arg: a.Name, Type: strings.TrimSuffix(a.Type, "!"), Kind: a.Kind, List: a.List, Required: must,
+		Choices: a.Choices, File: a.File, Secret: a.Secret || len(g.secretsIn(c, a)) > 0, Doc: g.flagDoc(c, a), Positional: a.Positional,
+		runner: g.isRunnerLimit(c, a),
+	}
+	if f.runner {
+		f.Doc = runnerDocs[commandspec.FlagLimit]
 	}
 	if g.objectList(c, a) {
 		f.Kind = commandspec.ArgObject
+	}
+	if a.List && (plain(a) || g.objectList(c, a)) {
+		f.ListForm = listForm(g.splits(a))
 	}
 	if a.Positional > 0 {
 		f.word = commandspec.EnvName(a.Name)
 	}
 	sends := func(on, off any) {
-		f.Kind, f.Choices, f.Sends = commandspec.ArgBool, nil, &ordered[any]{}
+		f.Kind, f.List, f.Choices, f.Sends = commandspec.ArgBool, false, nil, &ordered[any]{}
 		f.Sends.set("true", on)
 		f.Sends.set("false", off)
 	}
 	switch {
+	case a.Secret:
+		f.Kind, f.ValueKind, f.Required, f.Asked = commandspec.ArgBool, a.Kind, false, must
 	case a.Bool != nil:
 		sends(a.Bool.True, a.Bool.False)
 	case a.Invert != nil:
 		sends(false, true)
+	}
+	if !a.Secret && !f.List && f.Kind == commandspec.ArgBool {
+		f.FalseForm = "--" + f.Flag + "=false"
 	}
 	if a.Default != nil {
 		if b, err := plainJSON(a.Default, ""); err == nil {
@@ -365,25 +291,31 @@ func (p *plan) aboutFlag(c *commandspec.Command, a *commandspec.Arg) aboutFlag {
 	return f
 }
 
+// listForm says how a list is given.
+func listForm(splits bool) string {
+	if splits {
+		return "repeat the flag, or separate with commas"
+	}
+	return "repeat the flag"
+}
+
 func (p *plan) aboutAdded(c *commandspec.Command, d *aboutCommand) {
 	x := c.Custom
+	d.Positional = x.Positional
 	words, _ := customWords(c) // the command's code told a fault
 	for _, w := range words {
-		d.Positional = append(d.Positional, aboutWord{Word: w.name, Required: !w.optional, List: w.list})
+		d.words = append(d.words, aboutWord{word: w.name, list: w.list})
 		d.usage += " " + usageWord(w.name, !w.optional, w.list)
 	}
-	if d.Passthrough = x.Passthrough; x.Passthrough {
+	if x.Passthrough {
 		d.usage += " -- COMMAND..."
 	}
 	for _, name := range sortedKeys(x.Flags) {
 		f := x.Flags[name]
-		kind := f.Type
-		if kind == commandspec.CustomFlagList {
-			kind = commandspec.CustomFlagString
+		about := aboutFlag{Flag: name, Short: f.Short, Kind: f.Type, Doc: p.g.customDoc(f), Required: f.Required, Choices: f.Choices}
+		if f.Type == commandspec.CustomFlagList {
+			about.Kind, about.List, about.ListForm = commandspec.CustomFlagString, true, listForm(p.g.customSplits(f))
 		}
-		d.Flags = append(d.Flags, aboutFlag{
-			Flag: name, Short: f.Short, Kind: kind, Doc: p.g.customDoc(f), Required: f.Required,
-			Repeat: f.Type == commandspec.CustomFlagList, Choices: f.Choices,
-		})
+		d.Flags = append(d.Flags, about)
 	}
 }
