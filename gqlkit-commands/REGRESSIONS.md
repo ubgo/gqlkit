@@ -270,6 +270,10 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Second blind round, P8: a new enum value `high` beside `HIGH` took the word `high`, which had sent `HIGH`. | `gqlkit/pkg/commandgen` `TestAnEnumWordKeepsItsMeaning` |
 | `Choices` beside a fill with a flag passed though the schema's default was none of them, and a fill without a value left that default. | `gqlkit/pkg/commandgen` `TestChoicesAndTheSchemasDefault` |
 | Second blind round, P31: `m.Page` with the style relay took `last` and `before` and read `hasNextPage`: `--all` gave the last page for the whole list, exit 0. | `gqlkit/pkg/commandgen` `TestThePartsOfAPageGoTogether`, over the parts of every style |
+| Second blind round, P26: a member that the API added to a union, or a `String` it made a `String!`, renamed the field of another member in the answer: a column went blank and `--jq` found nothing, exit 0. | `gqlkit/pkg/commandgen` `TestMembersThatShareAName`, `TestAnAnswersNameStays` |
+| Second blind round, P27: `m.FillAll` left out a copy made after it, and a command whose argument the API had renamed, and nothing said so. | `gqlkit/pkg/commandgen` `TestFillAllReachesEveryCommand` |
+| Second blind round, P30: the field of `Secrets.When` was left out once the API marked it deprecated, and every value was written as bullets, exit 0. | `gqlkit/pkg/commandgen` `TestTheFieldThatDecidesIsAskedFor` |
+| Second blind round, P19: an argument with the name of a secret one took its value on the command line, and nothing said so. | `gqlkit/pkg/commandgen` `TestANamesakeOfASecretIsTold` |
 
 ## Bugs replayed by a scenario app
 

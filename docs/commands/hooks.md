@@ -140,38 +140,33 @@ func Names(m *commandgen.Model) error {
 ```go
 func Positions(m *commandgen.Model) error {
 	return errors.Join(
-		m.Edit("widget", func(c *commandspec.Command) error { return m.Positional(c, "id") }),
-		m.Edit("deleteWidget", func(c *commandspec.Command) error { return m.Positional(c, "id") }),
-		m.Edit("tagWidgets", func(c *commandspec.Command) error { return m.Positional(c, "tag", "ids...") }),
+		m.Positional(m.Query("widget"), "id"),
+		m.Positional(m.Mutation("deleteWidget"), "id"),
+		m.Positional(m.Mutation("tagWidgets"), "tag", "ids..."),
 	)
 }
 ```
-<!-- /ds:block hash=743d56 -->
+<!-- /ds:block hash=eee4ba -->
 
 A list that comes last takes all the words left. Every word keeps its flag as a second way in (`widget get --id w1`); both at once is exit 2.
 
 ## Step 5 — Change single flags
 
 <!-- ds:block id=shaping-flags-k2v7qd4m -->
-**Flags** · [`examples/commands/shaping/shape/hooks.go:61-74`](../../examples/commands/shaping/shape/hooks.go#L61-L74)
+**Flags** · [`examples/commands/shaping/shape/hooks.go:61-69`](../../examples/commands/shaping/shape/hooks.go#L61-L69)
 
 ```go
 func Flags(m *commandgen.Model) error {
-	return errors.Join(
-		m.Edit("widgets", func(c *commandspec.Command) error {
-			c.Arg("color").Short = "c"
-			sort := c.Arg("sort")
-			sort.Bool = &commandspec.BoolMap{Flag: "newest", True: "NEWEST", False: "NAME"}
-			return nil
-		}),
-		m.Edit("createWidget", func(c *commandspec.Command) error {
-			c.Arg("input.color").Default = "GREEN"
-			return nil
-		}),
-	)
+	m.Mutation("createWidget").Arg("input.color").Default = "GREEN"
+	return m.Edit("widgets", func(c *commandspec.Command) error {
+		c.Arg("color").Short = "c"
+		sort := c.Arg("sort")
+		sort.Bool = &commandspec.BoolMap{Flag: "newest", True: "NEWEST", False: "NAME"}
+		return nil
+	})
 }
 ```
-<!-- /ds:block hash=43abd7 -->
+<!-- /ds:block hash=4a0925 -->
 
 `c.Arg(name)` is an argument, or a field of an input object by its path (`input.color`); `c.Whole("input")` is the flag that takes the whole object as JSON. What you can set on it:
 
@@ -191,23 +186,16 @@ func Flags(m *commandgen.Model) error {
 ## Step 6 — Ask before data is lost
 
 <!-- ds:block id=shaping-safety-stpyuqf6 -->
-**Safety** · [`examples/commands/shaping/shape/hooks.go:80-91`](../../examples/commands/shaping/shape/hooks.go#L80-L91)
+**Safety** · [`examples/commands/shaping/shape/hooks.go:75-79`](../../examples/commands/shaping/shape/hooks.go#L75-L79)
 
 ```go
 func Safety(m *commandgen.Model) error {
-	return errors.Join(
-		m.Edit("archiveWidgets", func(c *commandspec.Command) error {
-			c.Confirm = &commandspec.Confirm{Message: "Archive the {color} widgets?"}
-			return nil
-		}),
-		m.Edit("deleteWidget", func(c *commandspec.Command) error {
-			c.Confirm = &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: "DeletesOrders"}
-			return nil
-		}),
-	)
+	m.Mutation("archiveWidgets").Confirm = &commandspec.Confirm{Message: "Archive the {color} widgets?"}
+	m.Mutation("deleteWidget").Confirm = &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: "DeletesOrders"}
+	return nil
 }
 ```
-<!-- /ds:block hash=eb0007 -->
+<!-- /ds:block hash=7ad62d -->
 
 `{color}` is an argument of the command. Where nobody gives it, the question shows what the server takes: the schema's default, else `(none)`. A typed `null` shows as `null` and an empty text as `""`. For a word the command does not know, such as a workspace's name, `Confirm.With` names a function of yours (`With: map[string]string{"workspace": "WorkspaceTitle"}`).
 
@@ -226,7 +214,7 @@ Rename `force` in the schema and this no longer compiles. The question comes aft
 ## Step 7 — Hide, remove and trim
 
 <!-- ds:block id=shaping-trim-s8f9bu74 -->
-**Trim** · [`examples/commands/shaping/shape/hooks.go:98-118`](../../examples/commands/shaping/shape/hooks.go#L98-L118)
+**Trim** · [`examples/commands/shaping/shape/hooks.go:86-99`](../../examples/commands/shaping/shape/hooks.go#L86-L99)
 
 ```go
 func Trim(m *commandgen.Model) error {
@@ -239,19 +227,12 @@ func Trim(m *commandgen.Model) error {
 	for _, c := range undescribed { // collected first: Remove changes m.Commands
 		m.Remove(c)
 	}
-	return errors.Join(
-		m.Edit("resetDemo", func(c *commandspec.Command) error {
-			c.Hidden = true
-			return nil
-		}),
-		m.Edit("salesReport", func(c *commandspec.Command) error {
-			c.NoFlags = []string{commandspec.FlagJQ, commandspec.FlagJSON}
-			return nil
-		}),
-	)
+	m.Mutation("resetDemo").Hidden = true
+	m.Query("salesReport").NoFlags = []string{commandspec.FlagJQ, commandspec.FlagJSON}
+	return nil
 }
 ```
-<!-- /ds:block hash=05bc8b -->
+<!-- /ds:block hash=ca5596 -->
 
 A hidden command still runs; it is only left out of help and `llms.txt`. `NoFlags` takes flags of the library off a command. One that a setting needs (`--yes` on a command that asks) cannot be dropped: generation fails.
 
@@ -353,7 +334,8 @@ func TestModel(t *testing.T) {
 
 ## Pitfalls
 
-- **`m.Field` gives nil** for a field that has no command. Use `m.Edit(field, func...)`, which returns an error with the field's name.
+- **`m.Field` gives nil** for a field that has no command. `m.Edit(field, func...)` returns an error with the field's name.
+- **Name a change with `m.Mutation`.** Once the API adds a query of its name, `m.Field`, `m.Edit` and `m.Rename` fail the generation and `m.Mutation` still finds it.
 - **`m.Positional` called twice** for one command is an error: name every word in one call.
 - **`Remove` inside a loop over `m.Commands`** changes the list you walk. Collect first, as Step 7 does.
 - **An edit of `cmdlist/`.** The next generation writes over it. Every change is a hook or a function of `Code`.

@@ -32,8 +32,16 @@ func (g *generator) checkSecretFields() error {
 			continue
 		}
 		if def := g.schema.Types[typ]; def != nil {
-			if f := def.Fields.ForName(when); f == nil || f.Type.Elem != nil || f.Type.Name() != "Boolean" {
-				errs = append(errs, fmt.Errorf("Secrets.When[%q]: %s has no Boolean field %q", key, typ, when))
+			bad := func(format string, args ...any) {
+				errs = append(errs, fmt.Errorf("Secrets.When[%q]: "+format, append([]any{key}, args...)...))
+			}
+			switch f := def.Fields.ForName(when); {
+			case f == nil || f.Type.Elem != nil || f.Type.Name() != "Boolean":
+				bad("%s has no Boolean field %q", typ, when)
+			case neededArg(f) != "":
+				bad("%s.%s needs its argument %s, so no command can ask for it, and every value would be hidden; take the entry out, which says so", typ, when, neededArg(f))
+			case !g.keepField(def, f):
+				bad("FilterFields drops %s.%s, and without it every value would be hidden; keep the field, or take the entry out", typ, when)
 			}
 		}
 	}
@@ -140,8 +148,8 @@ type secretPath struct{ path, when string }
 func (g *generator) secretPaths(root *ast.Field) []secretPath {
 	var out []secretPath
 	add := func(path, when string, beside ast.SelectionSet) {
-		if when != "" && !asksPlainly(beside, when) {
-			when = "" // the field that decides is not in the answer
+		if when != "" {
+			when = calledIn(beside, when) // "" where the field that decides is not in the answer
 		}
 		if i := slices.IndexFunc(out, func(s secretPath) bool { return s.path == path }); i < 0 {
 			out = append(out, secretPath{path, when})
@@ -183,11 +191,27 @@ func eachField(set ast.SelectionSet, do func(f *ast.Field, beside ast.SelectionS
 	}
 }
 
-// asksPlainly is whether a selection has the field name under its own name.
-func asksPlainly(set ast.SelectionSet, name string) bool {
-	return slices.ContainsFunc(set, func(s ast.Selection) bool {
-		f, ok := s.(*ast.Field)
-		return ok && f.Name == name && f.Alias == name
+// calledIn is what a selection calls a field of its object, "" where it does not
+// ask for it.
+func calledIn(set ast.SelectionSet, name string) string {
+	called := ""
+	for _, s := range set {
+		if f, ok := s.(*ast.Field); ok && f.Name == name && called != name {
+			called = f.Alias
+		}
+	}
+	return called
+}
+
+// decides is whether a field says of another one in its object, one that is asked
+// for, whether it is secret (Secrets.When).
+func (g *generator) decides(def *ast.Definition, name string) bool {
+	if len(g.list.Secrets.When) == 0 {
+		return false
+	}
+	return slices.ContainsFunc(def.Fields, func(f *ast.FieldDefinition) bool {
+		when, secret := g.secretBy(def, f.Name)
+		return secret && when == name && deprecation(f.Directives) == nil
 	})
 }
 

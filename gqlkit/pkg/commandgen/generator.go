@@ -62,6 +62,11 @@ type generator struct {
 	// leftOut are the commands whose answer lacks a deprecated field, by the
 	// field, "User.email".
 	leftOut map[string][]string
+	// shared are the commands of each line about a name that members of a union
+	// give different types.
+	shared map[string][]string
+	// fillAll are the calls of Model.FillAll, for the copies made after them.
+	fillAll []fillAll
 }
 
 // note is a line of the summary about a command, whose name may still change.
@@ -77,7 +82,7 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		selects: map[*commandspec.Command]string{}, facts: map[any]facts{}, commandOf: map[*commandspec.Arg]*commandspec.Command{}, schemaText: schemaText(schema),
 		flags: map[*commandspec.Arg]string{}, defaults: map[*commandspec.Arg]any{}, chosen: map[*commandspec.Arg]bool{}, fixed: map[*commandspec.Arg]bool{}, spread: map[*commandspec.Arg]bool{}, there: map[*commandspec.Arg]bool{}, sent: map[*commandspec.Arg]any{},
 		pageStart: map[*commandspec.Arg]any{}, copied: map[any]settings{}, names: map[*commandspec.Command]string{},
-		leftOut: map[string][]string{}, choseFlag: map[*commandspec.Arg]bool{},
+		leftOut: map[string][]string{}, shared: map[string][]string{}, choseFlag: map[*commandspec.Arg]bool{},
 		renamed: map[*commandspec.Command]map[string]string{},
 	}
 }
@@ -132,6 +137,13 @@ func (g *generator) finish() error {
 	ownCopies(l)
 	if err := g.settleList(); err != nil {
 		return err
+	}
+	if len(l.Secrets.When) > 0 { // the default selections were written before the hooks said so
+		for _, c := range l.Commands {
+			if g.ops[c] != nil {
+				g.ask(c)
+			}
+		}
 	}
 	l.Commands = slices.DeleteFunc(l.Commands, func(c *commandspec.Command) bool { return c == nil })
 	for _, c := range l.Commands {
@@ -207,6 +219,7 @@ func (g *generator) settleCommand(c *commandspec.Command) error {
 		}
 		g.noteUnsent(c)
 		g.noteDeprecated(c)
+		g.noteMembers(c)
 		for _, path := range g.unprinted(c) {
 			g.note(c, "the paging reads %s, which FilterFields drops: it is asked for and not printed", path)
 		}

@@ -51,7 +51,7 @@ func checkPartsAgree(p *commandspec.PagingSpec) []error {
 		word := partWord(part.name)
 		unit, counts := partUnits[part.setting]
 		if is := unitWords[word]; counts && is != "" && is != unit {
-			errs = append(errs, fmt.Errorf("Paging.%s is %s, by its name %s%s; it must be %s", part.setting, part.name, is, styleOf[is], unit))
+			errs = append(errs, fmt.Errorf("the part Paging.%s is %s, by its name %s%s; it must be %s", part.setting, part.name, is, styleOf[is], unit))
 		}
 		switch is := "Paging." + part.setting + " is " + part.name; {
 		case part.setting == "Total" || part.setting == "TotalPages" || strings.HasPrefix(part.setting, "Style"):

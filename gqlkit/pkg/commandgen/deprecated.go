@@ -28,7 +28,7 @@ func (g *generator) noteDeprecated(c *commandspec.Command) {
 		// What stands around the items is asked for in the answer itself only.
 		if path == "" || path == items || !leadsTo([]string{items}, path) {
 			for _, name := range g.deprecatedOf(def, level < selectDepth, onPath) {
-				if !asksPlainly(set, name) {
+				if calledIn(set, name) == "" {
 					key := def.Name + "." + name
 					if by := g.leftOut[key]; len(by) == 0 || by[len(by)-1] != c.Name {
 						g.leftOut[key] = append(by, c.Name)

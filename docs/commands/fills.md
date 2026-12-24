@@ -38,7 +38,7 @@ func fills(m *commandgen.Model) error {
 	return errors.Join(
 		m.FillAll("workspaceId", "WorkspaceID"),
 		m.Fill(m.Field("widgets"), "projectId", "ProjectID"),
-		m.Fill(m.Field("paintWidget"), "paintedBy", "Me"),
+		m.Fill(m.Mutation("paintWidget"), "paintedBy", "Me"),
 
 		m.Document("KeyWorkspace", "query { currentAccessKey { workspaceId } }"),
 		m.Document("WorkspaceName", "query($id: ID!) { workspace(id: $id) { name } }"),
@@ -47,7 +47,7 @@ func fills(m *commandgen.Model) error {
 	)
 }
 ```
-<!-- /ds:block hash=553d81 -->
+<!-- /ds:block hash=b5fa36 -->
 
 `FillAll` fills an argument on every command that has it, `Fill` on one command; call `FillAll` first and then `Fill` where a command differs. A field of an input object is named by its path: `m.Fill(c, "input.workspaceId", "WorkspaceID")`. One function may serve many arguments, as long as they have one type.
 

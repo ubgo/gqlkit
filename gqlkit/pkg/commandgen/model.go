@@ -140,7 +140,8 @@ func (m *Model) Add(c *commandspec.Command) { m.Commands = append(m.Commands, c)
 
 // Copy adds a second command of the root field a generated command calls,
 // as it was before any hook ("variables" as "variable list" and as "variable
-// export"). An argument that is secret in one of them is secret in both.
+// export"). An argument that is secret in one of them is secret in both, and
+// FillAll is for the copy too.
 func (m *Model) Copy(c *commandspec.Command, name string) (made *commandspec.Command, err error) {
 	defer m.refuse(&err)
 	if c == nil {
@@ -151,6 +152,13 @@ func (m *Model) Copy(c *commandspec.Command, name string) (made *commandspec.Com
 		return nil, fmt.Errorf("Copy %s: not a generated command", c.Name)
 	}
 	n := m.g.command(op)
+	for _, all := range m.g.fillAll {
+		if a, err := argOf("Copy", n, all.arg); err == nil {
+			if err := m.g.fill(n, a, all.fill()); err != nil {
+				return nil, err
+			}
+		}
+	}
 	m.g.copied[n] = m.g.commandSettings(n)
 	for _, a := range n.Args {
 		m.g.copied[a] = m.g.argSettings(a)
@@ -270,11 +278,12 @@ func (m *Model) FillWhenGiven(c *commandspec.Command, arg, code string) (err err
 	return m.g.fill(c, a, commandspec.Fill{Code: code, WhenGiven: true})
 }
 
-// FillAll is Fill on every command that has the argument. A command filled
-// otherwise gets its Fill after it.
+// FillAll is Fill on every command that has the argument, a copy made later too.
+// A command filled otherwise gets its Fill after it. The summary names the
+// commands it fills and the ones it does not.
 func (m *Model) FillAll(arg, code string) (err error) {
 	defer m.refuse(&err)
-	names, found := map[string]bool{}, false
+	names, found, all := map[string]bool{}, false, fillAll{arg, code}
 	for _, c := range m.Commands {
 		if c == nil {
 			continue
@@ -284,13 +293,16 @@ func (m *Model) FillAll(arg, code string) (err error) {
 		}
 		if a, err := argOf("FillAll", c, arg); err == nil {
 			found = true
-			if err := m.g.fill(c, a, commandspec.Fill{Code: code, All: true}); err != nil {
+			if err := m.g.fill(c, a, all.fill()); err != nil {
 				return err
 			}
 		}
 	}
 	if !found {
 		return fmt.Errorf("FillAll: no command has an argument %q; they have %s", arg, someNames(sortedKeys(names)))
+	}
+	if !slices.Contains(m.g.fillAll, all) {
+		m.g.fillAll = append(m.g.fillAll, all)
 	}
 	return nil
 }

@@ -62,6 +62,7 @@ func (res *Result) checkMeanings(dir string) error {
 	for _, f := range before.RunnerFlags {
 		keys[f.Flag] = f.Key
 	}
+	documents := documentsIn(dir)
 	var errs []error
 	for _, old := range before.Commands {
 		switch c := now[old.Name]; {
@@ -69,7 +70,7 @@ func (res *Result) checkMeanings(dir string) error {
 		case c.Field != old.Operation || c.Kind != old.Kind:
 			errs = append(errs, g.checkNameMeaning(c, old))
 		default:
-			errs = append(errs, g.checkFlagMeanings(c, old, keys), g.checkWordMeanings(c, old), g.checkChoiceMeanings(c, old, before.Enums))
+			errs = append(errs, g.checkFlagMeanings(c, old, keys), g.checkWordMeanings(c, old), g.checkChoiceMeanings(c, old, before.Enums), g.checkAnswerNames(c, documents[[2]string{old.Name, old.Operation}]))
 		}
 	}
 	return errors.Join(errs...)

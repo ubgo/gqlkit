@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // gen is front with the names GroupVerb gives.
@@ -31,4 +33,9 @@ func built(t *testing.T, sdl, scalar, kind string, hook func(*Model) error) *Res
 		t.Fatal(err)
 	}
 	return res
+}
+
+// notNamed keeps every field but the ones of a name.
+func notNamed(name string) func(*ast.Definition, *ast.FieldDefinition) bool {
+	return func(_ *ast.Definition, f *ast.FieldDefinition) bool { return f.Name != name }
 }

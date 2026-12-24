@@ -117,11 +117,11 @@ func refused(resp *commands.Response) (*commands.Response, error) {
 A hook says which command, with `Custom: &CustomSpec{Mode: ModeWrap}`:
 
 <!-- ds:block id=custom-around-84v74mxr -->
-**aroundDelete** · [`examples/commands/custom/gen/main.go:115-129`](../../examples/commands/custom/gen/main.go#L115-L129)
+**aroundDelete** · [`examples/commands/custom/gen/main.go:113-127`](../../examples/commands/custom/gen/main.go#L113-L127)
 
 ```go
 func aroundDelete(m *commandgen.Model) error {
-	remove, list := m.Field("deleteWidget"), m.Field("widgets")
+	remove, list := m.Mutation("deleteWidget"), m.Field("widgets")
 	remove.Confirm = &commandspec.Confirm{
 		Message: "Delete widget {id} of {workspace}?",
 		With:    map[string]string{"workspace": "WorkspaceTitle"},
@@ -132,11 +132,11 @@ func aroundDelete(m *commandgen.Model) error {
 	}
 	// A refused change is told from the answer's userErrors (main.go), which
 	// --select could leave out.
-	m.Field("renameWidget").NoFlags = []string{commandspec.FlagSelect}
+	m.Mutation("renameWidget").NoFlags = []string{commandspec.FlagSelect}
 	return nil
 }
 ```
-<!-- /ds:block hash=05fc5a -->
+<!-- /ds:block hash=c6fdfe -->
 
 The function runs after the flags are read, checked and filled and the question is answered. `next` sends the request and prints the answer:
 

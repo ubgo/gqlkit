@@ -71,11 +71,11 @@ func names(m *commandgen.Model) error {
 		m.Rename("widgetKey", "widget key"),
 		m.Positional(m.Field("widget"), "id"),
 		m.Positional(m.Field("widgetKey"), "id"),
-		m.Positional(m.Field("deleteWidget"), "id"),
-		m.Positional(m.Field("setWidgetKey"), "id"),
+		m.Positional(m.Mutation("deleteWidget"), "id"),
+		m.Positional(m.Mutation("setWidgetKey"), "id"),
 		m.Positional(m.Field("exportWidget"), "id"),
-		m.Positional(m.Field("paintWidget"), "id", "color"),
-		m.Positional(m.Field("renameWidget"), "id", "name"),
+		m.Positional(m.Mutation("paintWidget"), "id", "color"),
+		m.Positional(m.Mutation("renameWidget"), "id", "name"),
 	)
 }
 
@@ -88,7 +88,7 @@ func fills(m *commandgen.Model) error {
 	return errors.Join(
 		m.FillAll("workspaceId", "WorkspaceID"),
 		m.Fill(m.Field("widgets"), "projectId", "ProjectID"),
-		m.Fill(m.Field("paintWidget"), "paintedBy", "Me"),
+		m.Fill(m.Mutation("paintWidget"), "paintedBy", "Me"),
 
 		m.Document("KeyWorkspace", "query { currentAccessKey { workspaceId } }"),
 		m.Document("WorkspaceName", "query($id: ID!) { workspace(id: $id) { name } }"),
@@ -103,17 +103,15 @@ func fills(m *commandgen.Model) error {
 func secrets(m *commandgen.Model) error {
 	m.Secrets.Fields = []string{"WidgetKey.key"}
 	m.Field("widgetKey").Secrets = commandspec.SecretsShow
-	return m.Edit("setWidgetKey", func(c *commandspec.Command) error {
-		c.Arg("key").Secret = true
-		return nil
-	})
+	m.Mutation("setWidgetKey").Arg("key").Secret = true
+	return nil
 }
 
 // aroundDelete asks before a widget is deleted, naming the workspace, and runs
 // the app's Go around the request. widget list gets a column made in Go.
 // ds:def id=custom-around-84v74mxr
 func aroundDelete(m *commandgen.Model) error {
-	remove, list := m.Field("deleteWidget"), m.Field("widgets")
+	remove, list := m.Mutation("deleteWidget"), m.Field("widgets")
 	remove.Confirm = &commandspec.Confirm{
 		Message: "Delete widget {id} of {workspace}?",
 		With:    map[string]string{"workspace": "WorkspaceTitle"},
@@ -124,7 +122,7 @@ func aroundDelete(m *commandgen.Model) error {
 	}
 	// A refused change is told from the answer's userErrors (main.go), which
 	// --select could leave out.
-	m.Field("renameWidget").NoFlags = []string{commandspec.FlagSelect}
+	m.Mutation("renameWidget").NoFlags = []string{commandspec.FlagSelect}
 	return nil
 }
 
