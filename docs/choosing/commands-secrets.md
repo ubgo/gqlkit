@@ -33,7 +33,7 @@ You have a generated list and an app that mounts it, as in [Getting started](../
 
 A handler often prints a part of an answer: `c.Print(res.Raw)`, a struct it decoded, one field. When the secret is the whole answer or an object (`Query.key`, `Account.key`), the names in that part (`id`, `token`) are not the secret's, so `c.Print` also compares what it prints with the secrets of the answers `c.Call` and `c.Query` got in this run. It masks:
 
-- the answer's own bytes (`res.Raw`), at the command's secret fields, as `c.Print(res)` does;
+- the answer's own bytes (`res.Raw`, collected pages too), at the command's secret fields, as `c.Print(res)` does;
 - an object that is one of the secret's, whole, also inside a struct or a list of the app's; a list of the secret's item by item, so it stays a list, as `c.Print(res)` prints it;
 - a text or a number of a secret under the field name it had there, whatever its length and in any case;
 - under another name, or alone: a secret field's own value and a text from inside a secret object, from 4 characters on, and a number from 6 digits on, in each spelling Go gives one it decoded (a `float64` or `float32`, rounded, with an exponent, quoted). The digits are those of its value in plain decimal, however the server writes it: `1.25E7` has eight, `5.000` one. What a `float32` leaves of a longer number (36733 of 36733.001) counts from 4 digits on. A value printed alone (`c.Print(key)`) that is a whole secret field is masked at any length;

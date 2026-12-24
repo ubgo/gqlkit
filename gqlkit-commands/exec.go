@@ -250,7 +250,11 @@ func collect(p *pager) (*Result, error) {
 	if err := p.run(); err != nil {
 		return nil, err
 	}
-	return p.result()
+	r, err := p.result()
+	if err == nil {
+		p.inv.answers.collect(r)
+	}
+	return r, err
 }
 
 // callResult sends a generated command's call and makes its Result. A get

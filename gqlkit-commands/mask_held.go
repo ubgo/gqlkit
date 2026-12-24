@@ -115,14 +115,27 @@ func (h *heldSecrets) isWhole(v any) bool {
 }
 
 // heldRoots are the commands that data is the whole answer of, of those the
-// run holds: it prints as c.Print of that Result does.
-func (inv *invocation) heldRoots(data any) []*commandspec.Command {
+// run holds: it prints as c.Print of that Result does. pages are those that
+// data is the collected items of; nil where the answer of another command
+// has the same text, since a secret of either is one.
+func (inv *invocation) heldRoots(data any) (own []*commandspec.Command, pages []keptPage) {
 	h, done := inv.heldSecrets(nil)
 	defer done()
 	if len(h.roots) == 0 {
-		return nil
+		return nil, nil
 	}
-	return slices.Clone(h.roots[output.SameText(output.Exact(data))])
+	text := output.SameText(output.Exact(data))
+	own = slices.Clone(h.roots[text])
+	all := inv.answers.collectedAs(text)
+	if len(all) == 0 {
+		return own, nil
+	}
+	c := all[0].command
+	other := func(o *commandspec.Command) bool { return o != c }
+	if slices.ContainsFunc(own, other) || slices.ContainsFunc(all, func(r *Result) bool { return other(r.command) }) {
+		return nil, nil
+	}
+	return []*commandspec.Command{c}, all[0].pages
 }
 
 // maskHeld masks what a handler prints (data, in place) of the secrets of

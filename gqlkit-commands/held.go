@@ -32,6 +32,9 @@ type heldAnswers struct {
 	// mu guards list: a handler's goroutines call and print at once.
 	mu   sync.Mutex
 	list []heldAnswer
+	// collected are the Results a handler got of more pages than one, each
+	// by the text of its items.
+	collected []collectedPages
 	// reading guards held, also while one compares with it.
 	reading sync.Mutex
 	held    heldSecrets
@@ -41,6 +44,36 @@ func (a *heldAnswers) add(h heldAnswer) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.list = append(a.list, h)
+}
+
+// collectedPages is a Result of collected pages; text is output.SameText of
+// its items, made when a handler first prints bytes.
+type collectedPages struct {
+	*Result
+	text string
+}
+
+func (a *heldAnswers) collect(r *Result) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.collected = append(a.collected, collectedPages{Result: r})
+}
+
+// collectedAs are the Results of collected pages whose items have a text.
+func (a *heldAnswers) collectedAs(text string) []*Result {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	var out []*Result
+	for i := range a.collected {
+		c := &a.collected[i]
+		if c.text == "" {
+			c.text = output.SameText(output.Exact(c.data))
+		}
+		if c.text == text {
+			out = append(out, c.Result)
+		}
+	}
+	return out
 }
 
 // after are the answers from the n-th on.

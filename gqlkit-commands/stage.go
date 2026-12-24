@@ -256,12 +256,32 @@ func (s *stage) maskedPage(page any, byName bool) ([]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	n, mask := len(items), s.inv.list.Secrets.Mask
-	items, err = output.MaskedItems(s.masked(output.Clone(page), byName), s.c.Paging.Items, mask)
+	return maskedItemsOf(s.masked(output.Clone(page), byName), s.c, len(items), s.inv.list.Secrets.Mask)
+}
+
+// maskedItemsOf is the n items of a masked page of c's.
+func maskedItemsOf(page any, c *commandspec.Command, n int, mask string) ([]any, error) {
+	items, err := output.MaskedItems(page, c.Paging.Items, mask)
 	if err != nil || len(items) == n {
 		return items, err
 	}
 	return slices.Repeat([]any{mask}, n), nil
+}
+
+// maskedPages is the kept items of pages of c's, each masked as its page is.
+func (inv *invocation) maskedPages(c *commandspec.Command, pages []keptPage) (any, error) {
+	out := []any{}
+	for _, p := range pages {
+		items, err := pageItems(c, p.data)
+		if err == nil {
+			items, err = maskedItemsOf(inv.mask(c, output.Clone(p.data), false), c, len(items), inv.list.Secrets.Mask)
+		}
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, items[:min(len(items), p.n)]...)
+	}
+	return out, nil
 }
 
 // maskedAnswer is an answer (real values) masked, as this format prints
@@ -291,14 +311,20 @@ func (s *stage) masked(data any, byName bool) any {
 	if s.showsSecrets() {
 		return data
 	}
+	var own []*commandspec.Command
+	if byName && s.raw { // JSON text, which may be an answer's own bytes
+		var pages []keptPage
+		if own, pages = s.inv.heldRoots(data); pages != nil {
+			if items, err := s.inv.maskedPages(own[0], pages); err == nil {
+				return s.inv.maskHeld(items)
+			}
+			own = nil
+		}
+	}
 	if s.atPaths {
 		data = s.inv.mask(s.c, data, false)
 	}
 	if byName {
-		var own []*commandspec.Command
-		if s.raw { // JSON text, which may be an answer's own bytes
-			own = s.inv.heldRoots(data)
-		}
 		for _, c := range own {
 			data = s.inv.mask(c, data, false)
 		}
