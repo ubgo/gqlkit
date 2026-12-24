@@ -1,0 +1,1344 @@
+# Scenario round3-freight: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   shipment list (shipments): relay
+  |   warehouse list (warehouses): offset
+  | not paged (fetched once, as the server answers):
+  |   carrier list (carriers)
+  |   search list (search)
+  | changes that run without asking:
+  |   broker-pin set (setBrokerPin)
+  |   rotate-carrier-key (rotateCarrierKey)
+  |   shipment create (createShipment)
+  | notes:
+  |   command options: --filter is the API's argument filter; the runner's flag is --cli-filter here
+  |   command options: --preview is the API's argument preview; the runner's flag is --cli-preview here
+
+## probe D14: an unknown placeholder fails generation
+  | error: commandgen: command purge-warehouse: Confirm.Message: {idd} is neither an argument nor a word of Confirm.With; the command has id, keepDays ⏎(no newline)
+
+## probe D20: a ListVerb no command uses
+  | error: commandgen: ListVerb is "ls", and no command of a group has that name, so no bare group would run one ⏎(no newline)
+
+## probe relay on an offset list
+  | error: commandgen: hook: Paging of style relay names no Cursor argument; the command has limit Int, offset Int
+  | Paging.Items is empty, and the answer is no list itself; the answer's lists are items [Warehouse!]!
+  | Paging.Style relay pageInfo.hasNextPage: WarehousePage! has no field "pageInfo"; the answer has total Int!
+  | Paging.Style relay pageInfo.endCursor: WarehousePage! has no field "pageInfo"; the answer has total Int! ⏎(no newline)
+
+## probe a misspelt Secrets.Fields entry
+  | error: commandgen: Secrets.Fields: the schema has no output field "Shipment.trackingSecrets" (Type.field) ⏎(no newline)
+
+## D1: a secret argument shaped like a word, echoed by the server
+$ freight broker-pin set --id b1 --pin-stdin
+server mode: echoerr
+stdin: "«pin»\n"
+exit: 1
+stderr:
+  | {"code":"BAD_INPUT","message":"could not handle {\"id\":\"b1\",\"pin\":\"[redacted]\"}","exit":1}
+request 1: mutation($id: ID!, $pin: String!) { setBrokerPin(id: $id, pin: $pin) }
+  variables: {"id":"b1","pin":"«pin»"}
+
+## D1: an input field's secret
+$ freight shipment create --input-reference R1 --input-from-name A --input-from-line1 L --input-from-city C --input-from-country SE --input-to-name B --input-to-line1 L --input-to-city C --input-to-country NO --input-json @«tmp»/in.json --input-api-key-stdin
+server mode: echoerr
+stdin: "«apikeyin»\n"
+exit: 1
+stderr:
+  | {"code":"BAD_INPUT","message":"could not handle {\"input\":{\"apiKey\":\"[redacted]\",\"from\":{\"city\":\"C\",\"country\":\"SE\",\"line1\":\"L\",\"name\":\"A\"},\"parcels\":[{\"items\":[{\"qty\":1,\"sku\":\"S\"}],\"label\":\"P\"}],\"reference\":\"R1\",\"to\":{\"city\":\"C\",\"country\":\"NO\",\"line1\":\"L\",\"name\":\"B\"}}}","exit":1}
+request 1: mutation($input: ShipmentInput!) { createShipment(input: $input) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }
+  variables: {"input":{"apiKey":"«apikeyin»","from":{"city":"C","country":"SE","line1":"L","name":"A"},"parcels":[{"items":[{"qty":1,"sku":"S"}],"label":"P"}],"reference":"R1","to":{"city":"C","country":"NO","line1":"L","name":"B"}}}
+
+## D1: a SecretsShow command's secret argument
+$ freight rotate-carrier-key --carrier FASTCO --key-stdin
+server mode: echoerr
+stdin: "«carrierkey»\n"
+exit: 1
+stderr:
+  | {"code":"BAD_INPUT","message":"could not handle {\"carrier\":\"FASTCO\",\"key\":\"[redacted]\"}","exit":1}
+request 1: mutation($carrier: Carrier!, $key: String!) { rotateCarrierKey(carrier: $carrier, key: $key) }
+  variables: {"carrier":"FASTCO","key":"«carrierkey»"}
+
+## D1: a masked answer field in an error
+$ freight shipment get s1 --fields 'id trackingSecret reference'
+server mode: raw:{"data":{"shipment":{"id":"s1","trackingSecret":"trk-sentinel-one","reference":"r"}},"errors":[{"message":"bad trk-sentinel-one here"}]}
+exit: 11
+stdout:
+  | {"id":"s1","trackingSecret":"••••••","reference":"r"}
+stderr:
+  | {"code":"partial","message":"bad [redacted] here","exit":11}
+request 1: query($id: ID!) { shipment(id: $id) { id trackingSecret reference } }
+  variables: {"id":"s1"}
+
+## D2: a replaced command keeps the positional checks
+$ freight shipment get
+exit: 2
+stderr:
+  | {"code":"usage","message":"missing ID (or --id)","exit":2}
+
+## D2
+$ freight shipment get --id s1
+exit: 0
+stdout:
+  | {"id":"s1","reference":"REF-s1","status":"IN_TRANSIT","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Person","id":"p1","name":"Alice"},"label":{"url":"https://example.com/l/s1","pdfToken":"••••••"},"createdOn":"2026-12-01"}
+request 1: query($id: ID!) { shipment(id: $id) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }
+  variables: {"id":"s1"}
+
+## D2
+$ freight shipment get --id=
+exit: 2
+stderr:
+  | {"code":"usage","message":"--id is empty, and an id is not","exit":2}
+
+## D2
+$ freight shipment get s1 --id s2
+exit: 2
+stderr:
+  | {"code":"usage","message":"--id and the word ID both give one value; keep one","exit":2}
+
+## D2
+$ freight shipment get s1 extra
+exit: 2
+stderr:
+  | {"code":"usage","message":"freight shipment get takes 1 word(s), got 2","exit":2}
+
+## D2
+$ freight shipment get s1 -- extra
+exit: 2
+stderr:
+  | {"code":"usage","message":"freight shipment get takes 1 word(s), got 2","exit":2}
+
+## D3: a panic in a handler is exit 1 internal
+$ freight shipment explode
+exit: 1
+stderr:
+  | {"code":"internal","message":"the program failed: no such handler","exit":1}
+
+## D4: positional order in help
+$ freight relabel --help
+exit: 0
+stdout:
+  | Run the relabel mutation
+  | 
+  | Usage:
+  |   freight relabel CARRIER IDS... [flags]
+  | 
+  | Flags:
+  |   -Y, --assume-yes       answer yes to confirmations
+  |       --bare             tables without a header row
+  |       --carrier string   (required: the word CARRIER or this flag) one of FASTCO|SLOWCO|AIRCO|SEACO
+  |       --fields string    GraphQL selection that replaces the default
+  |       --filter string    jq expression over the answer
+  |       --force            
+  |   -h, --help             help for relabel
+  |       --ids string       (required: the words IDS or this flag, repeated)
+  |   -O, --out string       output format: json, table, yaml
+  |   -n, --preview          print the request and send nothing
+  |       --reveal           print secret fields unmasked
+
+## D4: in describe
+$ freight describe --json relabel
+exit: 0
+stdout:
+  | {"app":"freight","summary":"Shipments, warehouses and carriers","runnerFlags":[{"key":"output","flag":"out","short":"O","doc":"output format"},{"key":"jq","flag":"filter","doc":"jq expression over the answer"},{"key":"select","flag":"fields","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"every","doc":"follow every page"},{"key":"limit","flag":"max","doc":"the first N items, following the pages"},{"key":"yes","flag":"assume-yes","short":"Y","doc":"answer yes to confirmations","everywhere":true},{"key":"dry-run","flag":"preview","short":"n","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"reveal","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"bare","doc":"tables without a header row"}],"groups":[{"name":"big-number","summary":"Commands for big-number"},{"name":"broker-pin","summary":"Commands for broker-pin"},{"name":"carrier","summary":"Commands for carrier","runs":"carrier list"},{"name":"me","summary":"Commands for me"},{"name":"node","summary":"Commands for node"},{"name":"party","summary":"Commands for party"},{"name":"search","summary":"Commands for search","runs":"search list"},{"name":"shipment","aliases":["s","ship"],"summary":"Shipments","runs":"shipment list"},{"name":"warehouse","summary":"Warehouses","runs":"warehouse list"}],"commands":[{"name":"relabel","kind":"mutation","operation":"relabel","summary":"Run the relabel mutation","positional":[{"word":"CARRIER","flag":"carrier","arg":"carrier","type":"Carrier!","required":true},{"word":"IDS","flag":"ids","arg":"ids","type":"[ID!]!","required":true,"list":true}],"flags":[{"flag":"ids","arg":"ids","type":"[ID!]!","kind":"string","doc":"(required: the words IDS or this flag, repeated)","repeat":true},{"flag":"carrier","arg":"carrier","type":"Carrier!","kind":"enum","doc":"(required: the word CARRIER or this flag) one of FASTCO|SLOWCO|AIRCO|SEACO","choices":["FASTCO","SLOWCO","AIRCO","SEACO"]},{"flag":"force","arg":"force","type":"Boolean","kind":"bool","doc":""}],"runnerFlags":["out","filter","fields","assume-yes","preview","reveal","bare"],"confirm":{"message":"Run `freight relabel`?","asks":"sometimes"},"output":{"formats":["json","table","yaml"],"terminal":"table","columns":["ID","REFERENCE","STATUS","CARRIER","TRACKING SECRET","CREATED ON"]},"returns":"[Shipment!]!"}],"inputs":{"AddressInput":{"name":"String!","line1":"String!","city":"String!","country":"String!"},"CustomsInput":{"code":"String!","value":"Float!"},"DimsInput":{"lengthMm":"Int!","widthMm":"Int","heightMm":"Int"},"ItemInput":{"sku":"String!","qty":"Int!","dims":"DimsInput"},"ParcelInput":{"label":"String!","items":"[ItemInput!]!","customs":"CustomsInput"},"ShipmentInput":{"reference":"String!","from":"AddressInput!","to":"AddressInput!","parcels":"[ParcelInput!]!","carriers":"[Carrier!]","hazards":"[Hazard!]","grid":"[[Int!]!]","serials":"[[String!]!]","apiKey":"String","notes":"JSON"}},"enums":{"Carrier":["FASTCO","SLOWCO","AIRCO","SEACO"],"Hazard":["NONE","FLAMMABLE","FRAGILE"],"Status":["DRAFT","IN_TRANSIT","DELIVERED","CANCELLED"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":71,"name":"carrier_down"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+
+## D4: the order taken
+$ freight relabel s1 s2 FASTCO -Y
+exit: 2
+stderr:
+  | {"code":"usage","message":"CARRIER is not one of FASTCO|SLOWCO|AIRCO|SEACO","exit":2}
+
+## D4
+$ freight relabel FASTCO s1 s2 -Y
+exit: 0
+stdout:
+  | [{"id":"s1","reference":"REF-s1","status":"DRAFT","carrier":"FASTCO","trackingSecret":null,"shipper":null,"label":null,"createdOn":null},{"id":"s2","reference":"REF-s2","status":"DRAFT","carrier":"FASTCO","trackingSecret":null,"shipper":null,"label":null,"createdOn":null}]
+request 1: mutation($ids: [ID!]!, $carrier: Carrier!, $force: Boolean) { relabel(ids: $ids, carrier: $carrier, force: $force) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }
+  variables: {"carrier":"FASTCO","ids":["s1","s2"]}
+
+## D5: the command's own format flag
+$ freight warehouse list --help
+exit: 0
+stdout:
+  | List warehouses
+  | 
+  | Usage:
+  |   freight warehouse list [flags]
+  | 
+  | Flags:
+  |   -a, --as string       output format: env, json, md, table, tpl, yaml
+  |   -Y, --assume-yes      answer yes to confirmations
+  |       --bare            tables without a header row
+  |       --every           follow every page
+  |       --fields string   GraphQL selection that replaces the default
+  |       --filter string   jq expression over the answer
+  |   -h, --help            help for list
+  |       --limit int       the page size
+  |       --max int         the first N items, following the pages
+  |       --offset int      start here
+  |   -O, --out string      output format: env, json, md, table, tpl, yaml
+  |   -n, --preview         print the request and send nothing
+  |       --reveal          print secret fields unmasked
+
+## D5
+$ freight describe --json warehouse list
+exit: 0
+stdout:
+  | {"app":"freight","summary":"Shipments, warehouses and carriers","runnerFlags":[{"key":"output","flag":"out","short":"O","doc":"output format"},{"key":"jq","flag":"filter","doc":"jq expression over the answer"},{"key":"select","flag":"fields","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"every","doc":"follow every page"},{"key":"limit","flag":"max","doc":"the first N items, following the pages"},{"key":"yes","flag":"assume-yes","short":"Y","doc":"answer yes to confirmations","everywhere":true},{"key":"dry-run","flag":"preview","short":"n","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"reveal","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"bare","doc":"tables without a header row"}],"groups":[{"name":"big-number","summary":"Commands for big-number"},{"name":"broker-pin","summary":"Commands for broker-pin"},{"name":"carrier","summary":"Commands for carrier","runs":"carrier list"},{"name":"me","summary":"Commands for me"},{"name":"node","summary":"Commands for node"},{"name":"party","summary":"Commands for party"},{"name":"search","summary":"Commands for search","runs":"search list"},{"name":"shipment","aliases":["s","ship"],"summary":"Shipments","runs":"shipment list"},{"name":"warehouse","summary":"Warehouses","runs":"warehouse list"}],"commands":[{"name":"warehouse list","kind":"query","operation":"warehouses","summary":"List warehouses","flags":[{"flag":"limit","arg":"limit","type":"Int","kind":"int","doc":"the page size"},{"flag":"offset","arg":"offset","type":"Int","kind":"int","doc":"start here"}],"runnerFlags":["out","filter","fields","every","max","assume-yes","preview","reveal","bare"],"output":{"formats":["env","json","md","table","tpl","yaml"],"terminal":"table","formatFlag":"as","formatShort":"a","columns":["ID","NAME","CITY","DOCK CODE"]},"paging":{"style":"offset","items":"items","pageSize":100,"maxItems":10000},"returns":"WarehousePage!"}],"inputs":{"AddressInput":{"name":"String!","line1":"String!","city":"String!","country":"String!"},"CustomsInput":{"code":"String!","value":"Float!"},"DimsInput":{"lengthMm":"Int!","widthMm":"Int","heightMm":"Int"},"ItemInput":{"sku":"String!","qty":"Int!","dims":"DimsInput"},"ParcelInput":{"label":"String!","items":"[ItemInput!]!","customs":"CustomsInput"},"ShipmentInput":{"reference":"String!","from":"AddressInput!","to":"AddressInput!","parcels":"[ParcelInput!]!","carriers":"[Carrier!]","hazards":"[Hazard!]","grid":"[[Int!]!]","serials":"[[String!]!]","apiKey":"String","notes":"JSON"}},"enums":{"Carrier":["FASTCO","SLOWCO","AIRCO","SEACO"],"Hazard":["NONE","FLAMMABLE","FRAGILE"],"Status":["DRAFT","IN_TRANSIT","DELIVERED","CANCELLED"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":71,"name":"carrier_down"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+
+## D5
+$ freight __complete warehouse list --as ''
+exit: 0
+stdout:
+  | env
+  | json
+  | md
+  | table
+  | tpl
+  | yaml
+  | :4
+stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
+## D5
+$ freight __complete warehouse list -a ''
+exit: 0
+stdout:
+  | env
+  | json
+  | md
+  | table
+  | tpl
+  | yaml
+  | :4
+stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
+## D6: --input-json needs only what no flag gives
+$ freight shipment create --help
+exit: 0
+stdout:
+  | Create a shipment
+  | 
+  | Usage:
+  |   freight shipment create [flags]
+  | 
+  | Flags:
+  |   -Y, --assume-yes                  answer yes to confirmations
+  |       --bare                        tables without a header row
+  |       --fields string               GraphQL selection that replaces the default
+  |       --filter string               jq expression over the answer
+  |   -h, --help                        help for create
+  |       --input-api-key-stdin         (secret: read from stdin)
+  |       --input-carriers string       of FASTCO|SLOWCO|AIRCO|SEACO (repeat it, or split at commas)
+  |       --input-from-city string      (required)
+  |       --input-from-country string   (required)
+  |       --input-from-json json        the whole AddressInput: JSON, @file or - for stdin
+  |       --input-from-line1 string     (required)
+  |       --input-from-name string      (required)
+  |       --input-grid json             the whole list as JSON, @file or - for stdin
+  |       --input-hazards string        of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)
+  |       --input-json json             the whole ShipmentInput: JSON, @file or - for stdin
+  |       --input-notes json            JSON, @file or - for stdin
+  |       --input-parcels json          (required) a ParcelInput (must hold label, items): JSON, @file or - for stdin (repeat it)
+  |       --input-reference string      (required)
+  |       --input-serials json          the whole list as JSON, @file or - for stdin
+  |       --input-to-city string        (required)
+  |       --input-to-country string     (required)
+  |       --input-to-json json          the whole AddressInput: JSON, @file or - for stdin
+  |       --input-to-line1 string       (required)
+  |       --input-to-name string        (required)
+  |   -O, --out string                  output format: json, table, yaml
+  |   -n, --preview                     print the request and send nothing
+  |       --reveal                      print secret fields unmasked
+
+## D6
+$ freight shipment create --input-reference R1 --input-from-name A --input-from-line1 L --input-from-city C --input-from-country SE --input-to-name B --input-to-line1 L --input-to-city C --input-to-country NO --input-json @«tmp»/in.json -n
+exit: 0
+stdout:
+  | {"operation":"createShipment","kind":"mutation","document":"mutation($input: ShipmentInput!) { createShipment(input: $input) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }","variables":{"input":{"from":{"city":"C","country":"SE","line1":"L","name":"A"},"parcels":[{"items":[{"qty":1,"sku":"S"}],"label":"P"}],"reference":"R1","to":{"city":"C","country":"NO","line1":"L","name":"B"}}}}
+
+## D7: two format flags that disagree
+$ freight warehouse list --as env --out json
+exit: 2
+stderr:
+  | {"code":"usage","message":"--out and --as name different formats","exit":2}
+
+## D7
+$ freight warehouse list -a json -O yaml
+exit: 2
+stderr:
+  | {"code":"usage","message":"--out and --as name different formats","exit":2}
+
+## D7: equal values pass
+$ freight warehouse list --as json --out json
+exit: 0
+stdout:
+  | {"items":[{"id":"w1","name":"North","city":"Oslo","dockCode":"••••••"},{"id":"w2","name":"Sür 🚚","city":"Izmir","dockCode":"••••••"},{"id":"w3","name":"East","city":"Tallinn","dockCode":"••••••"}],"total":3}
+request 1: query($limit: Int, $offset: Int) { warehouses(limit: $limit, offset: $offset) { items { id name city dockCode } total } }
+  variables: null
+
+## D8: the URL's query never shows in an error
+$ freight ping
+host: http://ADDR/x?api_key=«urlkey»&
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: dial tcp «closed»: connect: connection refused","exit":8}
+
+## D8: nor its user info
+$ freight ping
+host: http://USERINFO(ops,«urlpass»)ADDR
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: dial tcp «closed»: connect: connection refused","exit":8}
+
+## D11: yaml keeps a big number
+$ freight big-number get
+server mode: raw:{"data":{"bigNumber":98765432109876543210}}
+exit: 0
+stdout:
+  | 98765432109876543210
+request 1: query($min: BigInt) { bigNumber(min: $min) }
+  variables: null
+
+## D11
+$ freight big-number get --out table
+server mode: raw:{"data":{"bigNumber":98765432109876543210}}
+exit: 0
+stdout:
+  | 98765432109876543210
+request 1: query($min: BigInt) { bigNumber(min: $min) }
+  variables: null
+
+## D11
+$ freight big-number get --out yaml
+server mode: raw:{"data":{"bigNumber":98765432109876543210}}
+exit: 0
+stdout:
+  | 98765432109876543210
+request 1: query($min: BigInt) { bigNumber(min: $min) }
+  variables: null
+
+## D12: more pages claimed, no cursor
+$ freight shipment list --every --fields id
+server mode: raw:{"data":{"shipments":{"edges":[{"node":{"id":"a"},"cursor":"x"}],"pageInfo":{"hasNextPage":true,"endCursor":null}}}}
+exit: 11
+stdout:
+  | {"id":"a"}
+stderr:
+  | {"code":"paging_cut","message":"the server says that more items follow and gives no way to read them; stopped after 1","exit":11}
+request 1: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2}
+
+## D12: an empty page that claims more
+$ freight shipment list --every
+server mode: raw:{"data":{"shipments":{"edges":[],"pageInfo":{"hasNextPage":true,"endCursor":"same"}}}}
+exit: 11
+stderr:
+  | {"code":"paging_loop","message":"the server gave a next cursor it had already given; stopped after 0 items instead of reading the same pages again","exit":11}
+request 1: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2}
+request 2: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"same","first":2}
+
+## D12
+$ freight shipment list --every --out table
+server mode: raw:{"data":{"shipments":{"edges":[],"pageInfo":{"hasNextPage":true,"endCursor":"same"}}}}
+exit: 11
+stdout:
+  | ID  REFERENCE  STATUS  CARRIER  TRACKING SECRET  CREATED ON
+stderr:
+  | {"code":"paging_loop","message":"the server gave a next cursor it had already given; stopped after 0 items instead of reading the same pages again","exit":11}
+request 1: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2}
+request 2: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"same","first":2}
+
+## D12: items that are not a list
+$ freight shipment list --every
+server mode: raw:{"data":{"shipments":{"edges":"oops","pageInfo":{"hasNextPage":true,"endCursor":"c1"}}}}
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data.shipments.edges is no object and no list of them","exit":1}
+request 1: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2}
+
+## D12: hasNextPage a string
+$ freight shipment list --every
+server mode: raw:{"data":{"shipments":{"edges":[{"node":{"id":"a"},"cursor":"x"}],"pageInfo":{"hasNextPage":"yes","endCursor":"c1"}}}}
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data.edges[0].node has no field reference","exit":1}
+request 1: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2}
+
+## D13: -o table --jq with a scalar
+$ freight relabel FASTCO s1 -Y --out table --filter '.[0].id'
+exit: 0
+stdout:
+  | s1
+request 1: mutation($ids: [ID!]!, $carrier: Carrier!, $force: Boolean) { relabel(ids: $ids, carrier: $carrier, force: $force) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }
+  variables: {"carrier":"FASTCO","ids":["s1"]}
+
+## D13: with --fields
+$ freight relabel FASTCO s1 -Y --out table --fields id --filter '.[0].id'
+exit: 0
+stdout:
+  | s1
+request 1: mutation($ids: [ID!]!, $carrier: Carrier!, $force: Boolean) { relabel(ids: $ids, carrier: $carrier, force: $force) { id } }
+  variables: {"carrier":"FASTCO","ids":["s1"]}
+
+## D13: with the command's columns
+$ freight warehouse list --every --out table --filter '.[0].id'
+exit: 0
+stdout:
+  | w1
+request 1: query($limit: Int, $offset: Int) { warehouses(limit: $limit, offset: $offset) { items { id name city dockCode } total } }
+  variables: {"limit":100,"offset":0}
+
+## D14: a placeholder of an argument not given
+$ freight purge-warehouse w1
+tty: in,out,err
+stdin: "y\n"
+exit: 0
+stdout:
+  | 3
+stderr:
+  | Purge warehouse w1 keeping (none) days? [y/N]  ⏎(no newline)
+request 1: mutation($id: ID!, $keepDays: Int) { purgeWarehouse(id: $id, keepDays: $keepDays) }
+  variables: {"id":"w1"}
+
+## D15: the wrapper runs after the checks
+$ freight shipment cancel s1 --id s2
+exit: 2
+stderr:
+  | {"code":"usage","message":"--id and the word ID both give one value; keep one","exit":2}
+
+## D15: and after the confirmation
+$ freight shipment cancel s1
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"Cancel shipment s1? There is no terminal to ask: pass --assume-yes for yes.","exit":10}
+
+## D15: and around the call
+$ freight shipment cancel s1 -Y
+exit: 0
+stdout:
+  | {"id":"s1","reference":"REF-s1","status":"CANCELLED","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Person","id":"p1","name":"Alice"},"label":{"url":"https://example.com/l/s1","pdfToken":"••••••"},"createdOn":"2026-12-01"}
+stderr:
+  | wrap: before
+  | wrap: after
+request 1: mutation($id: ID!) { cancelShipment(id: $id) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }
+  variables: {"id":"s1"}
+
+## D16: When sees only the variables sent
+$ freight archive --before 2026-01-01
+exit: 0
+stdout:
+  | 9
+request 1: mutation($before: Date!, $olderThanDays: Int) { archive(before: $before, olderThanDays: $olderThanDays) }
+  variables: {"before":"2026-01-01"}
+
+## D16
+$ freight archive --before 2026-01-01 --older-than-days 3
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"Run `freight archive`? There is no terminal to ask: pass --assume-yes for yes.","exit":10}
+
+## D17: a null in a list flag names the flag
+$ freight shipment create --input-reference R1 --input-from-name A --input-from-line1 L --input-from-city C --input-from-country SE --input-to-name B --input-to-line1 L --input-to-city C --input-to-country NO --input-json @«tmp»/in.json --input-grid '[1,null]' -n
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.grid[1] is null, and must not be","exit":2}
+
+## D18: a JSON value of the wrong type
+$ freight shipment create --input-reference R1 --input-from-name A --input-from-line1 L --input-from-city C --input-from-country SE --input-to-name B --input-to-line1 L --input-to-city C --input-to-country NO --input-json @«tmp»/in.json -n
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.parcels[0] must be an object","exit":2}
+
+## D18: a nested object's required field
+$ freight shipment create --input-reference R1 --input-from-name A --input-from-line1 L --input-from-city C --input-from-country SE --input-to-name B --input-to-line1 L --input-to-city C --input-to-country NO --input-json @«tmp»/in.json -n
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.parcels[0].items[0].dims.lengthMm is missing","exit":2}
+
+## D22: --fields cannot close the item's braces
+$ freight shipment get s1 --fields 'id } mutation { cancelShipment(id: "s9") '
+exit: 2
+stderr:
+  | {"code":"usage","message":"--fields is no GraphQL selection: give fields without outer braces, like 'id name'","exit":2}
+
+## D22
+$ freight shipment get s1 --fields 'id } me { apiKey'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--fields is no GraphQL selection: give fields without outer braces, like 'id name'","exit":2}
+
+## D23: a secret of only spaces
+$ freight broker-pin set --id b1 --pin-stdin
+stdin: "   \n"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--pin-stdin: stdin is empty","exit":2}
+
+## D23: a control character is masked whole
+$ freight shipment get $'a\x1b[31mred'
+server mode: echoerr
+exit: 1
+stderr:
+  | {"code":"BAD_INPUT","message":"could not handle {\"id\":\"a\\u001b[31mred\"}","exit":1}
+request 1: query($id: ID!) { shipment(id: $id) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }
+  variables: {"id":"a\u001b[31mred"}
+
+## D24: api graphql takes a secret variable from stdin only
+$ freight api graphql --query 'mutation($c: Carrier!, $k: String!) { rotateCarrierKey(carrier: $c, key: $k) }' --var c=FASTCO --var k=plain
+exit: 2
+stderr:
+  | {"code":"usage","message":"--var k holds a secret; pass it with --var-stdin k","exit":2}
+
+## D24
+$ freight api graphql --query 'mutation($c: Carrier!, $k: String!) { rotateCarrierKey(carrier: $c, key: $k) }' --var c=FASTCO --var-stdin k
+stdin: "«carrierkey»\n"
+exit: 0
+stdout:
+  | {"rotateCarrierKey":"rotated"}
+request 1: mutation($c: Carrier!, $k: String!) { rotateCarrierKey(carrier: $c, key: $k) }
+  variables: {"c":"FASTCO","k":"«carrierkey»"}
+
+## D25: custom Choices in any case
+$ freight shipment export-all --status in_transit
+exit: 0
+stdout:
+  | [{"id":"s1","reference":"REF-s1","status":"IN_TRANSIT","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Person","id":"p1","name":"Alice"},"label":{"url":"https://example.com/l/s1","pdfToken":"••••••"},"createdOn":"2026-12-01"},{"id":"s4","reference":"REF-s4","status":"IN_TRANSIT","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Company","id":"co1","name":"Widgets Ltd","apiToken":"••••••"},"label":{"url":"https://example.com/l/s4","pdfToken":"••••••"},"createdOn":"2026-12-04"}]
+request 1: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2,"status":"IN_TRANSIT"}
+
+## D25: as a generated enum flag
+$ freight shipment list --status in_transit -n
+exit: 0
+stdout:
+  | {"operation":"shipments","kind":"query","document":"query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }","variables":{"status":"IN_TRANSIT"}}
+
+## D25: a BigInt mapped to int
+$ freight big-number get --min 99999999999999999999 -n
+exit: 0
+stdout:
+  | {"operation":"bigNumber","kind":"query","document":"query($min: BigInt) { bigNumber(min: $min) }","variables":{"min":99999999999999999999}}
+
+## D25: wide characters in a table
+$ freight warehouse list --out table
+exit: 0
+stdout:
+  | ID  NAME    CITY     DOCK CODE
+  | w1  North   Oslo     ••••••
+  | w2  Sür 🚚  Izmir    ••••••
+  | w3  East    Tallinn  ••••••
+request 1: query($limit: Int, $offset: Int) { warehouses(limit: $limit, offset: $offset) { items { id name city dockCode } total } }
+  variables: null
+
+## D25: an empty required ID
+$ freight purge-warehouse --id=
+exit: 2
+stderr:
+  | {"code":"usage","message":"--id is empty, and an id is not","exit":2}
+
+## D25: a one-value flag given twice
+$ freight shipment list --status DRAFT --status DELIVERED -n
+exit: 2
+stderr:
+  | {"code":"usage","message":"--status is given twice","exit":2}
+
+## ok: nothing is sent on a dry run of a replaced command
+$ freight shipment get s1 -n
+exit: 0
+stdout:
+  | {"operation":"shipment","kind":"query","document":"query($id: ID!) { shipment(id: $id) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }","variables":{"id":"s1"}}
+
+## ok: nor of a wrapped one
+$ freight shipment cancel s1 -n
+exit: 0
+stdout:
+  | {"operation":"cancelShipment","kind":"mutation","document":"mutation($id: ID!) { cancelShipment(id: $id) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }","variables":{"id":"s1"},"confirm":"Cancel shipment s1?"}
+stderr:
+  | wrap: before
+  | wrap: after
+
+## ok: nor of a custom one (CallAll)
+$ freight shipment export-all -n
+exit: 0
+stdout:
+  | {"operation":"shipments","kind":"query","document":"query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }","variables":{"first":2}}
+
+## ok: nor of c.Query
+$ freight me show -n
+exit: 0
+stdout:
+  | {"kind":"query","document":"{ me { id name apiKey } }","variables":{}}
+
+## ok: --every follows Max 2 pages
+$ freight shipment list --every
+exit: 0
+stdout:
+  | {"id":"s1","reference":"REF-s1","status":"IN_TRANSIT","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Person","id":"p1","name":"Alice"},"label":{"url":"https://example.com/l/s1","pdfToken":"••••••"},"createdOn":"2026-12-01"}
+  | {"id":"s2","reference":"REF-s2","status":"DELIVERED","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Company","id":"co1","name":"Widgets Ltd","apiToken":"••••••"},"label":{"url":"https://example.com/l/s2","pdfToken":"••••••"},"createdOn":"2026-12-02"}
+  | {"id":"s3","reference":"REF-s3","status":"DRAFT","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Person","id":"p1","name":"Alice"},"label":{"url":"https://example.com/l/s3","pdfToken":"••••••"},"createdOn":"2026-12-03"}
+  | {"id":"s4","reference":"REF-s4","status":"IN_TRANSIT","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Company","id":"co1","name":"Widgets Ltd","apiToken":"••••••"},"label":{"url":"https://example.com/l/s4","pdfToken":"••••••"},"createdOn":"2026-12-04"}
+  | {"id":"s5","reference":"REF-s5","status":"DELIVERED","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Person","id":"p1","name":"Alice"},"label":{"url":"https://example.com/l/s5","pdfToken":"••••••"},"createdOn":"2026-12-05"}
+request 1: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2}
+request 2: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c2","first":2}
+request 3: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c4","first":2}
+
+## ok: --max stops
+$ freight shipment list --every --max 3
+exit: 0
+stdout:
+  | {"id":"s1","reference":"REF-s1","status":"IN_TRANSIT","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Person","id":"p1","name":"Alice"},"label":{"url":"https://example.com/l/s1","pdfToken":"••••••"},"createdOn":"2026-12-01"}
+  | {"id":"s2","reference":"REF-s2","status":"DELIVERED","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Company","id":"co1","name":"Widgets Ltd","apiToken":"••••••"},"label":{"url":"https://example.com/l/s2","pdfToken":"••••••"},"createdOn":"2026-12-02"}
+  | {"id":"s3","reference":"REF-s3","status":"DRAFT","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Person","id":"p1","name":"Alice"},"label":{"url":"https://example.com/l/s3","pdfToken":"••••••"},"createdOn":"2026-12-03"}
+request 1: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2}
+request 2: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c2","first":1}
+
+## ok: CallAll
+$ freight shipment export-all --status IN_TRANSIT
+exit: 0
+stdout:
+  | [{"id":"s1","reference":"REF-s1","status":"IN_TRANSIT","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Person","id":"p1","name":"Alice"},"label":{"url":"https://example.com/l/s1","pdfToken":"••••••"},"createdOn":"2026-12-01"},{"id":"s4","reference":"REF-s4","status":"IN_TRANSIT","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Company","id":"co1","name":"Widgets Ltd","apiToken":"••••••"},"label":{"url":"https://example.com/l/s4","pdfToken":"••••••"},"createdOn":"2026-12-04"}]
+request 1: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2,"status":"IN_TRANSIT"}
+
+## ok: c.Query and c.Print mask by field name
+$ freight me show
+exit: 0
+stdout:
+  | {"apiKey":"••••••","id":"me1","name":"Ops"}
+request 1: { me { id name apiKey } }
+  variables: null
+
+## ok: the mask mode
+$ freight me show
+env: AGENT=1
+exit: 0
+stdout:
+  | {"apiKey":"••••••","id":"me1","name":"Ops"}
+request 1: { me { id name apiKey } }
+  variables: null
+
+## ok: masked in a union fragment
+$ freight party get co1 --fields '... on Company { id apiToken }'
+exit: 0
+stdout:
+  | {"id":"co1","apiToken":"••••••"}
+request 1: query($id: ID!) { party(id: $id) { ... on Company { id apiToken } } }
+  variables: {"id":"co1"}
+
+## ok: masked in an interface answer
+$ freight node get w1 --fields 'id ... on Warehouse { dockCode }'
+exit: 0
+stdout:
+  | {"id":"w1","dockCode":"••••••"}
+request 1: query($id: ID!) { node(id: $id) { id ... on Warehouse { dockCode } } }
+  variables: {"id":"w1"}
+
+## ok: masked in search
+$ freight search list --term widgets --fields '__typename ... on Shipment { id trackingSecret } ... on Company { apiToken }'
+exit: 0
+stdout:
+  | [{"__typename":"Shipment","id":"s1","trackingSecret":"••••••"},{"__typename":"Company","apiToken":"••••••"}]
+request 1: query($term: String!) { search(term: $term) { __typename ... on Shipment { id trackingSecret } ... on Company { apiToken } } }
+  variables: {"term":"widgets"}
+
+## ok: masked in api graphql fragments
+$ freight api graphql --query '{ search(term:"x") { ... on Company { t: apiToken } } }'
+exit: 0
+stdout:
+  | {"search":[{},{"t":"••••••"}]}
+request 1: { search(term:"x") { ... on Company { t: apiToken } } }
+  variables: null
+
+## ok: masked in yaml
+$ freight shipment get s1 --out yaml
+exit: 0
+stdout:
+  | id: s1
+  | reference: REF-s1
+  | status: IN_TRANSIT
+  | carrier: FASTCO
+  | trackingSecret: ••••••
+  | shipper:
+  |   __typename: Person
+  |   id: p1
+  |   name: Alice
+  | label:
+  |   url: https://example.com/l/s1
+  |   pdfToken: ••••••
+  | createdOn: "2026-12-01"
+request 1: query($id: ID!) { shipment(id: $id) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }
+  variables: {"id":"s1"}
+
+## ok: masked in the template format
+$ freight warehouse list --as tpl
+exit: 0
+stdout:
+  | North in Oslo
+  | Sür 🚚 in Izmir
+  | East in Tallinn
+request 1: query($limit: Int, $offset: Int) { warehouses(limit: $limit, offset: $offset) { items { id name city dockCode } total } }
+  variables: null
+
+## ok: masked in the Go format
+$ freight warehouse list --out md
+exit: 0
+stdout:
+  | | rows |
+  | |---|
+  | | 3 |
+request 1: query($limit: Int, $offset: Int) { warehouses(limit: $limit, offset: $offset) { items { id name city dockCode } total } }
+  variables: null
+
+## ok: NDJSON masks
+$ freight shipment list --every --fields 'id trackingSecret'
+exit: 0
+stdout:
+  | {"id":"s1","trackingSecret":"••••••"}
+  | {"id":"s2","trackingSecret":"••••••"}
+  | {"id":"s3","trackingSecret":"••••••"}
+  | {"id":"s4","trackingSecret":"••••••"}
+  | {"id":"s5","trackingSecret":"••••••"}
+request 1: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id trackingSecret } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2}
+request 2: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id trackingSecret } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c2","first":2}
+request 3: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id trackingSecret } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c4","first":2}
+
+## ok: --reveal
+$ freight shipment get s1 --fields 'id trackingSecret' --reveal
+exit: 0
+stdout:
+  | {"id":"s1","trackingSecret":"«tracking»s1"}
+request 1: query($id: ID!) { shipment(id: $id) { id trackingSecret } }
+  variables: {"id":"s1"}
+
+## ok: the mask mode over --reveal
+$ freight shipment get s1 --fields 'id trackingSecret' --reveal
+env: AGENT=1
+exit: 0
+stdout:
+  | {"id":"s1","trackingSecret":"••••••"}
+request 1: query($id: ID!) { shipment(id: $id) { id trackingSecret } }
+  variables: {"id":"s1"}
+
+## ok: SecretsShow prints
+$ freight rotate-carrier-key --carrier FASTCO --key-stdin
+stdin: "«carrierkey»\n"
+exit: 0
+stdout:
+  | "rotated"
+request 1: mutation($carrier: Carrier!, $key: String!) { rotateCarrierKey(carrier: $carrier, key: $key) }
+  variables: {"carrier":"FASTCO","key":"«carrierkey»"}
+
+## ok: and in a confirmation question
+$ freight broker-pin set --id b1 --pin-stdin --preview
+stdin: "«pin»\n"
+exit: 0
+stdout:
+  | {"operation":"setBrokerPin","kind":"mutation","document":"mutation($id: ID!, $pin: String!) { setBrokerPin(id: $id, pin: $pin) }","variables":{"id":"b1","pin":"[redacted]"}}
+
+## ok: default names are unknown: -o
+$ freight shipment list -o json
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown shorthand flag: 'o'","exit":2}
+
+## ok: --jq
+$ freight shipment list --jq .
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --jq","exit":2}
+
+## ok: --select
+$ freight shipment list --select id
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --select","exit":2}
+
+## ok: --dry-run
+$ freight shipment list --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --dry-run","exit":2}
+
+## ok: --all
+$ freight shipment list --all
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --all","exit":2}
+
+## ok: --yes
+$ freight shipment cancel s1 --yes
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --yes","exit":2}
+
+## ok: --show-secrets
+$ freight shipment get s1 --show-secrets
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --show-secrets","exit":2}
+
+## ok: --json
+$ freight shipment get s1 --json
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --json","exit":2}
+
+## ok: messages name the new names
+$ freight shipment cancel s1
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"Cancel shipment s1? There is no terminal to ask: pass --assume-yes for yes.","exit":10}
+
+## ok: -Y before the command
+$ freight -Y shipment cancel s1
+exit: 0
+stdout:
+  | {"id":"s1","reference":"REF-s1","status":"CANCELLED","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Person","id":"p1","name":"Alice"},"label":{"url":"https://example.com/l/s1","pdfToken":"••••••"},"createdOn":"2026-12-01"}
+stderr:
+  | wrap: before
+  | wrap: after
+request 1: mutation($id: ID!) { cancelShipment(id: $id) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }
+  variables: {"id":"s1"}
+
+## ok: --assume-yes=false does not confirm
+$ freight shipment cancel s1 --assume-yes=false
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"Cancel shipment s1? There is no terminal to ask: pass --assume-yes for yes.","exit":10}
+
+## ok: -- makes --assume-yes a word
+$ freight shipment cancel -- --assume-yes
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"Cancel shipment --assume-yes? There is no terminal to ask: pass --assume-yes for yes.","exit":10}
+
+## ok: -Y on describe, help, api graphql, a group alias, NoFlags
+$ freight describe -Y --json party get
+exit: 0
+stdout:
+  | {"app":"freight","summary":"Shipments, warehouses and carriers","runnerFlags":[{"key":"output","flag":"out","short":"O","doc":"output format"},{"key":"jq","flag":"filter","doc":"jq expression over the answer"},{"key":"select","flag":"fields","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"every","doc":"follow every page"},{"key":"limit","flag":"max","doc":"the first N items, following the pages"},{"key":"yes","flag":"assume-yes","short":"Y","doc":"answer yes to confirmations","everywhere":true},{"key":"dry-run","flag":"preview","short":"n","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"reveal","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"bare","doc":"tables without a header row"}],"groups":[{"name":"big-number","summary":"Commands for big-number"},{"name":"broker-pin","summary":"Commands for broker-pin"},{"name":"carrier","summary":"Commands for carrier","runs":"carrier list"},{"name":"me","summary":"Commands for me"},{"name":"node","summary":"Commands for node"},{"name":"party","summary":"Commands for party"},{"name":"search","summary":"Commands for search","runs":"search list"},{"name":"shipment","aliases":["s","ship"],"summary":"Shipments","runs":"shipment list"},{"name":"warehouse","summary":"Warehouses","runs":"warehouse list"}],"commands":[{"name":"party get","kind":"query","operation":"party","summary":"Get a party","positional":[{"word":"ID","flag":"id","arg":"id","type":"ID!","required":true}],"flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required: the word ID or this flag)"}],"runnerFlags":["out","filter","fields","assume-yes","preview","reveal","bare"],"output":{"formats":["json","table","yaml"]},"returns":"Party"}],"inputs":{"AddressInput":{"name":"String!","line1":"String!","city":"String!","country":"String!"},"CustomsInput":{"code":"String!","value":"Float!"},"DimsInput":{"lengthMm":"Int!","widthMm":"Int","heightMm":"Int"},"ItemInput":{"sku":"String!","qty":"Int!","dims":"DimsInput"},"ParcelInput":{"label":"String!","items":"[ItemInput!]!","customs":"CustomsInput"},"ShipmentInput":{"reference":"String!","from":"AddressInput!","to":"AddressInput!","parcels":"[ParcelInput!]!","carriers":"[Carrier!]","hazards":"[Hazard!]","grid":"[[Int!]!]","serials":"[[String!]!]","apiKey":"String","notes":"JSON"}},"enums":{"Carrier":["FASTCO","SLOWCO","AIRCO","SEACO"],"Hazard":["NONE","FLAMMABLE","FRAGILE"],"Status":["DRAFT","IN_TRANSIT","DELIVERED","CANCELLED"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":71,"name":"carrier_down"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+
+## ok: -Y on a group alias
+$ freight s -Y --help
+exit: 0
+stdout:
+  | Shipments
+  | 
+  | Usage:
+  |   freight shipment [flags]
+  |   freight shipment [command]
+  | 
+  | Aliases:
+  |   shipment, s, ship
+  | 
+  | Available Commands:
+  |   cancel      Cancel a shipment
+  |   create      Create a shipment
+  |   export-all  Every shipment, one per line
+  |   get         Get a shipment
+  |   list        List shipments
+  | 
+  | Flags:
+  |       --after string    start after this cursor
+  |   -Y, --assume-yes      answer yes to confirmations
+  |       --bare            tables without a header row
+  |       --every           follow every page
+  |       --fields string   GraphQL selection that replaces the default
+  |       --filter string   jq expression over the answer
+  |       --first int       the page size
+  |   -h, --help            help for shipment
+  |       --max int         the first N items, following the pages
+  |   -O, --out string      output format: json, table, yaml
+  |   -n, --preview         print the request and send nothing
+  |       --reveal          print secret fields unmasked
+  |       --status string   one of DRAFT|IN_TRANSIT|DELIVERED|CANCELLED
+  | 
+  | Use "freight shipment [command] --help" for more information about a command.
+
+## ok: arguments keep the runner's names
+$ freight options --help
+exit: 0
+stdout:
+  | Run the options query
+  | 
+  | Usage:
+  |   freight options [flags]
+  | 
+  | Flags:
+  |       --all                 
+  |   -Y, --assume-yes          answer yes to confirmations
+  |       --cli-filter string   jq expression over the answer
+  |   -n, --cli-preview         print the request and send nothing
+  |       --confirm string      
+  |       --dry-run             
+  |       --filter string       
+  |   -h, --help                help for options
+  |       --jq string           
+  |       --json                
+  |       --limit int           
+  |       --max int             
+  |       --no-headers          
+  |   -O, --out string          output format: json, table, yaml
+  |       --output string       
+  |       --preview             
+  |       --reveal              
+  |       --select string       
+  |       --show-secrets        
+  |       --yes
+
+## ok: and are sent
+$ freight options --output o --limit 1 --select s --all --jq j --dry-run --yes --confirm c --show-secrets --json --no-headers --filter f --max 2 --preview --reveal --cli-preview
+exit: 0
+stdout:
+  | {"operation":"options","kind":"query","document":"query($output: String, $limit: Int, $select: String, $all: Boolean, $jq: String, $dryRun: Boolean, $yes: Boolean, $confirm: String, $showSecrets: Boolean, $json: Boolean, $noHeaders: Boolean, $filter: String, $max: Int, $preview: Boolean, $reveal: Boolean) { options(output: $output, limit: $limit, select: $select, all: $all, jq: $jq, dryRun: $dryRun, yes: $yes, confirm: $confirm, showSecrets: $showSecrets, json: $json, noHeaders: $noHeaders, filter: $filter, max: $max, preview: $preview, reveal: $reveal) }","variables":{"all":true,"confirm":"c","dryRun":true,"filter":"f","jq":"j","json":true,"limit":1,"max":2,"noHeaders":true,"output":"o","preview":true,"reveal":true,"select":"s","showSecrets":true,"yes":true}}
+
+## ok: If asks for more than two
+$ freight relabel FASTCO s1 s2 s3
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"Run `freight relabel`? There is no terminal to ask: pass --assume-yes for yes.","exit":10}
+
+## ok: If does not ask for two
+$ freight relabel FASTCO s1 s2
+exit: 0
+stdout:
+  | [{"id":"s1","reference":"REF-s1","status":"DRAFT","carrier":"FASTCO","trackingSecret":null,"shipper":null,"label":null,"createdOn":null},{"id":"s2","reference":"REF-s2","status":"DRAFT","carrier":"FASTCO","trackingSecret":null,"shipper":null,"label":null,"createdOn":null}]
+request 1: mutation($ids: [ID!]!, $carrier: Carrier!, $force: Boolean) { relabel(ids: $ids, carrier: $carrier, force: $force) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }
+  variables: {"carrier":"FASTCO","ids":["s1","s2"]}
+
+## ok: When asks under 7 days
+$ freight archive --before 2026-01-01 --older-than-days 3 -Y
+exit: 0
+stdout:
+  | 9
+request 1: mutation($before: Date!, $olderThanDays: Int) { archive(before: $before, olderThanDays: $olderThanDays) }
+  variables: {"before":"2026-01-01","olderThanDays":3}
+
+## ok: exit 5 by Segment
+$ freight shipment get s404
+exit: 5
+stderr:
+  | {"code":"shipment.NOT_FOUND","message":"no shipment","exit":5}
+request 1: query($id: ID!) { shipment(id: $id) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }
+  variables: {"id":"s404"}
+
+## ok: the app's own exit by Prefix
+$ freight shipment get s-carrier
+exit: 71
+stderr:
+  | {"code":"carrier.TIMEOUT","message":"the carrier is down","exit":71}
+request 1: query($id: ID!) { shipment(id: $id) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }
+  variables: {"id":"s-carrier"}
+
+## ok: the app's own exit in describe
+$ freight describe --json party get
+exit: 0
+stdout:
+  | {"app":"freight","summary":"Shipments, warehouses and carriers","runnerFlags":[{"key":"output","flag":"out","short":"O","doc":"output format"},{"key":"jq","flag":"filter","doc":"jq expression over the answer"},{"key":"select","flag":"fields","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"every","doc":"follow every page"},{"key":"limit","flag":"max","doc":"the first N items, following the pages"},{"key":"yes","flag":"assume-yes","short":"Y","doc":"answer yes to confirmations","everywhere":true},{"key":"dry-run","flag":"preview","short":"n","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"reveal","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"bare","doc":"tables without a header row"}],"groups":[{"name":"big-number","summary":"Commands for big-number"},{"name":"broker-pin","summary":"Commands for broker-pin"},{"name":"carrier","summary":"Commands for carrier","runs":"carrier list"},{"name":"me","summary":"Commands for me"},{"name":"node","summary":"Commands for node"},{"name":"party","summary":"Commands for party"},{"name":"search","summary":"Commands for search","runs":"search list"},{"name":"shipment","aliases":["s","ship"],"summary":"Shipments","runs":"shipment list"},{"name":"warehouse","summary":"Warehouses","runs":"warehouse list"}],"commands":[{"name":"party get","kind":"query","operation":"party","summary":"Get a party","positional":[{"word":"ID","flag":"id","arg":"id","type":"ID!","required":true}],"flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required: the word ID or this flag)"}],"runnerFlags":["out","filter","fields","assume-yes","preview","reveal","bare"],"output":{"formats":["json","table","yaml"]},"returns":"Party"}],"inputs":{"AddressInput":{"name":"String!","line1":"String!","city":"String!","country":"String!"},"CustomsInput":{"code":"String!","value":"Float!"},"DimsInput":{"lengthMm":"Int!","widthMm":"Int","heightMm":"Int"},"ItemInput":{"sku":"String!","qty":"Int!","dims":"DimsInput"},"ParcelInput":{"label":"String!","items":"[ItemInput!]!","customs":"CustomsInput"},"ShipmentInput":{"reference":"String!","from":"AddressInput!","to":"AddressInput!","parcels":"[ParcelInput!]!","carriers":"[Carrier!]","hazards":"[Hazard!]","grid":"[[Int!]!]","serials":"[[String!]!]","apiKey":"String","notes":"JSON"}},"enums":{"Carrier":["FASTCO","SLOWCO","AIRCO","SEACO"],"Hazard":["NONE","FLAMMABLE","FRAGILE"],"Status":["DRAFT","IN_TRANSIT","DELIVERED","CANCELLED"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":71,"name":"carrier_down"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+
+## ok: a hidden command runs
+$ freight ping
+exit: 0
+stdout:
+  | "pong"
+request 1: query { ping }
+  variables: null
+
+## ok: NoFlags on ping
+$ freight ping --filter .
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --filter","exit":2}
+
+## ok: a removed command
+$ freight legacy-stats get
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown command \"legacy-stats\" for freight; run `freight --help` to list them","exit":2}
+
+## ok: an unpaged list
+$ freight carrier list
+exit: 0
+stdout:
+  | ["FASTCO","SLOWCO","AIRCO","SEACO"]
+request 1: query { carriers }
+  variables: null
+
+## ok: aliases
+$ freight ship ls --max 1
+exit: 0
+stdout:
+  | {"id":"s1","reference":"REF-s1","status":"IN_TRANSIT","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Person","id":"p1","name":"Alice"},"label":{"url":"https://example.com/l/s1","pdfToken":"••••••"},"createdOn":"2026-12-01"}
+request 1: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":1}
+
+## ok: lists of lists in flags: given whole
+$ freight shipment create --input-reference R1 --input-from-name A --input-from-line1 L --input-from-city C --input-from-country SE --input-to-name B --input-to-line1 L --input-to-city C --input-to-country NO --input-json @«tmp»/in.json --input-grid '[[1,2],[3]]' --input-serials '[["a"]]' --input-carriers fastco,slowco --input-hazards fragile -n
+exit: 0
+stdout:
+  | {"operation":"createShipment","kind":"mutation","document":"mutation($input: ShipmentInput!) { createShipment(input: $input) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }","variables":{"input":{"carriers":["FASTCO","SLOWCO"],"from":{"city":"C","country":"SE","line1":"L","name":"A"},"grid":[[1,2],[3]],"hazards":["FRAGILE"],"parcels":[{"items":[{"qty":1,"sku":"S"}],"label":"P"}],"reference":"R1","serials":[["a"]],"to":{"city":"C","country":"NO","line1":"L","name":"B"}}}}
+
+## ok: an inner list alone is not the list
+$ freight shipment create --input-reference R1 --input-from-name A --input-from-line1 L --input-from-city C --input-from-country SE --input-to-name B --input-to-line1 L --input-to-city C --input-to-country NO --input-json @«tmp»/in.json --input-grid '[1,2]' -n
+exit: 0
+stdout:
+  | {"operation":"createShipment","kind":"mutation","document":"mutation($input: ShipmentInput!) { createShipment(input: $input) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }","variables":{"input":{"from":{"city":"C","country":"SE","line1":"L","name":"A"},"grid":[[1],[2]],"parcels":[{"items":[{"qty":1,"sku":"S"}],"label":"P"}],"reference":"R1","to":{"city":"C","country":"NO","line1":"L","name":"B"}}}}
+
+## ok: JSON scalar
+$ freight shipment create --input-reference R1 --input-from-name A --input-from-line1 L --input-from-city C --input-from-country SE --input-to-name B --input-to-line1 L --input-to-city C --input-to-country NO --input-json @«tmp»/in.json --input-notes '{"k":[1,2]}' -n
+exit: 0
+stdout:
+  | {"operation":"createShipment","kind":"mutation","document":"mutation($input: ShipmentInput!) { createShipment(input: $input) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }","variables":{"input":{"from":{"city":"C","country":"SE","line1":"L","name":"A"},"notes":{"k":[1,2]},"parcels":[{"items":[{"qty":1,"sku":"S"}],"label":"P"}],"reference":"R1","to":{"city":"C","country":"NO","line1":"L","name":"B"}}}}
+
+## ok: nested Needs at depth 4
+$ freight shipment create --input-reference R1 --input-from-name A --input-from-line1 L --input-from-city C --input-from-country SE --input-to-name B --input-to-line1 L --input-to-city C --input-to-country NO --input-json @«tmp»/in.json -n
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.parcels[0].items[0].qty is missing","exit":2}
+
+## ok: a secret field as inline JSON is refused
+$ freight shipment create --input-reference R1 --input-from-name A --input-from-line1 L --input-from-city C --input-from-country SE --input-to-name B --input-to-line1 L --input-to-city C --input-to-country NO --input-json '{"apiKey":"«apikeyin»","parcels":[]}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json can hold a secret (apiKey): give it as @file or - for stdin","exit":2}
+
+## ok: the format flag offers the Go format
+$ freight warehouse list --as md
+exit: 0
+stdout:
+  | | rows |
+  | |---|
+  | | 3 |
+request 1: query($limit: Int, $offset: Int) { warehouses(limit: $limit, offset: $offset) { items { id name city dockCode } total } }
+  variables: null
+
+## ok: the summary of describe --llms
+$ freight describe --llms
+exit: 0
+stdout:
+  | # freight
+  | 
+  | > Shipments, warehouses and carriers
+  | 
+  | Sign-in, the server address and the app's own flags are described by `freight --help`; this page cannot know them.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | Nothing prompts without a terminal or with JSON output: pass --assume-yes for commands that ask and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Each command's section names the ones it takes.
+  | 
+  | - `-O, --out`: output format
+  | - `--filter`: jq expression over the answer
+  | - `--fields`: GraphQL selection that replaces the default
+  | - `--every`: follow every page
+  | - `--max`: the first N items, following the pages
+  | - `-Y, --assume-yes`: answer yes to confirmations (every command takes it)
+  | - `-n, --preview`: print the request and send nothing
+  | - `--reveal`: print secret fields unmasked
+  | - `--bare`: tables without a header row
+  | 
+  | ## Groups
+  | 
+  | - `freight big-number`: Commands for big-number
+  | - `freight broker-pin`: Commands for broker-pin
+  | - `freight carrier`: Commands for carrier; alone it runs `freight carrier list`
+  | - `freight me`: Commands for me
+  | - `freight node`: Commands for node
+  | - `freight party`: Commands for party
+  | - `freight search`: Commands for search; alone it runs `freight search list`
+  | - `freight shipment` (also `s`, `ship`): Shipments; alone it runs `freight shipment list`
+  | - `freight warehouse`: Warehouses; alone it runs `freight warehouse list`
+  | 
+  | ## Commands
+  | 
+  | ### `freight archive`
+  | 
+  | Run the archive mutation
+  | 
+  | - `--before` date, required: (required) a day (YYYY-MM-DD) or an age (7d)
+  | - `--older-than-days` int: (default 30)
+  | 
+  | May ask before it runs; pass --assume-yes without a terminal (else exit 10).
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--assume-yes`, `--preview`.
+  | 
+  | ### `freight big-number get`
+  | 
+  | Run the big number query
+  | 
+  | - `--min` int
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--assume-yes`, `--preview`.
+  | 
+  | ### `freight broker-pin set`
+  | 
+  | Set a broker pin
+  | 
+  | - `--id` string, required: (required)
+  | - `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--assume-yes`, `--preview`.
+  | 
+  | ### `freight carrier list`
+  | 
+  | List carriers
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--assume-yes`, `--preview`.
+  | 
+  | ### `freight me get`
+  | 
+  | Show me
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--fields`, `--assume-yes`, `--preview`, `--reveal`, `--bare`.
+  | 
+  | ### `freight me show`
+  | 
+  | Who am I (a raw query)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--assume-yes`, `--preview`, `--bare`.
+  | 
+  | ### `freight node get ID`
+  | 
+  | Get a node
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--fields`, `--assume-yes`, `--preview`, `--reveal`, `--bare`.
+  | 
+  | ### `freight options`
+  | 
+  | Run the options query
+  | 
+  | - `--output` string
+  | - `--limit` int
+  | - `--select` string
+  | - `--all` bool
+  | - `--jq` string
+  | - `--dry-run` bool
+  | - `--yes` bool
+  | - `--confirm` string
+  | - `--show-secrets` bool
+  | - `--json` bool
+  | - `--no-headers` bool
+  | - `--filter` string
+  | - `--max` int
+  | - `--preview` bool
+  | - `--reveal` bool
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--cli-filter`, `--assume-yes`, `--cli-preview`.
+  | 
+  | ### `freight party get ID`
+  | 
+  | Get a party
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--fields`, `--assume-yes`, `--preview`, `--reveal`, `--bare`.
+  | 
+  | ### `freight purge-warehouse ID`
+  | 
+  | Purge a warehouse
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag)
+  | - `--keep-days` int
+  | 
+  | Asks before it runs; pass --assume-yes without a terminal (else exit 10).
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--assume-yes`, `--preview`.
+  | 
+  | ### `freight relabel CARRIER IDS...`
+  | 
+  | Run the relabel mutation
+  | 
+  | - `IDS` or `--ids` string, a list: (required: the words IDS or this flag, repeated)
+  | - `CARRIER` or `--carrier` enum: (required: the word CARRIER or this flag) one of FASTCO|SLOWCO|AIRCO|SEACO
+  | - `--force` bool
+  | 
+  | May ask before it runs; pass --assume-yes without a terminal (else exit 10).
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--fields`, `--assume-yes`, `--preview`, `--reveal`, `--bare`.
+  | 
+  | ### `freight rotate-carrier-key`
+  | 
+  | Rotate a carrier key
+  | 
+  | - `--carrier` enum, required: (required) one of FASTCO|SLOWCO|AIRCO|SEACO
+  | - `--key-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--assume-yes`, `--preview`.
+  | 
+  | ### `freight search list`
+  | 
+  | List search results
+  | 
+  | - `--term` string, required: (required)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--fields`, `--assume-yes`, `--preview`, `--reveal`, `--bare`.
+  | 
+  | ### `freight shipment cancel ID`
+  | 
+  | Cancel a shipment
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag)
+  | 
+  | Asks before it runs; pass --assume-yes without a terminal (else exit 10).
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--fields`, `--assume-yes`, `--preview`, `--reveal`, `--bare`.
+  | 
+  | ### `freight shipment create`
+  | 
+  | Create a shipment
+  | 
+  | - `--input-json` object: the whole ShipmentInput: JSON, @file or - for stdin
+  | - `--input-reference` string, required: (required)
+  | - `--input-from-json` object: the whole AddressInput: JSON, @file or - for stdin
+  | - `--input-from-name` string, required: (required)
+  | - `--input-from-line1` string, required: (required)
+  | - `--input-from-city` string, required: (required)
+  | - `--input-from-country` string, required: (required)
+  | - `--input-to-json` object: the whole AddressInput: JSON, @file or - for stdin
+  | - `--input-to-name` string, required: (required)
+  | - `--input-to-line1` string, required: (required)
+  | - `--input-to-city` string, required: (required)
+  | - `--input-to-country` string, required: (required)
+  | - `--input-parcels` object, a list, required: (required) a ParcelInput (must hold label, items): JSON, @file or - for stdin (repeat it)
+  | - `--input-carriers` enum, a list: of FASTCO|SLOWCO|AIRCO|SEACO (repeat it, or split at commas)
+  | - `--input-hazards` enum, a list: of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)
+  | - `--input-grid` json: the whole list as JSON, @file or - for stdin
+  | - `--input-serials` json: the whole list as JSON, @file or - for stdin
+  | - `--input-api-key-stdin` string, read from stdin, a terminal asks for it
+  | - `--input-notes` json: JSON, @file or - for stdin
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--fields`, `--assume-yes`, `--preview`, `--reveal`, `--bare`.
+  | 
+  | ### `freight shipment export-all`
+  | 
+  | Every shipment, one per line
+  | 
+  | - `--status` string: only this status. one of DRAFT|IN_TRANSIT|DELIVERED|CANCELLED
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--assume-yes`, `--preview`, `--bare`.
+  | 
+  | ### `freight shipment get ID`
+  | 
+  | Get a shipment
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--fields`, `--assume-yes`, `--preview`, `--reveal`, `--bare`.
+  | 
+  | ### `freight shipment list`
+  | 
+  | List shipments
+  | 
+  | - `--first` int: the page size
+  | - `--after` string: start after this cursor
+  | - `--status` enum: one of DRAFT|IN_TRANSIT|DELIVERED|CANCELLED
+  | 
+  | Paged: --every follows every page, --max N gives the first N items. Without them the output is the one page the server sent.
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--out`, `--filter`, `--fields`, `--every`, `--max`, `--assume-yes`, `--preview`, `--reveal`, `--bare`.
+  | 
+  | ### `freight warehouse list`
+  | 
+  | List warehouses
+  | 
+  | - `--limit` int: the page size
+  | - `--offset` int: start here
+  | 
+  | Paged: --every follows every page, --max N gives the first N items. Without them the output is the one page the server sent.
+  | 
+  | Formats: env, json, md, table, tpl, yaml; also --as.
+  | 
+  | Runner flags: `--out`, `--filter`, `--fields`, `--every`, `--max`, `--assume-yes`, `--preview`, `--reveal`, `--bare`.
+  | 
+  | ### `freight api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--query` the document
+  | - `--file` a file with the document, or - for stdin
+  | - `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+  | - `--var-stdin` NAME: that variable's value is read from stdin
+  | 
+  | ## Output
+  | 
+  | - Piped: compact JSON of the answer.
+  | - --filter EXPR runs once over the answer (with --every or --max over the list of items), before the format; --fields FIELDS replaces the fields asked for, of the items where the command is paged.
+  | - With --every or --max N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --filter one list. A run without --max stops at 10000 items; when more follow it is exit 11, paging_capped.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 71: carrier_down
+  | - 130: interrupted
+

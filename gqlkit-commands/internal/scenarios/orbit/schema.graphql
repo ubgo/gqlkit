@@ -26,7 +26,7 @@ type Session { id: ID! token: String! person: Person! }
 "The health of the service."
 type Health { status: String! version: String! }
 
-input TlsInput { "Private key of the client certificate." privateKey: String! passphrase: String serverName: String }
+input TlsInput { "Private key of the client certificate." privateKey: String! phrase: String serverName: String }
 input AuthInput { user: String! pin: String! tls: TlsInput }
 input HeaderInput { name: String! value: String! }
 "A connection to an outside service."

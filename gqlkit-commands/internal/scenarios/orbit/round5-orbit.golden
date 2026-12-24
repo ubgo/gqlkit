@@ -1,0 +1,1433 @@
+# Scenario round5-orbit: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   variable page (variablePage): relay
+  | not paged (fetched once, as the server answers):
+  |   account codes (recoveryCodes)
+  |   credential list (credentials)
+  |   environment by-key (deploysWithKey)
+  |   project list (projects)
+  |   search (search)
+  |   variable export (exportVariables)
+  |   variable list (variables)
+  | changes that run without asking:
+  |   connection create (createConnection)
+  |   connection import (importConnection)
+  |   credential import (importCredentials)
+  |   person invite (invitePerson)
+  |   project set-pin (setPin)
+  |   token create (createToken)
+
+## F2: a text where the data should be, in the mask mode
+$ orbit project get a
+server mode: wrongtype
+env: AGENT=1
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data is no object and no list of them","exit":1}
+request 1: query($slug: String!) { project(slug: $slug) { id slug name pin ratio meta codes deployKey matrix environments { id name deployKey variables { key value secret note updatedAt } } variables { key value secret note updatedAt environment { id name deployKey } } owner { id name email } } }
+  variables: {"slug":"a"}
+
+## F2: with the piped pin in it
+$ orbit account login --email a@x.c --pin-stdin
+server mode: wrongtype
+stdin: "«pin»"
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data is no object and no list of them","exit":1}
+request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
+  variables: {"email":"a@x.c","pin":"«pin»"}
+
+## F2: api graphql
+$ orbit api graphql --query '{masterKey}'
+server mode: wrongtype
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data is no object and no list of them","exit":1}
+request 1: {masterKey}
+  variables: null
+
+## F2: in a table
+$ orbit project get a -o table
+server mode: wrongtype
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data is no object and no list of them","exit":1}
+request 1: query($slug: String!) { project(slug: $slug) { id slug name pin ratio meta codes deployKey matrix environments { id name deployKey variables { key value secret note updatedAt } } variables { key value secret note updatedAt environment { id name deployKey } } owner { id name email } } }
+  variables: {"slug":"a"}
+
+## F2: in a table, api graphql
+$ orbit api graphql --query '{masterKey}' -o table
+server mode: wrongtype
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data is no object and no list of them","exit":1}
+request 1: {masterKey}
+  variables: null
+
+## F2: a text where an object is due (encoded twice)
+$ orbit credential get c1 --select token
+server mode: strroot
+env: AGENT=1
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data.credential is no object and no list of them","exit":1}
+request 1: query($id: ID!) { credential(id: $id) { token } }
+  variables: {"id":"c1"}
+
+## F3: the code
+$ orbit account login --email a@x.c --pin-stdin
+server mode: code
+stdin: "«pin»"
+exit: 1
+stderr:
+  | {"code":"a@x.c | [redacted]","message":"no","exit":1,"path":["x"]}
+request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
+  variables: {"email":"a@x.c","pin":"«pin»"}
+
+## F3: the path
+$ orbit environment by-key --deploy-key-stdin
+server mode: path
+stdin: "«pin»"
+exit: 1
+stderr:
+  | {"code":"api_error","message":"no","exit":1,"path":["[redacted]",3,"[redacted]"]}
+request 1: query($deployKey: String!, $limit: Int) { deploysWithKey(deployKey: $deployKey, limit: $limit) { id name deployKey variables { key value secret note updatedAt } } }
+  variables: {"deployKey":"«pin»"}
+
+## F3: the request id
+$ orbit credential rotate x --pin-stdin --how query
+server mode: reqid
+stdin: "«pin»"
+exit: 1
+stderr:
+  | {"code":"api_error","message":"no","exit":1,"path":["x"],"requestId":"[redacted]"}
+request 1: query($pin: String!, $person: ID) { checkPin(pin: $pin, person: $person) }
+  variables: {"pin":"«pin»"}
+
+## F3: the code of commands.Exit, a given secret
+$ orbit credential rotate x --pin-stdin --how code
+stdin: "«pin»"
+exit: 6
+stderr:
+  | {"code":"[redacted]","message":"used before","exit":6}
+
+## F3: the code of commands.Exit, an answer's secret
+$ orbit probe code
+exit: 6
+stderr:
+  | {"code":"[redacted]","message":"bad","exit":6}
+request 1: query($slug: String!) { project(slug: $slug) { id slug name pin ratio meta codes deployKey matrix environments { id name deployKey variables { key value secret note updatedAt } } variables { key value secret note updatedAt environment { id name deployKey } } owner { id name email } } }
+  variables: {"slug":"atlas"}
+
+## F4: a server that quotes the token
+$ orbit account show
+server mode: auth
+exit: 1
+stderr:
+  | {"code":"auth","message":"token [redacted] is expired","exit":1,"path":["x"]}
+request 1: query { me { id name email } }
+  variables: null
+
+## F4: in the mask mode
+$ orbit account show
+server mode: auth
+env: AGENT=1
+exit: 1
+stderr:
+  | {"code":"auth","message":"token [redacted] is expired","exit":1,"path":["x"]}
+request 1: query { me { id name email } }
+  variables: null
+
+## F6: a secret in the document on the command line
+$ orbit api graphql --query 'mutation{login(email:"a",pin:"«pin»"){id}}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"the document has a secret written in it; pass it as a variable with --var-stdin, or the document with --file","exit":2}
+
+## F6: as a variable's default
+$ orbit api graphql --query 'query($v: String! = "«pin»"){checkPin(pin:$v)}' --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"the document has a secret written in it; pass it as a variable with --var-stdin, or the document with --file","exit":2}
+
+## F6: from stdin, a dry run
+$ orbit api graphql --file - --dry-run
+stdin: "mutation{login(email:\"a\",pin:\"«pin»\"){id}}"
+env: AGENT=1
+exit: 0
+stdout:
+  | {"kind":"mutation","document":"mutation{login(email:\"a\",pin:\"[redacted]\"){id}}","variables":{}}
+
+## F6: a variable's default from stdin, a dry run
+$ orbit api graphql --file - --dry-run
+stdin: "query($v: String! = \"«pin»\"){checkPin(pin:$v)}"
+exit: 0
+stdout:
+  | {"kind":"query","document":"query($v: String! = \"[redacted]\"){checkPin(pin:$v)}","variables":{}}
+
+## F6: from stdin, sent as written
+$ orbit api graphql --file -
+stdin: "mutation{login(email:\"a\",pin:\"«pin»\"){id}}"
+exit: 0
+stdout:
+  | {"login":{"id":"s1"}}
+request 1: mutation{login(email:"a",pin:"«pin»"){id}}
+  variables: null
+
+## F6: --var is refused
+$ orbit api graphql --query 'mutation($p: String!){login(email:"a",pin:$p){id}}' --var p=«pin»
+exit: 2
+stderr:
+  | {"code":"usage","message":"--var p holds a secret; pass it with --var-stdin p","exit":2}
+
+## F12: --json on a terminal is one array
+$ orbit variable page --project a --limit 2 --json --select key
+tty: in,out,err
+exit: 0
+stdout:
+  | [{"key":"API_URL"},{"key":"DB_PIN"}]
+request 1: query($project: String!, $first: Int, $after: String) { variablePage(project: $project, first: $first, after: $after) { nodes { key } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2,"project":"a"}
+
+## F12: and one item per line in a pipe
+$ orbit variable page --project a --limit 2 --json --select key
+exit: 0
+stdout:
+  | {"key":"API_URL"}
+  | {"key":"DB_PIN"}
+request 1: query($project: String!, $first: Int, $after: String) { variablePage(project: $project, first: $first, after: $after) { nodes { key } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2,"project":"a"}
+
+## F12: the page says both
+$ orbit describe --llms
+exit: 0
+stdout:
+  | # orbit
+  | 
+  | > Projects, variables and credentials of Orbit
+  | 
+  | Sign-in, the server address and the app's own flags are described by `orbit --help`; this page cannot know them.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Each command's section names the ones it takes.
+  | 
+  | - `-o, --output`: output format
+  | - `--json`: compact JSON (-o json on one line)
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default
+  | - `--all`: follow every page
+  | - `--limit`: the first N items, following the pages
+  | - `-y, --yes`: answer yes to confirmations
+  | - `--dry-run`: print the request and send nothing
+  | - `--show-secrets`: print secret fields unmasked
+  | - `--no-headers`: tables without a header row
+  | 
+  | ## Groups
+  | 
+  | - `orbit account`: Commands for account
+  | - `orbit connection`: Commands for connection
+  | - `orbit credential`: Commands for credential; alone it runs `orbit credential list`
+  | - `orbit environment`: Commands for environment
+  | - `orbit person`: Commands for person
+  | - `orbit project`: Commands for project; alone it runs `orbit project list`
+  | - `orbit token`: Commands for token
+  | - `orbit variable`: Commands for variable; alone it runs `orbit variable list`
+  | 
+  | ## Commands
+  | 
+  | ### `orbit account check-pin`
+  | 
+  | Check a pin against the policy.
+  | 
+  | - `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | - `--person` string
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `orbit account codes`
+  | 
+  | The recovery codes of the account.
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`, `--show-secrets`.
+  | 
+  | ### `orbit account login`
+  | 
+  | Sign a person in.
+  | 
+  | - `--email` string, required: (required)
+  | - `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | 
+  | May ask before it runs; pass --yes without a terminal (else exit 10).
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `orbit account master-key`
+  | 
+  | The master key of the account.
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`, `--show-secrets`.
+  | 
+  | ### `orbit account show`
+  | 
+  | The person signed in.
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `orbit connection create`
+  | 
+  | Create a connection.
+  | 
+  | - `--input-json` object: the whole ConnectionInput: JSON, @file or - for stdin
+  | - `--name` string, required: (required)
+  | - `--url` string, required: (required)
+  | - `--auth-json` object: the whole AuthInput: JSON, @file or - for stdin
+  | - `--auth-user` string, required: (required)
+  | - `--auth-pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | - `--auth-tls-json` object: the whole TlsInput: JSON, @file or - for stdin
+  | - `--auth-tls-private-key-stdin` string, read from stdin, a terminal asks for it: Private key of the client certificate. (required with another field of auth.tls)
+  | - `--auth-tls-phrase-stdin` string, read from stdin, a terminal asks for it
+  | - `--auth-tls-server-name` string
+  | - `--headers` object, a list: a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `orbit connection import`
+  | 
+  | Import a connection as one object.
+  | 
+  | - `--input-json` object: the whole ConnectionInput: JSON, @file or - for stdin
+  | - `--name` string, required: (required)
+  | - `--url` string, required: (required)
+  | - `--auth-json` object: the whole AuthInput: JSON, @file or - for stdin
+  | - `--auth-user` string, required: (required)
+  | - `--auth-pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | - `--auth-tls-json` object: the whole TlsInput: JSON, @file or - for stdin
+  | - `--auth-tls-private-key-stdin` string, read from stdin, a terminal asks for it: Private key of the client certificate. (required with another field of auth.tls)
+  | - `--auth-tls-phrase-stdin` string, read from stdin, a terminal asks for it
+  | - `--auth-tls-server-name` string
+  | - `--headers` object, a list: a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `orbit credential get ID`
+  | 
+  | One credential.
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `orbit credential import`
+  | 
+  | Import credentials as JSON.
+  | 
+  | - `--payload` json, required: (required) JSON, @file or - for stdin
+  | - `--label` string
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `orbit credential list`
+  | 
+  | Every credential.
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `orbit credential rotate EMAIL`
+  | 
+  | Set a new pin for a person, asking first
+  | 
+  | - `EMAIL` word
+  | - `--how` string: ok, exit, err, panic, print, query, confirm
+  | - `--pin-stdin` bool: read the new pin from stdin
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `orbit environment by-key`
+  | 
+  | The deploy key an environment uses.
+  | 
+  | - `--deploy-key-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | - `--limit` int
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `orbit health`
+  | 
+  | Is the service up?
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `orbit person invite`
+  | 
+  | Invite a person.
+  | 
+  | - `--email` string, required: (required)
+  | - `--role` enum: one of ADMIN|MEMBER|VIEWER (default MEMBER)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `orbit probe HOW`
+  | 
+  | Call project get and fail with its answer
+  | 
+  | - `HOW` word
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `orbit project delete SLUG`
+  | 
+  | Delete a project and everything in it.
+  | 
+  | - `SLUG` or `--slug` string: (required: the word SLUG or this flag)
+  | 
+  | Asks before it runs; pass --yes without a terminal (else exit 10).
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+  | 
+  | ### `orbit project get SLUG`
+  | 
+  | One project by its slug.
+  | 
+  | - `SLUG` or `--slug` string: (required: the word SLUG or this flag)
+  | 
+  | Formats: gofmt, json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `orbit project list`
+  | 
+  | Every project.
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `orbit project set-pin SLUG`
+  | 
+  | Change a project's PIN.
+  | 
+  | - `SLUG` or `--slug` string: (required: the word SLUG or this flag)
+  | - `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `orbit search TEXT`
+  | 
+  | Search everything.
+  | 
+  | - `TEXT` or `--text` string: (required: the word TEXT or this flag)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `orbit token create`
+  | 
+  | Create an API token; its value is shown once.
+  | 
+  | - `--label` string, required: (required)
+  | - `--scopes` string, a list: (repeat it)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `orbit variable delete KEY`
+  | 
+  | Delete a variable of a project.
+  | 
+  | - `--project` string, required: (required)
+  | - `KEY` or `--key` string: (required: the word KEY or this flag)
+  | 
+  | Asks before it runs; pass --yes without a terminal (else exit 10).
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+  | 
+  | ### `orbit variable export`
+  | 
+  | Every variable of a project with its value, for a program.
+  | 
+  | - `--project` string, required: (required)
+  | 
+  | Formats: dotenv, json, plain, shell, table, yaml; dotenv without a flag; also --format.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `orbit variable get`
+  | 
+  | One variable of a project.
+  | 
+  | - `--project` string, required: (required)
+  | - `--key` string, required: (required)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `orbit variable list`
+  | 
+  | The variables of a project.
+  | 
+  | - `--project` string, required: (required)
+  | - `--environment` string
+  | 
+  | Formats: gofmt, json, keys, kv, table, tpl, vals, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `orbit variable page`
+  | 
+  | The variables of a project, a page at a time.
+  | 
+  | - `--project` string, required: (required)
+  | - `--first` int: the page size
+  | - `--after` string: start after this cursor
+  | 
+  | Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+  | 
+  | Formats: json, keys, kv, table, tpl, vals, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `orbit variable set`
+  | 
+  | Set a variable of a project.
+  | 
+  | - `--project` string, required: (required)
+  | - `--input-json` object: the whole VariableInput: JSON, @file or - for stdin
+  | - `--key` string, required: (required)
+  | - `--value-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | - `--note` string
+  | - `--environment` string
+  | 
+  | May ask before it runs; pass --yes without a terminal (else exit 10).
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `orbit api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--query` the document
+  | - `--file` a file with the document, or - for stdin
+  | - `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+  | - `--var-stdin` NAME: that variable's value is read from stdin
+  | 
+  | ## Output
+  | 
+  | - Piped, or with --json: compact JSON of the answer.
+  | - --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+  | - With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 130: interrupted
+
+## F13: the condition of an optional object's field, help
+$ orbit connection create --help
+exit: 0
+stdout:
+  | Create a connection.
+  | 
+  | Usage:
+  |   orbit connection create [flags]
+  | 
+  | Flags:
+  |       --auth-json json                the whole AuthInput: JSON, @file or - for stdin
+  |       --auth-pin-stdin                (required) (secret: read from stdin)
+  |       --auth-tls-json json            the whole TlsInput: JSON, @file or - for stdin
+  |       --auth-tls-phrase-stdin         (secret: read from stdin)
+  |       --auth-tls-private-key-stdin    Private key of the client certificate. (required with another field of auth.tls) (secret: read from stdin)
+  |       --auth-tls-server-name string   
+  |       --auth-user string              (required)
+  |       --dry-run                       print the request and send nothing
+  |       --headers json                  a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
+  |   -h, --help                          help for create
+  |       --input-json json               the whole ConnectionInput: JSON, @file or - for stdin
+  |       --jq string                     jq expression over the answer
+  |       --json                          compact JSON (-o json on one line)
+  |       --name string                   (required)
+  |       --no-headers                    tables without a header row
+  |   -o, --output string                 output format: json, table, yaml
+  |       --select string                 GraphQL selection that replaces the default
+  |       --url string                    (required)
+
+## F13: in describe
+$ orbit describe --json connection create
+exit: 0
+stdout:
+  | {"app":"orbit","summary":"Projects, variables and credentials of Orbit","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"account","summary":"Commands for account"},{"name":"connection","summary":"Commands for connection"},{"name":"credential","summary":"Commands for credential","runs":"credential list"},{"name":"environment","summary":"Commands for environment"},{"name":"person","summary":"Commands for person"},{"name":"project","summary":"Commands for project","runs":"project list"},{"name":"token","summary":"Commands for token"},{"name":"variable","summary":"Commands for variable","runs":"variable list"}],"commands":[{"name":"connection create","kind":"mutation","operation":"createConnection","summary":"Create a connection.","flags":[{"flag":"input-json","arg":"input","type":"ConnectionInput!","kind":"object","doc":"the whole ConnectionInput: JSON, @file or - for stdin","secret":true},{"flag":"name","arg":"input.name","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"url","arg":"input.url","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"auth-json","arg":"input.auth","type":"AuthInput!","kind":"object","doc":"the whole AuthInput: JSON, @file or - for stdin","secret":true},{"flag":"auth-user","arg":"input.auth.user","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"auth-pin-stdin","arg":"input.auth.pin","type":"String!","kind":"string","doc":"(required)","secret":true,"required":true},{"flag":"auth-tls-json","arg":"input.auth.tls","type":"TlsInput","kind":"object","doc":"the whole TlsInput: JSON, @file or - for stdin","secret":true},{"flag":"auth-tls-private-key-stdin","arg":"input.auth.tls.privateKey","type":"String!","kind":"string","doc":"Private key of the client certificate. (required with another field of auth.tls)","secret":true},{"flag":"auth-tls-phrase-stdin","arg":"input.auth.tls.phrase","type":"String","kind":"string","doc":"","secret":true},{"flag":"auth-tls-server-name","arg":"input.auth.tls.serverName","type":"String","kind":"string","doc":""},{"flag":"headers","arg":"input.headers","type":"[HeaderInput!]","kind":"object","doc":"a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)","repeat":true}],"runnerFlags":["output","json","jq","select","dry-run","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["ID","NAME","URL"]},"returns":"Connection!"}],"inputs":{"AuthInput":{"user":"String!","pin":"String!","tls":"TlsInput"},"ConnectionInput":{"name":"String!","url":"String!","auth":"AuthInput!","headers":"[HeaderInput!]"},"HeaderInput":{"name":"String!","value":"String!"},"TlsInput":{"privateKey":"String!","phrase":"String","serverName":"String"},"VariableInput":{"key":"String!","value":"String!","note":"String","environment":"String"}},"enums":{"Role":["ADMIN","MEMBER","VIEWER"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+
+## F13: without tls it works
+$ orbit connection create --name pg --url u --auth-user app --auth-pin-stdin
+stdin: "«pin»"
+exit: 0
+stdout:
+  | {"id":"k1","name":"pg","url":"u"}
+request 1: mutation($input: ConnectionInput!) { createConnection(input: $input) { id name url } }
+  variables: {"input":{"auth":{"pin":"«pin»","user":"app"},"name":"pg","url":"u"}}
+
+## F16: a schema default in help
+$ orbit person invite --help
+exit: 0
+stdout:
+  | Invite a person.
+  | 
+  | Usage:
+  |   orbit person invite [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |       --email string    (required)
+  |   -h, --help            help for invite
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |       --no-headers      tables without a header row
+  |   -o, --output string   output format: json, table, yaml
+  |       --role string     one of ADMIN|MEMBER|VIEWER (default MEMBER)
+  |       --select string   GraphQL selection that replaces the default
+
+## F17: a failing Go format, a common word as the slug
+$ orbit project get the -o gofmt
+env: PANIC=fmterr
+exit: 12
+stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: the format gofmt: [{\"id\":\"p1\",\"slug\":\"the\",\"name\":\"Atlas\",\"pin\":\"[redacted]\",\"ratio\":\"[redacted]\",\"meta\":\"[redacted]\",\"codes\":[\"[redacted]\",\"[redacted]\"],\"deployKey\":\"[redacted]\",\"matrix\":[[\"[redacted]\"]],\"environments\":[{\"id\":\"e1\",\"name\":\"production\",\"deployKey\":\"[redacted]\",\"variables\":[{\"key\":\"API_URL\",\"value\":\"[redacted]\",\"secret\":false,\"updatedAt\":\"2026-12-20T10:00:00Z\"},{\"key\":\"DB_PIN\",\"value\":\"[redacted]\",\"secret\":true,\"updatedAt\":\"2026-12-20T10:00:00Z\"},{\"key\":\"LOG_LEVEL\",\"value\":\"[redacted]\",\"secret\":false,\"updatedAt\":\"2026-12-20T10:00:00Z\"},{\"key\":\"SIGNING_KEY\",\"value\":\"[redacted]\",\"secret\":true,\"updatedAt\":\"2026-12-20T10:00:00Z\"},{\"key\":\"REGION\",\"value\":\"[redacted]\",\"secret\":false,\"updatedAt\":\"2026-12-20T10:00:00Z\"}]}],\"variables\":[{\"key\":\"API_URL\",\"value\":\"[redacted]\",\"secret\":false,\"updatedAt\":\"2026-12-20T10:00:00Z\",\"environment\":{\"id\":\"e1\",\"name\":\"production\",\"deployKey\":\"[redacted]\"}},{\"key\":\"DB_PIN\",\"value\":\"[redacted]\",\"secret\":true,\"updatedAt\":\"2026-12-20T10:00:00Z\",\"environment\":{\"id\":\"e1\",\"name\":\"production\",\"deployKey\":\"[redacted]\"}},{\"key\":\"LOG_LEVEL\",\"value\":\"[redacted]\",\"secret\":false,\"updatedAt\":\"2026-12-20T10:00:00Z\",\"environment\":{\"id\":\"e1\",\"name\":\"production\",\"deployKey\":\"[redacted]\"}},{\"key\":\"SIGNING_KEY\",\"value\":\"[redacted]\",\"secret\":true,\"updatedAt\":\"2026-12-20T10:00:00Z\",\"environment\":{\"id\":\"e1\",\"name\":\"production\",\"deployKey\":\"[redacted]\"}},{\"key\":\"REGION\",\"value\":\"[redacted]\",\"secret\":false,\"updatedAt\":\"2026-12-20T10:00:00Z\",\"environment\":{\"id\":\"e1\",\"name\":\"production\",\"deployKey\":\"[redacted]\"}}],\"owner\":{\"id\":\"u1\",\"name\":\"Alice\",\"email\":\"alice@example.com\"}}]","exit":12}
+request 1: query($slug: String!) { project(slug: $slug) { id slug name pin ratio meta codes deployKey matrix environments { id name deployKey variables { key value secret note updatedAt } } variables { key value secret note updatedAt environment { id name deployKey } } owner { id name email } } }
+  variables: {"slug":"the"}
+
+## F17: an unknown field of a secret object
+$ orbit connection import --input-json -
+stdin: "{\"name\":\"n\",\"nmae\":1,\"url\":\"u\",\"auth\":{\"user\":\"u\",\"pin\":\"p\"}}"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input has no field nmae; it has auth, headers, name, url","exit":2}
+
+## F17: the server down, a word of the message as the slug
+$ orbit project get connection
+host: http://ADDR/graphql
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: dial tcp «closed»: connect: connection refused","exit":8}
+
+## F18: the help of a whole secret object
+$ orbit connection import --help
+exit: 0
+stdout:
+  | Import a connection as one object.
+  | 
+  | Usage:
+  |   orbit connection import [flags]
+  | 
+  | Flags:
+  |       --auth-json json                the whole AuthInput: JSON, @file or - for stdin
+  |       --auth-pin-stdin                (required) (secret: read from stdin)
+  |       --auth-tls-json json            the whole TlsInput: JSON, @file or - for stdin
+  |       --auth-tls-phrase-stdin         (secret: read from stdin)
+  |       --auth-tls-private-key-stdin    Private key of the client certificate. (required with another field of auth.tls) (secret: read from stdin)
+  |       --auth-tls-server-name string   
+  |       --auth-user string              (required)
+  |       --dry-run                       print the request and send nothing
+  |       --headers json                  a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
+  |   -h, --help                          help for import
+  |       --input-json json               the whole ConnectionInput: JSON, @file or - for stdin
+  |       --jq string                     jq expression over the answer
+  |       --json                          compact JSON (-o json on one line)
+  |       --name string                   (required)
+  |       --no-headers                    tables without a header row
+  |   -o, --output string                 output format: json, table, yaml
+  |       --select string                 GraphQL selection that replaces the default
+  |       --url string                    (required)
+
+## F20: a key in the endpoint's path
+$ orbit account show
+host: http://ADDR/k/«pathkey»/query
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: dial tcp «closed»: connect: connection refused","exit":8}
+
+## F8: a secret in another form: b64
+$ orbit account login --email a@x.c --pin-stdin
+server mode: echo-b64
+stdin: "«odd»"
+exit: 1
+stderr:
+  | {"code":"api_error","message":"refused: YUB4LmM= | [redacted]==","exit":1,"path":["x"]}
+request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
+  variables: {"email":"a@x.c","pin":"a\"b'c<d>&Secret1"}
+
+## F8: a secret in another form: hex
+$ orbit account login --email a@x.c --pin-stdin
+server mode: echo-hex
+stdin: "«odd»"
+exit: 1
+stderr:
+  | {"code":"api_error","message":"refused: 6140782e63 | [redacted]","exit":1,"path":["x"]}
+request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
+  variables: {"email":"a@x.c","pin":"a\"b'c<d>&Secret1"}
+
+## F8: a secret in another form: html
+$ orbit account login --email a@x.c --pin-stdin
+server mode: echo-html
+stdin: "«odd»"
+exit: 1
+stderr:
+  | {"code":"api_error","message":"refused: a@x.c | [redacted]","exit":1,"path":["x"]}
+request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
+  variables: {"email":"a@x.c","pin":"a\"b'c<d>&Secret1"}
+
+## F8: a secret in another form: upper
+$ orbit account login --email a@x.c --pin-stdin
+server mode: echo-upper
+stdin: "«odd»"
+exit: 1
+stderr:
+  | {"code":"api_error","message":"refused: A@X.C | [redacted]","exit":1,"path":["x"]}
+request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
+  variables: {"email":"a@x.c","pin":"a\"b'c<d>&Secret1"}
+
+## F8: a secret in another form: lower
+$ orbit account login --email a@x.c --pin-stdin
+server mode: echo-lower
+stdin: "«odd»"
+exit: 1
+stderr:
+  | {"code":"api_error","message":"refused: a@x.c | [redacted]","exit":1,"path":["x"]}
+request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
+  variables: {"email":"a@x.c","pin":"a\"b'c<d>&Secret1"}
+
+## F8: a secret in another form: trunc
+$ orbit account login --email a@x.c --pin-stdin
+server mode: echo-trunc
+stdin: "«odd»"
+exit: 1
+stderr:
+  | {"code":"api_error","message":"refused: a@x... | [redacted]...","exit":1,"path":["x"]}
+request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
+  variables: {"email":"a@x.c","pin":"a\"b'c<d>&Secret1"}
+
+## F8: a secret in another form: sq
+$ orbit account login --email a@x.c --pin-stdin
+server mode: echo-sq
+stdin: "«odd»"
+exit: 1
+stderr:
+  | {"code":"api_error","message":"refused: 'a@x.c' | '[redacted]'","exit":1,"path":["x"]}
+request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
+  variables: {"email":"a@x.c","pin":"a\"b'c<d>&Secret1"}
+
+## F8: a secret in another form: jj
+$ orbit account login --email a@x.c --pin-stdin
+server mode: echo-jj
+stdin: "«odd»"
+exit: 1
+stderr:
+  | {"code":"api_error","message":"refused: \"{\\\"email\\\":\\\"a@x.c\\\",\\\"pin\\\":\\\"[redacted]\\\"}\"","exit":1,"path":["x"]}
+request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
+  variables: {"email":"a@x.c","pin":"a\"b'c<d>&Secret1"}
+
+## F8: a tab turned into a space
+$ orbit account login --email a@x.c --pin-stdin
+server mode: echo-ws
+stdin: "«tabbed»"
+exit: 1
+stderr:
+  | {"code":"api_error","message":"refused: a@x.c | [redacted]","exit":1,"path":["x"]}
+request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
+  variables: {"email":"a@x.c","pin":"tab\there Secret9"}
+
+## ok: a dry run asks nothing and shows no secret
+$ orbit account login --email a@x.c --pin-stdin --dry-run
+stdin: "«ask»"
+exit: 0
+stdout:
+  | {"operation":"login","kind":"mutation","document":"mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }","variables":{"email":"a@x.c","pin":"[redacted]"},"confirm":"Sign a@x.c in?"}
+
+## ok: a whole secret object
+$ orbit connection import --input-json - --dry-run
+stdin: "{\"name\":\"n\",\"url\":\"http://u\",\"auth\":{\"user\":\"bob\",\"pin\":\"«pin»\",\"tls\":{\"privateKey\":\"«privkey»\",\"serverName\":\"sn\"}},\"headers\":[{\"name\":\"h\",\"value\":\"hv\"}]}"
+exit: 0
+stdout:
+  | {"operation":"importConnection","kind":"mutation","document":"mutation($input: ConnectionInput!) { importConnection(input: $input) { id name url } }","variables":{"input":{"auth":{"pin":"[redacted]","tls":{"privateKey":"[redacted]","serverName":"sn"},"user":"bob"},"headers":[{"name":"h","value":"hv"}],"name":"n","url":"http://u"}}}
+
+## ok: secret fields of an object
+$ orbit connection create --input-json - --dry-run
+stdin: "{\"name\":\"n\",\"url\":\"http://u\",\"auth\":{\"user\":\"bob\",\"pin\":\"«pin»\",\"tls\":{\"privateKey\":\"«privkey»\",\"serverName\":\"sn\"}},\"headers\":[{\"name\":\"h\",\"value\":\"hv\"}]}"
+exit: 0
+stdout:
+  | {"operation":"createConnection","kind":"mutation","document":"mutation($input: ConnectionInput!) { createConnection(input: $input) { id name url } }","variables":{"input":{"auth":{"pin":"[redacted]","tls":{"privateKey":"[redacted]","serverName":"sn"},"user":"bob"},"headers":[{"name":"h","value":"hv"}],"name":"n","url":"http://u"}}}
+
+## ok: api graphql
+$ orbit api graphql --dry-run --query 'mutation($i: ConnectionInput!){createConnection(input:$i){id}}' --var-stdin i
+stdin: "{\"name\":\"n\",\"url\":\"http://u\",\"auth\":{\"user\":\"bob\",\"pin\":\"«pin»\",\"tls\":{\"privateKey\":\"«privkey»\",\"serverName\":\"sn\"}},\"headers\":[{\"name\":\"h\",\"value\":\"hv\"}]}"
+exit: 0
+stdout:
+  | {"kind":"mutation","document":"mutation($i: ConnectionInput!){createConnection(input:$i){id}}","variables":{"i":{"name":"[redacted]","url":"[redacted]","auth":{"user":"[redacted]","pin":"[redacted]","tls":{"privateKey":"[redacted]","serverName":"[redacted]"}},"headers":[{"name":"[redacted]","value":"[redacted]"}]}}}
+
+## ok: a secret on argv
+$ orbit account login --email a --pin «pin»
+exit: 2
+stderr:
+  | {"code":"usage","message":"--pin is secret and cannot be given on the command line; use --pin-stdin or run on a terminal to be asked","exit":2}
+
+## ok: a secret on argv
+$ orbit account login --email a --pin=«pin»
+exit: 2
+stderr:
+  | {"code":"usage","message":"--pin is secret and cannot be given on the command line; use --pin-stdin or run on a terminal to be asked","exit":2}
+
+## ok: a secret on argv
+$ orbit account login --email a --pin-stdin=«pin»
+exit: 2
+stderr:
+  | {"code":"usage","message":"--pin-stdin takes no value: the secret is read from stdin","exit":2}
+
+## ok: a secret on argv
+$ orbit account login --email a --pin-stdin «pin»
+exit: 2
+stderr:
+  | {"code":"usage","message":"orbit account login takes 0 word(s), got 1","exit":2}
+
+## ok: a secret on argv
+$ orbit account login --email a --pasword «pin»
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --pasword","exit":2}
+
+## ok: a secret field inline
+$ orbit connection create --input-json '{"name":"n","url":"http://u","auth":{"user":"bob","pin":"«pin»","tls":{"privateKey":"«privkey»","serverName":"sn"}},"headers":[{"name":"h","value":"hv"}]}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json can hold a secret (auth.pin, auth.tls.phrase, auth.tls.privateKey): give it as @file or - for stdin","exit":2}
+
+## ok: a secret in --var
+$ orbit api graphql --query 'mutation($a: AuthInput!){createConnection(input:{name:"a",url:"b",auth:$a}){id}}' --var 'a={"user":"u","pin":"«pin»"}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--var a holds a secret; pass it with --var-stdin a","exit":2}
+
+## ok: a secret in --var
+$ orbit api graphql --query 'mutation($i: VariableInput!){setVariable(project:"a",input:$i){key}}' --var 'i={"key":"K","value":"«pin»"}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--var i holds a secret; pass it with --var-stdin i","exit":2}
+
+## ok: a secret in --var
+$ orbit api graphql --query 'mutation($i: JSON!){importCredentials(payload:$i){id}}' --var 'i={"key":"K","value":"«pin»"}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--var i holds a secret; pass it with --var-stdin i","exit":2}
+
+## ok: a panic in the sender
+$ orbit account login --email a@x.c --pin-stdin
+stdin: "«pin»"
+env: PANIC=send
+exit: 1
+stderr:
+  | {"code":"internal","message":"the program failed: {\"email\":\"a@x.c\",\"pin\":\"[redacted]\"} (the change was sent and may have run)","exit":1}
+
+## ok: a panic in a format
+$ orbit variable list --project a -o gofmt
+env: PANIC=fmt
+exit: 1
+stderr:
+  | {"code":"internal","message":"the program failed: [{\"key\":\"API_URL\",\"value\":\"[redacted]\",\"secret\":false,\"updatedAt\":\"2026-12-20T10:00:00Z\",\"environment\":{\"id\":\"e1\",\"name\":\"production\",\"deployKey\":\"[redacted]\"}},{\"key\":\"DB_PIN\",\"value\":\"[redacted]\",\"secret\":true,\"updatedAt\":\"2026-12-20T10:00:00Z\",\"environment\":{\"id\":\"e1\",\"name\":\"production\",\"deployKey\":\"[redacted]\"}},{\"key\":\"LOG_LEVEL\",\"value\":\"[redacted]\",\"secret\":false,\"updatedAt\":\"2026-12-20T10:00:00Z\",\"environment\":{\"id\":\"e1\",\"name\":\"production\",\"deployKey\":\"[redacted]\"}},{\"key\":\"SIGNING_KEY\",\"value\":\"[redacted]\",\"secret\":true,\"updatedAt\":\"2026-12-20T10:00:00Z\",\"environment\":{\"id\":\"e1\",\"name\":\"production\",\"deployKey\":\"[redacted]\"}},{\"key\":\"REGION\",\"value\":\"[redacted]\",\"secret\":false,\"updatedAt\":\"2026-12-20T10:00:00Z\",\"environment\":{\"id\":\"e1\",\"name\":\"production\",\"deployKey\":\"[redacted]\"}}]","exit":1}
+request 1: query($project: String!, $environment: String) { variables(project: $project, environment: $environment) { key value secret note updatedAt environment { id name deployKey } } }
+  variables: {"project":"a"}
+
+## ok: an app error holding a secret
+$ orbit credential rotate x --pin-stdin --how exit
+stdin: "«pin»"
+exit: 6
+stderr:
+  | {"code":"conflict","message":"pin [redacted] was used before","exit":6}
+
+## ok: an app error holding a secret
+$ orbit credential rotate x --pin-stdin --how err
+stdin: "«pin»"
+exit: 1
+stderr:
+  | {"code":"api_error","message":"bad pin \"[redacted]\"","exit":1}
+
+## ok: an app panic holding a secret
+$ orbit credential rotate x --pin-stdin --how panic
+stdin: "«pin»"
+exit: 1
+stderr:
+  | {"code":"internal","message":"the program failed: [redacted]","exit":1}
+
+## ok: an app error holding an answer's secret
+$ orbit probe exit
+exit: 6
+stderr:
+  | {"code":"conflict","message":"key [redacted] pin [redacted] codes [redacted]","exit":6}
+request 1: query($slug: String!) { project(slug: $slug) { id slug name pin ratio meta codes deployKey matrix environments { id name deployKey variables { key value secret note updatedAt } } variables { key value secret note updatedAt environment { id name deployKey } } owner { id name email } } }
+  variables: {"slug":"atlas"}
+
+## ok: an app panic holding an answer's secret
+$ orbit probe panic
+exit: 1
+stderr:
+  | {"code":"internal","message":"the program failed: [redacted]","exit":1}
+request 1: query($slug: String!) { project(slug: $slug) { id slug name pin ratio meta codes deployKey matrix environments { id name deployKey variables { key value secret note updatedAt } } variables { key value secret note updatedAt environment { id name deployKey } } owner { id name email } } }
+  variables: {"slug":"atlas"}
+
+## ok: a printed field by a secret's name
+$ orbit credential rotate x --pin-stdin --how print
+stdin: "«pin»"
+exit: 0
+stdout:
+  | {"email":"x","token":"••••••"}
+
+## ok: an alias that fakes the condition
+$ orbit api graphql --query '{variables(project:"a"){secret: key value}}'
+exit: 0
+stdout:
+  | {"variables":[{"secret":"API_URL","value":"••••••"},{"secret":"DB_PIN","value":"••••••"},{"secret":"LOG_LEVEL","value":"••••••"},{"secret":"SIGNING_KEY","value":"••••••"},{"secret":"REGION","value":"••••••"}]}
+request 1: {variables(project:"a"){secret: key value}}
+  variables: null
+
+## ok: one alias, two meanings
+$ orbit api graphql --query '{ a: project(slug:"a"){ v: name } b: project(slug:"b"){ v: deployKey } }'
+exit: 0
+stdout:
+  | {"a":{"v":"Atlas"},"b":{"v":"••••••"}}
+request 1: { a: project(slug:"a"){ v: name } b: project(slug:"b"){ v: deployKey } }
+  variables: null
+
+## ok: nested fragments, @include and aliases
+$ orbit api graphql --query 'query($x:Boolean!){ project(slug:"a"){ ...A @include(if:$x) } } fragment A on Project { ...B } fragment B on Project { z: deployKey environments { ...C } } fragment C on Environment { y: deployKey variables { x: value secret } }' --var x=true
+exit: 0
+stdout:
+  | {"project":{"z":"••••••","environments":[{"y":"••••••","variables":[{"x":"https://api.example.com","secret":false},{"x":"••••••","secret":true},{"x":"info","secret":false},{"x":"••••••","secret":true},{"x":"eu","secret":false}]}]}}
+request 1: query($x:Boolean!){ project(slug:"a"){ ...A @include(if:$x) } } fragment A on Project { ...B } fragment B on Project { z: deployKey environments { ...C } } fragment C on Environment { y: deployKey variables { x: value secret } }
+  variables: {"x":true}
+
+## ok: a union
+$ orbit api graphql --query '{ search(text:"x"){ ... on Note { v: value } ... on SshKey { p: privateKey } } }'
+exit: 0
+stdout:
+  | {"search":[{},{"p":"••••••"},{"v":"••••••"}]}
+request 1: { search(text:"x"){ ... on Note { v: value } ... on SshKey { p: privateKey } } }
+  variables: null
+
+## ok: an interface
+$ orbit api graphql --query '{ credential(id:"c2"){ t: token ... on SshKey { p: privateKey } } }'
+exit: 0
+stdout:
+  | {"credential":{"t":"••••••","p":"••••••"}}
+request 1: { credential(id:"c2"){ t: token ... on SshKey { p: privateKey } } }
+  variables: null
+
+## ok: root aliases
+$ orbit api graphql --query '{ recoveryCodes r: recoveryCodes }'
+exit: 0
+stdout:
+  | {"recoveryCodes":["••••••","••••••"],"r":["••••••","••••••"]}
+request 1: { recoveryCodes r: recoveryCodes }
+  variables: null
+
+## ok: --jq cannot take a secret apart
+$ orbit api graphql --query 'mutation{ createToken(label:"x"){ token } }' --jq '.createToken.token|explode|implode'
+exit: 0
+stdout:
+  | "••••••"
+request 1: mutation{ createToken(label:"x"){ token } }
+  variables: null
+
+## ok: a token in a table is masked
+$ orbit token create --label x -o table
+env: AGENT=1
+exit: 0
+stdout:
+  | ID  LABEL  TOKEN   CREATED
+  | c1  x      ••••••  22d ago
+request 1: mutation($label: String!, $scopes: [String!]) { createToken(label: $label, scopes: $scopes) { id label token createdAt scopes } }
+  variables: {"label":"x"}
+
+## ok: a partial answer, a masked root field
+$ orbit api graphql --query '{masterKey}'
+server mode: partial
+exit: 11
+stdout:
+  | {"masterKey":"••••••"}
+stderr:
+  | {"code":"row","message":"a row holds [redacted]","exit":11,"path":["x"]}
+request 1: {masterKey}
+  variables: null
+
+## ok: a partial answer, numeric secrets
+$ orbit project get a
+server mode: partial-num
+exit: 11
+stdout:
+  | {"id":"p1","slug":"a","name":"Atlas","pin":"••••••","ratio":"••••••","meta":"••••••","codes":["••••••","••••••"],"deployKey":"••••••","matrix":[["••••••"]],"environments":[{"id":"e1","name":"production","deployKey":"••••••","variables":[{"key":"API_URL","value":"https://api.example.com","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"DB_PIN","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"LOG_LEVEL","value":"info","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"SIGNING_KEY","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"REGION","value":"eu","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z"}]}],"variables":[{"key":"API_URL","value":"https://api.example.com","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"DB_PIN","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"LOG_LEVEL","value":"info","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"SIGNING_KEY","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"REGION","value":"eu","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}}],"owner":{"id":"u1","name":"Alice","email":"alice@example.com"}}
+stderr:
+  | {"code":"row","message":"pin [redacted] ratio [redacted] vars {\"slug\":\"a\"}","exit":11,"path":["x"]}
+request 1: query($slug: String!) { project(slug: $slug) { id slug name pin ratio meta codes deployKey matrix environments { id name deployKey variables { key value secret note updatedAt } } variables { key value secret note updatedAt environment { id name deployKey } } owner { id name email } } }
+  variables: {"slug":"a"}
+
+## ok: the mask mode over --show-secrets
+$ orbit project get a --show-secrets
+env: AGENT=1
+exit: 0
+stdout:
+  | {"id":"p1","slug":"a","name":"Atlas","pin":"••••••","ratio":"••••••","meta":"••••••","codes":["••••••","••••••"],"deployKey":"••••••","matrix":[["••••••"]],"environments":[{"id":"e1","name":"production","deployKey":"••••••","variables":[{"key":"API_URL","value":"https://api.example.com","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"DB_PIN","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"LOG_LEVEL","value":"info","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"SIGNING_KEY","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"REGION","value":"eu","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z"}]}],"variables":[{"key":"API_URL","value":"https://api.example.com","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"DB_PIN","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"LOG_LEVEL","value":"info","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"SIGNING_KEY","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"REGION","value":"eu","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}}],"owner":{"id":"u1","name":"Alice","email":"alice@example.com"}}
+request 1: query($slug: String!) { project(slug: $slug) { id slug name pin ratio meta codes deployKey matrix environments { id name deployKey variables { key value secret note updatedAt } } variables { key value secret note updatedAt environment { id name deployKey } } owner { id name email } } }
+  variables: {"slug":"a"}
+
+## ok: the mask mode over --show-secrets
+$ orbit api graphql --query '{masterKey}' --show-secrets
+env: AGENT=1
+exit: 0
+stdout:
+  | {"masterKey":"••••••"}
+request 1: {masterKey}
+  variables: null
+
+## ok: the mask mode over SecretsShow
+$ orbit variable export --project a
+env: AGENT=1
++ -f dotenv
+  exit 0
+  | API_URL=https://api.example.com
+  | DB_PIN='••••••'
+  | LOG_LEVEL=info
+  | SIGNING_KEY='••••••'
+  | REGION=eu
+  request 1 variables: {"project":"a"}
++ -f shell
+  exit 0
+  | export API_URL='https://api.example.com'
+  | export DB_PIN='••••••'
+  | export LOG_LEVEL='info'
+  | export SIGNING_KEY='••••••'
+  | export REGION='eu'
+  request 1 variables: {"project":"a"}
++ -f plain
+  exit 0
+  | API_URL=https://api.example.com
+  | DB_PIN=••••••
+  | LOG_LEVEL=info
+  | SIGNING_KEY=••••••
+  | REGION=eu
+  request 1 variables: {"project":"a"}
++ -f json
+  exit 0
+  | {"API_URL":"https://api.example.com","DB_PIN":"••••••","LOG_LEVEL":"info","SIGNING_KEY":"••••••","REGION":"eu"}
+  request 1 variables: {"project":"a"}
++ -f yaml
+  exit 0
+  | API_URL: "https://api.example.com"
+  | DB_PIN: "••••••"
+  | LOG_LEVEL: "info"
+  | SIGNING_KEY: "••••••"
+  | REGION: "eu"
+  request 1 variables: {"project":"a"}
++ -f table
+  exit 0
+  | KEY          VALUE                    SECRET  NOTE  UPDATED
+  | API_URL      https://api.example.com  false         3d ago
+  | DB_PIN       ••••••                   true          3d ago
+  | LOG_LEVEL    info                     false         3d ago
+  | SIGNING_KEY  ••••••                   true          3d ago
+  | REGION       eu                       false         3d ago
+  request 1 variables: {"project":"a"}
+
+## ok: SecretsShow prints for a person
+$ orbit variable export --project a
+exit: 0
+stdout:
+  | API_URL=https://api.example.com
+  | DB_PIN=«DBPASS»
+  | LOG_LEVEL=info
+  | SIGNING_KEY=«SIGN»
+  | REGION=eu
+request 1: query($project: String!) { exportVariables(project: $project) { key value secret note updatedAt environment { id name deployKey } } }
+  variables: {"project":"a"}
+
+## ok: a prompt
+$ orbit account login --email a@x.c
+tty: in,out,err
+stdin: "«pin»\n"
+exit: 0
+stdout:
+  | {
+  |   "id": "s1",
+  |   "token": "••••••",
+  |   "person": {
+  |     "id": "u1",
+  |     "name": "Alice",
+  |     "email": "alice@example.com"
+  |   }
+  | }
+stderr:
+  | pin:  ⏎(no newline)
+request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
+  variables: {"email":"a@x.c","pin":"«pin»"}
+
+## ok: a prompt, an empty line
+$ orbit account login --email a@x.c
+tty: in,out,err
+stdin: "\n"
+exit: 2
+stderr:
+  | pin: orbit: nothing was typed for: pin
+  | {"code":"usage","message":"nothing was typed for: pin","exit":2}
+
+## ok: a prompt, no input
+$ orbit account login --email a@x.c
+tty: in,out,err
+exit: 2
+stderr:
+  | pin: 
+  | orbit: nothing was typed for: pin
+  | {"code":"usage","message":"nothing was typed for: pin","exit":2}
+
+## ok: no prompt with --json
+$ orbit account login --email a@x.c --json
+tty: in,out,err
+exit: 2
+stderr:
+  | orbit: there is no terminal to ask for pin; pass it with --pin-stdin
+  | {"code":"usage","message":"there is no terminal to ask for pin; pass it with --pin-stdin","exit":2}
+
+## ok: no prompt with -o json
+$ orbit account login --email a@x.c -o json
+tty: in,out,err
+exit: 2
+stderr:
+  | orbit: there is no terminal to ask for pin; pass it with --pin-stdin
+  | {"code":"usage","message":"there is no terminal to ask for pin; pass it with --pin-stdin","exit":2}
+
+## ok: no prompt in the mask mode
+$ orbit account login --email a@x.c
+tty: in,out,err
+env: AGENT=1
+exit: 2
+stderr:
+  | orbit: there is no terminal to ask for pin; pass it with --pin-stdin
+  | {"code":"usage","message":"there is no terminal to ask for pin; pass it with --pin-stdin","exit":2}
+
+## ok: a pin in the endpoint
+$ orbit account show
+host: http://USERINFO(user,«hostpw»)ADDR
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: dial tcp «closed»: connect: connection refused","exit":8}
+
+## ok: a key in the endpoint's query
+$ orbit account show
+host: http://ADDR/query?key=«qskey»
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: dial tcp «closed»: connect: connection refused","exit":8}
+
+## ok: a token the transport refuses
+$ orbit account show
+env: BADTOKEN=1
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: net/http: invalid header field value for \"Authorization\"","exit":8}
+
+## ok: --jq has no environment and no way to print a masked value
+$ orbit project get a
++ --jq env
+  exit 0
+  | {}
+  request 1 variables: {"slug":"a"}
++ --jq '$ENV.HOME'
+  exit 0
+  | null
+  request 1 variables: {"slug":"a"}
++ --jq 'error(.deployKey)'
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: the expression raised an error","exit":12}
+  request 1 variables: {"slug":"a"}
++ --jq 'error(.name)'
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: the expression raised an error","exit":12}
+  request 1 variables: {"slug":"a"}
++ --jq '.deployKey|halt_error'
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: the expression raised an error","exit":12}
+  request 1 variables: {"slug":"a"}
++ --jq '.name|halt_error'
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: the expression raised an error","exit":12}
+  request 1 variables: {"slug":"a"}
++ --jq '.name|tonumber'
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: tonumber cannot be applied to","exit":12}
+  request 1 variables: {"slug":"a"}
++ --jq '.deployKey|tonumber' --show-secrets
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: tonumber cannot be applied to","exit":12}
+  request 1 variables: {"slug":"a"}
++ --jq 'error(.deployKey)' --show-secrets
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: the expression raised an error","exit":12}
+  request 1 variables: {"slug":"a"}
++ --jq '.deployKey|@base64'
+  exit 0
+  | "4oCi4oCi4oCi4oCi4oCi4oCi"
+  request 1 variables: {"slug":"a"}
+
+## ok: a missing field of a list item
+$ orbit connection create --input-json -
+stdin: "{\"name\":\"n\",\"url\":\"u\",\"auth\":{\"user\":\"u\",\"pin\":\"«pin»\"},\"headers\":[{\"name\":\"h\"}]}"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.headers[0].value is missing","exit":2}
+
+## ok: an optional object given empty
+$ orbit connection create --input-json -
+stdin: "{\"name\":\"n\",\"url\":\"u\",\"auth\":{\"user\":\"u\",\"pin\":\"«pin»\",\"tls\":{}}}"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.auth.tls.privateKey is missing","exit":2}
+
+## ok: two readers of stdin
+$ orbit connection create --name pg --url u --auth-user app --auth-pin-stdin --auth-tls-private-key-stdin
+stdin: "«pin»"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--auth-pin-stdin and --auth-tls-private-key-stdin both read stdin; give one of them another way","exit":2}
+
+## ok: the end of the line is not part of a secret
+$ orbit account login --email a --pin-stdin
++  stdin "«pin»\n"
+  exit 0
+  | {"id":"s1","token":"••••••","person":{"id":"u1","name":"Alice","email":"alice@example.com"}}
+  request 1 variables: {"email":"a","pin":"«pin»"}
++  stdin "«pin»\r\n"
+  exit 0
+  | {"id":"s1","token":"••••••","person":{"id":"u1","name":"Alice","email":"alice@example.com"}}
+  request 1 variables: {"email":"a","pin":"«pin»"}
++  stdin " «pin» x \n"
+  exit 0
+  | {"id":"s1","token":"••••••","person":{"id":"u1","name":"Alice","email":"alice@example.com"}}
+  request 1 variables: {"email":"a","pin":" «pin» x "}
++  stdin "«pin»\n34\n"
+  exit 0
+  | {"id":"s1","token":"••••••","person":{"id":"u1","name":"Alice","email":"alice@example.com"}}
+  request 1 variables: {"email":"a","pin":"«pin»\n34"}
+
+## task: list the project slugs
+$ orbit project list --jq '[.[].slug]'
+exit: 0
+stdout:
+  | ["atlas","borealis"]
+request 1: query { projects { id slug name pin ratio meta codes deployKey matrix environments { id name deployKey variables { key value secret note updatedAt } } variables { key value secret note updatedAt environment { id name deployKey } } owner { id name email } } }
+  variables: null
+
+## task: one variable
+$ orbit variable get --project atlas --key LOG_LEVEL --jq .value
+exit: 0
+stdout:
+  | "info"
+request 1: query($project: String!, $key: String!) { variable(project: $project, key: $key) { key value secret note updatedAt environment { id name deployKey } } }
+  variables: {"key":"LOG_LEVEL","project":"atlas"}
+
+## task: set a variable with a note
+$ orbit variable set --project atlas --input-json - --note rotated --yes
+stdin: "{\"key\":\"DB_PIN\",\"value\":\"«newsecret»\"}"
+exit: 0
+stdout:
+  | {"key":"DB_PIN","value":"••••••","secret":true,"note":"rotated","updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}}
+request 1: mutation($project: String!, $input: VariableInput!) { setVariable(project: $project, input: $input) { key value secret note updatedAt environment { id name deployKey } } }
+  variables: {"input":{"key":"DB_PIN","note":"rotated","value":"«newsecret»"},"project":"atlas"}
+
+## task: both ways of the secret
+$ orbit variable set --project atlas --key K --input-json @«tmp»/in.json --value-stdin --yes
+stdin: "«newsecret»"
+exit: 0
+stdout:
+  | {"key":"K","value":"••••••","secret":true,"note":"x","updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}}
+request 1: mutation($project: String!, $input: VariableInput!) { setVariable(project: $project, input: $input) { key value secret note updatedAt environment { id name deployKey } } }
+  variables: {"input":{"key":"K","note":"x","value":"«newsecret»"},"project":"atlas"}
+
+## task: a connection without its private key
+$ orbit connection create --name pg --url u --auth-user app --auth-pin-stdin --auth-tls-server-name sn
+stdin: "«pin»"
+exit: 2
+stderr:
+  | {"code":"usage","message":"input.auth.tls.privateKey is missing","exit":2}
+
+## task: a connection with tls
+$ orbit connection create --input-json - --name pg
+stdin: "{\"url\":\"postgres://db\",\"auth\":{\"user\":\"app\",\"pin\":\"«pin»\",\"tls\":{\"privateKey\":\"«privkey»\"}}}"
+exit: 0
+stdout:
+  | {"id":"k1","name":"pg","url":"postgres://db"}
+request 1: mutation($input: ConnectionInput!) { createConnection(input: $input) { id name url } }
+  variables: {"input":{"auth":{"pin":"«pin»","tls":{"privateKey":"«privkey»"},"user":"app"},"name":"pg","url":"postgres://db"}}
+
+## task: invite an admin
+$ orbit person invite --email bob@example.com --role admin
+exit: 0
+stdout:
+  | {"id":"u1","name":"Alice","email":"alice@example.com"}
+request 1: mutation($email: String!, $role: Role! = MEMBER) { invitePerson(email: $email, role: $role) { id name email } }
+  variables: {"email":"bob@example.com","role":"ADMIN"}
+
+## task: invite
+$ orbit person invite --email bob@example.com
+exit: 0
+stdout:
+  | {"id":"u1","name":"Alice","email":"alice@example.com"}
+request 1: mutation($email: String!, $role: Role! = MEMBER) { invitePerson(email: $email, role: $role) { id name email } }
+  variables: {"email":"bob@example.com"}
+
+## task: delete a variable
+$ orbit variable delete OLD --project atlas --yes
+exit: 0
+stdout:
+  | true
+request 1: mutation($project: String!, $key: String!) { deleteVariable(project: $project, key: $key) }
+  variables: {"key":"OLD","project":"atlas"}
+
+## task: count the secrets
+$ orbit variable list --project atlas --jq 'map(select(.secret))|length'
+exit: 0
+stdout:
+  | 2
+request 1: query($project: String!, $environment: String) { variables(project: $project, environment: $environment) { key value secret note updatedAt environment { id name deployKey } } }
+  variables: {"project":"atlas"}
+
+## task: every key
+$ orbit variable page --project atlas --all --jq '[.[].key]'
+exit: 0
+stdout:
+  | ["API_URL","DB_PIN","LOG_LEVEL","SIGNING_KEY","REGION"]
+request 1: query($project: String!, $first: Int, $after: String) { variablePage(project: $project, first: $first, after: $after) { nodes { key value secret note updatedAt environment { id name deployKey } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2,"project":"atlas"}
+request 2: query($project: String!, $first: Int, $after: String) { variablePage(project: $project, first: $first, after: $after) { nodes { key value secret note updatedAt environment { id name deployKey } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"2","first":2,"project":"atlas"}
+request 3: query($project: String!, $first: Int, $after: String) { variablePage(project: $project, first: $first, after: $after) { nodes { key value secret note updatedAt environment { id name deployKey } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"4","first":2,"project":"atlas"}
+
+## task: a token
+$ orbit token create --label ci --scopes read --scopes write --jq .token
+exit: 0
+stdout:
+  | "«APITOK»"
+request 1: mutation($label: String!, $scopes: [String!]) { createToken(label: $label, scopes: $scopes) { id label token createdAt scopes } }
+  variables: {"label":"ci","scopes":["read","write"]}
+
+## task: rotate a pin
+$ orbit credential rotate alice@example.com --pin-stdin --yes
+stdin: "«pin»"
+exit: 0
+stdout:
+  | {"id":"s1","token":"••••••","person":{"id":"u1","name":"Alice","email":"alice@example.com"}}
+request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
+  variables: {"email":"alice@example.com","pin":"«pin»"}
+
+## task: a query of its own
+$ orbit api graphql --query 'query($s:String!){project(slug:$s){id owner{name}}}' --var s=atlas
+exit: 0
+stdout:
+  | {"project":{"id":"p1","owner":{"name":"Alice"}}}
+request 1: query($s:String!){project(slug:$s){id owner{name}}}
+  variables: {"s":"atlas"}
+
+## task: preview a delete
+$ orbit project delete atlas --dry-run
+exit: 0
+stdout:
+  | {"operation":"deleteProject","kind":"mutation","document":"mutation($slug: String!) { deleteProject(slug: $slug) }","variables":{"slug":"atlas"},"confirm":"Delete project atlas?"}
+
+## task: a missing project
+$ orbit project get nope
+exit: 5
+stderr:
+  | {"code":"not_found","message":"project get found nothing","exit":5}
+request 1: query($slug: String!) { project(slug: $slug) { id slug name pin ratio meta codes deployKey matrix environments { id name deployKey variables { key value secret note updatedAt } } variables { key value secret note updatedAt environment { id name deployKey } } owner { id name email } } }
+  variables: {"slug":"nope"}
+
+## task: set a pin
+$ orbit project set-pin atlas --pin-stdin --select id
+stdin: "1234"
+exit: 0
+stdout:
+  | {"id":"p1"}
+request 1: mutation($slug: String!, $pin: String!) { setPin(slug: $slug, pin: $pin) { id } }
+  variables: {"pin":"1234","slug":"atlas"}
+
+## task: import credentials
+$ orbit credential import --payload - --label x
+stdin: "{\"a\":1}"
+exit: 0
+stdout:
+  | [{"id":"c1","label":"ci","token":"••••••","createdAt":"2026-12-01T00:00:00Z","scopes":["read"]}]
+request 1: mutation($payload: JSON!, $label: String) { importCredentials(payload: $payload, label: $label) { id label token createdAt scopes } }
+  variables: {"label":"x","payload":{"a":1}}
+

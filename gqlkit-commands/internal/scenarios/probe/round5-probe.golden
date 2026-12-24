@@ -1,0 +1,1061 @@
+# Scenario round5-probe: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   cur (cur): cursor
+  |   num (num): page
+  |   num-more (numMore): page
+  |   num-short (numShort): page
+  |   num-str (numStr): page
+  |   off (off): offset
+  |   off-in (offIn): offset
+  |   off-obj (offObj): offset
+  |   relay (relay): relay
+  |   relay-edges (relayEdges): relay
+  | not paged (fetched once, as the server answers):
+  |   colors (colors)
+  |   deep (deep)
+  |   hits (hits)
+  |   item-grid (itemGrid)
+  |   items (items)
+  |   matrix (matrix)
+  |   nodes (nodes)
+  |   strs (strs)
+  |   times (times)
+  | changes that run without asking:
+  |   del-null (delNull)
+  |   login (login)
+  |   put (put)
+  |   put-many (putMany)
+  |   put-matrix (putMatrix)
+  |   put-opt (putOpt)
+  |   put-req (putReq)
+
+## F51: yaml keeps "a\r\nb"
+$ probe item 1 -o yaml
+server answers: {"data":{"item":{"id":"1","name":"a\r\nb"}}}
+exit: 0
+stdout:
+  | id: "1"
+  | name: "a\r\nb"
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## F51: yaml keeps "\n"
+$ probe item 1 -o yaml
+server answers: {"data":{"item":{"id":"1","name":"\n"}}}
+exit: 0
+stdout:
+  | id: "1"
+  | name: "\n"
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## F51: yaml keeps "  x\ny"
+$ probe item 1 -o yaml
+server answers: {"data":{"item":{"id":"1","name":"  x\ny"}}}
+exit: 0
+stdout:
+  | id: "1"
+  | name: "  x\ny"
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## F51: yaml keeps "\n  a\n b"
+$ probe item 1 -o yaml
+server answers: {"data":{"item":{"id":"1","name":"\n  a\n b"}}}
+exit: 0
+stdout:
+  | id: "1"
+  | name: "\n  a\n b"
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## F51: yaml keeps "? a"
+$ probe item 1 -o yaml
+server answers: {"data":{"item":{"id":"1","name":"? a"}}}
+exit: 0
+stdout:
+  | id: "1"
+  | name: "? a"
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## F51: yaml keeps "\t"
+$ probe item 1 -o yaml
+server answers: {"data":{"item":{"id":"1","name":"\t"}}}
+exit: 0
+stdout:
+  | id: "1"
+  | name: "\t"
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## F51: yaml keeps ".inf"
+$ probe item 1 -o yaml
+server answers: {"data":{"item":{"id":"1","name":".inf"}}}
+exit: 0
+stdout:
+  | id: "1"
+  | name: ".inf"
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## F51: yaml keeps ".nan"
+$ probe item 1 -o yaml
+server answers: {"data":{"item":{"id":"1","name":".nan"}}}
+exit: 0
+stdout:
+  | id: "1"
+  | name: ".nan"
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## F51: yaml keeps "\x1b[31m"
+$ probe item 1 -o yaml
+server answers: {"data":{"item":{"id":"1","name":"\u001b[31m"}}}
+exit: 0
+stdout:
+  | id: "1"
+  | name: "\u001b[31m"
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## F51: yaml keeps "12:30:45"
+$ probe item 1 -o yaml
+server answers: {"data":{"item":{"id":"1","name":"12:30:45"}}}
+exit: 0
+stdout:
+  | id: "1"
+  | name: "12:30:45"
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## F51: yaml keeps "a:"
+$ probe item 1 -o yaml
+server answers: {"data":{"item":{"id":"1","name":"a:"}}}
+exit: 0
+stdout:
+  | id: "1"
+  | name: "a:"
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## F51: yaml keeps "- a"
+$ probe item 1 -o yaml
+server answers: {"data":{"item":{"id":"1","name":"- a"}}}
+exit: 0
+stdout:
+  | id: "1"
+  | name: "- a"
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## F51: yaml keeps "null"
+$ probe item 1 -o yaml
+server answers: {"data":{"item":{"id":"1","name":"null"}}}
+exit: 0
+stdout:
+  | id: "1"
+  | name: "null"
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## F51: yaml keeps "line one\r\nline two"
+$ probe item 1 -o yaml
+server answers: {"data":{"item":{"id":"1","name":"line one\r\nline two"}}}
+exit: 0
+stdout:
+  | id: "1"
+  | name: "line one\r\nline two"
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## F51: a key with a line break
+$ probe json --jq . -o yaml
+server answers: {"data":{"json":{"a\nb":1}}}
+exit: 0
+stdout:
+  | "a\nb": 1
+request 1: query { json }
+  variables: null
+
+## F52: several results are several documents
+$ probe items --jq '.[]' -o yaml
+server answers: {"data":{"items":[{"id":"1","name":"a"},{"id":"2","name":"b"}]}}
+exit: 0
+stdout:
+  | id: "1"
+  | name: a
+  | ---
+  | id: "2"
+  | name: b
+request 1: query { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: null
+
+## F52: of a paged command
+$ probe relay --limit 2 --jq '.[]' -o yaml
+exit: 0
+stdout:
+  | active: null
+  | at: null
+  | big: null
+  | color: null
+  | day: null
+  | dim: null
+  | id: i1
+  | meta: null
+  | name: Item 1
+  | owner: null
+  | owners: null
+  | price: null
+  | tags: null
+  | ---
+  | active: null
+  | at: null
+  | big: null
+  | color: null
+  | day: null
+  | dim: null
+  | id: i2
+  | meta: null
+  | name: Item 2
+  | owner: null
+  | owners: null
+  | price: null
+  | tags: null
+request 1: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":2}
+
+## F60: a null page after one that claimed more
+$ probe relay --all
+server answers: {"data":{"relay":{"nodes":[{"id":"1","name":"n1"}],"pageInfo":{"hasNextPage":true,"endCursor":"a"}}}}
+server answers: {"data":{"relay":null}}
+exit: 11
+stdout:
+  | {"id":"1","name":"n1"}
+stderr:
+  | {"code":"paging_cut","message":"the server said that more items follow and gave no page there; stopped after 1","exit":11}
+request 1: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":10}
+request 2: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"a","first":10}
+
+## F60: the cursor style
+$ probe cur --all
+server answers: {"data":{"cur":{"items":[{"id":"1","name":"n1"}],"nextCursor":"a"}}}
+server answers: {"data":{"cur":null}}
+exit: 11
+stdout:
+  | {"id":"1","name":"n1"}
+stderr:
+  | {"code":"paging_cut","message":"the server said that more items follow and gave no page there; stopped after 1","exit":11}
+request 1: query($limit: Int, $after: String, $tag: String) { cur(limit: $limit, after: $after, tag: $tag) { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } nextCursor total } }
+  variables: {"limit":10}
+request 2: query($limit: Int, $after: String, $tag: String) { cur(limit: $limit, after: $after, tag: $tag) { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } nextCursor total } }
+  variables: {"after":"a","limit":10}
+
+## F60: a null hasNextPage
+$ probe relay --all
+server answers: {"data":{"relay":{"nodes":[{"id":"1","name":"n1"}],"pageInfo":{"hasNextPage":null,"endCursor":"x"}}}}
+server answers: {"data":{"relay":{"nodes":[{"id":"2","name":"n2"}],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data.pageInfo.hasNextPage is null, and must not be","exit":1}
+request 1: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":10}
+
+## F60: a full page with a null total
+$ probe num --all
+server answers: {"data":{"num":{"rows":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"},{"id":"4","name":"n4"},{"id":"5","name":"n5"},{"id":"6","name":"n6"},{"id":"7","name":"n7"},{"id":"8","name":"n8"},{"id":"9","name":"n9"},{"id":"10","name":"n10"}],"totalPages":null}}}
+server answers: {"data":{"num":{"rows":[{"id":"11","name":"n11"}],"totalPages":null}}}
+server answers: {"data":{"num":{"rows":[],"totalPages":null}}}
+exit: 0
+stdout:
+  | {"id":"1","name":"n1"}
+  | {"id":"2","name":"n2"}
+  | {"id":"3","name":"n3"}
+  | {"id":"4","name":"n4"}
+  | {"id":"5","name":"n5"}
+  | {"id":"6","name":"n6"}
+  | {"id":"7","name":"n7"}
+  | {"id":"8","name":"n8"}
+  | {"id":"9","name":"n9"}
+  | {"id":"10","name":"n10"}
+  | {"id":"11","name":"n11"}
+request 1: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
+  variables: {"page":1,"perPage":10}
+request 2: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
+  variables: {"page":2,"perPage":10}
+request 3: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
+  variables: {"page":3,"perPage":10}
+
+## F60: a full page with a null parent of hasNext
+$ probe num-more --all
+server answers: {"data":{"numMore":{"rows":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"},{"id":"4","name":"n4"},{"id":"5","name":"n5"},{"id":"6","name":"n6"},{"id":"7","name":"n7"},{"id":"8","name":"n8"},{"id":"9","name":"n9"},{"id":"10","name":"n10"}],"meta":null}}}
+server answers: {"data":{"numMore":{"rows":[{"id":"11","name":"n11"}],"meta":null}}}
+server answers: {"data":{"numMore":{"rows":[],"meta":null}}}
+exit: 0
+stdout:
+  | {"id":"1","name":"n1"}
+  | {"id":"2","name":"n2"}
+  | {"id":"3","name":"n3"}
+  | {"id":"4","name":"n4"}
+  | {"id":"5","name":"n5"}
+  | {"id":"6","name":"n6"}
+  | {"id":"7","name":"n7"}
+  | {"id":"8","name":"n8"}
+  | {"id":"9","name":"n9"}
+  | {"id":"10","name":"n10"}
+  | {"id":"11","name":"n11"}
+request 1: query($page: Int, $perPage: Int) { numMore(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
+  variables: {"page":0,"perPage":10}
+request 2: query($page: Int, $perPage: Int) { numMore(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
+  variables: {"page":1,"perPage":10}
+request 3: query($page: Int, $perPage: Int) { numMore(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
+  variables: {"page":2,"perPage":10}
+
+## F60: a null page after a known total
+$ probe num --all
+server answers: {"data":{"num":{"rows":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"},{"id":"4","name":"n4"},{"id":"5","name":"n5"},{"id":"6","name":"n6"},{"id":"7","name":"n7"},{"id":"8","name":"n8"},{"id":"9","name":"n9"},{"id":"10","name":"n10"}],"totalPages":3}}}
+server answers: {"data":{"num":null}}
+exit: 11
+stdout:
+  | {"id":"1","name":"n1"}
+  | {"id":"2","name":"n2"}
+  | {"id":"3","name":"n3"}
+  | {"id":"4","name":"n4"}
+  | {"id":"5","name":"n5"}
+  | {"id":"6","name":"n6"}
+  | {"id":"7","name":"n7"}
+  | {"id":"8","name":"n8"}
+  | {"id":"9","name":"n9"}
+  | {"id":"10","name":"n10"}
+stderr:
+  | {"code":"paging_cut","message":"the server said that more items follow and gave no page there; stopped after 10","exit":11}
+request 1: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
+  variables: {"page":1,"perPage":10}
+request 2: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
+  variables: {"page":2,"perPage":10}
+
+## F53: a number spelled another way
+$ probe opt --f .5
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $t: DateTime, $d: Date, $big: BigInt, $dec: Decimal, $j: JSON, $slug: Slug, $ss: [String!], $sn: [String], $ii: [Int!], $ff: [Float!], $bb: [Boolean!], $ee: [Color!], $ids: [ID!], $tt: [DateTime!], $dd: [Date!], $bigs: [BigInt!], $jj: [JSON], $grid: [[Int!]!], $sgrid: [[String]], $egrid: [[Color!]!]) { opt(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, t: $t, d: $d, big: $big, dec: $dec, j: $j, slug: $slug, ss: $ss, sn: $sn, ii: $ii, ff: $ff, bb: $bb, ee: $ee, ids: $ids, tt: $tt, dd: $dd, bigs: $bigs, jj: $jj, grid: $grid, sgrid: $sgrid, egrid: $egrid) }
+  variables: {"f":0.5}
+
+## F53: a number spelled another way
+$ probe opt --f 5.
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $t: DateTime, $d: Date, $big: BigInt, $dec: Decimal, $j: JSON, $slug: Slug, $ss: [String!], $sn: [String], $ii: [Int!], $ff: [Float!], $bb: [Boolean!], $ee: [Color!], $ids: [ID!], $tt: [DateTime!], $dd: [Date!], $bigs: [BigInt!], $jj: [JSON], $grid: [[Int!]!], $sgrid: [[String]], $egrid: [[Color!]!]) { opt(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, t: $t, d: $d, big: $big, dec: $dec, j: $j, slug: $slug, ss: $ss, sn: $sn, ii: $ii, ff: $ff, bb: $bb, ee: $ee, ids: $ids, tt: $tt, dd: $dd, bigs: $bigs, jj: $jj, grid: $grid, sgrid: $sgrid, egrid: $egrid) }
+  variables: {"f":5}
+
+## F53: a number spelled another way
+$ probe opt --f +1.5
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $t: DateTime, $d: Date, $big: BigInt, $dec: Decimal, $j: JSON, $slug: Slug, $ss: [String!], $sn: [String], $ii: [Int!], $ff: [Float!], $bb: [Boolean!], $ee: [Color!], $ids: [ID!], $tt: [DateTime!], $dd: [Date!], $bigs: [BigInt!], $jj: [JSON], $grid: [[Int!]!], $sgrid: [[String]], $egrid: [[Color!]!]) { opt(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, t: $t, d: $d, big: $big, dec: $dec, j: $j, slug: $slug, ss: $ss, sn: $sn, ii: $ii, ff: $ff, bb: $bb, ee: $ee, ids: $ids, tt: $tt, dd: $dd, bigs: $bigs, jj: $jj, grid: $grid, sgrid: $sgrid, egrid: $egrid) }
+  variables: {"f":1.5}
+
+## F53: a number spelled another way
+$ probe opt --f 007
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $t: DateTime, $d: Date, $big: BigInt, $dec: Decimal, $j: JSON, $slug: Slug, $ss: [String!], $sn: [String], $ii: [Int!], $ff: [Float!], $bb: [Boolean!], $ee: [Color!], $ids: [ID!], $tt: [DateTime!], $dd: [Date!], $bigs: [BigInt!], $jj: [JSON], $grid: [[Int!]!], $sgrid: [[String]], $egrid: [[Color!]!]) { opt(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, t: $t, d: $d, big: $big, dec: $dec, j: $j, slug: $slug, ss: $ss, sn: $sn, ii: $ii, ff: $ff, bb: $bb, ee: $ee, ids: $ids, tt: $tt, dd: $dd, bigs: $bigs, jj: $jj, grid: $grid, sgrid: $sgrid, egrid: $egrid) }
+  variables: {"f":7}
+
+## F53: a number spelled another way
+$ probe opt --f 00.5
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $t: DateTime, $d: Date, $big: BigInt, $dec: Decimal, $j: JSON, $slug: Slug, $ss: [String!], $sn: [String], $ii: [Int!], $ff: [Float!], $bb: [Boolean!], $ee: [Color!], $ids: [ID!], $tt: [DateTime!], $dd: [Date!], $bigs: [BigInt!], $jj: [JSON], $grid: [[Int!]!], $sgrid: [[String]], $egrid: [[Color!]!]) { opt(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, t: $t, d: $d, big: $big, dec: $dec, j: $j, slug: $slug, ss: $ss, sn: $sn, ii: $ii, ff: $ff, bb: $bb, ee: $ee, ids: $ids, tt: $tt, dd: $dd, bigs: $bigs, jj: $jj, grid: $grid, sgrid: $sgrid, egrid: $egrid) }
+  variables: {"f":0.5}
+
+## F53: a number spelled another way
+$ probe opt --f 0x1p3
+exit: 2
+stderr:
+  | {"code":"usage","message":"--f is not a number","exit":2}
+
+## F53: a number spelled another way
+$ probe opt --f 1_0
+exit: 2
+stderr:
+  | {"code":"usage","message":"--f is not a number","exit":2}
+
+## F53: a number spelled another way
+$ probe opt --ff .5
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $t: DateTime, $d: Date, $big: BigInt, $dec: Decimal, $j: JSON, $slug: Slug, $ss: [String!], $sn: [String], $ii: [Int!], $ff: [Float!], $bb: [Boolean!], $ee: [Color!], $ids: [ID!], $tt: [DateTime!], $dd: [Date!], $bigs: [BigInt!], $jj: [JSON], $grid: [[Int!]!], $sgrid: [[String]], $egrid: [[Color!]!]) { opt(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, t: $t, d: $d, big: $big, dec: $dec, j: $j, slug: $slug, ss: $ss, sn: $sn, ii: $ii, ff: $ff, bb: $bb, ee: $ee, ids: $ids, tt: $tt, dd: $dd, bigs: $bigs, jj: $jj, grid: $grid, sgrid: $sgrid, egrid: $egrid) }
+  variables: {"ff":[0.5]}
+
+## F53: a number spelled another way
+$ probe pos-float .5
+exit: 0
+stdout:
+  | true
+request 1: query($f: Float!) { posFloat(f: $f) }
+  variables: {"f":0.5}
+
+## F53: a number spelled another way
+$ probe put --f .5
+exit: 0
+stdout:
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+request 1: mutation($input: Thing!) { put(input: $input) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"input":{"f":0.5}}
+
+## F53: a number spelled another way
+$ probe put --dec +1.5
+exit: 0
+stdout:
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+request 1: mutation($input: Thing!) { put(input: $input) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"input":{"dec":1.5}}
+
+## F53: a number spelled another way
+$ probe put --input-json '{"f":".5"}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.f must be a number","exit":2}
+
+## F53: a number spelled another way
+$ probe put --input-json '{"f":".5"}' --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.f must be a number","exit":2}
+
+## F53: a number spelled another way
+$ probe opt --f .5 --dry-run
+exit: 0
+stdout:
+  | {"operation":"opt","kind":"query","document":"query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $t: DateTime, $d: Date, $big: BigInt, $dec: Decimal, $j: JSON, $slug: Slug, $ss: [String!], $sn: [String], $ii: [Int!], $ff: [Float!], $bb: [Boolean!], $ee: [Color!], $ids: [ID!], $tt: [DateTime!], $dd: [Date!], $bigs: [BigInt!], $jj: [JSON], $grid: [[Int!]!], $sgrid: [[String]], $egrid: [[Color!]!]) { opt(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, t: $t, d: $d, big: $big, dec: $dec, j: $j, slug: $slug, ss: $ss, sn: $sn, ii: $ii, ff: $ff, bb: $bb, ee: $ee, ids: $ids, tt: $tt, dd: $dd, bigs: $bigs, jj: $jj, grid: $grid, sgrid: $sgrid, egrid: $egrid) }","variables":{"f":0.5}}
+
+## F53: a number spelled another way
+$ probe api graphql --query 'query($f: Float){opt(f:$f)}' --var f=.5
+exit: 0
+stdout:
+  | {"opt":true}
+request 1: query($f: Float){opt(f:$f)}
+  variables: {"f":0.5}
+
+## F53: a handler's broken raw JSON
+$ probe typed rawbad
+exit: 1
+stderr:
+  | {"code":"internal","message":"the variables are no JSON: json: error calling MarshalJSON for type *jsontext.Value: unexpected end of JSON input","exit":1}
+
+## F53: a handler's NaN
+$ probe typed nan
+exit: 1
+stderr:
+  | {"code":"internal","message":"the variables are no JSON: json: error calling MarshalJSONTo for type *json.Number: cannot parse \"NaN\" as JSON number: invalid syntax","exit":1}
+
+## F54: a list of lists as an argument converts
+$ probe opt --grid '[[1]]'
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $t: DateTime, $d: Date, $big: BigInt, $dec: Decimal, $j: JSON, $slug: Slug, $ss: [String!], $sn: [String], $ii: [Int!], $ff: [Float!], $bb: [Boolean!], $ee: [Color!], $ids: [ID!], $tt: [DateTime!], $dd: [Date!], $bigs: [BigInt!], $jj: [JSON], $grid: [[Int!]!], $sgrid: [[String]], $egrid: [[Color!]!]) { opt(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, t: $t, d: $d, big: $big, dec: $dec, j: $j, slug: $slug, ss: $ss, sn: $sn, ii: $ii, ff: $ff, bb: $bb, ee: $ee, ids: $ids, tt: $tt, dd: $dd, bigs: $bigs, jj: $jj, grid: $grid, sgrid: $sgrid, egrid: $egrid) }
+  variables: {"grid":[[1]]}
+
+## F54: and is checked
+$ probe opt --grid '[[2147483648]]'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--grid: grid[0][0] must be a whole number of 32 bits","exit":2}
+
+## F54: and is checked
+$ probe opt --grid null
+exit: 2
+stderr:
+  | {"code":"usage","message":"--grid must be a JSON list","exit":2}
+
+## F54: and is checked
+$ probe opt --grid '[[1,null]]'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--grid: grid[0][1] is null, and must not be","exit":2}
+
+## F54: enums in it
+$ probe opt --egrid '[["red"]]'
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $t: DateTime, $d: Date, $big: BigInt, $dec: Decimal, $j: JSON, $slug: Slug, $ss: [String!], $sn: [String], $ii: [Int!], $ff: [Float!], $bb: [Boolean!], $ee: [Color!], $ids: [ID!], $tt: [DateTime!], $dd: [Date!], $bigs: [BigInt!], $jj: [JSON], $grid: [[Int!]!], $sgrid: [[String]], $egrid: [[Color!]!]) { opt(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, t: $t, d: $d, big: $big, dec: $dec, j: $j, slug: $slug, ss: $ss, sn: $sn, ii: $ii, ff: $ff, bb: $bb, ee: $ee, ids: $ids, tt: $tt, dd: $dd, bigs: $bigs, jj: $jj, grid: $grid, sgrid: $sgrid, egrid: $egrid) }
+  variables: {"egrid":[["RED"]]}
+
+## F54: as a field
+$ probe put --grid '[[1]]'
+exit: 0
+stdout:
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+request 1: mutation($input: Thing!) { put(input: $input) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"input":{"grid":[[1]]}}
+
+## F54: a text is no number
+$ probe opt --grid '[["1"]]'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--grid: grid[0][0] must be a whole number of 32 bits","exit":2}
+
+## F54: as a field
+$ probe put --grid '[[2147483648]]'
+exit: 2
+stderr:
+  | {"code":"usage","message":"input.grid[0][0] must be a whole number of 32 bits","exit":2}
+
+## F54: as a field
+$ probe put --grid null
+exit: 0
+stdout:
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+request 1: mutation($input: Thing!) { put(input: $input) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"input":{"grid":null}}
+
+## F54: as a field
+$ probe put --egrid '[["red"]]'
+exit: 0
+stdout:
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+request 1: mutation($input: Thing!) { put(input: $input) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"input":{"egrid":[["RED"]]}}
+
+## F55: a list item without its required field
+$ probe put-many --inputs '{}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--inputs: inputs[0].w is missing","exit":2}
+
+## F55: a null item
+$ probe put-many --inputs null
+exit: 2
+stderr:
+  | {"code":"usage","message":"--inputs: inputs[0] is null, and must not be","exit":2}
+
+## F55: an optional list
+$ probe put-opt --inputs '{}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--inputs: inputs[0].w is missing","exit":2}
+
+## F55: a list of lists
+$ probe put-matrix --m '[[{}]]'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--m: m[0][0].w is missing","exit":2}
+
+## F55: a list of lists
+$ probe put-matrix --m '[[null]]'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--m: m[0][0] is null, and must not be","exit":2}
+
+## F55: help says it
+$ probe put-many --help
+exit: 0
+stdout:
+  | Put many
+  | 
+  | Usage:
+  |   probe put-many [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for put-many
+  |       --inputs json     (required) a Size (must hold w): JSON, @file or - for stdin (repeat it)
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |   -o, --output string   output format: json, table, yaml
+
+## F56: null for a required object
+$ probe put --input-json null
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json must be a JSON object","exit":2}
+
+## F56: from stdin
+$ probe put --input-json -
+stdin: "null"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json must be a JSON object","exit":2}
+
+## F56: a required JSON word
+$ probe pos-json --j null
+exit: 2
+stderr:
+  | {"code":"usage","message":"--j is null, and must not be","exit":2}
+
+## F56: a required field with a default
+$ probe put-req --name n --ident 1 --n 1 --c red --tags a --input-json '{"size":{"w":1},"note":null}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.note is null, and must not be","exit":2}
+
+## F58: a switch given twice
+$ probe opt --b=false --b=true
+exit: 2
+stderr:
+  | {"code":"usage","message":"--b is given twice","exit":2}
+
+## F58: a switch given twice
+$ probe opt --b --b=false
+exit: 2
+stderr:
+  | {"code":"usage","message":"--b is given twice","exit":2}
+
+## F58: an added command's
+$ probe echo-print --bo=true --bo=false
+exit: 2
+stderr:
+  | {"code":"usage","message":"--bo is given twice","exit":2}
+
+## F59: a file that is not UTF-8
+$ probe text-file --body «tmp»/latin.txt
+exit: 2
+stderr:
+  | {"code":"usage","message":"--body is not UTF-8 text; convert it first","exit":2}
+
+## F59: a word
+$ probe opt --s $'caf\xe9'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--s is not UTF-8 text; convert it first","exit":2}
+
+## F59: a JSON file
+$ probe put --input-json @«tmp»/bad.json
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json is not UTF-8 text; convert it first","exit":2}
+
+## F59: a secret
+$ probe login --user u --phrase-stdin
+stdin: "«phrase»\xff\n"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--phrase-stdin is not UTF-8 text; convert it first","exit":2}
+
+## F61: the page size given in JSON
+$ probe off-in --page-json '{"limit":5}' --all --jq length
+server mode: cap5
+exit: 0
+stdout:
+  | 23
+request 1: query($page: PageIn) { offIn(page: $page) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"page":{"limit":5,"offset":0}}
+request 2: query($page: PageIn) { offIn(page: $page) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"page":{"limit":5,"offset":5}}
+request 3: query($page: PageIn) { offIn(page: $page) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"page":{"limit":5,"offset":10}}
+request 4: query($page: PageIn) { offIn(page: $page) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"page":{"limit":5,"offset":15}}
+request 5: query($page: PageIn) { offIn(page: $page) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"page":{"limit":5,"offset":20}}
+request 6: query($page: PageIn) { offIn(page: $page) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"page":{"limit":5,"offset":23}}
+
+## F62: a page of texts on a terminal
+$ probe num-str
+tty: in,out
+exit: 0
+stdout:
+  | Item 1
+  | Item 2
+  | Item 3
+  | Item 4
+  | Item 5
+request 1: query($page: Int, $perPage: Int) { numStr(page: $page, perPage: $perPage) { rows totalPages } }
+  variables: null
+
+## F62: as a table
+$ probe num-str -o table
+exit: 0
+stdout:
+  | Item 1
+  | Item 2
+  | Item 3
+  | Item 4
+  | Item 5
+request 1: query($page: Int, $perPage: Int) { numStr(page: $page, perPage: $perPage) { rows totalPages } }
+  variables: null
+
+## F62: every page
+$ probe num-str --all -o table
+exit: 0
+stdout:
+  | Item 1
+  | Item 2
+  | Item 3
+  | Item 4
+  | Item 5
+  | Item 6
+  | Item 7
+  | Item 8
+  | Item 9
+  | Item 10
+  | Item 11
+  | Item 12
+  | Item 13
+  | Item 14
+  | Item 15
+  | Item 16
+  | Item 17
+  | Item 18
+  | Item 19
+  | Item 20
+  | Item 21
+  | Item 22
+  | Item 23
+request 1: query($page: Int, $perPage: Int) { numStr(page: $page, perPage: $perPage) { rows totalPages } }
+  variables: {"page":1,"perPage":10}
+request 2: query($page: Int, $perPage: Int) { numStr(page: $page, perPage: $perPage) { rows totalPages } }
+  variables: {"page":2,"perPage":10}
+request 3: query($page: Int, $perPage: Int) { numStr(page: $page, perPage: $perPage) { rows totalPages } }
+  variables: {"page":3,"perPage":10}
+
+## F62: a list of lists on a terminal
+$ probe item-grid
+tty: in,out
+server answers: {"data":{"itemGrid":[[{"id":"1","name":"a"}],[{"id":"2","name":"b"}]]}}
+exit: 0
+stdout:
+  | [
+  |   [
+  |     {
+  |       "id": "1",
+  |       "name": "a"
+  |     }
+  |   ],
+  |   [
+  |     {
+  |       "id": "2",
+  |       "name": "b"
+  |     }
+  |   ]
+  | ]
+request 1: query { itemGrid { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: null
+
+## F63: a table that a Boolean cannot fill
+$ probe put-many --inputs '{"w":1}' -o kv
+exit: 2
+stderr:
+  | {"code":"usage","message":"there is no format \"kv\" here; use one of json, table, yaml","exit":2}
+
+## F63: a lines format
+$ probe put-many --inputs '{"w":1}' -o ids
+exit: 2
+stderr:
+  | {"code":"usage","message":"there is no format \"ids\" here; use one of json, table, yaml","exit":2}
+
+## F63: on a delete
+$ probe del 1 --yes -o kv
+exit: 2
+stderr:
+  | {"code":"usage","message":"there is no format \"kv\" here; use one of json, table, yaml","exit":2}
+
+## F63: an object without its fields
+$ probe deep -o kv
+exit: 2
+stderr:
+  | {"code":"usage","message":"there is no format \"kv\" here; use one of json, table, yaml","exit":2}
+
+## F64, J10: a --jq result with fields of its own
+$ probe items --jq 'map({n:.id})' -o table
+server answers: {"data":{"items":[{"id":"1","name":"a"},{"id":"2","name":"b"}]}}
+exit: 0
+stdout:
+  | N
+  | 1
+  | 2
+request 1: query { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: null
+
+## F64, J10: a --jq result with fields of its own
+$ probe items --jq '[.[]|{(.id):.name}]|add' -o table
+server answers: {"data":{"items":[{"id":"1","name":"a"},{"id":"2","name":"b"}]}}
+exit: 0
+stdout:
+  | 1  2
+  | a  b
+request 1: query { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: null
+
+## F64: a --jq result without the table's fields
+$ probe items --jq '{}' -o table
+server answers: {"data":{"items":[{"id":"1","name":"a"},{"id":"2","name":"b"}]}}
+exit: 12
+stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: the rows have no plain fields to show in a table; use -o json","exit":12}
+request 1: query { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: null
+
+## F65: dotenv, a value that ends with a backslash
+$ probe items -o kv
+server answers: {"data":{"items":[{"id":"DATA_DIR","name":"C:\\data\\"},{"id":"B","name":"2"}]}}
+exit: 0
+stdout:
+  | DATA_DIR="C:\\data\\"
+  | B=2
+request 1: query { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: null
+
+## F67: --limit above a GraphQL Int
+$ probe cur --limit 2147483648
+exit: 2
+stderr:
+  | {"code":"usage","message":"--limit is past the 32 bits of an Int","exit":2}
+
+## F69: which variable
+$ probe api graphql --query 'query($a: Int, $b: Int){ a: opt(i:$a) b: opt(i:$b) }' --var a=1 --var b=x
+exit: 2
+stderr:
+  | {"code":"usage","message":"--var b is not a whole number","exit":2}
+
+## F70: a table
+$ probe json -o table
+server answers: {"data":{"json":[{"id":"1"}]}}
+exit: 0
+stdout:
+  | ID
+  | 1
+request 1: query { json }
+  variables: null
+
+## F71: a list where the page should be
+$ probe relay --all
+server answers: {"data":{"relay":[]}}
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data is a list, and must be an object","exit":1}
+request 1: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":10}
+
+## ok: null answers
+$ probe 
++ item 1
+  server answers {"data":{"item":null}}
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"item found nothing","exit":5}
+  request 1 variables: {"id":"1"}
++ int
+  server answers {"data":{"int":null}}
+  exit 0
+  | null
+  request 1 variables: null
++ items
+  server answers {"data":{"items":null}}
+  exit 0
+  | null
+  request 1 variables: null
++ str
+  server answers {"data":{"str":null}}
+  exit 0
+  | null
+  request 1 variables: null
++ del-null --id 1
+  server answers {"data":{"delNull":null}}
+  exit 0
+  | null
+  request 1 variables: {"id":"1"}
+
+## ok: a body that is not GraphQL
+$ probe item 1
+server answers: <html>
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## ok: big numbers keep their digits
+$ probe items
+server answers: {"data":{"items":[{"id":"1","name":"N","price":1.10,"big":98765432109876543210,"at":"2026-12-20T10:00:00Z","day":"2026-12-20","tags":["a","b"],"dim":{"w":1,"h":2},"owner":{"id":"o1","name":"Ann"},"active":true,"meta":{"k":[1,null]},"color":"RED","owners":[{"id":"o1","name":"Ann"}]}]}}
++ -o json
+  exit 0
+  | [{"id":"1","name":"N","price":1.10,"big":98765432109876543210,"at":"2026-12-20T10:00:00Z","day":"2026-12-20","tags":["a","b"],"dim":{"w":1,"h":2},"owner":{"id":"o1","name":"Ann"},"active":true,"meta":{"k":[1,null]},"color":"RED","owners":[{"id":"o1","name":"Ann"}]}]
+  request 1 variables: null
++ -o yaml
+  exit 0
+  | - id: "1"
+  |   name: "N"
+  |   price: 1.10
+  |   big: 98765432109876543210
+  |   at: "2026-12-20T10:00:00Z"
+  |   day: "2026-12-20"
+  |   tags:
+  |   - a
+  |   - b
+  |   dim:
+  |     w: 1
+  |     h: 2
+  |   owner:
+  |     id: o1
+  |     name: Ann
+  |   active: true
+  |   meta:
+  |     k:
+  |     - 1
+  |     - null
+  |   color: RED
+  |   owners:
+  |   - id: o1
+  |     name: Ann
+  request 1 variables: null
++ -o table
+  exit 0
+  | ID  NAME  PRICE  BIG                   AT      DAY         ACTIVE  META
+  | 1   N     1.10   98765432109876543210  3d ago  2026-12-20  true    {"k":[1,null]}
+  request 1 variables: null
++ --jq '.[0].big'
+  exit 0
+  | 98765432109876543210
+  request 1 variables: null
++ --jq '.[0].price'
+  exit 0
+  | 1.10
+  request 1 variables: null
+
+## ok: key-value styles
+$ probe items
+server answers: {"data":{"items":[{"id":"A","name":"it's $HOME \"x\""},{"id":"B","name":"two\nlines"},{"id":"C","name":"a=b #c"},{"id":"D","name":""}]}}
++ -o kvsh
+  exit 0
+  | export A='it'\''s $HOME "x"'
+  | export B='two
+  | lines'
+  | export C='a=b #c'
+  | export D=''
+  request 1 variables: null
++ -o kvj
+  exit 0
+  | {"A":"it's $HOME \"x\"","B":"two\nlines","C":"a=b #c","D":""}
+  request 1 variables: null
++ -o kvy
+  exit 0
+  | A: "it's $HOME \"x\""
+  | B: "two\nlines"
+  | C: "a=b #c"
+  | D: ""
+  request 1 variables: null
++ -o kvp
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: the value of B has a line break, which the plain style cannot hold; use the dotenv style","exit":12}
+  request 1 variables: null
+
+## ok: a table aligns and strips control characters
+$ probe items -o table
+server answers: {"data":{"items":[{"id":"1","name":"東京 tower","at":"2026-12-23T11:00:00Z"},{"id":"22","name":"tab\there\r\nnew \u001b[31mline","at":null},{"id":"👩‍👩‍👧","name":"z"}]}}
+exit: 0
+stdout:
+  | ID  NAME                    PRICE  BIG  AT      DAY  ACTIVE  META
+  | 1   東京 tower                          1h ago
+  | 22  tab here  new [31mline
+  | 👩‍👩‍👧  z
+request 1: query { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: null
+
+## ok: --no-headers
+$ probe items -o table --no-headers
+server answers: {"data":{"items":[{"id":"1","name":"東京 tower","at":"2026-12-23T11:00:00Z"},{"id":"22","name":"tab\there\r\nnew \u001b[31mline","at":null},{"id":"👩‍👩‍👧","name":"z"}]}}
+exit: 0
+stdout:
+  | 1   東京 tower                  1h ago
+  | 22  tab here  new [31mline
+  | 👩‍👩‍👧  z
+request 1: query { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: null
+
+## ok: --select
+$ probe item 1
+server answers: {"data":{"item":{"id":"1","name":"N","price":1.10,"big":98765432109876543210,"at":"2026-12-20T10:00:00Z","day":"2026-12-20","tags":["a","b"],"dim":{"w":1,"h":2},"owner":{"id":"o1","name":"Ann"},"active":true,"meta":{"k":[1,null]},"color":"RED","owners":[{"id":"o1","name":"Ann"}]}}}
++ --select 'id }'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select is no GraphQL selection: give fields without outer braces, like 'id name'","exit":2}
++ --select 'owner { id }' -o table
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: the rows have no plain fields to show in a table; use -o json","exit":12}
+  request 1 variables: {"id":"1"}
+
+## ok: columns follow the selection
+$ probe item 1 --select 'n: name id' -o table
+server answers: {"data":{"item":{"n":"N","id":"1"}}}
+exit: 0
+stdout:
+  | N  ID
+  | N  1
+request 1: query($id: ID!) { item(id: $id) { n: name id } }
+  variables: {"id":"1"}
+
+## ok: a selection only the server can judge
+$ probe item 1
++ --select 'id @skip(if: $id)'
+  exit 9
+  stderr:
+  | {"code":"GRAPHQL_VALIDATION_FAILED","message":"Variable \"$id\" of type \"ID!\" used in position expecting type \"Boolean!\".","exit":9}
+  request 1 variables: {"id":"1"}
++ --select bogus
+  exit 9
+  stderr:
+  | {"code":"GRAPHQL_VALIDATION_FAILED","message":"Cannot query field \"bogus\" on type \"Item\". Did you mean \"big\" or \"tags\"?","exit":9}
+  request 1 variables: {"id":"1"}
+
+## ok: paging fields stay under --select
+$ probe relay --limit 12 --select id -o table
+exit: 0
+stdout:
+  | ID
+  | i1
+  | i2
+  | i3
+  | i4
+  | i5
+  | i6
+  | i7
+  | i8
+  | i9
+  | i10
+  | i11
+  | i12
+request 1: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":10}
+request 2: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"c10","first":2}
+
+## ok: -o yaml --json
+$ probe item 1 -o yaml --json
+exit: 2
+stderr:
+  | {"code":"usage","message":"--output and --json name different formats","exit":2}
+
+## ok: --jq that does not parse
+$ probe put --s x --jq '.['
+exit: 2
+stderr:
+  | {"code":"usage","message":"--jq: unexpected EOF","exit":2}
+
+## ok: data and errors of api graphql
+$ probe api graphql --query '{ int str }'
+server answers: {"data":{"int":1,"str":null},"errors":[{"message":"m"}]}
+exit: 11
+stdout:
+  | {"int":1,"str":null}
+stderr:
+  | {"code":"partial","message":"m","exit":11}
+request 1: { int str }
+  variables: null
+

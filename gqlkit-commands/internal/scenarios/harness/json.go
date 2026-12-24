@@ -67,7 +67,8 @@ func decodeExact(b []byte, into any) error {
 }
 
 func compactJSON(raw json.RawMessage) string {
-	if len(raw) == 0 {
+	// No variables may be sent as null, as {} or not at all.
+	if len(raw) == 0 || string(raw) == "{}" {
 		return "null"
 	}
 	var b bytes.Buffer

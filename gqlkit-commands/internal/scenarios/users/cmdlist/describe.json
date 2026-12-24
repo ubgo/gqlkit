@@ -1,0 +1,680 @@
+{
+  "app": "acme",
+  "summary": "Users and teams",
+  "runnerFlags": [
+    {
+      "key": "output",
+      "flag": "output",
+      "short": "o",
+      "doc": "output format"
+    },
+    {
+      "key": "json",
+      "flag": "json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "key": "jq",
+      "flag": "jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "key": "select",
+      "flag": "select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "key": "all",
+      "flag": "all",
+      "doc": "follow every page"
+    },
+    {
+      "key": "limit",
+      "flag": "limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "key": "dry-run",
+      "flag": "dry-run",
+      "short": "n",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "key": "show-secrets",
+      "flag": "show-secrets",
+      "doc": "print secret fields unmasked"
+    },
+    {
+      "key": "no-headers",
+      "flag": "bare",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "report",
+      "summary": "Daily reports"
+    },
+    {
+      "name": "team",
+      "summary": "Read and delete teams",
+      "runs": "team list"
+    },
+    {
+      "name": "user",
+      "summary": "Read and change users",
+      "runs": "user list"
+    },
+    {
+      "name": "user-count",
+      "summary": "Count users"
+    }
+  ],
+  "commands": [
+    {
+      "name": "invite-user",
+      "kind": "mutation",
+      "operation": "inviteUser",
+      "summary": "Invite a user until a time.",
+      "flags": [
+        {
+          "flag": "email",
+          "arg": "email",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) Where the invitation goes.",
+          "required": true
+        },
+        {
+          "flag": "expires-at",
+          "arg": "expiresAt",
+          "type": "DateTime!",
+          "kind": "time",
+          "doc": "(required) When the invitation ends. a time (RFC 3339), a day or an age (7d)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "report daily",
+      "kind": "query",
+      "operation": "dailyReport",
+      "summary": "The report of one day.",
+      "flags": [
+        {
+          "flag": "day",
+          "arg": "day",
+          "type": "Date!",
+          "kind": "date",
+          "doc": "(required) The day. a day (YYYY-MM-DD) or an age (7d)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String!"
+    },
+    {
+      "name": "team delete",
+      "kind": "mutation",
+      "operation": "deleteTeam",
+      "summary": "Delete a team.",
+      "positional": [
+        {
+          "word": "SLUG",
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word SLUG or this flag) The team's slug."
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Delete team {slug}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "team list",
+      "kind": "query",
+      "operation": "teams",
+      "summary": "Every team.",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "bare"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "SLUG",
+          "NAME"
+        ]
+      },
+      "returns": "[Team!]!"
+    },
+    {
+      "name": "user create",
+      "kind": "mutation",
+      "operation": "createUser",
+      "summary": "Create a user.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "CreateUserInput!",
+          "kind": "object",
+          "doc": "the whole CreateUserInput: JSON, @file or - for stdin",
+          "secret": true
+        },
+        {
+          "flag": "name",
+          "arg": "input.name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) The user's name.",
+          "required": true
+        },
+        {
+          "flag": "email",
+          "arg": "input.email",
+          "type": "String",
+          "kind": "string",
+          "doc": "Where mail goes."
+        },
+        {
+          "flag": "phrase-stdin",
+          "arg": "input.phrase",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) The first phrase.",
+          "secret": true,
+          "required": true
+        },
+        {
+          "flag": "role",
+          "arg": "input.role",
+          "type": "Role",
+          "kind": "enum",
+          "doc": "The role. one of ADMIN|MEMBER|VIEWER",
+          "choices": [
+            "ADMIN",
+            "MEMBER",
+            "VIEWER"
+          ]
+        },
+        {
+          "flag": "address-json",
+          "arg": "input.address",
+          "type": "AddressInput!",
+          "kind": "object",
+          "doc": "The postal address. the whole AddressInput (must hold street, city): JSON, @file or - for stdin"
+        },
+        {
+          "flag": "phones",
+          "arg": "input.phones",
+          "type": "[PhoneInput!]!",
+          "kind": "object",
+          "doc": "(required) the phones. a PhoneInput (must hold number): JSON, @file or - for stdin (repeat it)",
+          "required": true,
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "bare"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE",
+          "API KEY",
+          "CREATED"
+        ]
+      },
+      "returns": "User!"
+    },
+    {
+      "name": "user delete",
+      "kind": "mutation",
+      "operation": "deleteUser",
+      "summary": "Delete a user.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag) The user's id."
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Delete user {id}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "user get",
+      "kind": "query",
+      "operation": "user",
+      "summary": "One user.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag) The user's id."
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "bare"
+      ],
+      "output": {
+        "formats": [
+          "card",
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE",
+          "API KEY",
+          "CREATED"
+        ]
+      },
+      "returns": "User"
+    },
+    {
+      "name": "user list",
+      "kind": "query",
+      "operation": "users",
+      "summary": "List users, a page at a time.",
+      "flags": [
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "Skip this many users."
+        },
+        {
+          "flag": "role",
+          "arg": "role",
+          "type": "Role",
+          "kind": "enum",
+          "doc": "Only this role. one of ADMIN|MEMBER|VIEWER",
+          "choices": [
+            "ADMIN",
+            "MEMBER",
+            "VIEWER"
+          ]
+        },
+        {
+          "flag": "since",
+          "arg": "createdAfter",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "Only users created after this time. a time (RFC 3339), a day or an age (7d)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "show-secrets",
+        "bare"
+      ],
+      "output": {
+        "formats": [
+          "apikeys",
+          "env",
+          "json",
+          "keys",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE",
+          "API KEY",
+          "CREATED"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "items": "items",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "UserPage!"
+    },
+    {
+      "name": "user set-key",
+      "kind": "mutation",
+      "operation": "setApiKey",
+      "summary": "Set a user's API key.",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required) The user's id.",
+          "required": true
+        },
+        {
+          "flag": "key-stdin",
+          "arg": "key",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) The new key.",
+          "secret": true,
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "bare"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE",
+          "API KEY",
+          "CREATED"
+        ]
+      },
+      "returns": "User!"
+    },
+    {
+      "name": "user stats",
+      "kind": "custom",
+      "summary": "Count users per role",
+      "flags": [
+        {
+          "flag": "by",
+          "kind": "string",
+          "doc": "count by. one of role|domain",
+          "choices": [
+            "role",
+            "domain"
+          ]
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run",
+        "bare"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "user-count get",
+      "kind": "query",
+      "operation": "userCount",
+      "summary": "How many users have a role.",
+      "flags": [
+        {
+          "flag": "role",
+          "arg": "role",
+          "type": "Role",
+          "kind": "enum",
+          "doc": "Only this role. one of ADMIN|MEMBER|VIEWER",
+          "choices": [
+            "ADMIN",
+            "MEMBER",
+            "VIEWER"
+          ]
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    }
+  ],
+  "inputs": {
+    "AddressInput": {
+      "street": "String!",
+      "city": "String!"
+    },
+    "CreateUserInput": {
+      "name": "String!",
+      "email": "String",
+      "phrase": "String!",
+      "role": "Role",
+      "address": "AddressInput!",
+      "phones": "[PhoneInput!]!"
+    },
+    "PhoneInput": {
+      "kind": "String",
+      "number": "String!"
+    }
+  },
+  "enums": {
+    "Role": [
+      "ADMIN",
+      "MEMBER",
+      "VIEWER"
+    ]
+  },
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
+}

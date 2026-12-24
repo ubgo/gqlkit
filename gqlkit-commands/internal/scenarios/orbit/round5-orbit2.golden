@@ -1,0 +1,137 @@
+# Scenario round5-orbit2: rewritten by go test -update; review every change.
+
+## generator summary
+  | not paged (fetched once, as the server answers):
+  |   credentials (credentials)
+  |   deploys-with-key (deploysWithKey)
+  |   export-variables (exportVariables)
+  |   projects (projects)
+  |   recovery-codes (recoveryCodes)
+  |   search (search)
+  |   variable-page (variablePage)
+  |   variables (variables)
+  | changes that run without asking:
+  |   create-connection (createConnection)
+  |   create-token (createToken)
+  |   delete-project (deleteProject)
+  |   delete-variable (deleteVariable)
+  |   import-connection (importConnection)
+  |   import-credentials (importCredentials)
+  |   invite-person (invitePerson)
+  |   login (login)
+  |   set-pin (setPin)
+  |   set-variable (setVariable)
+
+## probe F1, F7: a secret argument the app fills: deploysWithKey
+  | error: commandgen: command deploys-with-key: argument deployKey has both Fill("DeployKey") and Secret; use one ⏎(no newline)
+
+## probe F1, F7: a secret argument the app fills: checkPin
+  | error: commandgen: command check-pin: argument pin has both Fill("Pin") and Secret; use one ⏎(no newline)
+
+## ok: its own mask, no unwrap
+$ orbit2 master-key
+exit: 0
+stdout:
+  | "***"
+request 1: query { masterKey }
+  variables: null
+
+## ok: in a table
+$ orbit2 project --slug a -o table
+exit: 0
+stdout:
+  | ID  SLUG  NAME   PIN       RATIO       META                           DEPLOY KEY
+  | p1  a     Atlas  48151623  0.27182818  {"inner":"SEKRET-META","n":5}  ***
+request 1: query($slug: String!) { project(slug: $slug) { id slug name pin ratio meta codes deployKey matrix environments { id name deployKey variables { key value secret note updatedAt } } variables { key value secret note updatedAt environment { id name deployKey } } owner { id name email } } }
+  variables: {"slug":"a"}
+
+## ok: --reveal
+$ orbit2 master-key --reveal
+exit: 0
+stdout:
+  | "«MASTER»"
+request 1: query { masterKey }
+  variables: null
+
+## ok: the mask mode over --reveal
+$ orbit2 master-key --reveal
+env: AGENT=1
+exit: 0
+stdout:
+  | "***"
+request 1: query { masterKey }
+  variables: null
+
+## ok: in yaml
+$ orbit2 master-key --reveal -o yaml
+env: AGENT=1
+exit: 0
+stdout:
+  | "***"
+request 1: query { masterKey }
+  variables: null
+
+## ok: api graphql
+$ orbit2 api graphql --query '{masterKey}'
+exit: 0
+stdout:
+  | {"masterKey":"***"}
+request 1: {masterKey}
+  variables: null
+
+## ok: the fallback's lookup
+$ orbit2 deploys-with-key
+exit: 0
+stdout:
+  | [{"id":"e1","name":"production","deployKey":"***","variables":[]}]
+request 1: { project(slug: "atlas") { deployKey } }
+  variables: null
+request 2: query($deployKey: String!, $limit: Int) { deploysWithKey(deployKey: $deployKey, limit: $limit) { id name deployKey variables { key value secret note updatedAt } } }
+  variables: {"deployKey":"«PROJKEY»"}
+
+## ok: a plain argument's flag wins over its lookup
+$ orbit2 check-pin --pin PWARG1
+exit: 0
+stdout:
+  | true
+request 1: query($pin: String!, $person: ID) { checkPin(pin: $pin, person: $person) }
+  variables: {"pin":"PWARG1"}
+
+## ok: a plain argument's value on argv
+$ orbit2 deploys-with-key --project-key KEYARG1 --dry-run
+exit: 0
+stdout:
+  | {"operation":"deploysWithKey","kind":"query","document":"query($deployKey: String!, $limit: Int) { deploysWithKey(deployKey: $deployKey, limit: $limit) { id name deployKey variables { key value secret note updatedAt } } }","variables":{"deployKey":"KEYARG1"}}
+
+## ok: a looked-up argument, a dry run
+$ orbit2 check-pin --dry-run
+exit: 0
+stdout:
+  | {"lookups":[{"document":"{ masterKey }","variables":{}}],"operation":"checkPin","kind":"query","document":"query($pin: String!, $person: ID) { checkPin(pin: $pin, person: $person) }","variables":{"pin":"$lookup:pin"}}
+
+## ok: a looked-up argument in a sender's error
+$ orbit2 check-pin
+env: SENDERR=1
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"sender: {}","exit":8}
+
+## ok: its help
+$ orbit2 check-pin --help
+exit: 0
+stdout:
+  | Check a pin against the policy.
+  | 
+  | Usage:
+  |   orbit2 check-pin [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -y, --force           answer yes to confirmations
+  |   -h, --help            help for check-pin
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |   -o, --output string   output format: json, table, yaml
+  |       --person string   
+  |       --pin string      (from the app when left out)
+

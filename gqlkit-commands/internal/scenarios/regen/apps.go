@@ -1,0 +1,33 @@
+package main
+
+import (
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/agent"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/clinic"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/examples"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/freight"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/harness"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/library"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/orbit"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/probe"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/start"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/two"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/upgrade"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/users"
+)
+
+// apps are the scenario apps by their folder.
+func apps() map[string][]harness.List {
+	return map[string][]harness.List{
+		"users":    users.Lists(),
+		"library":  library.Lists(),
+		"start":    start.Lists(),
+		"freight":  freight.Lists(),
+		"examples": examples.Lists(),
+		"agent":    agent.Lists(),
+		"upgrade":  upgrade.Lists(),
+		"clinic":   clinic.Lists(),
+		"orbit":    orbit.Lists(),
+		"two":      two.Lists(),
+		"probe":    probe.Lists(),
+	}
+}

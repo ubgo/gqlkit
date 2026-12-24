@@ -1,0 +1,166 @@
+# Scenario round5-orbit-echo-answers: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   variable page (variablePage): relay
+  | not paged (fetched once, as the server answers):
+  |   account codes (recoveryCodes)
+  |   credential list (credentials)
+  |   environment by-key (deploysWithKey)
+  |   project list (projects)
+  |   search (search)
+  |   variable export (exportVariables)
+  |   variable list (variables)
+  | changes that run without asking:
+  |   connection create (createConnection)
+  |   connection import (importConnection)
+  |   credential import (importCredentials)
+  |   person invite (invitePerson)
+  |   project set-pin (setPin)
+  |   token create (createToken)
+
+## ok: echo sweep, answer secrets
+$ orbit project get atlas
+with 21 other shapes of the secrets: the same exit, no secret
++ (server mode text200)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"slug":"atlas"}
++ (server mode http-html)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
+  request 1 variables: {"slug":"atlas"}
++ (server mode http-text)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 500","exit":8}
+  request 1 variables: {"slug":"atlas"}
++ (server mode cut)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"slug":"atlas"}
++ (server mode badchar)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"slug":"atlas"}
++ (server mode partial)
+  exit 11
+  | {"id":"p1","slug":"atlas","name":"Atlas","pin":"••••••","ratio":"••••••","meta":"••••••","codes":["••••••","••••••"],"deployKey":"••••••","matrix":[["••••••"]],"environments":[{"id":"e1","name":"production","deployKey":"••••••","variables":[{"key":"API_URL","value":"https://api.example.com","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"DB_PIN","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"LOG_LEVEL","value":"info","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"SIGNING_KEY","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"REGION","value":"eu","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z"}]}],"variables":[{"key":"API_URL","value":"https://api.example.com","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"DB_PIN","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"LOG_LEVEL","value":"info","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"SIGNING_KEY","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"REGION","value":"eu","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}}],"owner":{"id":"u1","name":"Alice","email":"alice@example.com"}}
+  stderr:
+  | {"code":"row","message":"a row holds atlas | p1 | atlas | Atlas | [redacted] | [redacted] | [redacted] | [redacted] | [redacted] | [redacted] | [redacted] | [redacted] | e1 | production | [redacted] | API_URL | https://api.example.com | false | 2026-12-20T10:00:00Z | DB_PIN | [redacted] | true | 2026-12-20T10:00:00Z | LOG_LEVEL | info | false | 2026-12-20T10:00:00Z | SIGNING_KEY | [redacted] | true | 2026-12-20T10:00:00Z | REGION | eu | false | 2026-12-20T10:00:00Z | API_URL | https://api.example.com | false | 2026-12-20T10:00:00Z | e1 | production | [redacted] | DB_PIN | [redacted] | true | 2026-12-20T10:00:00Z | e1 | production | [redacted] | LOG_LEVEL | info | false | 2026-12-20T10:00:00Z | e1 | production | [redacted] | SIGNING_KEY | [redacted] | true | 2026-12-20T10:00:00Z | e1 | production | [redacted] | REGION | eu | false | 2026-12-20T10:00:00Z | e1 | production | [redacted] | u1 | Alice | alice@example.com","exit":11,"path":["x"]}
+  request 1 variables: {"slug":"atlas"}
++ (server mode list)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data is a list, and must be an object","exit":1}
+  request 1 variables: {"slug":"atlas"}
++ (server mode extra)
+  exit 0
+  | {"id":"p1","slug":"atlas","name":"Atlas","pin":"••••••","ratio":"••••••","meta":"••••••","codes":["••••••","••••••"],"deployKey":"••••••","matrix":[["••••••"]],"environments":[{"id":"e1","name":"production","deployKey":"••••••","variables":[{"key":"API_URL","value":"https://api.example.com","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"DB_PIN","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"LOG_LEVEL","value":"info","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"SIGNING_KEY","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"REGION","value":"eu","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z"}]}],"variables":[{"key":"API_URL","value":"https://api.example.com","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"DB_PIN","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"LOG_LEVEL","value":"info","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"SIGNING_KEY","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"REGION","value":"eu","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}}],"owner":{"id":"u1","name":"Alice","email":"alice@example.com"}}
+  request 1 variables: {"slug":"atlas"}
++ (server mode hang)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: EOF","exit":8}
+  request 1 variables: {"slug":"atlas"}
+
+## ok: echo sweep, answer secrets
+$ orbit credential list --select '... on SshKey { zz: privateKey } token'
+with 21 other shapes of the secrets: the same exit, no secret
++ (server mode text200)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ (server mode http-html)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
+  request 1 variables: null
++ (server mode http-text)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 500","exit":8}
+  request 1 variables: null
++ (server mode cut)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ (server mode badchar)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ (server mode partial)
+  exit 11
+  | [{"token":"••••••"},{"zz":"••••••","token":"••••••"}]
+  stderr:
+  | {"code":"row","message":"a row holds [redacted] | [redacted] | [redacted]","exit":11,"path":["x"]}
+  request 1 variables: null
++ (server mode list)
+  exit 0
+  | [[{"token":"••••••"},{"zz":"••••••","token":"••••••"}]]
+  request 1 variables: null
++ (server mode extra)
+  exit 0
+  | [{"token":"••••••"},{"zz":"••••••","token":"••••••"}]
+  request 1 variables: null
++ (server mode hang)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: EOF","exit":8}
+  request 1 variables: null
+
+## ok: echo sweep, answer secrets
+$ orbit account master-key
+with 21 other shapes of the secrets: the same exit, no secret
++ (server mode text200)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ (server mode http-html)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
+  request 1 variables: null
++ (server mode http-text)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 500","exit":8}
+  request 1 variables: null
++ (server mode cut)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ (server mode badchar)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ (server mode partial)
+  exit 11
+  | "••••••"
+  stderr:
+  | {"code":"row","message":"a row holds [redacted]","exit":11,"path":["x"]}
+  request 1 variables: null
++ (server mode list)
+  exit 0
+  | ["••••••"]
+  request 1 variables: null
++ (server mode extra)
+  exit 0
+  | "••••••"
+  request 1 variables: null
++ (server mode hang)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: EOF","exit":8}
+  request 1 variables: null
+

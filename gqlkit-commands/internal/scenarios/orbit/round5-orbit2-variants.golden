@@ -1,0 +1,126 @@
+# Scenario round5-orbit2-variants: rewritten by go test -update; review every change.
+
+## generator summary
+  | not paged (fetched once, as the server answers):
+  |   credentials (credentials)
+  |   deploys-with-key (deploysWithKey)
+  |   export-variables (exportVariables)
+  |   projects (projects)
+  |   recovery-codes (recoveryCodes)
+  |   search (search)
+  |   variable-page (variablePage)
+  |   variables (variables)
+  | changes that run without asking:
+  |   create-connection (createConnection)
+  |   create-token (createToken)
+  |   delete-project (deleteProject)
+  |   delete-variable (deleteVariable)
+  |   import-connection (importConnection)
+  |   import-credentials (importCredentials)
+  |   invite-person (invitePerson)
+  |   login (login)
+  |   set-pin (setPin)
+  |   set-variable (setVariable)
+
+## probe F1, F7: a secret argument the app fills: login
+  | error: commandgen: command login: argument pin has both Fill("Who") and Secret; use one ⏎(no newline)
+
+## probe F1, F7: a secret argument the app fills: checkPin
+  | error: commandgen: command check-pin: argument pin has both Secret and Default; use one ⏎(no newline)
+
+## F1: a given field wins over it
+$ orbit2 create-connection --name FLAGNAME --url u --input-json '{"auth":{"user":"u","pin":"p"}}'
+exit: 0
+stdout:
+  | {"id":"k1","name":"FLAGNAME","url":"u"}
+request 1: mutation($input: ConnectionInput!) { createConnection(input: $input) { id name url } }
+  variables: {"input":{"auth":{"pin":"p","user":"u"},"name":"FLAGNAME","url":"u"}}
+
+## F1: and one in the object's JSON
+$ orbit2 create-connection --input-json -
+stdin: "{\"name\":\"JSONNAME\",\"url\":\"u\",\"auth\":{\"user\":\"u\",\"pin\":\"p\"}}"
+exit: 0
+stdout:
+  | {"id":"k1","name":"JSONNAME","url":"u"}
+request 1: mutation($input: ConnectionInput!) { createConnection(input: $input) { id name url } }
+  variables: {"input":{"auth":{"pin":"p","user":"u"},"name":"JSONNAME","url":"u"}}
+
+## F1: a given JSON wins over a lookup
+$ orbit2 import-credentials --payload -
+stdin: "{\"mine\":1}"
+exit: 0
+stdout:
+  | [{"id":"c1","label":"ci","token":"***","createdAt":"2026-12-01T00:00:00Z","scopes":["read"]}]
+request 1: mutation($payload: JSON!, $label: String) { importCredentials(payload: $payload, label: $label) { id label token createdAt scopes } }
+  variables: {"payload":{"mine":1}}
+
+## F1: a dry run
+$ orbit2 import-credentials --payload - --dry-run
+stdin: "{\"mine\":1}"
+exit: 0
+stdout:
+  | {"operation":"importCredentials","kind":"mutation","document":"mutation($payload: JSON!, $label: String) { importCredentials(payload: $payload, label: $label) { id label token createdAt scopes } }","variables":{"payload":{"mine":1}}}
+
+## F1: a given file wins over a value's default
+$ orbit2 set-pin --slug a --pin «tmp»/pin.txt --select id
+exit: 0
+stdout:
+  | {"id":"p1"}
+request 1: mutation($slug: String!, $pin: String!) { setPin(slug: $slug, pin: $pin) { id } }
+  variables: {"pin":"FILEPIN","slug":"a"}
+
+## F1: a file from stdin
+$ orbit2 set-pin --slug a --pin - --select id
+stdin: "STDINPIN"
+exit: 0
+stdout:
+  | {"id":"p1"}
+request 1: mutation($slug: String!, $pin: String!) { setPin(slug: $slug, pin: $pin) { id } }
+  variables: {"pin":"STDINPIN","slug":"a"}
+
+## ok: nothing given, the value's default
+$ orbit2 login --email a
+exit: 0
+stdout:
+  | {"id":"s1","token":"***","person":{"id":"u1","name":"Alice","email":"alice@example.com"}}
+request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
+  variables: {"email":"a","pin":"VALUE-DEFAULT"}
+
+## ok: nothing given, the hook's default
+$ orbit2 check-pin
+exit: 0
+stdout:
+  | true
+request 1: query($pin: String!, $person: ID) { checkPin(pin: $pin, person: $person) }
+  variables: {"pin":"HOOK-DEFAULT"}
+
+## ok: a given one over the hook's default
+$ orbit2 check-pin --pin P2
+exit: 0
+stdout:
+  | true
+request 1: query($pin: String!, $person: ID) { checkPin(pin: $pin, person: $person) }
+  variables: {"pin":"P2"}
+
+## ok: its help
+$ orbit2 login --help
+exit: 0
+stdout:
+  | Sign a person in.
+  | 
+  | Usage:
+  |   orbit2 login [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |       --email string    (required)
+  |   -y, --force           answer yes to confirmations
+  |   -h, --help            help for login
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |       --no-headers      tables without a header row
+  |   -o, --output string   output format: json, table, yaml
+  |       --pin string      (from the app when left out)
+  |       --reveal          print secret fields unmasked
+  |       --select string   GraphQL selection that replaces the default
+

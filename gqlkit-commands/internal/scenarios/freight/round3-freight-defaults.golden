@@ -1,0 +1,105 @@
+# Scenario round3-freight-defaults: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   shipment list (shipments): relay
+  |   warehouse list (warehouses): offset
+  | not paged (fetched once, as the server answers):
+  |   carrier list (carriers)
+  |   search list (search)
+  | changes that run without asking:
+  |   broker-pin set (setBrokerPin)
+  |   rotate-carrier-key (rotateCarrierKey)
+  |   shipment create (createShipment)
+  | notes:
+  |   command options: --dry-run is the API's argument dryRun; the runner's flag is --cli-dry-run here
+  |   command options: --jq is the API's argument jq; the runner's flag is --cli-jq here
+  |   command options: --json is the API's argument json; the runner's flag is --cli-json here
+  |   command options: --output is the API's argument output; the runner's flag is --cli-output here
+
+## 2b: runner flags move to --cli-*
+$ freight options --help
+exit: 0
+stdout:
+  | Run the options query
+  | 
+  | Usage:
+  |   freight options [flags]
+  | 
+  | Flags:
+  |       --all                 
+  |       --cli-dry-run         print the request and send nothing
+  |       --cli-jq string       jq expression over the answer
+  |       --cli-json            compact JSON (-o json on one line)
+  |   -o, --cli-output string   output format: json, table, yaml
+  |       --confirm string      
+  |       --dry-run             
+  |       --filter string       
+  |   -h, --help                help for options
+  |       --jq string           
+  |       --json                
+  |       --limit int           
+  |       --max int             
+  |       --no-headers          
+  |       --output string       
+  |       --preview             
+  |       --reveal              
+  |       --select string       
+  |       --show-secrets        
+  |       --yes
+
+## 2b: the notes in describe
+$ freight describe --json options
+exit: 0
+stdout:
+  | {"app":"freight","summary":"Shipments, warehouses and carriers","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"big-number","summary":"Commands for big-number"},{"name":"broker-pin","summary":"Commands for broker-pin"},{"name":"carrier","summary":"Commands for carrier","runs":"carrier list"},{"name":"me","summary":"Commands for me"},{"name":"node","summary":"Commands for node"},{"name":"party","summary":"Commands for party"},{"name":"search","summary":"Commands for search","runs":"search list"},{"name":"shipment","aliases":["s","ship"],"summary":"Shipments","runs":"shipment list"},{"name":"warehouse","summary":"Warehouses","runs":"warehouse list"}],"commands":[{"name":"options","kind":"query","operation":"options","summary":"Run the options query","flags":[{"flag":"output","arg":"output","type":"String","kind":"string","doc":""},{"flag":"limit","arg":"limit","type":"Int","kind":"int","doc":""},{"flag":"select","arg":"select","type":"String","kind":"string","doc":""},{"flag":"all","arg":"all","type":"Boolean","kind":"bool","doc":""},{"flag":"jq","arg":"jq","type":"String","kind":"string","doc":""},{"flag":"dry-run","arg":"dryRun","type":"Boolean","kind":"bool","doc":""},{"flag":"yes","arg":"yes","type":"Boolean","kind":"bool","doc":""},{"flag":"confirm","arg":"confirm","type":"String","kind":"string","doc":""},{"flag":"show-secrets","arg":"showSecrets","type":"Boolean","kind":"bool","doc":""},{"flag":"json","arg":"json","type":"Boolean","kind":"bool","doc":""},{"flag":"no-headers","arg":"noHeaders","type":"Boolean","kind":"bool","doc":""},{"flag":"filter","arg":"filter","type":"String","kind":"string","doc":""},{"flag":"max","arg":"max","type":"Int","kind":"int","doc":""},{"flag":"preview","arg":"preview","type":"Boolean","kind":"bool","doc":""},{"flag":"reveal","arg":"reveal","type":"Boolean","kind":"bool","doc":""}],"runnerFlags":["cli-output","cli-json","cli-jq","cli-dry-run"],"output":{"formats":["json","table","yaml"]},"returns":"String!"}],"inputs":{"AddressInput":{"name":"String!","line1":"String!","city":"String!","country":"String!"},"CustomsInput":{"code":"String!","value":"Float!"},"DimsInput":{"lengthMm":"Int!","widthMm":"Int","heightMm":"Int"},"ItemInput":{"sku":"String!","qty":"Int!","dims":"DimsInput"},"ParcelInput":{"label":"String!","items":"[ItemInput!]!","customs":"CustomsInput"},"ShipmentInput":{"reference":"String!","from":"AddressInput!","to":"AddressInput!","parcels":"[ParcelInput!]!","carriers":"[Carrier!]","hazards":"[Hazard!]","grid":"[[Int!]!]","serials":"[[String!]!]","apiKey":"String","notes":"JSON"}},"enums":{"Carrier":["FASTCO","SLOWCO","AIRCO","SEACO"],"Hazard":["NONE","FLAMMABLE","FRAGILE"],"Status":["DRAFT","IN_TRANSIT","DELIVERED","CANCELLED"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":71,"name":"carrier_down"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+
+## 2b: -o kept on --cli-output
+$ freight options --output o -o yaml
+exit: 0
+stdout:
+  | "{\"output\":\"o\"}"
+request 1: query($output: String, $limit: Int, $select: String, $all: Boolean, $jq: String, $dryRun: Boolean, $yes: Boolean, $confirm: String, $showSecrets: Boolean, $json: Boolean, $noHeaders: Boolean, $filter: String, $max: Int, $preview: Boolean, $reveal: Boolean) { options(output: $output, limit: $limit, select: $select, all: $all, jq: $jq, dryRun: $dryRun, yes: $yes, confirm: $confirm, showSecrets: $showSecrets, json: $json, noHeaders: $noHeaders, filter: $filter, max: $max, preview: $preview, reveal: $reveal) }
+  variables: {"output":"o"}
+
+## 2b: --all and --limit
+$ freight shipment list --all --limit 3
+exit: 0
+stdout:
+  | {"id":"s1","reference":"REF-s1","status":"IN_TRANSIT","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Person","id":"p1","name":"Alice"},"label":{"url":"https://example.com/l/s1","pdfToken":"••••••"},"createdOn":"2026-12-01"}
+  | {"id":"s2","reference":"REF-s2","status":"DELIVERED","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Company","id":"co1","name":"Widgets Ltd","apiToken":"••••••"},"label":{"url":"https://example.com/l/s2","pdfToken":"••••••"},"createdOn":"2026-12-02"}
+  | {"id":"s3","reference":"REF-s3","status":"DRAFT","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Person","id":"p1","name":"Alice"},"label":{"url":"https://example.com/l/s3","pdfToken":"••••••"},"createdOn":"2026-12-03"}
+request 1: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2}
+request 2: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c2","first":1}
+
+## 2b: dry run
+$ freight shipment list --all --dry-run
+exit: 0
+stdout:
+  | {"operation":"shipments","kind":"query","document":"query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } } pageInfo { hasNextPage endCursor } } }","variables":{"first":2}}
+
+## 2b: --yes and --confirm
+$ freight purge-warehouse w1 --yes
+exit: 0
+stdout:
+  | 3
+request 1: mutation($id: ID!, $keepDays: Int) { purgeWarehouse(id: $id, keepDays: $keepDays) }
+  variables: {"id":"w1"}
+
+## 2b: masked
+$ freight shipment get s1 --select 'id trackingSecret'
+exit: 0
+stdout:
+  | {"id":"s1","trackingSecret":"••••••"}
+request 1: query($id: ID!) { shipment(id: $id) { id trackingSecret } }
+  variables: {"id":"s1"}
+
+## 2b: a secret from stdin
+$ freight broker-pin set --id b1 --pin-stdin --dry-run
+stdin: "«pin»\n"
+exit: 0
+stdout:
+  | {"operation":"setBrokerPin","kind":"mutation","document":"mutation($id: ID!, $pin: String!) { setBrokerPin(id: $id, pin: $pin) }","variables":{"id":"b1","pin":"[redacted]"}}
+

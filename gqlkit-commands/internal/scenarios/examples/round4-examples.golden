@@ -1,0 +1,754 @@
+# Scenario round4-examples: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   todo list (todos): offset
+  | not paged (fetched once, as the server answers):
+  |   search (search)
+  |   todo page (todosConnection)
+  |   user list (users)
+  | changes that run without asking:
+  |   todo create (createTodo)
+  |   todo update (updateTodo)
+  |   user upsert (upsertUser)
+
+## E1: a secret variable of api graphql is redacted in a dry run
+$ acme api graphql --query 'query($m: String!){ echo(message: $m) }' --var-stdin m --dry-run
+stdin: "«message»\n"
+exit: 0
+stdout:
+  | {"kind":"query","document":"query($m: String!){ echo(message: $m) }","variables":{"m":"[redacted]"}}
+
+## E1: the generated command redacts it
+$ acme echo --message-stdin --dry-run
+stdin: "«message»\n"
+exit: 0
+stdout:
+  | {"operation":"echo","kind":"query","document":"query($message: String!) { echo(message: $message) }","variables":{"message":"[redacted]"}}
+
+## E2: a wrong kind in --input-json is exit 2 before sending
+$ acme todo create --input-json '{"text":true,"userId":"1"}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.text must be a text","exit":2}
+
+## E2: an unknown field
+$ acme todo create --input-json '{"text":"a","userId":"1","bogus":1}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input has no field bogus; it has priority, tags, text, userId","exit":2}
+
+## E2: an object for an ID
+$ acme todo create --input-json '{"text":"a","userId":{"x":1}}' --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.userId must be an id: a text that is not blank, or a whole number","exit":2}
+
+## E2: a number for a string
+$ acme todo create --input-json '{"text":5,"userId":"1"}' --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.text must be a text","exit":2}
+
+## E2: an Int field
+$ acme todo create --input-json '{"text":"a","userId":"1","priority":"high"}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: input.priority must be a whole number of 32 bits","exit":2}
+
+## E3: a terminal with no answer
+$ acme todo delete 2 --json
+tty: in,out,err
+exit: 10
+stderr:
+  | acme: Delete todo 2? There is no terminal to ask: pass --yes for yes.
+  | {"code":"confirmation_required","message":"Delete todo 2? There is no terminal to ask: pass --yes for yes.","exit":10}
+
+## E3: a secret prompt with no answer
+$ acme echo --json
+tty: in,out,err
+exit: 2
+stderr:
+  | acme: there is no terminal to ask for message; pass it with --message-stdin
+  | {"code":"usage","message":"there is no terminal to ask for message; pass it with --message-stdin","exit":2}
+
+## E7: a typo in the verb before flags
+$ acme todo creat --text hello --user-id 1
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --text","exit":2}
+
+## E7
+$ acme user craete --name bob
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --name","exit":2}
+
+## E7: without flags
+$ acme todo creat
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown command \"creat\" for acme todo; run `acme todo --help` to list them","exit":2}
+
+## E11: the human line on a terminal
+$ acme todo delete 1
+tty: err
+exit: 10
+stderr:
+  | acme: Delete todo 1? There is no terminal to ask: pass --yes for yes.
+  | {"code":"confirmation_required","message":"Delete todo 1? There is no terminal to ask: pass --yes for yes.","exit":10}
+
+## E12: EOF at the secret prompt ends the run
+$ acme echo
+tty: in,out,err
+exit: 2
+stderr:
+  | message: 
+  | acme: nothing was typed for: message
+  | {"code":"usage","message":"nothing was typed for: message","exit":2}
+
+## E13: a closed pipe
+$ acme todo list --all
+stdout closes after 20 bytes
+exit: 0
+stdout:
+  | {"id":"1","text":"Wr ⏎(no newline)
+request 1: query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: {"pagination":{"limit":100,"offset":0}}
+
+## E13: a closed pipe, collected
+$ acme todo list --all -o yaml
+stdout closes after 20 bytes
+exit: 0
+stdout:
+  | - id: "1"
+  |   text: Wr ⏎(no newline)
+request 1: query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: {"pagination":{"limit":100,"offset":0}}
+request 2: query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: {"pagination":{"limit":100,"offset":5}}
+
+## E14: a function nobody gave
+$ acme todo get 1
+env: DRIFTED=1
+exit: (mount refused)
+stderr:
+  | mount: cmdlist.Code lacks TodoStatsCommand
+
+## E15: -o yaml --json names -o
+$ acme todo get 1 -o yaml --json
+exit: 2
+stderr:
+  | {"code":"usage","message":"--output and --json name different formats","exit":2}
+
+## E15: the default selection and a self-reference
+$ acme todo get 1 --dry-run
+exit: 0
+stdout:
+  | {"operation":"todo","kind":"query","document":"query($id: ID!) { todo(id: $id) { id text done priority tags user { id name email role } createdAt metadata } }","variables":{"id":"1"}}
+
+## E15: a table of --select with an object
+$ acme todo list -o table --select 'id user { name }'
+exit: 0
+stdout:
+  | ID
+  | 1
+  | 2
+  | 3
+  | 4
+  | 5
+request 1: query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id user { name } } }
+  variables: null
+
+## ok: todo list
+$ acme todo list
+exit: 0
+stdout:
+  | [{"id":"1","text":"Write docs","done":false,"priority":1,"tags":["demo"],"user":{"id":"1","name":"Alice","email":"alice@example.com","role":"ADMIN"},"createdAt":"2026-12-10T09:00:00Z","metadata":{"source":"seed"}},{"id":"2","text":"Review the guide","done":true,"priority":2,"tags":["demo"],"user":{"id":"2","name":"Bob","email":"bob@example.com","role":"USER"},"createdAt":"2026-12-11T09:00:00Z","metadata":{"source":"seed"}},{"id":"3","text":"Ship it","done":false,"priority":3,"tags":["demo"],"user":{"id":"1","name":"Alice","email":"alice@example.com","role":"ADMIN"},"createdAt":"2026-12-12T09:00:00Z","metadata":{"source":"seed"}},{"id":"4","text":"Plan the week","done":true,"priority":4,"tags":["demo"],"user":{"id":"2","name":"Bob","email":"bob@example.com","role":"USER"},"createdAt":"2026-12-13T09:00:00Z","metadata":{"source":"seed"}},{"id":"5","text":"Water plants","done":false,"priority":5,"tags":["demo"],"user":{"id":"1","name":"Alice","email":"alice@example.com","role":"ADMIN"},"createdAt":"2026-12-14T09:00:00Z","metadata":{"source":"seed"}}]
+request 1: query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: null
+
+## ok: a table
+$ acme todo list
+tty: out
+exit: 0
+stdout:
+  | ID  TEXT              DONE   PRIORITY  USER
+  | 1   Write docs        false  1         Alice
+  | 2   Review the guide  true   2         Bob
+  | 3   Ship it           false  3         Alice
+  | 4   Plan the week     true   4         Bob
+  | 5   Water plants      false  5         Alice
+request 1: query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: null
+
+## ok: --open
+$ acme todo list --open
+exit: 0
+stdout:
+  | [{"id":"1","text":"Write docs","done":false,"priority":1,"tags":["demo"],"user":{"id":"1","name":"Alice","email":"alice@example.com","role":"ADMIN"},"createdAt":"2026-12-10T09:00:00Z","metadata":{"source":"seed"}},{"id":"3","text":"Ship it","done":false,"priority":3,"tags":["demo"],"user":{"id":"1","name":"Alice","email":"alice@example.com","role":"ADMIN"},"createdAt":"2026-12-12T09:00:00Z","metadata":{"source":"seed"}},{"id":"5","text":"Water plants","done":false,"priority":5,"tags":["demo"],"user":{"id":"1","name":"Alice","email":"alice@example.com","role":"ADMIN"},"createdAt":"2026-12-14T09:00:00Z","metadata":{"source":"seed"}}]
+request 1: query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: {"filter":{"done":false}}
+
+## ok: todo get
+$ acme todo get 1
+exit: 0
+stdout:
+  | {"id":"1","text":"Write docs","done":false,"priority":1,"tags":["demo"],"user":{"id":"1","name":"Alice","email":"alice@example.com","role":"ADMIN"},"createdAt":"2026-12-10T09:00:00Z","metadata":{"source":"seed"}}
+request 1: query($id: ID!) { todo(id: $id) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: {"id":"1"}
+
+## ok: the connection
+$ acme todo page -o table
+exit: 0
+stdout:
+  | ID  TEXT              DONE   PRIORITY  CREATED  METADATA
+  | 1   Write docs        false  1         13d ago  {"source":"seed"}
+  | 2   Review the guide  true   2         12d ago  {"source":"seed"}
+  | 3   Ship it           false  3         11d ago  {"source":"seed"}
+  | 4   Plan the week     true   4         10d ago  {"source":"seed"}
+  | 5   Water plants      false  5         9d ago   {"source":"seed"}
+request 1: query($filter: TodoFilter, $pagination: PaginationInput) { todosConnection(filter: $filter, pagination: $pagination) { edges { cursor node { id text done priority tags createdAt metadata } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } totalCount } }
+  variables: null
+
+## ok: stats
+$ acme todo stats
+exit: 0
+stdout:
+  | {"open":3,"done":2}
+request 1: query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: {"pagination":{"limit":100}}
+
+## ok: stats per user
+$ acme todo stats --by-user -o yaml
+exit: 0
+stdout:
+  | Alice:
+  |   open: 3
+  |   done: 0
+  | Bob:
+  |   open: 0
+  |   done: 2
+request 1: query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: {"pagination":{"limit":100}}
+
+## ok: a secret from stdin
+$ acme echo --message-stdin
+stdin: "«message»\n"
+exit: 0
+stdout:
+  | "«message»"
+request 1: query($message: String!) { echo(message: $message) }
+  variables: {"message":"«message»"}
+
+## ok: a secret on argv
+$ acme echo --message «message»
+exit: 2
+stderr:
+  | {"code":"usage","message":"--message is secret and cannot be given on the command line; use --message-stdin or run on a terminal to be asked","exit":2}
+
+## ok: --var for a secret argument
+$ acme api graphql --query 'query($m: String!){ echo(message: $m) }' --var m=«message»
+exit: 2
+stderr:
+  | {"code":"usage","message":"--var m holds a secret; pass it with --var-stdin m","exit":2}
+
+## ok: two stdin readers
+$ acme api graphql --file - --var-stdin m
+stdin: "«message»\n"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--file and --var-stdin both read stdin; give the document another way","exit":2}
+
+## ok: a server that echoes the secret
+$ acme echo --message-stdin
+server mode: echoerr
+stdin: "«message2»\n"
+exit: 1
+stderr:
+  | {"code":"BAD_INPUT","message":"could not handle {\"message\":\"[redacted]\"}","exit":1}
+request 1: query($message: String!) { echo(message: $message) }
+  variables: {"message":"«message2»"}
+
+## ok: sum
+$ acme sum 2 3
+exit: 0
+stdout:
+  | 5
+request 1: query($a: Int!, $b: Int!) { sum(a: $a, b: $b) }
+  variables: {"a":2,"b":3}
+
+## ok: search a union
+$ acme search Bob
+exit: 0
+stdout:
+  | [{"__typename":"User","id":"2","name":"Bob","email":"bob@example.com","role":"USER"}]
+request 1: query($term: String!) { search(term: $term) { __typename ... on Todo { id text done priority tags createdAt metadata } ... on User { id name email role } } }
+  variables: {"term":"Bob"}
+
+## ok: server info
+$ acme server-info
+exit: 0
+stdout:
+  | {"name":"mockapi","version":"1"}
+request 1: query { serverInfo }
+  variables: null
+
+## ok: request header
+$ acme request-header User-Agent
+exit: 0
+stdout:
+  | "Go-http-client/1.1"
+request 1: query($name: String!) { requestHeader(name: $name) }
+  variables: {"name":"User-Agent"}
+
+## ok: --tags split at commas
+$ acme todo create --text a --user-id 1 --tags docs,demo --dry-run
+exit: 0
+stdout:
+  | {"operation":"createTodo","kind":"mutation","document":"mutation($input: NewTodo!) { createTodo(input: $input) { id text done priority tags user { id name email role } createdAt metadata } }","variables":{"input":{"tags":["docs","demo"],"text":"a","userId":"1"}}}
+
+## ok: --text-file
+$ acme todo update 1 --text-file «tmp»/t.txt --dry-run
+exit: 0
+stdout:
+  | {"operation":"updateTodo","kind":"mutation","document":"mutation($id: ID!, $input: UpdateTodoInput!) { updateTodo(id: $id, input: $input) { id text done priority tags user { id name email role } createdAt metadata } }","variables":{"id":"1","input":{"text":"from a file\n"}}}
+
+## ok: --text-file that is missing
+$ acme todo update 1 --text-file «tmp»/none.txt --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"--text-file cannot be read: open «tmp»/none.txt: no such file or directory","exit":2}
+
+## ok: user upsert sends the default
+$ acme user upsert -n Carol --dry-run
+exit: 0
+stdout:
+  | {"operation":"upsertUser","kind":"mutation","document":"mutation($id: ID, $name: String!, $email: String, $role: Role) { upsertUser(id: $id, name: $name, email: $email, role: $role) { id name email role } }","variables":{"name":"Carol","role":"GUEST"}}
+
+## ok: complete-all asks
+$ acme todo complete-all
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"Mark every todo done? There is no terminal to ask: pass --yes for yes.","exit":10}
+
+## ok: MOCK_FAILURE is 1
+$ acme fail
+exit: 1
+stderr:
+  | {"code":"MOCK_FAILURE","message":"fail called","exit":1,"path":["fail"]}
+request 1: query($message: String, $code: String) { fail(message: $message, code: $code) }
+  variables: null
+
+## ok: UNAUTHENTICATED is 3
+$ acme fail --code UNAUTHENTICATED
+exit: 3
+stderr:
+  | {"code":"UNAUTHENTICATED","message":"fail called","exit":3,"path":["fail"]}
+request 1: query($message: String, $code: String) { fail(message: $message, code: $code) }
+  variables: {"code":"UNAUTHENTICATED"}
+
+## ok: FORBIDDEN is 4
+$ acme fail --code FORBIDDEN
+exit: 4
+stderr:
+  | {"code":"FORBIDDEN","message":"fail called","exit":4,"path":["fail"]}
+request 1: query($message: String, $code: String) { fail(message: $message, code: $code) }
+  variables: {"code":"FORBIDDEN"}
+
+## ok: x.NOT_FOUND.y is 5
+$ acme fail --code x.NOT_FOUND.y
+exit: 5
+stderr:
+  | {"code":"x.NOT_FOUND.y","message":"fail called","exit":5,"path":["fail"]}
+request 1: query($message: String, $code: String) { fail(message: $message, code: $code) }
+  variables: {"code":"x.NOT_FOUND.y"}
+
+## ok: NOT_FOUNDISH stays 1
+$ acme fail --code NOT_FOUNDISH
+exit: 1
+stderr:
+  | {"code":"NOT_FOUNDISH","message":"fail called","exit":1,"path":["fail"]}
+request 1: query($message: String, $code: String) { fail(message: $message, code: $code) }
+  variables: {"code":"NOT_FOUNDISH"}
+
+## ok: CONFLICT is 6
+$ acme fail --code CONFLICT
+exit: 6
+stderr:
+  | {"code":"CONFLICT","message":"fail called","exit":6,"path":["fail"]}
+request 1: query($message: String, $code: String) { fail(message: $message, code: $code) }
+  variables: {"code":"CONFLICT"}
+
+## ok: RATE_LIMITED is 7 with its message
+$ acme fail --code RATE_LIMITED
+exit: 7
+stderr:
+  | {"code":"RATE_LIMITED","message":"fail called","exit":7,"path":["fail"]}
+request 1: query($message: String, $code: String) { fail(message: $message, code: $code) }
+  variables: {"code":"RATE_LIMITED"}
+
+## ok: wrong endpoint is 70
+$ acme ping
+server mode: 404
+exit: 70
+stderr:
+  | {"code":"wrong_endpoint","message":"the server answered HTTP 404","exit":70}
+request 1: query { ping }
+  variables: null
+
+## ok: a non-GraphQL error body keeps its code
+$ acme ping
+server mode: bodyerr
+exit: 1
+stderr:
+  | {"code":"BAD","message":"nope","exit":1}
+request 1: query { ping }
+  variables: null
+
+## ok: connection refused is 8
+$ acme ping
+host: http://ADDR/query
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: dial tcp «closed»: connect: connection refused","exit":8}
+
+## ok: validation is 9
+$ acme api graphql --query '{ nope }'
+exit: 9
+stderr:
+  | {"code":"GRAPHQL_VALIDATION_FAILED","message":"Cannot query field \"nope\" on type \"Query\". Did you mean \"node\"?","exit":9}
+request 1: { nope }
+  variables: null
+
+## ok: partial data is 11
+$ acme api graphql --query '{ ping fail }'
+exit: 11
+stdout:
+  | {"ping":"pong","fail":null}
+stderr:
+  | {"code":"MOCK_FAILURE","message":"fail called","exit":11,"path":["fail"]}
+request 1: { ping fail }
+  variables: null
+
+## ok: one-value flags given twice
+$ acme todo create --text a --text b --user-id 1
+exit: 2
+stderr:
+  | {"code":"usage","message":"--text is given twice","exit":2}
+
+## ok: --select breakouts are refused
+$ acme todo get 1 --select 'id } mutation { completeAllTodos'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--select is no GraphQL selection: give fields without outer braces, like 'id name'","exit":2}
+
+## ok: --input-json '[1]'
+$ acme todo create --input-json '[1]'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json must be a JSON object","exit":2}
+
+## ok: blank IDs are refused
+$ acme todo get ''
+exit: 2
+stderr:
+  | {"code":"usage","message":"ID is empty, and an id is not","exit":2}
+
+## ok: enums in any case
+$ acme user upsert --name A --role admin --dry-run
+exit: 0
+stdout:
+  | {"operation":"upsertUser","kind":"mutation","document":"mutation($id: ID, $name: String!, $email: String, $role: Role) { upsertUser(id: $id, name: $name, email: $email, role: $role) { id name email role } }","variables":{"name":"A","role":"ADMIN"}}
+
+## ok: describe --json lists the exits
+$ acme describe --json ping
+exit: 0
+stdout:
+  | {"app":"acme","summary":"Todos and users of the mock API","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"todo","summary":"Commands for todo","runs":"todo list"},{"name":"user","summary":"Commands for user","runs":"user list"}],"commands":[{"name":"ping","kind":"query","operation":"ping","summary":"Run the ping query","flags":[],"runnerFlags":["output","json","jq","dry-run"],"output":{"formats":["json","table","yaml"]},"returns":"String!"}],"inputs":{"NewTodo":{"text":"String!","userId":"ID!","priority":"Int","tags":"[String!]"},"PaginationInput":{"limit":"Int! = 10","offset":"Int! = 0"},"TodoFilter":{"textContains":"String","done":"Boolean","minPriority":"Int","hasTag":"String"},"UpdateTodoInput":{"text":"String","done":"Boolean","priority":"Int","tags":"[String!]"}},"enums":{"Role":["ADMIN","USER","GUEST"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":70,"name":"wrong_endpoint"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0","appFlags":[{"flag":"host","kind":"string","doc":"server URL"}]}
+
+## ok: describe by alias path
+$ acme describe --json todo get
+exit: 0
+stdout:
+  | {"app":"acme","summary":"Todos and users of the mock API","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"todo","summary":"Commands for todo","runs":"todo list"},{"name":"user","summary":"Commands for user","runs":"user list"}],"commands":[{"name":"todo get","kind":"query","operation":"todo","summary":"Get a todo","positional":[{"word":"ID","flag":"id","arg":"id","type":"ID!","required":true}],"flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required: the word ID or this flag)"}],"runnerFlags":["output","json","jq","select","dry-run","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["ID","TEXT","DONE","PRIORITY","CREATED","METADATA"]},"returns":"Todo"}],"inputs":{"NewTodo":{"text":"String!","userId":"ID!","priority":"Int","tags":"[String!]"},"PaginationInput":{"limit":"Int! = 10","offset":"Int! = 0"},"TodoFilter":{"textContains":"String","done":"Boolean","minPriority":"Int","hasTag":"String"},"UpdateTodoInput":{"text":"String","done":"Boolean","priority":"Int","tags":"[String!]"}},"enums":{"Role":["ADMIN","USER","GUEST"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":70,"name":"wrong_endpoint"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0","appFlags":[{"flag":"host","kind":"string","doc":"server URL"}]}
+
+## ok: describe --llms
+$ acme describe --llms
+exit: 0
+stdout:
+  | # acme
+  | 
+  | > Todos and users of the mock API
+  | 
+  | Sign-in, the server address and the app's own flags are described by `acme --help`; this page cannot know them.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Each command's section names the ones it takes.
+  | 
+  | - `-o, --output`: output format
+  | - `--json`: compact JSON (-o json on one line)
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default
+  | - `--all`: follow every page
+  | - `--limit`: the first N items, following the pages
+  | - `-y, --yes`: answer yes to confirmations
+  | - `--dry-run`: print the request and send nothing
+  | - `--no-headers`: tables without a header row
+  | 
+  | ## Groups
+  | 
+  | - `acme todo`: Commands for todo; alone it runs `acme todo list`
+  | - `acme user`: Commands for user; alone it runs `acme user list`
+  | 
+  | ## Commands
+  | 
+  | ### `acme echo`
+  | 
+  | Run the echo query
+  | 
+  | - `--message-stdin` string, required, read from stdin, a terminal asks for it: (required) the message, read from stdin
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `acme fail`
+  | 
+  | Always fails: resolves to null and adds a GraphQL error carrying
+  | extensions.code. Batch it beside a good field to see partial data.
+  | Defaults: message "fail called", code "MOCK_FAILURE".
+  | 
+  | - `--message` string
+  | - `--code` string
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `acme ping`
+  | 
+  | Run the ping query
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `acme request-header NAME`
+  | 
+  | Echoes the named HTTP request header (case-insensitive), or null when the
+  | request did not send it. requestHeader(name: "Authorization") shows the
+  | auth header a client sent.
+  | 
+  | - `NAME` or `--name` string: (required: the word NAME or this flag)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `acme search TERM`
+  | 
+  | List search results
+  | 
+  | - `TERM` or `--term` string: (required: the word TERM or this flag)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `acme server-info`
+  | 
+  | Run the server info query
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `acme sum A B`
+  | 
+  | Run the sum query
+  | 
+  | - `A` or `--a` int: (required: the word A or this flag)
+  | - `B` or `--b` int: (required: the word B or this flag)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+  | 
+  | ### `acme todo complete-all`
+  | 
+  | Complete all todos
+  | 
+  | Asks before it runs; pass --yes without a terminal (else exit 10).
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+  | 
+  | ### `acme todo create`
+  | 
+  | Create a todo
+  | 
+  | - `--input-json` object: the whole NewTodo: JSON, @file or - for stdin
+  | - `--text` string, required: (required)
+  | - `--user-id` string, required: (required)
+  | - `--priority` int
+  | - `--tags` string, a list: (repeat it, or split at commas)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `acme todo delete ID`
+  | 
+  | Delete a todo
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag)
+  | 
+  | Asks before it runs; pass --yes without a terminal (else exit 10).
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+  | 
+  | ### `acme todo get ID`
+  | 
+  | Get a todo
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `acme todo list`
+  | 
+  | List todos
+  | 
+  | - `--filter-json` object: the whole TodoFilter: JSON, @file or - for stdin
+  | - `--text-contains` string
+  | - `--open` bool: only todos not done. sends the opposite of filter.done
+  | - `--min-priority` int
+  | - `--has-tag` string
+  | - `--pagination-json` object: the whole PaginationInput: JSON, @file or - for stdin
+  | - `--offset` int: start here (default 0)
+  | 
+  | Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `acme todo page`
+  | 
+  | List todos
+  | 
+  | - `--filter-json` object: the whole TodoFilter: JSON, @file or - for stdin
+  | - `--text-contains` string
+  | - `--done` bool
+  | - `--min-priority` int
+  | - `--has-tag` string
+  | - `--pagination-json` object: the whole PaginationInput: JSON, @file or - for stdin
+  | - `--limit` int: (default 10)
+  | - `--offset` int: (default 0)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `acme todo stats`
+  | 
+  | Count open and done todos
+  | 
+  | - `--by-user` bool: count per user
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `acme todo update ID`
+  | 
+  | Update a todo
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag)
+  | - `--input-json` object: the whole UpdateTodoInput: JSON, @file or - for stdin
+  | - `--text-file` string: the new text, read from a file. a file, or - for stdin
+  | - `--done` bool
+  | - `--priority` int
+  | - `--tags` string, a list: (repeat it, or split at commas)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `acme user get ID`
+  | 
+  | Get a user
+  | 
+  | - `ID` or `--id` string: (required: the word ID or this flag)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `acme user list`
+  | 
+  | List users
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `acme user upsert`
+  | 
+  | Upsert a user
+  | 
+  | - `--id` string
+  | - `-n, --name` string, required: (required)
+  | - `--email` string
+  | - `--role` enum: one of ADMIN|USER|GUEST (default GUEST)
+  | 
+  | Formats: json, table, yaml.
+  | 
+  | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+  | 
+  | ### `acme api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--query` the document
+  | - `--file` a file with the document, or - for stdin
+  | - `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+  | - `--var-stdin` NAME: that variable's value is read from stdin
+  | 
+  | ## Output
+  | 
+  | - Piped, or with --json: compact JSON of the answer.
+  | - --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+  | - With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 70: wrong_endpoint
+  | - 130: interrupted
+

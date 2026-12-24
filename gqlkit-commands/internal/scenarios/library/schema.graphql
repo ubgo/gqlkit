@@ -55,7 +55,7 @@ type Query {
 
 type Mutation {
   "Register a member."
-  registerMember("The member's name." name: String!, "The first passphrase." passphrase: String!, "The role." role: Role): Member!
+  registerMember("The member's name." name: String!, "The first phrase." phrase: String!, "The role." role: Role): Member!
   "Create a branch."
   createBranch("The branch." input: BranchInput!): Branch!
   "Delete a branch."

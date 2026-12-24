@@ -1,0 +1,614 @@
+# Scenario round5-probe-input: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   cur (cur): cursor
+  |   num (num): page
+  |   num-more (numMore): page
+  |   num-short (numShort): page
+  |   num-str (numStr): page
+  |   off (off): offset
+  |   off-in (offIn): offset
+  |   off-obj (offObj): offset
+  |   relay (relay): relay
+  |   relay-edges (relayEdges): relay
+  | not paged (fetched once, as the server answers):
+  |   colors (colors)
+  |   deep (deep)
+  |   hits (hits)
+  |   item-grid (itemGrid)
+  |   items (items)
+  |   matrix (matrix)
+  |   nodes (nodes)
+  |   strs (strs)
+  |   times (times)
+  | changes that run without asking:
+  |   del-null (delNull)
+  |   login (login)
+  |   put (put)
+  |   put-many (putMany)
+  |   put-matrix (putMatrix)
+  |   put-opt (putOpt)
+  |   put-req (putReq)
+
+## ok: one value of each kind
+$ probe opt
++ --i 2147483648
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--i is past the 32 bits of an Int","exit":2}
++ --i ' 5 '
+  exit 0
+  | true
+  request 1 variables: {"i":5}
++ --i 1.0
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--i is not a whole number","exit":2}
++ --i 007
+  exit 0
+  | true
+  request 1 variables: {"i":7}
++ --i -2147483648
+  exit 0
+  | true
+  request 1 variables: {"i":-2147483648}
++ --i 1e3
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--i is not a whole number","exit":2}
++ --i ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--i is not a whole number","exit":2}
++ --big 99999999999999999999999
+  exit 0
+  | true
+  request 1 variables: {"big":99999999999999999999999}
++ --dec 1.2345678901234567890123
+  exit 0
+  | true
+  request 1 variables: {"dec":1.2345678901234567890123}
++ --e red
+  exit 0
+  | true
+  request 1 variables: {"e":"RED"}
++ --e DEEP_BLUE
+  exit 0
+  | true
+  request 1 variables: {"e":"deep_blue"}
++ --e PURPLE
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--e is not one of RED|GREEN|BLUE|deep_blue","exit":2}
++ --e ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--e is not one of RED|GREEN|BLUE|deep_blue","exit":2}
++ --t 1h
+  exit 0
+  | true
+  request 1 variables: {"t":"2026-12-23T11:00:00Z"}
++ --t=-1h
+  exit 0
+  | true
+  request 1 variables: {"t":"2026-12-23T11:00:00Z"}
++ --t +1h30m
+  exit 0
+  | true
+  request 1 variables: {"t":"2026-12-23T13:30:00Z"}
++ --t 7D
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--t is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
++ --t 1y
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--t is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
++ --t null
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--t is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
++ --s= --i=0 --b=false --j null
+  exit 0
+  | true
+  request 1 variables: {"b":false,"i":0,"j":null,"s":""}
++ --s '<&>'
+  exit 0
+  | true
+  request 1 variables: {"s":"<&>"}
++ --s 'é漢🚚'
+  exit 0
+  | true
+  request 1 variables: {"s":"é漢🚚"}
++ --s @x
+  exit 0
+  | true
+  request 1 variables: {"s":"@x"}
++ --s null
+  exit 0
+  | true
+  request 1 variables: {"s":"null"}
++ --ss a --ss b,c
+  exit 0
+  | true
+  request 1 variables: {"ss":["a","b,c"]}
++ --ee 'red,blue'
+  exit 0
+  | true
+  request 1 variables: {"ee":["RED","BLUE"]}
++ --ee red,PURPLE
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--ee is not one of RED|GREEN|BLUE|deep_blue","exit":2}
++ --ii 1 --ii 2
+  exit 0
+  | true
+  request 1 variables: {"ii":[1,2]}
++ --ii x
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--ii is not a whole number","exit":2}
++ --grid '[[1],[2,3]]'
+  exit 0
+  | true
+  request 1 variables: {"grid":[[1],[2,3]]}
++ --jj '[{"a":1.10}]'
+  exit 0
+  | true
+  request 1 variables: {"jj":[{"a":1.10}]}
++ --s a --s b
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--s is given twice","exit":2}
++ --i 1 --i 1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--i is given twice","exit":2}
++ --j '{"a":1.10,"b":98765432109876543210}'
+  exit 0
+  | true
+  request 1 variables: {"j":{"a":1.10,"b":98765432109876543210}}
++ --j tru
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--j is not JSON: unexpected EOF","exit":2}
++ --b yes
+  exit 2
+  stderr:
+  | {"code":"usage","message":"probe opt takes 0 word(s), got 1","exit":2}
++ 
+  exit 0
+  | true
+  request 1 variables: null
+
+## ok: a schema default is not sent
+$ probe def
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $ss: [String!], $t: DateTime) { def(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, ss: $ss, t: $t) }
+  variables: null
+
+## ok: a hook's default is
+$ probe hdef
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $i: Int, $b: Boolean, $ss: [String!], $t: DateTime, $e: Color, $f: Float, $j: JSON) { hdef(s: $s, i: $i, b: $b, ss: $ss, t: $t, e: $e, f: $f, j: $j) }
+  variables: {"b":true,"e":"BLUE","f":2.5,"i":42,"j":{"k":1},"s":"hook","ss":["p","q"],"t":"2026-02-02T00:00:00Z"}
+
+## ok: and gives way
+$ probe hdef --s= --i=0 --b=false --ss z --f=0 --j null
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $i: Int, $b: Boolean, $ss: [String!], $t: DateTime, $e: Color, $f: Float, $j: JSON) { hdef(s: $s, i: $i, b: $b, ss: $ss, t: $t, e: $e, f: $f, j: $j) }
+  variables: {"b":false,"e":"BLUE","f":0,"i":0,"j":null,"s":"","ss":["z"],"t":"2026-02-02T00:00:00Z"}
+
+## ok: every field of --input-json is checked at every depth
+$ probe put --input-json
++ '{"s":1}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.s must be a text","exit":2}
++ '{"i":"x"}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.i must be a whole number of 32 bits","exit":2}
++ '{"i":2147483648}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.i must be a whole number of 32 bits","exit":2}
++ '{"e":1}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.e is not one of RED|GREEN|BLUE|deep_blue","exit":2}
++ '{"e":"x"}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.e is not one of RED|GREEN|BLUE|deep_blue","exit":2}
++ '{"ss":["a",null]}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.ss[1] is null, and must not be","exit":2}
++ '{"ii":[1,"x"]}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.ii[1] must be a whole number of 32 bits","exit":2}
++ '{"grid":[[null]]}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.grid[0][0] is null, and must not be","exit":2}
++ '{"grid":[null]}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.grid[0] is null, and must not be","exit":2}
++ '{"grid":[[2147483648]]}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.grid[0][0] must be a whole number of 32 bits","exit":2}
++ '{"egrid":[["x"]]}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.egrid[0][0] is not one of RED|GREEN|BLUE|deep_blue","exit":2}
++ '{"size":{}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.size.w is missing","exit":2}
++ '{"size":{"w":"x"}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.size.w must be a whole number of 32 bits","exit":2}
++ '{"sizes":[{"w":1},{}]}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.sizes[1].w is missing","exit":2}
++ '{"sizes":[null]}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.sizes[0] is null, and must not be","exit":2}
++ '{"next":{"next":{"i":"x"}}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.next.next.i must be a whole number of 32 bits","exit":2}
++ '{"next":{"size":{"h":2}}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.next.size.w is missing","exit":2}
++ '{"S":1}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input has no field S; it has b, bb, big, bigs, d, dd, dec, e, ee, egrid, f, ff, grid, i, ident, ids, ii, j, jj, next, s, sd, sgrid, size, sizes, slug, sn, ss, t, tt","exit":2}
++ '{"i":3} {"i":4}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json is not JSON: there is more after the JSON value","exit":2}
++ '{"i":3'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json is not JSON: unexpected end of JSON input","exit":2}
++ '[]'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json must be a JSON object","exit":2}
++ '""'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json must be a JSON object","exit":2}
++ '{}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{}}
++ '{"b":"true"}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.b must be true or false","exit":2}
++ '{"b":true}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"b":true}}
++ '{"slug":{}}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"slug":{}}}
++ '{"s":null}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"s":null}}
++ '{"ee":["red","BLUE"]}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"ee":["RED","BLUE"]}}
++ '{"egrid":[["red"]]}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"egrid":[["RED"]]}}
++ '{"next":{"next":{"e":"red","size":{"w":2}}}}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"next":{"next":{"e":"RED","size":{"w":2}}}}}
++ '{"big":99999999999999999999}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"big":99999999999999999999}}
++ '{"i":1}' --ss x
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"i":1,"ss":["x"]}}
++ '{"i":1}' --i 2
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json and --i both give input.i; keep one","exit":2}
++ - stdin "{\"s\":\"stdin\"}"
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"s":"stdin"}}
+
+## ok: broken JSON names the byte, not the text
+$ probe put --input-json '{"s":"abcdef",x'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json is not JSON: invalid character 'x' looking for beginning of value","exit":2}
+
+## ok: --input-json from a file, a flag beside it
+$ probe put --input-json @«tmp»/in.json --b
+exit: 0
+stdout:
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+request 1: mutation($input: Thing!) { put(input: $input) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"input":{"b":true,"i":3,"s":"from file"}}
+
+## ok: a file with a byte order mark
+$ probe put --input-json @«tmp»/bom.json
+exit: 0
+stdout:
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+request 1: mutation($input: Thing!) { put(input: $input) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"input":{"s":"bom"}}
+
+## ok: a required object
+$ probe put-req --input-json
++ '{"name":"n","ident":"1","n":1,"c":"red","tags":["a"],"size":{"w":1}}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"c":"RED","ident":"1","n":1,"name":"n","size":{"w":1},"tags":["a"]}}
++ '{}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing --name (or name in --input-json)","exit":2}
++ '{"name":"n","ident":"","n":1,"c":"red","tags":["a"],"size":{"w":1}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.ident must be an id: a text that is not blank, or a whole number","exit":2}
++ '{"name":"n","ident":"  ","n":1,"c":"red","tags":["a"],"size":{"w":1}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.ident must be an id: a text that is not blank, or a whole number","exit":2}
++ '{"name":null,"ident":"1","n":1,"c":"red","tags":["a"],"size":{"w":1}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.name is null, and must not be","exit":2}
++ '{"name":"n","ident":"1","n":1,"c":"red","tags":[],"size":{"w":1}}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"c":"RED","ident":"1","n":1,"name":"n","size":{"w":1},"tags":[]}}
+
+## ok: a list of objects
+$ probe put-many
++ --inputs '{"w":1}' --inputs '{"w":2}'
+  exit 0
+  | true
+  request 1 variables: {"inputs":[{"w":1},{"w":2}]}
++ --inputs '[{"w":1}]'
+  exit 0
+  | true
+  request 1 variables: {"inputs":[{"w":1}]}
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing --inputs","exit":2}
+
+## ok: a file argument
+$ probe text-file --body
++ «tmp»/f.txt
+  exit 0
+  | true
+  request 1 variables: {"body":"file text\n"}
++ @«tmp»/f.txt
+  exit 0
+  | true
+  request 1 variables: {"body":"file text\n"}
++ «tmp»/crlf
+  exit 0
+  | true
+  request 1 variables: {"body":"a\r\n"}
++ «tmp»/empty
+  exit 0
+  | true
+  request 1 variables: {"body":""}
++ «tmp»/none
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--body cannot be read: open «tmp»/none: no such file or directory","exit":2}
++ «tmp»
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--body cannot be read: read «tmp»: is a directory","exit":2}
++ - stdin "in\n"
+  exit 0
+  | true
+  request 1 variables: {"body":"in\n"}
+
+## ok: a secret from stdin
+$ probe login --user u --phrase-stdin
++  stdin "«phrase»\n"
+  exit 0
+  | true
+  request 1 variables: {"input":{"phrase":"«phrase»","user":"u"}}
++  stdin "«phrase»\r\n"
+  exit 0
+  | true
+  request 1 variables: {"input":{"phrase":"«phrase»","user":"u"}}
++  stdin " «phrase» \n"
+  exit 0
+  | true
+  request 1 variables: {"input":{"phrase":" «phrase» ","user":"u"}}
++  stdin "«phrase»\n\n"
+  exit 0
+  | true
+  request 1 variables: {"input":{"phrase":"«phrase»\n","user":"u"}}
++  stdin "\n"
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--phrase-stdin: stdin is empty","exit":2}
++ --pin-stdin stdin "«phrase»"
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--phrase-stdin and --pin-stdin both read stdin; give one of them another way","exit":2}
++ x stdin "«phrase»"
+  exit 2
+  stderr:
+  | {"code":"usage","message":"probe login takes 0 word(s), got 1","exit":2}
++ --dry-run stdin "«phrase»"
+  exit 0
+  | {"operation":"login","kind":"mutation","document":"mutation($input: Login!, $pin: String) { login(input: $input, pin: $pin) }","variables":{"input":{"phrase":"[redacted]","user":"u"}}}
+
+## ok: --var
+$ probe api graphql --query
++ 'query($v: Int) { opt(i: $v) }' --var v=007
+  exit 0
+  | {"opt":true}
+  request 1 variables: {"v":7}
++ 'query($v: Int) { opt(i: $v) }' --var v=x
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--var v is not a whole number","exit":2}
++ 'query($v: Int) { opt(i: $v) }' --var v=2147483648
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--var v is past the 32 bits of an Int","exit":2}
++ 'query($v: String) { opt(s: $v) }' --var v=a=b
+  exit 0
+  | {"opt":true}
+  request 1 variables: {"v":"a=b"}
++ 'query($v: [Color!]) { opt(ee: $v) }' --var 'v=["red"]'
+  exit 0
+  | {"opt":true}
+  request 1 variables: {"v":["red"]}
++ 'query($v: BigInt) { opt(big: $v) }' --var v=99999999999999999999
+  exit 0
+  | {"opt":true}
+  request 1 variables: {"v":99999999999999999999}
++ 'query($a: Int){ opt(i:$a) }' --var a=1 --var a=2
+  exit 2
+  stderr:
+  | {"code":"usage","message":"the variable a is given twice","exit":2}
++ 'query($v: ID!) { posId(ident: $v) }' --var w=1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"the document has no variable $w","exit":2}
++ 'query($v: ID!) { posId(ident: $v) }' --var v
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--var takes NAME=VALUE","exit":2}
++ 'query($v: String!) { posStr(s: $v) }' --var-stdin v stdin "line\n"
+  exit 0
+  | {"posStr":true}
+  request 1 variables: {"v":"line"}
+
+## ok: an added command's flags
+$ probe echo-print
++ --num 0x10
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--num is not a whole number","exit":2}
++ --dur 7d
+  exit 0
+  | {"str":"","num":0,"strs":[],"dur":"168h0m0s","bo":false}
++ --str a --str b
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--str is given twice","exit":2}
++ --strs a --strs c
+  exit 0
+  | {"str":"","num":0,"strs":["a","c"],"dur":"0s","bo":false}
++ --dur x
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--dur is not a length of time: use one like 90m, 7d or 2w","exit":2}
+
+## ok: Go values in Ctx.Call
+$ probe typed
++ int
+  exit 0
+  request 1 variables: {"i":5}
++ strs
+  exit 0
+  request 1 variables: {"ss":["a","b"]}
++ ints
+  exit 0
+  request 1 variables: {"ii":[1,2]}
++ grid
+  exit 0
+  request 1 variables: {"grid":[[1],[2]]}
++ time
+  exit 0
+  request 1 variables: {"t":"2026-01-02T03:04:05.000006+05:30"}
++ raw
+  exit 0
+  request 1 variables: {"j":{"a":1.10}}
++ num
+  exit 0
+  request 1 variables: {"big":123456789012345678901}
++ id
+  exit 0
+  request 1 variables: {"ident":"7"}
++ nil
+  exit 0
+  request 1 variables: null
+
+## ok: words
+$ probe pos-list
++ a b
+  exit 0
+  | true
+  request 1 variables: {"first":"a","rest":["b"]}
++ a b c,d
+  exit 0
+  | true
+  request 1 variables: {"first":"a","rest":["b","c,d"]}
++ a
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing REST (or --rest)","exit":2}
++ --first a --rest b --rest c
+  exit 0
+  | true
+  request 1 variables: {"first":"a","rest":["b","c"]}
+
+## ok: a long word
+$ probe opt --s xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx... (120008 bytes)
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $t: DateTime, $d: Date, $big: BigInt, $dec: Decimal, $j: JSON, $slug: Slug, $ss: [String!], $sn: [String], $ii: [Int!], $ff: [Float!], $bb: [Boolean!], $ee: [Color!], $ids: [ID!], $tt: [DateTime!], $dd: [Date!], $bigs: [BigInt!], $jj: [JSON], $grid: [[Int!]!], $sgrid: [[String]], $egrid: [[Color!]!]) { opt(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, t: $t, d: $d, big: $big, dec: $dec, j: $j, slug: $slug, ss: $ss, sn: $sn, ii: $ii, ff: $ff, bb: $bb, ee: $ee, ids: $ids, tt: $tt, dd: $dd, bigs: $bigs, jj: $jj, grid: $grid, sgrid: $sgrid, egrid: $egrid) }
+  variables: {"s":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx... (120008 bytes)
+
+## ok: 5 MB on stdin
+$ probe put --input-json -
+stdin: "{\"s\":\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy... (5000014 bytes)
+exit: 0
+stdout:
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+request 1: mutation($input: Thing!) { put(input: $input) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"input":{"s":"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy... (5000018 bytes)
+
+## ok: JSON 200 levels deep
+$ probe opt --j '{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}'
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $t: DateTime, $d: Date, $big: BigInt, $dec: Decimal, $j: JSON, $slug: Slug, $ss: [String!], $sn: [String], $ii: [Int!], $ff: [Float!], $bb: [Boolean!], $ee: [Color!], $ids: [ID!], $tt: [DateTime!], $dd: [Date!], $bigs: [BigInt!], $jj: [JSON], $grid: [[Int!]!], $sgrid: [[String]], $egrid: [[Color!]!]) { opt(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, t: $t, d: $d, big: $big, dec: $dec, j: $j, slug: $slug, ss: $ss, sn: $sn, ii: $ii, ff: $ff, bb: $bb, ee: $ee, ids: $ids, tt: $tt, dd: $dd, bigs: $bigs, jj: $jj, grid: $grid, sgrid: $sgrid, egrid: $egrid) }
+  variables: {"j":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+

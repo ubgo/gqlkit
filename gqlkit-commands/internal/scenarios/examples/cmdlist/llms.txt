@@ -1,0 +1,274 @@
+# acme
+
+> Todos and users of the mock API
+
+Sign-in, the server address and the app's own flags are described by `acme --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations
+- `--dry-run`: print the request and send nothing
+- `--no-headers`: tables without a header row
+
+## Groups
+
+- `acme todo`: Commands for todo; alone it runs `acme todo list`
+- `acme user`: Commands for user; alone it runs `acme user list`
+
+## Commands
+
+### `acme echo`
+
+Run the echo query
+
+- `--message-stdin` string, required, read from stdin, a terminal asks for it: (required) the message, read from stdin
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `acme fail`
+
+Always fails: resolves to null and adds a GraphQL error carrying
+extensions.code. Batch it beside a good field to see partial data.
+Defaults: message "fail called", code "MOCK_FAILURE".
+
+- `--message` string
+- `--code` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `acme ping`
+
+Run the ping query
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `acme request-header NAME`
+
+Echoes the named HTTP request header (case-insensitive), or null when the
+request did not send it. requestHeader(name: "Authorization") shows the
+auth header a client sent.
+
+- `NAME` or `--name` string: (required: the word NAME or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `acme search TERM`
+
+List search results
+
+- `TERM` or `--term` string: (required: the word TERM or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `acme server-info`
+
+Run the server info query
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `acme sum A B`
+
+Run the sum query
+
+- `A` or `--a` int: (required: the word A or this flag)
+- `B` or `--b` int: (required: the word B or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `acme todo complete-all`
+
+Complete all todos
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `acme todo create`
+
+Create a todo
+
+- `--input-json` object: the whole NewTodo: JSON, @file or - for stdin
+- `--text` string, required: (required)
+- `--user-id` string, required: (required)
+- `--priority` int
+- `--tags` string, a list: (repeat it, or split at commas)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `acme todo delete ID`
+
+Delete a todo
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `acme todo get ID`
+
+Get a todo
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `acme todo list`
+
+List todos
+
+- `--filter-json` object: the whole TodoFilter: JSON, @file or - for stdin
+- `--text-contains` string
+- `--open` bool: only todos not done. sends the opposite of filter.done
+- `--min-priority` int
+- `--has-tag` string
+- `--pagination-json` object: the whole PaginationInput: JSON, @file or - for stdin
+- `--offset` int: start here (default 0)
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `acme todo page`
+
+List todos
+
+- `--filter-json` object: the whole TodoFilter: JSON, @file or - for stdin
+- `--text-contains` string
+- `--done` bool
+- `--min-priority` int
+- `--has-tag` string
+- `--pagination-json` object: the whole PaginationInput: JSON, @file or - for stdin
+- `--limit` int: (default 10)
+- `--offset` int: (default 0)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `acme todo stats`
+
+Count open and done todos
+
+- `--by-user` bool: count per user
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`, `--no-headers`.
+
+### `acme todo update ID`
+
+Update a todo
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--input-json` object: the whole UpdateTodoInput: JSON, @file or - for stdin
+- `--text-file` string: the new text, read from a file. a file, or - for stdin
+- `--done` bool
+- `--priority` int
+- `--tags` string, a list: (repeat it, or split at commas)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `acme user get ID`
+
+Get a user
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `acme user list`
+
+List users
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `acme user upsert`
+
+Upsert a user
+
+- `--id` string
+- `-n, --name` string, required: (required)
+- `--email` string
+- `--role` enum: one of ADMIN|USER|GUEST (default GUEST)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `acme api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 70: wrong_endpoint
+- 130: interrupted

@@ -55,10 +55,7 @@ type player struct {
 
 func (sc *Scenario) play(t *testing.T) {
 	tmp := t.TempDir()
-	res, err := commandgen.Build(sc.config(tmp), sc.Opts...)
-	if err != nil {
-		t.Fatalf("generate: %v", err)
-	}
+	res := sc.List.fresh(t)
 	p := sc.player(t, res.Model.Schema)
 	p.tx.f("# Scenario %s: rewritten by go test -update; review every change.\n\n", sc.Name)
 	p.tx.f("## generator summary\n%s\n", indent(res.Summary.Text()))
@@ -75,23 +72,13 @@ func (sc *Scenario) player(t *testing.T, schema *ast.Schema) *player {
 	return &player{t: t, sc: sc, srv: srv, tx: &transcript{sc: sc, url: srv.srv.URL}}
 }
 
-// config is the generator's, with the app's schema and a folder of the run.
-func (sc *Scenario) config(tmp string) commandgen.Config {
-	cfg := sc.Config
-	if cfg.Schema = sc.Schemas; len(cfg.Schema) == 0 {
-		cfg.Schema = []string{"schema.graphql"}
-	}
-	cfg.Output, cfg.Package = filepath.Join(tmp, "cmdlist"), "cmdlist"
-	return cfg
-}
-
 // probe runs the generator with one deliberate mistake.
 func (p *player) probe(x Probe, tmp string) {
-	cfg := p.sc.config(tmp)
+	cfg := p.sc.List.Filled()
 	if x.Change != nil {
 		x.Change(&cfg)
 	}
-	res, err := commandgen.Build(cfg, append(slices.Clone(p.sc.Opts), x.Opts...)...)
+	res, err := commandgen.Build(cfg, append(slices.Clone(p.sc.List.Opts), x.Opts...)...)
 	if x.Builds && err != nil {
 		p.t.Errorf("probe %s: %v", x.Note, err)
 	}

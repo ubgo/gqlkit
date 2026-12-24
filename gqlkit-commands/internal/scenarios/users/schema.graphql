@@ -30,8 +30,8 @@ input CreateUserInput {
   name: String!
   "Where mail goes."
   email: String
-  "The first passphrase."
-  passphrase: String!
+  "The first phrase."
+  phrase: String!
   "The role."
   role: Role
   "The postal address."

@@ -1,0 +1,770 @@
+# probe
+
+> Probe
+
+Sign-in, the server address and the app's own flags are described by `probe --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations
+- `--dry-run`: print the request and send nothing
+- `--no-headers`: tables without a header row
+
+## Commands
+
+### `probe big`
+
+Run the big query
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe colors`
+
+List colors
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe cur`
+
+List cur results
+
+- `--after` string: start after this cursor
+- `--tag` string
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `probe deep`
+
+List deep results
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `probe def`
+
+Run the def query
+
+- `--s` string: (default x)
+- `--ident` string: (default 7)
+- `--i` int: (default 3)
+- `--f` float: (default 1.5)
+- `--b` bool: (default true)
+- `--e` enum: one of RED|GREEN|BLUE|deep_blue (default RED)
+- `--ss` string, a list: (repeat it; default ["a","b"])
+- `--t` time: a time (RFC 3339), a day or an age (7d) (default 2026-01-01T00:00:00Z)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe del ID`
+
+Run the del mutation
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `probe del-null`
+
+Del a null
+
+- `--id` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `probe echo-print [JSON]`
+
+Print what is given
+
+- `JSON` word
+- `--bo` bool: b
+- `--dur` duration: d. a length of time: 90m, 1h30m, 7d or 2w
+- `--num` int: n
+- `--str` string: s
+- `--strs` string, a list: ss (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--no-headers`.
+
+### `probe find`
+
+Run the find query
+
+- `--filter-json` object: the whole Thing: JSON, @file or - for stdin
+- `--s` string
+- `--sd` string: (default dflt)
+- `--ident` string
+- `--i` int
+- `--f` float
+- `--b` bool
+- `--e` enum: one of RED|GREEN|BLUE|deep_blue
+- `--t` time: a time (RFC 3339), a day or an age (7d)
+- `--d` date: a day (YYYY-MM-DD) or an age (7d)
+- `--big` int
+- `--dec` float
+- `--j` json: JSON, @file or - for stdin
+- `--slug` string
+- `--ss` string, a list: (repeat it)
+- `--sn` string, a list: (repeat it)
+- `--ii` int, a list: (repeat it)
+- `--ff` float, a list: (repeat it)
+- `--bb` bool, a list: (repeat it)
+- `--ee` enum, a list: of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
+- `--ids` string, a list: (repeat it)
+- `--tt` time, a list: a time (RFC 3339), a day or an age (7d) (repeat it)
+- `--dd` date, a list: a day (YYYY-MM-DD) or an age (7d) (repeat it)
+- `--bigs` int, a list: (repeat it)
+- `--jj` json: the whole list as JSON, @file or - for stdin
+- `--grid` json: the whole list as JSON, @file or - for stdin
+- `--sgrid` json: the whole list as JSON, @file or - for stdin
+- `--egrid` json: the whole list as JSON, @file or - for stdin
+- `--size-json` object: the whole Size (must hold w): JSON, @file or - for stdin
+- `--sizes` object, a list: a Size (must hold w): JSON, @file or - for stdin (repeat it)
+- `--next-json` object: the whole Thing: JSON, @file or - for stdin
+- `--want` enum: one of RED|GREEN|BLUE|deep_blue
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe flag`
+
+Run the flag query
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe hdef`
+
+Run the hdef query
+
+- `--s` string: (default hook)
+- `--i` int: (default 42)
+- `--b` bool: (default true)
+- `--ss` string, a list: (repeat it; default ["p","q"])
+- `--t` time: a time (RFC 3339), a day or an age (7d) (default 2026-02-02T00:00:00Z)
+- `--e` enum: one of RED|GREEN|BLUE|deep_blue (default BLUE)
+- `--f` float: (default 2.5)
+- `--j` json: JSON, @file or - for stdin (default {"k":1})
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe hit`
+
+Show the hit
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `probe hits`
+
+List hits
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `probe int`
+
+Run the int query
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe item ID`
+
+Get an item
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `probe item-grid`
+
+List item grid results
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `probe items`
+
+List items
+
+Formats: ids, json, kv, kvj, kvp, kvsh, kvy, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `probe json`
+
+Run the json query
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe login`
+
+Run the login mutation
+
+- `--input-json` object: the whole Login: JSON, @file or - for stdin
+- `--user` string, required: (required)
+- `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--pin-stdin` string, read from stdin, a terminal asks for it
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe matrix`
+
+List matrix results
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe node`
+
+Show the node
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `probe nodes`
+
+List nodes
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `probe num`
+
+List num results
+
+- `--page` int: start at this page
+- `--per-page` int: the page size
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `probe num-more`
+
+List num more results
+
+- `--page` int: start at this page
+- `--per-page` int: the page size
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `probe num-short`
+
+List num short results
+
+- `--page` int: start at this page
+- `--per-page` int: the page size
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `probe num-str`
+
+Get a num str
+
+- `--page` int: start at this page
+- `--per-page` int: the page size
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--all`, `--limit`, `--dry-run`.
+
+### `probe off`
+
+List off results
+
+- `--offset` int: start here
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: gofmt, json, table, tpl, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `probe off-in`
+
+List off in results
+
+- `--page-json` object: the whole PageIn: JSON, @file or - for stdin
+- `--offset` int: start here (default 0)
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `probe off-obj`
+
+List off obj results
+
+- `--offset` int: start here
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `probe opt`
+
+Echo of every nullable kind.
+
+- `--s` string
+- `--ident` string
+- `--i` int
+- `--f` float
+- `--b` bool
+- `--e` enum: one of RED|GREEN|BLUE|deep_blue
+- `--t` time: a time (RFC 3339), a day or an age (7d)
+- `--d` date: a day (YYYY-MM-DD) or an age (7d)
+- `--big` int
+- `--dec` float
+- `--j` json: JSON, @file or - for stdin
+- `--slug` string
+- `--ss` string, a list: (repeat it)
+- `--sn` string, a list: (repeat it)
+- `--ii` int, a list: (repeat it)
+- `--ff` float, a list: (repeat it)
+- `--bb` bool, a list: (repeat it)
+- `--ee` enum, a list: of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
+- `--ids` string, a list: (repeat it)
+- `--tt` time, a list: a time (RFC 3339), a day or an age (7d) (repeat it)
+- `--dd` date, a list: a day (YYYY-MM-DD) or an age (7d) (repeat it)
+- `--bigs` int, a list: (repeat it)
+- `--jj` json: the whole list as JSON, @file or - for stdin
+- `--grid` json: the whole list as JSON, @file or - for stdin
+- `--sgrid` json: the whole list as JSON, @file or - for stdin
+- `--egrid` json: the whole list as JSON, @file or - for stdin
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe pos-big B`
+
+Run the pos big query
+
+- `B` or `--b` int: (required: the word B or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe pos-bool`
+
+Run the pos bool query
+
+- `--b` bool, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe pos-date D`
+
+Run the pos date query
+
+- `D` or `--d` date: (required: the word D or this flag) a day (YYYY-MM-DD) or an age (7d)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe pos-enum E`
+
+Run the pos enum query
+
+- `E` or `--e` enum: (required: the word E or this flag) one of RED|GREEN|BLUE|deep_blue
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe pos-enums [REST...]`
+
+Run the pos enums query
+
+- `REST` or `--rest` enum, a list: of RED|GREEN|BLUE|deep_blue (the words REST or this flag, repeated)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe pos-float F`
+
+Run the pos float query
+
+- `F` or `--f` float: (required: the word F or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe pos-id IDENT`
+
+Run the pos id query
+
+- `IDENT` or `--ident` string: (required: the word IDENT or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe pos-in`
+
+Run the pos in query
+
+- `--input-json` object: the whole Size: JSON, @file or - for stdin
+- `--w` int, required: (required)
+- `--h` int
+- `--unit` string: (default cm)
+- `--at` time: a time (RFC 3339), a day or an age (7d)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe pos-int I`
+
+Run the pos int query
+
+- `I` or `--i` int: (required: the word I or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe pos-ints [REST...]`
+
+Run the pos ints query
+
+- `REST` or `--rest` int, a list: (the words REST or this flag, repeated)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe pos-json`
+
+Run the pos json query
+
+- `--j` json, required: (required) JSON, @file or - for stdin
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe pos-list FIRST REST...`
+
+Run the pos list query
+
+- `FIRST` or `--first` string: (required: the word FIRST or this flag)
+- `REST` or `--rest` string, a list: (required: the words REST or this flag, repeated)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe pos-opt [A] [B]`
+
+Run the pos opt query
+
+- `A` or `--a` string: (the word A or this flag)
+- `B` or `--b` string: (the word B or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe pos-str S`
+
+Run the pos str query
+
+- `S` or `--s` string: (required: the word S or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe pos-time T`
+
+Run the pos time query
+
+- `T` or `--t` time: (required: the word T or this flag) a time (RFC 3339), a day or an age (7d)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe put`
+
+Run the put mutation
+
+- `--input-json` object: the whole Thing: JSON, @file or - for stdin
+- `--s` string
+- `--sd` string: (default dflt)
+- `--ident` string
+- `--i` int
+- `--f` float
+- `--b` bool
+- `--e` enum: one of RED|GREEN|BLUE|deep_blue
+- `--t` time: a time (RFC 3339), a day or an age (7d)
+- `--d` date: a day (YYYY-MM-DD) or an age (7d)
+- `--big` int
+- `--dec` float
+- `--j` json: JSON, @file or - for stdin
+- `--slug` string
+- `--ss` string, a list: (repeat it)
+- `--sn` string, a list: (repeat it)
+- `--ii` int, a list: (repeat it)
+- `--ff` float, a list: (repeat it)
+- `--bb` bool, a list: (repeat it)
+- `--ee` enum, a list: of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
+- `--ids` string, a list: (repeat it)
+- `--tt` time, a list: a time (RFC 3339), a day or an age (7d) (repeat it)
+- `--dd` date, a list: a day (YYYY-MM-DD) or an age (7d) (repeat it)
+- `--bigs` int, a list: (repeat it)
+- `--jj` json: the whole list as JSON, @file or - for stdin
+- `--grid` json: the whole list as JSON, @file or - for stdin
+- `--sgrid` json: the whole list as JSON, @file or - for stdin
+- `--egrid` json: the whole list as JSON, @file or - for stdin
+- `--size-json` object: the whole Size (must hold w): JSON, @file or - for stdin
+- `--sizes` object, a list: a Size (must hold w): JSON, @file or - for stdin (repeat it)
+- `--next-json` object: the whole Thing: JSON, @file or - for stdin
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `probe put-many`
+
+Put many
+
+- `--inputs` object, a list, required: (required) a Size (must hold w): JSON, @file or - for stdin (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe put-matrix`
+
+Put a matrix
+
+- `--m` json, required: (required) the whole list as JSON, @file or - for stdin
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe put-opt`
+
+Put an opt
+
+- `--input-json` object: the whole Size: JSON, @file or - for stdin
+- `--w` int: (required with another field of input)
+- `--h` int
+- `--unit` string: (default cm)
+- `--at` time: a time (RFC 3339), a day or an age (7d)
+- `--inputs` object, a list: a Size (must hold w): JSON, @file or - for stdin (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe put-req`
+
+Put a req
+
+- `--input-json` object: the whole ReqThing: JSON, @file or - for stdin
+- `--name` string, required: (required)
+- `--ident` string, required: (required)
+- `--n` int, required: (required)
+- `--c` enum, required: (required) one of RED|GREEN|BLUE|deep_blue
+- `--size-json` object: the whole Size (must hold w): JSON, @file or - for stdin
+- `--tags` string, a list, required: (required) (repeat it)
+- `--note` string: (default none)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `probe relay`
+
+List relay results
+
+- `--first` int: the page size
+- `--after` string: start after this cursor
+- `--last` int
+- `--before` string
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: ids, json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `probe relay-edges`
+
+List relay edges
+
+- `--first` int: the page size
+- `--after` string: start after this cursor
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `probe req`
+
+Run the req query
+
+- `--s` string, required: (required)
+- `--ident` string, required: (required)
+- `--i` int, required: (required)
+- `--f` float, required: (required)
+- `--b` bool, required: (required)
+- `--e` enum, required: (required) one of RED|GREEN|BLUE|deep_blue
+- `--t` time, required: (required) a time (RFC 3339), a day or an age (7d)
+- `--ss` string, a list, required: (required) (repeat it)
+- `--ii` int, a list, required: (required) (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe str`
+
+Run the str query
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe strs`
+
+List strs
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe text-file`
+
+Run the text file query
+
+- `--body` string, required: (required) a file, or - for stdin
+- `--other` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe times`
+
+List times
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `probe typed CASE`
+
+Send a value of a Go type
+
+- `CASE` word
+
+### `probe api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 50 items; when more follow it is exit 11, paging_capped.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 130: interrupted

@@ -1,0 +1,427 @@
+# Scenario round5-two: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   clash-list (clashList): cursor
+  |   cur-before (curBefore): cursor
+  |   int-cursor (intCursor): cursor
+  |   nested (nested): cursor
+  |   page-only (pageOnly): page
+  | not paged (fetched once, as the server answers):
+  |   filt (filt)
+  |   id-list (idList)
+  |   search (search)
+  |   ts (ts)
+  | changes that run without asking:
+  |   bulk (bulk)
+  |   set-t (setT)
+  | notes:
+  |   command clash-list: --all is the API's argument all; the runner's flag is --cli-all here
+  |   command clash-list: --limit is the API's argument limit; the runner's flag is --cli-limit here
+  |   command clash: --dry-run is the API's argument dryRun; the runner's flag is --cli-dry-run here
+  |   command clash: --jq is the API's argument jq; the runner's flag is --cli-jq here
+  |   command clash: --json is the API's argument json; the runner's flag is --cli-json here
+  |   command clash: --no-headers is the API's argument noHeaders; the runner's flag is --cli-no-headers here
+  |   command clash: --output is the API's argument output; the runner's flag is --cli-output here
+  |   command clash: --select is the API's argument select; the runner's flag is --cli-select here
+  |   command def-obj: --json is the API's argument f.json; the runner's flag is --cli-json here
+  |   command def-obj: --select is the API's argument f.select; the runner's flag is --cli-select here
+  |   command filt: --json is the API's argument filter.json; the runner's flag is --cli-json here
+  |   command filt: --select is the API's argument filter.select; the runner's flag is --cli-select here
+  |   command search: --json is the API's argument filter.json; the runner's flag is --cli-json here
+  |   command search: --select is the API's argument filter.select; the runner's flag is --cli-select here
+
+## F62: a page of numbers as a table
+$ two int-cursor --all -o table
+server answers: {"data":{"intCursor":{"ints":[1,2,3],"next":3}}}
+server answers: {"data":{"intCursor":{"ints":[4],"next":null}}}
+exit: 0
+stdout:
+  | 1
+  | 2
+  | 3
+  | 4
+request 1: query($limit: Int, $after: Int) { intCursor(limit: $limit, after: $after) { ints next } }
+  variables: {"limit":3}
+request 2: query($limit: Int, $after: Int) { intCursor(limit: $limit, after: $after) { ints next } }
+  variables: {"after":3,"limit":3}
+
+## F63: a selection its format cannot read
+$ two kvs --format kv --select 'page{next}'
+server answers: {"data":{"kvs":{"page":{"next":"a"}}}}
+exit: 2
+stderr:
+  | {"code":"usage","message":"--select changes the fields, and the format kv reads its own; leave the format out to get JSON","exit":2}
+
+## F72: a key-value format with From, no rows
+$ two kvs
+server answers: {"data":{"kvs":{"data":{"items":[]}}}}
+exit: 0
+request 1: query { kvs { data { items { id name n big f at tags } } page { next more total last } } }
+  variables: null
+
+## F72: with --jq
+$ two kvs --jq .
+server answers: {"data":{"kvs":{"data":{"items":[]}}}}
+exit: 0
+stdout:
+  | {"data":{"items":[]}}
+request 1: query { kvs { data { items { id name n big f at tags } } page { next more total last } } }
+  variables: null
+
+## F72: every style
+$ two wrap2
+server answers: {"data":{"wrap2":{"data":{"items":[]}}}}
++ -o kf
+  exit 0
+  request 1 variables: null
++ -o kj
+  exit 0
+  | {}
+  request 1 variables: null
++ -o kp
+  exit 0
+  request 1 variables: null
+
+## F72: a key-value format with From, no rows
+$ two kvs
+server answers: {"data":{"kvs":{"data":{"items":null}}}}
+exit: 0
+request 1: query { kvs { data { items { id name n big f at tags } } page { next more total last } } }
+  variables: null
+
+## F72: with --jq
+$ two kvs --jq .
+server answers: {"data":{"kvs":{"data":{"items":null}}}}
+exit: 0
+stdout:
+  | {"data":{"items":null}}
+request 1: query { kvs { data { items { id name n big f at tags } } page { next more total last } } }
+  variables: null
+
+## F72: every style
+$ two wrap2
+server answers: {"data":{"wrap2":{"data":{"items":null}}}}
++ -o kf
+  exit 0
+  request 1 variables: null
++ -o kj
+  exit 0
+  | {}
+  request 1 variables: null
++ -o kp
+  exit 0
+  request 1 variables: null
+
+## F72: one row
+$ two kvs
+server answers: {"data":{"kvs":{"data":{"items":[{"id":"1","name":"A","big":1}]}}}}
+exit: 0
+stdout:
+  | A=1
+request 1: query { kvs { data { items { id name n big f at tags } } page { next more total last } } }
+  variables: null
+
+## F73: an empty ID in a list of required IDs
+$ two bulk n ''
+exit: 2
+stderr:
+  | {"code":"usage","message":"IDS is empty, and an id is not","exit":2}
+
+## F73: by its flag
+$ two bulk n --ids ''
+exit: 2
+stderr:
+  | {"code":"usage","message":"--ids is empty, and an id is not","exit":2}
+
+## F73: beside a good one
+$ two bulk n 1 '' --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"IDS is empty, and an id is not","exit":2}
+
+## F73: only spaces
+$ two bulk n --ids ' ' --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"--ids is empty, and an id is not","exit":2}
+
+## F73: one required ID
+$ two t ''
+exit: 2
+stderr:
+  | {"code":"usage","message":"ID is empty, and an id is not","exit":2}
+
+## F73: by its flag
+$ two set-t --id ''
+exit: 2
+stderr:
+  | {"code":"usage","message":"--id is empty, and an id is not","exit":2}
+
+## ok: arguments named like the runner's flags
+$ two clash --output x --json '{}' --jq .a --select s --limit 3 --all --yes --dry-run --no-headers h --o oo --y 4 -o table
+exit: 0
+stdout:
+  | ID  NAME  N  BIG  F  AT
+  | 1   a
+request 1: query($output: String, $json: String, $jq: String, $select: String, $limit: Int, $all: Boolean, $yes: Boolean, $dryRun: Boolean, $noHeaders: String, $o: String, $y: Int) { clash(output: $output, json: $json, jq: $jq, select: $select, limit: $limit, all: $all, yes: $yes, dryRun: $dryRun, noHeaders: $noHeaders, o: $o, y: $y) { id name n big f at parts { sku qty } tags } }
+  variables: {"all":true,"dryRun":true,"jq":".a","json":"{}","limit":3,"noHeaders":"h","o":"oo","output":"x","select":"s","y":4,"yes":true}
+
+## ok: the runner's flags under --cli-
+$ two clash
++ --cli-dry-run --all=false
+  exit 0
+  | {"operation":"clash","kind":"query","document":"query($output: String, $json: String, $jq: String, $select: String, $limit: Int, $all: Boolean, $yes: Boolean, $dryRun: Boolean, $noHeaders: String, $o: String, $y: Int) { clash(output: $output, json: $json, jq: $jq, select: $select, limit: $limit, all: $all, yes: $yes, dryRun: $dryRun, noHeaders: $noHeaders, o: $o, y: $y) { id name n big f at parts { sku qty } tags } }","variables":{"all":false}}
++ --cli-jq .id
+  exit 0
+  | "1"
+  request 1 variables: null
++ --cli-select id
+  exit 0
+  | {"id":"1"}
+  request 1 variables: null
++ -o table --cli-no-headers
+  exit 0
+  | 1  a
+  request 1 variables: null
++ --cli-json -o yaml
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--cli-output and --cli-json name different formats","exit":2}
+
+## ok: --cli-limit
+$ two clash-list --cli-limit 4 --jq length
+server answers: {"data":{"clashList":{"data":{"items":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"}]},"page":{"next":"a"}}}}
+server answers: {"data":{"clashList":{"data":{"items":[{"id":"4","name":"n4"}]},"page":{"next":null}}}}
+exit: 0
+stdout:
+  | 4
+request 1: query($limit: Int, $all: Boolean, $after: String, $first: Int) { clashList(limit: $limit, all: $all, after: $after, first: $first) { data { items { id name n big f at parts { sku qty } tags } } page { next more total last } } }
+  variables: {"first":3}
+request 2: query($limit: Int, $all: Boolean, $after: String, $first: Int) { clashList(limit: $limit, all: $all, after: $after, first: $first) { data { items { id name n big f at parts { sku qty } tags } } page { next more total last } } }
+  variables: {"after":"a","first":1}
+
+## ok: the API's --limit and --all
+$ two clash-list --limit 4 --all
+server answers: {"data":{"clashList":{"data":{"items":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"}]},"page":{"next":"a"}}}}
+server answers: {"data":{"clashList":{"data":{"items":[{"id":"4","name":"n4"}]},"page":{"next":null}}}}
+exit: 0
+stdout:
+  | {"data":{"items":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"}]},"page":{"next":"a"}}
+request 1: query($limit: Int, $all: Boolean, $after: String, $first: Int) { clashList(limit: $limit, all: $all, after: $after, first: $first) { data { items { id name n big f at parts { sku qty } tags } } page { next more total last } } }
+  variables: {"all":true,"limit":4}
+
+## ok: nested page paths
+$ two nested
+server answers: {"data":{"nested":{"data":{"items":[{"id":"1","name":"n1"},{"id":"2","name":"n2"}]},"page":{"next":"a","more":true}}}}
+server answers: {"data":{"nested":{"data":{"items":[{"id":"3","name":"n3"}]},"page":{"next":null,"more":false}}}}
++ --q x --size 9 --all --jq length
+  exit 0
+  | 3
+  request 1 variables: {"q":"x","size":2}
+  request 2 variables: {"q":"x","size":2,"token":"a"}
++ --q x --token T --all
+  exit 0
+  | {"id":"1","name":"n1"}
+  | {"id":"2","name":"n2"}
+  | {"id":"3","name":"n3"}
+  request 1 variables: {"q":"x","size":2,"token":"T"}
+  request 2 variables: {"q":"x","size":2,"token":"a"}
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing --q","exit":2}
+
+## ok: Int cursors
+$ two int-cursor --all
+server answers: {"data":{"intCursor":{"ints":[1,2,3],"next":3}}}
+server answers: {"data":{"intCursor":{"ints":[4],"next":null}}}
+exit: 0
+stdout:
+  | 1
+  | 2
+  | 3
+  | 4
+request 1: query($limit: Int, $after: Int) { intCursor(limit: $limit, after: $after) { ints next } }
+  variables: {"limit":3}
+request 2: query($limit: Int, $after: Int) { intCursor(limit: $limit, after: $after) { ints next } }
+  variables: {"after":3,"limit":3}
+
+## ok: an Int cursor of 0
+$ two int-cursor --all
+server answers: {"data":{"intCursor":{"ints":[1,2,3],"next":0}}}
+server answers: {"data":{"intCursor":{"ints":[4],"next":null}}}
+exit: 0
+stdout:
+  | 1
+  | 2
+  | 3
+  | 4
+request 1: query($limit: Int, $after: Int) { intCursor(limit: $limit, after: $after) { ints next } }
+  variables: {"limit":3}
+request 2: query($limit: Int, $after: Int) { intCursor(limit: $limit, after: $after) { ints next } }
+  variables: {"after":0,"limit":3}
+
+## ok: pages without a size
+$ two page-only --jq length
+server answers: {"data":{"pageOnly":{"data":{"items":[{"id":"1","name":"n1"},{"id":"2","name":"n2"}]},"page":{"last":2}}}}
+server answers: {"data":{"pageOnly":{"data":{"items":[{"id":"3","name":"n3"}]},"page":{"last":2}}}}
++ --all
+  exit 0
+  | 3
+  request 1 variables: {"page":1}
+  request 2 variables: {"page":2}
++ --limit 1
+  exit 0
+  | 1
+  request 1 variables: {"page":1}
+
+## ok: from a page
+$ two page-only --page 2 --all --jq length
+server answers: {"data":{"pageOnly":{"data":{"items":[{"id":"3","name":"n3"}]},"page":{"last":2}}}}
+exit: 0
+stdout:
+  | 1
+request 1: query($page: Int!) { pageOnly(page: $page) { data { items { id name n big f at parts { sku qty } tags } } page { next more total last } } }
+  variables: {"page":2}
+
+## ok: an empty next is the end
+$ two cur-before --all --jq length
+server answers: {"data":{"curBefore":{"data":{"items":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"}]},"page":{"next":"a"}}}}
+server answers: {"data":{"curBefore":{"data":{"items":[{"id":"4","name":"n4"}]},"page":{"next":""}}}}
+exit: 0
+stdout:
+  | 4
+request 1: query($limit: Int, $before: String) { curBefore(limit: $limit, before: $before) { data { items { id name n big f at parts { sku qty } tags } } page { next more total last } } }
+  variables: {"limit":3}
+request 2: query($limit: Int, $before: String) { curBefore(limit: $limit, before: $before) { data { items { id name n big f at parts { sku qty } tags } } page { next more total last } } }
+  variables: {"before":"a","limit":3}
+
+## ok: switches that send something else
+$ two mapped --dry-run
++ --replace
+  exit 0
+  | {"operation":"mapped","kind":"query","document":"query($replace: String!, $apply: Boolean, $mode: String) { mapped(replace: $replace, apply: $apply, mode: $mode) }","variables":{"replace":"yes!"}}
++ --replace=false
+  exit 0
+  | {"operation":"mapped","kind":"query","document":"query($replace: String!, $apply: Boolean, $mode: String) { mapped(replace: $replace, apply: $apply, mode: $mode) }","variables":{"replace":"no!"}}
++ --replace --preview
+  exit 0
+  | {"operation":"mapped","kind":"query","document":"query($replace: String!, $apply: Boolean, $mode: String) { mapped(replace: $replace, apply: $apply, mode: $mode) }","variables":{"apply":false,"replace":"yes!"}}
++ --replace --preview=false
+  exit 0
+  | {"operation":"mapped","kind":"query","document":"query($replace: String!, $apply: Boolean, $mode: String) { mapped(replace: $replace, apply: $apply, mode: $mode) }","variables":{"apply":true,"replace":"yes!"}}
++ --replace --mode ALPHA
+  exit 0
+  | {"operation":"mapped","kind":"query","document":"query($replace: String!, $apply: Boolean, $mode: String) { mapped(replace: $replace, apply: $apply, mode: $mode) }","variables":{"mode":"Alpha","replace":"yes!"}}
++ --replace --mode gamma
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--mode is not one of Alpha|beta","exit":2}
++ --replace=maybe
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--replace is not one of yes!|no!","exit":2}
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing --replace","exit":2}
+
+## ok: schema defaults stay in the document
+$ two def-obj --dry-run
++ 
+  exit 0
+  | {"operation":"defObj","kind":"query","document":"query($f: Filter, $ms: [Mode!], $n: [Int!]) { defObj(f: $f, ms: $ms, n: $n) { id name n big f at parts { sku qty } tags } }","variables":{}}
++ --f-json '{"range":{}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--f-json: f.range.from is missing","exit":2}
++ --user-name u --user-id x --id y
+  exit 0
+  | {"operation":"defObj","kind":"query","document":"query($f: Filter, $ms: [Mode!], $n: [Int!]) { defObj(f: $f, ms: $ms, n: $n) { id name n big f at parts { sku qty } tags } }","variables":{"f":{"ID":"y","User_Name":"u","userId":"x"}}}
+
+## ok: words and flags of one argument
+$ two 
++ search t 1 2 --ids 3
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--ids and the word IDS both give one value; keep one","exit":2}
++ search --term t a --term b
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--term is given twice","exit":2}
++ bulk n
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing IDS (or --ids)","exit":2}
++ bulk n 1 2 --dry-run
+  exit 0
+  | {"operation":"bulk","kind":"mutation","document":"mutation($ids: [ID!]!, $name: String!) { bulk(ids: $ids, name: $name) { id name n big f at parts { sku qty } tags } }","variables":{"ids":["1","2"],"name":"n"}}
+
+## ok: numbers in a template
+$ two ts -o nums
+exit: 0
+stdout:
+  | 1 big=99999999999999999999999 n=3 f=0.1234567890123456789 gt
+request 1: query { ts { id name n big f at parts { sku qty } tags } }
+  variables: null
+
+## ok: a template for one row
+$ two ts -o one
+exit: 2
+stderr:
+  | {"code":"usage","message":"there is no format \"one\" here; use one of json, kvb, nums, parts, table, yaml","exit":2}
+
+## ok: every format of a row
+$ two ts
++ -o parts
+  exit 0
+  | s1
+  request 1 variables: null
++ -o table
+  exit 0
+  | ID  BIG                      F                      PARTS                   AT
+  | 1   99999999999999999999999  0.1234567890123456789  [{"sku":"s1","qty":1}]  3d ago
+  request 1 variables: null
+
+## ok: a key that is no dotenv name
+$ two ts -o kvb
+exit: 12
+stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (id) is not a name the dotenv style can write; use the json style","exit":12}
+request 1: query { ts { id name n big f at parts { sku qty } tags } }
+  variables: null
+
+## ok: every format of no row
+$ two ts
+server answers: {"data":{"ts":[]}}
++ -o nums
+  exit 0
+  request 1 variables: null
++ -o parts
+  exit 0
+  request 1 variables: null
++ -o kvb
+  exit 0
+  request 1 variables: null
++ -o json
+  exit 0
+  | []
+  request 1 variables: null
++ -o table
+  exit 0
+  | ID  BIG  F  PARTS  AT
+  request 1 variables: null
+
+## ok: a format the command does not offer
+$ two kvs --format ids
+exit: 2
+stderr:
+  | {"code":"usage","message":"there is no format \"ids\" here; use one of json, kv, table","exit":2}
+
+## ok: a selection without the format's fields
+$ two kvs --format kv --select 'data{items{id}}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--select changes the fields, and the format kv reads its own; leave the format out to get JSON","exit":2}
+

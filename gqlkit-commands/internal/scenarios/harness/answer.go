@@ -1,6 +1,7 @@
 package harness
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"strconv"
@@ -74,4 +75,16 @@ func Sentinel(shape, name string) string {
 		shape = "SEKRET-%"
 	}
 	return strings.ReplaceAll(shape, "%", name)
+}
+
+// Data is an answer with one root field, whose value is given as JSON.
+func Data(field, value string) string { return `{"data":{"` + field + `":` + value + `}}` }
+
+// RowsJSON is n rows with an id and a name, from id 1 on.
+func RowsJSON(from, n int) string {
+	rows := make([]string, n)
+	for i := range rows {
+		rows[i] = fmt.Sprintf(`{"id":"%d","name":"n%d"}`, from+i, from+i)
+	}
+	return "[" + strings.Join(rows, ",") + "]"
 }

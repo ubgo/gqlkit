@@ -1,0 +1,56 @@
+# Scenario round5-probe-flat2: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   cur (cur): cursor
+  |   num (num): page
+  |   num-more (numMore): page
+  |   num-short (numShort): page
+  |   num-str (numStr): page
+  |   off (off): offset
+  |   off-in (offIn): offset
+  |   off-obj (offObj): offset
+  |   relay (relay): relay
+  |   relay-edges (relayEdges): relay
+  | not paged (fetched once, as the server answers):
+  |   colors (colors)
+  |   deep (deep)
+  |   hits (hits)
+  |   item-grid (itemGrid)
+  |   items (items)
+  |   matrix (matrix)
+  |   nodes (nodes)
+  |   strs (strs)
+  |   times (times)
+  | changes that run without asking:
+  |   del-null (delNull)
+  |   login (login)
+  |   put (put)
+  |   put-many (putMany)
+  |   put-matrix (putMatrix)
+  |   put-opt (putOpt)
+  |   put-req (putReq)
+
+## ok: fields two levels down
+$ probe put
++ --input-size-w 1
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"size":{"w":1}}}
++ --input-size-h 1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"input.size.w is missing","exit":2}
++ --input-next-i x
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-next-i is not a whole number","exit":2}
++ --input-s x --input-size-w 2 --input-json '{"size":{"h":3},"i":1}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"i":1,"s":"x","size":{"h":3,"w":2}}}
++ --input-json '{"next":{"s":"a","i":1}}' --input-next-s b
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json and --input-next-s both give input.next.s; keep one","exit":2}
+

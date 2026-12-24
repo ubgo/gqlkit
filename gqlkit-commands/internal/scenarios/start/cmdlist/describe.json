@@ -1,0 +1,559 @@
+{
+  "app": "acme",
+  "summary": "Todos and users of the mock API",
+  "runnerFlags": [
+    {
+      "key": "output",
+      "flag": "output",
+      "short": "o",
+      "doc": "output format"
+    },
+    {
+      "key": "json",
+      "flag": "json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "key": "jq",
+      "flag": "jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "key": "select",
+      "flag": "select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "key": "all",
+      "flag": "all",
+      "doc": "follow every page"
+    },
+    {
+      "key": "limit",
+      "flag": "limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "key": "dry-run",
+      "flag": "dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "key": "no-headers",
+      "flag": "no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "todo",
+      "summary": "Commands for todo",
+      "runs": "todo list"
+    },
+    {
+      "name": "user",
+      "summary": "Commands for user",
+      "runs": "user list"
+    }
+  ],
+  "commands": [
+    {
+      "name": "request-header",
+      "kind": "query",
+      "operation": "requestHeader",
+      "summary": "Echoes the named HTTP request header (case-insensitive), or null when the request did not send it.",
+      "doc": "Echoes the named HTTP request header (case-insensitive), or null when the\nrequest did not send it. requestHeader(name: \"Authorization\") shows the\nauth header a client sent.",
+      "positional": [
+        {
+          "word": "NAME",
+          "flag": "name",
+          "arg": "name",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word NAME or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String"
+    },
+    {
+      "name": "todo create",
+      "kind": "mutation",
+      "operation": "createTodo",
+      "summary": "Create a todo",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "NewTodo!",
+          "kind": "object",
+          "doc": "the whole NewTodo: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "text",
+          "arg": "input.text",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "user-id",
+          "arg": "input.userId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "priority",
+          "arg": "input.priority",
+          "type": "Int",
+          "kind": "int",
+          "doc": ""
+        },
+        {
+          "flag": "tags",
+          "arg": "input.tags",
+          "type": "[String!]",
+          "kind": "string",
+          "doc": "(repeat it)",
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "TEXT",
+          "DONE",
+          "PRIORITY",
+          "CREATED",
+          "METADATA"
+        ]
+      },
+      "returns": "Todo!"
+    },
+    {
+      "name": "todo delete",
+      "kind": "mutation",
+      "operation": "deleteTodo",
+      "summary": "Delete a todo",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Run `acme todo delete`?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "todo get",
+      "kind": "query",
+      "operation": "todo",
+      "summary": "Get a todo",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "TEXT",
+          "DONE",
+          "PRIORITY",
+          "CREATED",
+          "METADATA"
+        ]
+      },
+      "returns": "Todo"
+    },
+    {
+      "name": "todo list",
+      "kind": "query",
+      "operation": "todos",
+      "summary": "List todos",
+      "flags": [
+        {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "TodoFilter",
+          "kind": "object",
+          "doc": "the whole TodoFilter: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "text-contains",
+          "arg": "filter.textContains",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "done",
+          "arg": "filter.done",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": ""
+        },
+        {
+          "flag": "min-priority",
+          "arg": "filter.minPriority",
+          "type": "Int",
+          "kind": "int",
+          "doc": ""
+        },
+        {
+          "flag": "has-tag",
+          "arg": "filter.hasTag",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "pagination-json",
+          "arg": "pagination",
+          "type": "PaginationInput",
+          "kind": "object",
+          "doc": "the whole PaginationInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "offset",
+          "arg": "pagination.offset",
+          "type": "Int!",
+          "kind": "int",
+          "doc": "start here (default 0)",
+          "default": 0
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "TEXT",
+          "DONE",
+          "PRIORITY",
+          "CREATED",
+          "METADATA"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "[Todo!]!"
+    },
+    {
+      "name": "todo update",
+      "kind": "mutation",
+      "operation": "updateTodo",
+      "summary": "Update a todo",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        },
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "UpdateTodoInput!",
+          "kind": "object",
+          "doc": "the whole UpdateTodoInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "text",
+          "arg": "input.text",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "done",
+          "arg": "input.done",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": ""
+        },
+        {
+          "flag": "priority",
+          "arg": "input.priority",
+          "type": "Int",
+          "kind": "int",
+          "doc": ""
+        },
+        {
+          "flag": "tags",
+          "arg": "input.tags",
+          "type": "[String!]",
+          "kind": "string",
+          "doc": "(repeat it)",
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "TEXT",
+          "DONE",
+          "PRIORITY",
+          "CREATED",
+          "METADATA"
+        ]
+      },
+      "returns": "Todo"
+    },
+    {
+      "name": "user list",
+      "kind": "query",
+      "operation": "users",
+      "summary": "List users",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE"
+        ]
+      },
+      "returns": "[User!]!"
+    }
+  ],
+  "inputs": {
+    "NewTodo": {
+      "text": "String!",
+      "userId": "ID!",
+      "priority": "Int",
+      "tags": "[String!]"
+    },
+    "PaginationInput": {
+      "limit": "Int! = 10",
+      "offset": "Int! = 0"
+    },
+    "TodoFilter": {
+      "textContains": "String",
+      "done": "Boolean",
+      "minPriority": "Int",
+      "hasTag": "String"
+    },
+    "UpdateTodoInput": {
+      "text": "String",
+      "done": "Boolean",
+      "priority": "Int",
+      "tags": "[String!]"
+    }
+  },
+  "enums": {},
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
+}

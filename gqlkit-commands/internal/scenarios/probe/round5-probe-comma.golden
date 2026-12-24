@@ -1,0 +1,88 @@
+# Scenario round5-probe-comma: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   cur (cur): cursor
+  |   num (num): page
+  |   num-more (numMore): page
+  |   num-short (numShort): page
+  |   num-str (numStr): page
+  |   off (off): offset
+  |   off-in (offIn): offset
+  |   off-obj (offObj): offset
+  |   relay (relay): relay
+  |   relay-edges (relayEdges): relay
+  | not paged (fetched once, as the server answers):
+  |   colors (colors)
+  |   deep (deep)
+  |   hits (hits)
+  |   item-grid (itemGrid)
+  |   items (items)
+  |   matrix (matrix)
+  |   nodes (nodes)
+  |   strs (strs)
+  |   times (times)
+  | changes that run without asking:
+  |   del-null (delNull)
+  |   login (login)
+  |   put (put)
+  |   put-many (putMany)
+  |   put-matrix (putMatrix)
+  |   put-opt (putOpt)
+  |   put-req (putReq)
+
+## F57: inline JSON is not cut at its commas
+$ probe put-many --inputs '{"w":1,"h":2}'
+exit: 0
+stdout:
+  | true
+request 1: mutation($inputs: [Size!]!) { putMany(inputs: $inputs) }
+  variables: {"inputs":[{"h":2,"w":1}]}
+
+## F57: a list of JSON values
+$ probe opt --jj '[{"a":1,"b":2}]'
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $t: DateTime, $d: Date, $big: BigInt, $dec: Decimal, $j: JSON, $slug: Slug, $ss: [String!], $sn: [String], $ii: [Int!], $ff: [Float!], $bb: [Boolean!], $ee: [Color!], $ids: [ID!], $tt: [DateTime!], $dd: [Date!], $bigs: [BigInt!], $jj: [JSON], $grid: [[Int!]!], $sgrid: [[String]], $egrid: [[Color!]!]) { opt(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, t: $t, d: $d, big: $big, dec: $dec, j: $j, slug: $slug, ss: $ss, sn: $sn, ii: $ii, ff: $ff, bb: $bb, ee: $ee, ids: $ids, tt: $tt, dd: $dd, bigs: $bigs, jj: $jj, grid: $grid, sgrid: $sgrid, egrid: $egrid) }
+  variables: {"jj":[{"a":1,"b":2}]}
+
+## F57: a list of lists
+$ probe opt --grid '[[1,2]]'
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $t: DateTime, $d: Date, $big: BigInt, $dec: Decimal, $j: JSON, $slug: Slug, $ss: [String!], $sn: [String], $ii: [Int!], $ff: [Float!], $bb: [Boolean!], $ee: [Color!], $ids: [ID!], $tt: [DateTime!], $dd: [Date!], $bigs: [BigInt!], $jj: [JSON], $grid: [[Int!]!], $sgrid: [[String]], $egrid: [[Color!]!]) { opt(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, t: $t, d: $d, big: $big, dec: $dec, j: $j, slug: $slug, ss: $ss, sn: $sn, ii: $ii, ff: $ff, bb: $bb, ee: $ee, ids: $ids, tt: $tt, dd: $dd, bigs: $bigs, jj: $jj, grid: $grid, sgrid: $sgrid, egrid: $egrid) }
+  variables: {"grid":[[1,2]]}
+
+## F57: a comma in a text of it
+$ probe opt --sgrid '[["a,b"]]'
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $t: DateTime, $d: Date, $big: BigInt, $dec: Decimal, $j: JSON, $slug: Slug, $ss: [String!], $sn: [String], $ii: [Int!], $ff: [Float!], $bb: [Boolean!], $ee: [Color!], $ids: [ID!], $tt: [DateTime!], $dd: [Date!], $bigs: [BigInt!], $jj: [JSON], $grid: [[Int!]!], $sgrid: [[String]], $egrid: [[Color!]!]) { opt(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, t: $t, d: $d, big: $big, dec: $dec, j: $j, slug: $slug, ss: $ss, sn: $sn, ii: $ii, ff: $ff, bb: $bb, ee: $ee, ids: $ids, tt: $tt, dd: $dd, bigs: $bigs, jj: $jj, grid: $grid, sgrid: $sgrid, egrid: $egrid) }
+  variables: {"sgrid":[["a,b"]]}
+
+## ok: from a file
+$ probe put-many --inputs @«tmp»/sz.json
+exit: 0
+stdout:
+  | true
+request 1: mutation($inputs: [Size!]!) { putMany(inputs: $inputs) }
+  variables: {"inputs":[{"h":2,"w":1}]}
+
+## ok: other lists are cut
+$ probe opt
++ --ss a,b
+  exit 0
+  | true
+  request 1 variables: {"ss":["a","b"]}
++ --ii 1,2
+  exit 0
+  | true
+  request 1 variables: {"ii":[1,2]}
++ --ee red,blue
+  exit 0
+  | true
+  request 1 variables: {"ee":["RED","BLUE"]}
+

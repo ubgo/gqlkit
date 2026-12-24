@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/goccy/go-yaml"
 )
 
 // Result is what one run did. Code is an exit code, or one of the two
@@ -153,6 +155,20 @@ func (s Step) Shell(name, value string) Step {
 		}
 		if !slices.Equal(words, []string{"export", name + "=" + value}) {
 			return fmt.Errorf("a shell reads %q as %q, want %s=%q", r.Stdout, words, name, value)
+		}
+		return nil
+	})
+}
+
+// YAML expects stdout to be a YAML object whose key reads back as value.
+func (s Step) YAML(key string, value any) Step {
+	return s.Expect(func(r Result, _ []Request, _ func(string) string) error {
+		var got map[string]any
+		if err := yaml.Unmarshal([]byte(r.Stdout), &got); err != nil {
+			return fmt.Errorf("the YAML does not parse: %q", r.Stdout)
+		}
+		if got[key] != value {
+			return fmt.Errorf("%s reads back as %#v, want %#v; printed %q", key, got[key], value, r.Stdout)
 		}
 		return nil
 	})

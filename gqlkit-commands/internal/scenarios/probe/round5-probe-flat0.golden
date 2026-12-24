@@ -1,0 +1,70 @@
+# Scenario round5-probe-flat0: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   cur (cur): cursor
+  |   num (num): page
+  |   num-more (numMore): page
+  |   num-short (numShort): page
+  |   num-str (numStr): page
+  |   off (off): offset
+  |   off-obj (offObj): offset
+  |   relay (relay): relay
+  |   relay-edges (relayEdges): relay
+  | not paged (fetched once, as the server answers):
+  |   colors (colors)
+  |   deep (deep)
+  |   hits (hits)
+  |   item-grid (itemGrid)
+  |   items (items)
+  |   matrix (matrix)
+  |   nodes (nodes)
+  |   off-in (offIn)
+  |   strs (strs)
+  |   times (times)
+  | changes that run without asking:
+  |   del-null (delNull)
+  |   login (login)
+  |   put (put)
+  |   put-many (putMany)
+  |   put-matrix (putMatrix)
+  |   put-opt (putOpt)
+  |   put-req (putReq)
+
+## F56: null for a required object given by its flag
+$ probe pos-in --input-json null
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json must be a JSON object","exit":2}
+
+## ok: an object by its flag
+$ probe pos-in --input-json
++ '{"w":1}'
+  exit 0
+  | true
+  request 1 variables: {"input":{"w":1}}
++ '{"w":"x"}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.w must be a whole number of 32 bits","exit":2}
++ '{"w":null}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.w is null, and must not be","exit":2}
++ '{}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.w is missing","exit":2}
++ '[{"w":1}]'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json must be a JSON object","exit":2}
++ '{"W":1}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input has no field W; it has at, h, unit, w","exit":2}
++ - stdin "{\"w\":5}"
+  exit 0
+  | true
+  request 1 variables: {"input":{"w":5}}
+

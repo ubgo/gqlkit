@@ -1,0 +1,543 @@
+# Scenario round5-orbit-masks: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   variable page (variablePage): relay
+  | not paged (fetched once, as the server answers):
+  |   account codes (recoveryCodes)
+  |   credential list (credentials)
+  |   environment by-key (deploysWithKey)
+  |   project list (projects)
+  |   search (search)
+  |   variable export (exportVariables)
+  |   variable list (variables)
+  | changes that run without asking:
+  |   connection create (createConnection)
+  |   connection import (importConnection)
+  |   credential import (importCredentials)
+  |   person invite (invitePerson)
+  |   project set-pin (setPin)
+  |   token create (createToken)
+
+## ok: masked in every format
+$ orbit variable list --project a
+with 21 other shapes of the secrets: the same exit, no secret
++ -o json
+  exit 0
+  | [{"key":"API_URL","value":"https://api.example.com","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"DB_PIN","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"LOG_LEVEL","value":"info","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"SIGNING_KEY","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"REGION","value":"eu","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}}]
+  request 1 variables: {"project":"a"}
++ -o yaml
+  exit 0
+  | - key: API_URL
+  |   value: https://api.example.com
+  |   secret: false
+  |   note: null
+  |   updatedAt: "2026-12-20T10:00:00Z"
+  |   environment:
+  |     id: e1
+  |     name: production
+  |     deployKey: ••••••
+  | - key: DB_PIN
+  |   value: ••••••
+  |   secret: true
+  |   note: null
+  |   updatedAt: "2026-12-20T10:00:00Z"
+  |   environment:
+  |     id: e1
+  |     name: production
+  |     deployKey: ••••••
+  | - key: LOG_LEVEL
+  |   value: info
+  |   secret: false
+  |   note: null
+  |   updatedAt: "2026-12-20T10:00:00Z"
+  |   environment:
+  |     id: e1
+  |     name: production
+  |     deployKey: ••••••
+  | - key: SIGNING_KEY
+  |   value: ••••••
+  |   secret: true
+  |   note: null
+  |   updatedAt: "2026-12-20T10:00:00Z"
+  |   environment:
+  |     id: e1
+  |     name: production
+  |     deployKey: ••••••
+  | - key: REGION
+  |   value: eu
+  |   secret: false
+  |   note: null
+  |   updatedAt: "2026-12-20T10:00:00Z"
+  |   environment:
+  |     id: e1
+  |     name: production
+  |     deployKey: ••••••
+  request 1 variables: {"project":"a"}
++ -o table
+  exit 0
+  | KEY          VALUE                    RAW
+  | API_URL      https://api.example.com  API_URL=[redacted]
+  | DB_PIN       ••••••                   DB_PIN=[redacted]
+  | LOG_LEVEL    info                     LOG_LEVEL=[redacted]
+  | SIGNING_KEY  ••••••                   SIGNING_KEY=[redacted]
+  | REGION       eu                       REGION=[redacted]
+  request 1 variables: {"project":"a"}
++ -o keys
+  exit 0
+  | API_URL
+  | DB_PIN
+  | LOG_LEVEL
+  | SIGNING_KEY
+  | REGION
+  request 1 variables: {"project":"a"}
++ -o vals
+  exit 0
+  | https://api.example.com
+  | ••••••
+  | info
+  | ••••••
+  | eu
+  request 1 variables: {"project":"a"}
++ -o tpl
+  exit 0
+  | API_URL -> https://api.example.com
+  | DB_PIN -> ••••••
+  | LOG_LEVEL -> info
+  | SIGNING_KEY -> ••••••
+  | REGION -> eu
+  request 1 variables: {"project":"a"}
++ -o gofmt
+  exit 0
+  | GO [{"key":"API_URL","value":"[redacted]","secret":false,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"[redacted]"}},{"key":"DB_PIN","value":"[redacted]","secret":true,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"[redacted]"}},{"key":"LOG_LEVEL","value":"[redacted]","secret":false,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"[redacted]"}},{"key":"SIGNING_KEY","value":"[redacted]","secret":true,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"[redacted]"}},{"key":"REGION","value":"[redacted]","secret":false,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"[redacted]"}}]
+  request 1 variables: {"project":"a"}
++ -o kv
+  exit 0
+  | API_URL=https://api.example.com
+  | DB_PIN='••••••'
+  | LOG_LEVEL=info
+  | SIGNING_KEY='••••••'
+  | REGION=eu
+  request 1 variables: {"project":"a"}
+
+## ok: masked in every format
+$ orbit project get a
+with 21 other shapes of the secrets: the same exit, no secret
++ -o json
+  exit 0
+  | {"id":"p1","slug":"a","name":"Atlas","pin":"••••••","ratio":"••••••","meta":"••••••","codes":["••••••","••••••"],"deployKey":"••••••","matrix":[["••••••"]],"environments":[{"id":"e1","name":"production","deployKey":"••••••","variables":[{"key":"API_URL","value":"https://api.example.com","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"DB_PIN","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"LOG_LEVEL","value":"info","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"SIGNING_KEY","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"REGION","value":"eu","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z"}]}],"variables":[{"key":"API_URL","value":"https://api.example.com","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"DB_PIN","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"LOG_LEVEL","value":"info","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"SIGNING_KEY","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}},{"key":"REGION","value":"eu","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}}],"owner":{"id":"u1","name":"Alice","email":"alice@example.com"}}
+  request 1 variables: {"slug":"a"}
++ -o yaml
+  exit 0
+  | id: p1
+  | slug: a
+  | name: Atlas
+  | pin: ••••••
+  | ratio: ••••••
+  | meta: ••••••
+  | codes:
+  | - ••••••
+  | - ••••••
+  | deployKey: ••••••
+  | matrix:
+  | - - ••••••
+  | environments:
+  | - id: e1
+  |   name: production
+  |   deployKey: ••••••
+  |   variables:
+  |   - key: API_URL
+  |     value: https://api.example.com
+  |     secret: false
+  |     note: null
+  |     updatedAt: "2026-12-20T10:00:00Z"
+  |   - key: DB_PIN
+  |     value: ••••••
+  |     secret: true
+  |     note: null
+  |     updatedAt: "2026-12-20T10:00:00Z"
+  |   - key: LOG_LEVEL
+  |     value: info
+  |     secret: false
+  |     note: null
+  |     updatedAt: "2026-12-20T10:00:00Z"
+  |   - key: SIGNING_KEY
+  |     value: ••••••
+  |     secret: true
+  |     note: null
+  |     updatedAt: "2026-12-20T10:00:00Z"
+  |   - key: REGION
+  |     value: eu
+  |     secret: false
+  |     note: null
+  |     updatedAt: "2026-12-20T10:00:00Z"
+  | variables:
+  | - key: API_URL
+  |   value: https://api.example.com
+  |   secret: false
+  |   note: null
+  |   updatedAt: "2026-12-20T10:00:00Z"
+  |   environment:
+  |     id: e1
+  |     name: production
+  |     deployKey: ••••••
+  | - key: DB_PIN
+  |   value: ••••••
+  |   secret: true
+  |   note: null
+  |   updatedAt: "2026-12-20T10:00:00Z"
+  |   environment:
+  |     id: e1
+  |     name: production
+  |     deployKey: ••••••
+  | - key: LOG_LEVEL
+  |   value: info
+  |   secret: false
+  |   note: null
+  |   updatedAt: "2026-12-20T10:00:00Z"
+  |   environment:
+  |     id: e1
+  |     name: production
+  |     deployKey: ••••••
+  | - key: SIGNING_KEY
+  |   value: ••••••
+  |   secret: true
+  |   note: null
+  |   updatedAt: "2026-12-20T10:00:00Z"
+  |   environment:
+  |     id: e1
+  |     name: production
+  |     deployKey: ••••••
+  | - key: REGION
+  |   value: eu
+  |   secret: false
+  |   note: null
+  |   updatedAt: "2026-12-20T10:00:00Z"
+  |   environment:
+  |     id: e1
+  |     name: production
+  |     deployKey: ••••••
+  | owner:
+  |   id: u1
+  |   name: Alice
+  |   email: alice@example.com
+  request 1 variables: {"slug":"a"}
++ -o table
+  exit 0
+  | ID  SLUG  NAME   PIN     RATIO   META    DEPLOY KEY
+  | p1  a     Atlas  ••••••  ••••••  ••••••  ••••••
+  request 1 variables: {"slug":"a"}
++ -o keys
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"keys\" here; use one of gofmt, json, table, yaml","exit":2}
++ -o vals
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"vals\" here; use one of gofmt, json, table, yaml","exit":2}
++ -o tpl
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"tpl\" here; use one of gofmt, json, table, yaml","exit":2}
++ -o gofmt
+  exit 0
+  | GO [{"id":"p1","slug":"a","name":"Atlas","pin":"[redacted]","ratio":"[redacted]","meta":"[redacted]","codes":["[redacted]","[redacted]"],"deployKey":"[redacted]","matrix":[["[redacted]"]],"environments":[{"id":"e1","name":"production","deployKey":"[redacted]","variables":[{"key":"API_URL","value":"[redacted]","secret":false,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"DB_PIN","value":"[redacted]","secret":true,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"LOG_LEVEL","value":"[redacted]","secret":false,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"SIGNING_KEY","value":"[redacted]","secret":true,"updatedAt":"2026-12-20T10:00:00Z"},{"key":"REGION","value":"[redacted]","secret":false,"updatedAt":"2026-12-20T10:00:00Z"}]}],"variables":[{"key":"API_URL","value":"[redacted]","secret":false,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"[redacted]"}},{"key":"DB_PIN","value":"[redacted]","secret":true,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"[redacted]"}},{"key":"LOG_LEVEL","value":"[redacted]","secret":false,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"[redacted]"}},{"key":"SIGNING_KEY","value":"[redacted]","secret":true,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"[redacted]"}},{"key":"REGION","value":"[redacted]","secret":false,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"[redacted]"}}],"owner":{"id":"u1","name":"Alice","email":"alice@example.com"}}]
+  request 1 variables: {"slug":"a"}
++ -o kv
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"kv\" here; use one of gofmt, json, table, yaml","exit":2}
+
+## ok: masked in every format
+$ orbit credential list
+with 21 other shapes of the secrets: the same exit, no secret
++ -o json
+  exit 0
+  | [{"__typename":"ApiToken","id":"c1","label":"ci","token":"••••••"},{"__typename":"SshKey","id":"c2","label":"deploy","token":"••••••"}]
+  request 1 variables: null
++ -o yaml
+  exit 0
+  | - __typename: ApiToken
+  |   id: c1
+  |   label: ci
+  |   token: ••••••
+  | - __typename: SshKey
+  |   id: c2
+  |   label: deploy
+  |   token: ••••••
+  request 1 variables: null
++ -o table
+  exit 0
+  | TYPENAME  ID  LABEL   TOKEN
+  | ApiToken  c1  ci      ••••••
+  | SshKey    c2  deploy  ••••••
+  request 1 variables: null
++ -o keys
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"keys\" here; use one of json, table, yaml","exit":2}
++ -o vals
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"vals\" here; use one of json, table, yaml","exit":2}
++ -o tpl
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"tpl\" here; use one of json, table, yaml","exit":2}
++ -o gofmt
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"gofmt\" here; use one of json, table, yaml","exit":2}
++ -o kv
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"kv\" here; use one of json, table, yaml","exit":2}
+
+## ok: masked in every format
+$ orbit account codes
+with 21 other shapes of the secrets: the same exit, no secret
++ -o json
+  exit 0
+  | ["••••••","••••••"]
+  request 1 variables: null
++ -o yaml
+  exit 0
+  | - ••••••
+  | - ••••••
+  request 1 variables: null
++ -o table
+  exit 0
+  | ••••••
+  | ••••••
+  request 1 variables: null
++ -o keys
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"keys\" here; use one of json, table, yaml","exit":2}
++ -o vals
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"vals\" here; use one of json, table, yaml","exit":2}
++ -o tpl
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"tpl\" here; use one of json, table, yaml","exit":2}
++ -o gofmt
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"gofmt\" here; use one of json, table, yaml","exit":2}
++ -o kv
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"kv\" here; use one of json, table, yaml","exit":2}
+
+## ok: masked in every format
+$ orbit account master-key
+with 21 other shapes of the secrets: the same exit, no secret
++ -o json
+  exit 0
+  | "••••••"
+  request 1 variables: null
++ -o yaml
+  exit 0
+  | ••••••
+  request 1 variables: null
++ -o table
+  exit 0
+  | ••••••
+  request 1 variables: null
++ -o keys
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"keys\" here; use one of json, table, yaml","exit":2}
++ -o vals
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"vals\" here; use one of json, table, yaml","exit":2}
++ -o tpl
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"tpl\" here; use one of json, table, yaml","exit":2}
++ -o gofmt
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"gofmt\" here; use one of json, table, yaml","exit":2}
++ -o kv
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"kv\" here; use one of json, table, yaml","exit":2}
+
+## ok: masked in every format
+$ orbit search x
+with 21 other shapes of the secrets: the same exit, no secret
++ -o json
+  exit 0
+  | [{"__typename":"ApiToken","id":"c1","label":"ci","token":"••••••","createdAt":"2026-12-01T00:00:00Z","scopes":["read"]},{"__typename":"SshKey","id":"c2","label":"deploy","token":"••••••","privateKey":"••••••","fingerprint":"aa:bb"},{"__typename":"Note","id":"n1","text":"hello","value":"plain note"}]
+  request 1 variables: {"text":"x"}
++ -o yaml
+  exit 0
+  | - __typename: ApiToken
+  |   id: c1
+  |   label: ci
+  |   token: ••••••
+  |   createdAt: "2026-12-01T00:00:00Z"
+  |   scopes:
+  |   - read
+  | - __typename: SshKey
+  |   id: c2
+  |   label: deploy
+  |   token: ••••••
+  |   privateKey: ••••••
+  |   fingerprint: aa:bb
+  | - __typename: Note
+  |   id: n1
+  |   text: hello
+  |   value: plain note
+  request 1 variables: {"text":"x"}
++ -o table
+  exit 0
+  | TYPENAME  ID  LABEL   TOKEN   CREATED  PRIVATE KEY  FINGERPRINT  TEXT   VALUE
+  | ApiToken  c1  ci      ••••••  22d ago
+  | SshKey    c2  deploy  ••••••           ••••••       aa:bb
+  | Note      n1                                                     hello  plain note
+  request 1 variables: {"text":"x"}
++ -o keys
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"keys\" here; use one of json, table, yaml","exit":2}
++ -o vals
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"vals\" here; use one of json, table, yaml","exit":2}
++ -o tpl
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"tpl\" here; use one of json, table, yaml","exit":2}
++ -o gofmt
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"gofmt\" here; use one of json, table, yaml","exit":2}
++ -o kv
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"kv\" here; use one of json, table, yaml","exit":2}
+
+## ok: masked in every format
+$ orbit variable page --project a --all
+with 21 other shapes of the secrets: the same exit, no secret
++ -o json
+  exit 0
+  | {"key":"API_URL","value":"https://api.example.com","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}}
+  | {"key":"DB_PIN","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}}
+  | {"key":"LOG_LEVEL","value":"info","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}}
+  | {"key":"SIGNING_KEY","value":"••••••","secret":true,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}}
+  | {"key":"REGION","value":"eu","secret":false,"note":null,"updatedAt":"2026-12-20T10:00:00Z","environment":{"id":"e1","name":"production","deployKey":"••••••"}}
+  request 1 variables: {"first":2,"project":"a"}
+  request 2 variables: {"after":"2","first":2,"project":"a"}
+  request 3 variables: {"after":"4","first":2,"project":"a"}
++ -o yaml
+  exit 0
+  | - key: API_URL
+  |   value: https://api.example.com
+  |   secret: false
+  |   note: null
+  |   updatedAt: "2026-12-20T10:00:00Z"
+  |   environment:
+  |     id: e1
+  |     name: production
+  |     deployKey: ••••••
+  | - key: DB_PIN
+  |   value: ••••••
+  |   secret: true
+  |   note: null
+  |   updatedAt: "2026-12-20T10:00:00Z"
+  |   environment:
+  |     id: e1
+  |     name: production
+  |     deployKey: ••••••
+  | - key: LOG_LEVEL
+  |   value: info
+  |   secret: false
+  |   note: null
+  |   updatedAt: "2026-12-20T10:00:00Z"
+  |   environment:
+  |     id: e1
+  |     name: production
+  |     deployKey: ••••••
+  | - key: SIGNING_KEY
+  |   value: ••••••
+  |   secret: true
+  |   note: null
+  |   updatedAt: "2026-12-20T10:00:00Z"
+  |   environment:
+  |     id: e1
+  |     name: production
+  |     deployKey: ••••••
+  | - key: REGION
+  |   value: eu
+  |   secret: false
+  |   note: null
+  |   updatedAt: "2026-12-20T10:00:00Z"
+  |   environment:
+  |     id: e1
+  |     name: production
+  |     deployKey: ••••••
+  request 1 variables: {"first":2,"project":"a"}
+  request 2 variables: {"after":"2","first":2,"project":"a"}
+  request 3 variables: {"after":"4","first":2,"project":"a"}
++ -o table
+  exit 0
+  | KEY          VALUE                    SECRET  NOTE  UPDATED
+  | API_URL      https://api.example.com  false         3d ago
+  | DB_PIN       ••••••                   true          3d ago
+  | LOG_LEVEL    info                     false         3d ago
+  | SIGNING_KEY  ••••••                   true          3d ago
+  | REGION       eu                       false         3d ago
+  request 1 variables: {"first":2,"project":"a"}
+  request 2 variables: {"after":"2","first":2,"project":"a"}
+  request 3 variables: {"after":"4","first":2,"project":"a"}
++ -o keys
+  exit 0
+  | API_URL
+  | DB_PIN
+  | LOG_LEVEL
+  | SIGNING_KEY
+  | REGION
+  request 1 variables: {"first":2,"project":"a"}
+  request 2 variables: {"after":"2","first":2,"project":"a"}
+  request 3 variables: {"after":"4","first":2,"project":"a"}
++ -o vals
+  exit 0
+  | https://api.example.com
+  | ••••••
+  | info
+  | ••••••
+  | eu
+  request 1 variables: {"first":2,"project":"a"}
+  request 2 variables: {"after":"2","first":2,"project":"a"}
+  request 3 variables: {"after":"4","first":2,"project":"a"}
++ -o tpl
+  exit 0
+  | API_URL -> https://api.example.com
+  | DB_PIN -> ••••••
+  | LOG_LEVEL -> info
+  | SIGNING_KEY -> ••••••
+  | REGION -> eu
+  request 1 variables: {"first":2,"project":"a"}
+  request 2 variables: {"after":"2","first":2,"project":"a"}
+  request 3 variables: {"after":"4","first":2,"project":"a"}
++ -o gofmt
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"gofmt\" here; use one of json, keys, kv, table, tpl, vals, yaml","exit":2}
++ -o kv
+  exit 0
+  | API_URL=https://api.example.com
+  | DB_PIN='••••••'
+  | LOG_LEVEL=info
+  | SIGNING_KEY='••••••'
+  | REGION=eu
+  request 1 variables: {"first":2,"project":"a"}
+  request 2 variables: {"after":"2","first":2,"project":"a"}
+  request 3 variables: {"after":"4","first":2,"project":"a"}
+
