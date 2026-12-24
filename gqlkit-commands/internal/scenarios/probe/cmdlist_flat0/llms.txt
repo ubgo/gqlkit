@@ -197,7 +197,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 Run the login mutation
 
 - `--input-json` object: the whole Login (must hold user, phrase): JSON, @file or - for stdin
-- `--pin-stdin` string, read from stdin, a terminal asks for it
+- `--pin-stdin` string, read from stdin
 
 Formats: json, table, yaml.
 

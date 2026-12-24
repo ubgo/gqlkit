@@ -90,12 +90,12 @@ Create a connection.
 - `--name` string, required: (required)
 - `--url` string, required: (required)
 - `--auth-json` object: the whole AuthInput: JSON, @file or - for stdin
-- `--auth-user` string, required: (required)
-- `--auth-pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
-- `--auth-tls-json` object: the whole TlsInput: JSON, @file or - for stdin
-- `--auth-tls-private-key-stdin` string, read from stdin, a terminal asks for it: Private key of the client certificate. (required with another field of auth.tls)
-- `--auth-tls-phrase-stdin` string, read from stdin, a terminal asks for it
-- `--auth-tls-server-name` string
+- `--user` string, required: (required)
+- `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--tls-json` object: the whole TlsInput: JSON, @file or - for stdin
+- `--private-key-stdin` string, read from stdin: Private key of the client certificate. (required with another field of auth.tls)
+- `--phrase-stdin` string, read from stdin
+- `--server-name` string
 - `--headers` object, a list: a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
@@ -110,12 +110,12 @@ Import a connection as one object.
 - `--name` string, required: (required)
 - `--url` string, required: (required)
 - `--auth-json` object: the whole AuthInput: JSON, @file or - for stdin
-- `--auth-user` string, required: (required)
-- `--auth-pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
-- `--auth-tls-json` object: the whole TlsInput: JSON, @file or - for stdin
-- `--auth-tls-private-key-stdin` string, read from stdin, a terminal asks for it: Private key of the client certificate. (required with another field of auth.tls)
-- `--auth-tls-phrase-stdin` string, read from stdin, a terminal asks for it
-- `--auth-tls-server-name` string
+- `--user` string, required: (required)
+- `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--tls-json` object: the whole TlsInput: JSON, @file or - for stdin
+- `--private-key-stdin` string, read from stdin: Private key of the client certificate. (required with another field of auth.tls)
+- `--phrase-stdin` string, read from stdin
+- `--server-name` string
 - `--headers` object, a list: a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.

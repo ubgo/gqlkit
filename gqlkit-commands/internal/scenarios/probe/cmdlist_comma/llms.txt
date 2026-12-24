@@ -229,7 +229,7 @@ Run the login mutation
 - `--input-json` object: the whole Login: JSON, @file or - for stdin
 - `--user` string, required: (required)
 - `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required)
-- `--pin-stdin` string, read from stdin, a terminal asks for it
+- `--pin-stdin` string, read from stdin
 
 Formats: json, table, yaml.
 

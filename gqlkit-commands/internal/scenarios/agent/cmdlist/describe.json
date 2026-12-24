@@ -1,58 +1,45 @@
 {
   "app": "gadgetry",
   "summary": "Widgets for agents",
-  "runnerFlags": [
+  "flags": [
     {
-      "key": "output",
-      "flag": "output",
-      "short": "o",
+      "flag": "-o, --output",
       "doc": "output format"
     },
     {
-      "key": "json",
-      "flag": "json",
+      "flag": "--json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "key": "jq",
-      "flag": "jq",
+      "flag": "--jq",
       "doc": "jq expression over the answer"
     },
     {
-      "key": "select",
-      "flag": "select",
+      "flag": "--select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "key": "all",
-      "flag": "all",
+      "flag": "--all",
       "doc": "follow every page"
     },
     {
-      "key": "limit",
-      "flag": "limit",
+      "flag": "--limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "key": "yes",
-      "flag": "yes",
-      "short": "y",
-      "doc": "answer yes to confirmations",
-      "everywhere": true
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations (every command takes it)"
     },
     {
-      "key": "dry-run",
-      "flag": "dry-run",
+      "flag": "--dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "key": "show-secrets",
-      "flag": "show-secrets",
+      "flag": "--show-secrets",
       "doc": "print secret fields unmasked"
     },
     {
-      "key": "no-headers",
-      "flag": "no-headers",
+      "flag": "--no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -74,17 +61,34 @@
           "flag": "big",
           "arg": "big",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "yes",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -105,7 +109,6 @@
           "arg": "color",
           "type": "Color",
           "kind": "enum",
-          "doc": "one of C0|C1|C2|C3|C4|C5|C6|C7|C8|C9|C10|C11|... (588 more; describe --json lists them all)",
           "choices": [
             "C0",
             "C1",
@@ -707,19 +710,47 @@
             "C597",
             "C598",
             "C599"
-          ]
+          ],
+          "doc": "one of C0|C1|C2|C3|C4|C5|C6|C7|C8|C9|C10|C11|... (588 more; describe --json lists them all)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "yes",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -728,34 +759,74 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "KIND",
-          "PRICE",
-          "API KEY"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "KIND",
+            "path": ".kind"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "API KEY",
+            "path": ".apiKey"
+          }
+        ],
+        "secretPaths": [
+          ".[].apiKey"
+        ],
+        "secrets": "mask"
       },
       "returns": "[Widget!]!"
     },
     {
       "name": "widget clone",
       "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
       "summary": "Clone a widget",
       "positional": [
-        {
-          "word": "ID",
-          "required": true
-        }
+        "ID"
       ],
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "yes",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -773,35 +844,62 @@
         {
           "flag": "name",
           "arg": "name",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "kind",
           "arg": "kind",
-          "type": "Kind!",
+          "type": "Kind",
           "kind": "enum",
-          "doc": "(required) one of BOLT|NUT|GEAR",
           "required": true,
           "choices": [
             "BOLT",
             "NUT",
             "GEAR"
-          ]
+          ],
+          "doc": "(required) one of BOLT|NUT|GEAR"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "yes",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -809,12 +907,31 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "KIND",
-          "PRICE",
-          "API KEY"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "KIND",
+            "path": ".kind"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "API KEY",
+            "path": ".apiKey"
+          }
+        ],
+        "secretPaths": [
+          ".apiKey"
+        ],
+        "secrets": "mask"
       },
       "returns": "Widget!"
     },
@@ -824,29 +941,42 @@
       "operation": "deleteWidget",
       "summary": "Delete a widget.",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "yes",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
       "confirm": {
         "message": "Run `gadgetry widget delete`?",
@@ -867,33 +997,56 @@
       "operation": "widget",
       "summary": "One widget.",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "yes",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -901,12 +1054,31 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "KIND",
-          "PRICE",
-          "API KEY"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "KIND",
+            "path": ".kind"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "API KEY",
+            "path": ".apiKey"
+          }
+        ],
+        "secretPaths": [
+          ".apiKey"
+        ],
+        "secrets": "mask"
       },
       "returns": "Widget"
     },
@@ -935,17 +1107,50 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "yes",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -954,16 +1159,37 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "KIND",
-          "PRICE",
-          "API KEY"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "KIND",
+            "path": ".kind"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "API KEY",
+            "path": ".apiKey"
+          }
+        ],
+        "secretPaths": [
+          ".edges[].node.apiKey"
+        ],
+        "secrets": "mask"
       },
       "paging": {
         "style": "relay",
-        "items": "edges.node",
+        "limit": "first",
+        "cursor": "after",
+        "items": ".edges[].node",
         "pageSize": 100,
         "maxItems": 50
       },
@@ -972,28 +1198,52 @@
     {
       "name": "widget report",
       "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
       "summary": "A report by kind",
       "flags": [
         {
           "flag": "kind",
           "kind": "string",
-          "doc": "(required) the kind. one of BOLT|NUT|GEAR",
           "required": true,
           "choices": [
             "BOLT",
             "NUT",
             "GEAR"
-          ]
+          ],
+          "doc": "(required) the kind. one of BOLT|NUT|GEAR"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "yes",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1005,12 +1255,12 @@
     {
       "name": "widget rotate-key",
       "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
       "summary": "Rotate a widget's key with a secret reason",
       "positional": [
-        {
-          "word": "ID",
-          "required": true
-        }
+        "ID"
       ],
       "flags": [
         {
@@ -1020,13 +1270,34 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "yes",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1044,30 +1315,57 @@
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "reason-stdin",
           "arg": "reason",
           "type": "String",
-          "kind": "string",
-          "doc": "",
+          "kind": "bool",
+          "valueKind": "string",
           "secret": true
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "yes",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1075,17 +1373,35 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "KIND",
-          "PRICE",
-          "API KEY"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "KIND",
+            "path": ".kind"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "API KEY",
+            "path": ".apiKey"
+          }
+        ],
+        "secretPaths": [
+          ".apiKey"
+        ],
+        "secrets": "mask"
       },
       "returns": "Widget!"
     }
   ],
-  "inputs": {},
   "enums": {
     "Color": [
       "C0",
@@ -1695,67 +2011,27 @@
       "GEAR"
     ]
   },
-  "exitCodes": [
-    {
-      "exit": 0,
-      "name": "ok"
-    },
-    {
-      "exit": 1,
-      "name": "api_error"
-    },
-    {
-      "exit": 2,
-      "name": "usage"
-    },
-    {
-      "exit": 3,
-      "name": "unauthenticated"
-    },
-    {
-      "exit": 4,
-      "name": "forbidden"
-    },
-    {
-      "exit": 5,
-      "name": "not_found"
-    },
-    {
-      "exit": 6,
-      "name": "conflict"
-    },
-    {
-      "exit": 7,
-      "name": "rate_limited"
-    },
-    {
-      "exit": 8,
-      "name": "unavailable"
-    },
-    {
-      "exit": 9,
-      "name": "schema_mismatch"
-    },
-    {
-      "exit": 10,
-      "name": "confirmation_required"
-    },
-    {
-      "exit": 11,
-      "name": "partial",
-      "codes": [
-        "paging_loop",
-        "paging_cut",
-        "paging_capped"
-      ]
-    },
-    {
-      "exit": 12,
-      "name": "output_failed"
-    },
-    {
-      "exit": 130,
-      "name": "interrupted"
-    }
-  ]
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
 }

@@ -54,7 +54,7 @@ func benchFindings() []h.Step {
 		h.Ln("H12: an added command asks", "nuke").Exits(10).Prints("").Sends(),
 		h.Ln("H12: and runs once it is answered", "nuke --yes").Exits(0).Prints("handler ran\n"),
 		h.Ln("H12: on a terminal", "nuke").Term("in,out,err").Each(h.V("").Input("y\n").Exits(0).Shows("handler ran"), h.V("").Input("n\n").Exits(10).Never("handler ran")),
-		h.Ln("H12: as describe says", "describe --json nuke").Exits(0).Shows(`"runnerFlags":["yes"]`),
+		h.Ln("H12: as describe says", "describe --json nuke").Exits(0).Shows(`{"key":"yes","flag":"yes","short":"y"}`),
 
 		h.Ln("H14: an app command that takes a group's name", "vessel get --id 1").On(rooted(func(root *cobra.Command) {
 			root.AddCommand(&cobra.Command{Use: "boat", Aliases: []string{"vessel"}, Run: func(*cobra.Command, []string) {}})

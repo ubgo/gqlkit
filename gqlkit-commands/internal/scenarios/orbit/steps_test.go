@@ -38,9 +38,9 @@ func orbitFindings() []h.Step {
 		h.Ln("F12: the page says both", "describe --llms").Exits(0).Shows("in a pipe one JSON item per line, on a terminal or with --jq one list"),
 
 		h.Ln("F13: the condition of an optional object's field, help", "connection create --help").Exits(0).
-			Shows("--auth-tls-private-key", "required with another field of auth.tls"),
+			Shows("--private-key", "required with another field of auth.tls"),
 		h.Ln("F13: in describe", "describe --json connection create").Exits(0).Shows("required with another field of auth.tls"),
-		h.Ln("F13: without tls it works", "connection create --name pg --url u --auth-user app --auth-pin-stdin").Input("«pin»").Exits(0).Sends(`"name":"pg"`),
+		h.Ln("F13: without tls it works", "connection create --name pg --url u --user app --pin-stdin").Input("«pin»").Exits(0).Sends(`"name":"pg"`),
 
 		h.Ln("F16: a schema default in help", "person invite --help").Exits(0).Shows("MEMBER"),
 
@@ -126,7 +126,7 @@ func orbitChecked() []h.Step {
 			Exits(2).Sends().Says("input.headers[0].value is missing"),
 		h.Ln("ok: an optional object given empty", "connection create --input-json -").Input(small(`,"pin":"«pin»","tls":{}`)).
 			Exits(2).Sends().Says("input.auth.tls.privateKey is missing"),
-		h.Ln("ok: two readers of stdin", "connection create --name pg --url u --auth-user app --auth-pin-stdin --auth-tls-private-key-stdin").Input("«pin»").
+		h.Ln("ok: two readers of stdin", "connection create --name pg --url u --user app --pin-stdin --private-key-stdin").Input("«pin»").
 			Exits(2).Sends().Says("both read stdin"),
 		h.Ln("ok: the end of the line is not part of a secret", "account login --email a --pin-stdin").Each(
 			h.V("").Input("«pin»\n").Sends(`"pin":"«pin»"`), h.V("").Input("«pin»\r\n").Sends(`"pin":"«pin»"`),
@@ -143,7 +143,7 @@ func agentTasks() []h.Step {
 		h.Ln("task: set a variable with a note", "variable set --project atlas --input-json - --note rotated --yes").Input(`{"key":"DB_PIN","value":"«newsecret»"}`).
 			Exits(0).Sends(`"input":{"key":"DB_PIN","note":"rotated","value":"«newsecret»"}`),
 		h.Ln("task: both ways of the secret", "variable set --project atlas --key K --input-json @«tmp»/in.json --value-stdin --yes").File("in.json", `{"note":"x"}`).Input("«newsecret»").Exits(0).Sends(`"value":"«newsecret»"`),
-		h.Ln("task: a connection without its private key", "connection create --name pg --url u --auth-user app --auth-pin-stdin --auth-tls-server-name sn").Input("«pin»").
+		h.Ln("task: a connection without its private key", "connection create --name pg --url u --user app --pin-stdin --server-name sn").Input("«pin»").
 			Exits(2).Sends().Says("private"),
 		h.Ln("task: a connection with tls", "connection create --input-json - --name pg").Input(`{"url":"postgres://db","auth":{"user":"app","pin":"«pin»","tls":{"privateKey":"«privkey»"}}}`).
 			Exits(0).Sends(`"privateKey":"«privkey»"`),

@@ -42,11 +42,11 @@ func serviceCreateCommand(app *commands.App, code Code) *cobra.Command {
 	replicasFlag := commands.IntFlag(cmd, "replicas", "(default 1)")
 	portsFlag := commands.JSONListFlag(cmd, "ports", "a PortInput (must hold container): JSON, @file or - for stdin (repeat it)")
 	healthCheckJSONFlag := commands.JSONFlag(cmd, "health-check-json", "the whole HealthCheck: JSON, @file or - for stdin")
-	healthCheckPathFlag := commands.StringFlag(cmd, "health-check-path", "(required with another field of healthCheck)")
-	healthCheckIntervalFlag := commands.StringFlag(cmd, "health-check-interval", "(default 10s)")
-	healthCheckTlsJSONFlag := commands.JSONFlag(cmd, "health-check-tls-json", "the whole TLSInput: JSON, @file or - for stdin")
-	healthCheckTlsCertFlag := commands.StringFlag(cmd, "health-check-tls-cert", "(required with another field of healthCheck.tls)")
-	healthCheckTlsKeyFlag := commands.StringFlag(cmd, "health-check-tls-key", "(required with another field of healthCheck.tls)")
+	pathFlag := commands.StringFlag(cmd, "path", "(required with another field of healthCheck)")
+	intervalFlag := commands.StringFlag(cmd, "interval", "(default 10s)")
+	tlsJSONFlag := commands.JSONFlag(cmd, "tls-json", "the whole TLSInput: JSON, @file or - for stdin")
+	certFlag := commands.StringFlag(cmd, "cert", "(required with another field of healthCheck.tls)")
+	keyFlag := commands.StringFlag(cmd, "key", "(required with another field of healthCheck.tls)")
 	labelsFlag := commands.JSONFlag(cmd, "labels", "JSON, @file or - for stdin")
 	cpuFlag := commands.FloatFlag(cmd, "cpu", "")
 	matrixFlag := commands.JSONFlag(cmd, "matrix", "the whole list as JSON, @file or - for stdin")
@@ -97,19 +97,19 @@ func serviceCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if err := healthCheckJSONFlag.Into(specObject, "healthCheck"); err != nil {
 			return err
 		}
-		if err := healthCheckPathFlag.Into(specObject, "healthCheck.path"); err != nil {
+		if err := pathFlag.Into(specObject, "healthCheck.path"); err != nil {
 			return err
 		}
-		if err := healthCheckIntervalFlag.Into(specObject, "healthCheck.interval"); err != nil {
+		if err := intervalFlag.Into(specObject, "healthCheck.interval"); err != nil {
 			return err
 		}
-		if err := healthCheckTlsJSONFlag.Into(specObject, "healthCheck.tls"); err != nil {
+		if err := tlsJSONFlag.Into(specObject, "healthCheck.tls"); err != nil {
 			return err
 		}
-		if err := healthCheckTlsCertFlag.Into(specObject, "healthCheck.tls.cert"); err != nil {
+		if err := certFlag.Into(specObject, "healthCheck.tls.cert"); err != nil {
 			return err
 		}
-		if err := healthCheckTlsKeyFlag.Into(specObject, "healthCheck.tls.key"); err != nil {
+		if err := keyFlag.Into(specObject, "healthCheck.tls.key"); err != nil {
 			return err
 		}
 		if err := labelsFlag.Into(specObject, "labels"); err != nil {

@@ -37,7 +37,7 @@ func clinicSteps() []h.Step {
 		h.Ln("F11: an unknown field", doses+`'{"name":"x","mg":1}'`).Exits(2).NotSent("recordDoses").Says("drug, mg, times"),
 		h.Ln("F11: right items", doses+`'{"drug":"x","mg":2}' --doses '{"drug":"y","mg":1.5}'`).Exits(0).Sends("", `"doses":[{"drug":"x","mg":2},{"drug":"y","mg":1.5}]`),
 
-		h.Ln("F13: optional objects in the page's list of needs", "pet create --help").Exits(0).Shows("--insurance-policy string", "required with another field of insurance"),
+		h.Ln("F13: optional objects in the page's list of needs", "pet create --help").Exits(0).Shows("--policy string", "required with another field of insurance"),
 		h.Ln("F13: without insurance", "pet create --name Tom").Exits(0).Sends("", `"input":{"name":"Tom"}`),
 
 		h.Ln("F15: a secret that is not UTF-8", "owner reset-phrase o1 --phrase-stdin").Input("«latin»").Exits(2).NotSent("resetPortalPhrase").Says("UTF-8"),
@@ -50,8 +50,8 @@ func clinicSteps() []h.Step {
 		h.Ln("F16: in the page", "describe --llms").Exits(0).Shows("NEWEST", "dog"),
 	}
 	return append(steps, []h.Step{
-		h.Ln("task: a required field of an optional object", "pet create --name T --insurance-company ACME").Exits(2).NotSent("createPet").Says("input.insurance.policy is missing"),
-		h.Ln("task: with its secret", "pet create --name T --insurance-company ACME --insurance-policy P1 --insurance-pin-stdin").Input("«phrase»").Exits(0).Sends("", `"insurance":{"company":"ACME","pin":"«phrase»","policy":"P1"}`),
+		h.Ln("task: a required field of an optional object", "pet create --name T --company ACME").Exits(2).NotSent("createPet").Says("input.insurance.policy is missing"),
+		h.Ln("task: with its secret", "pet create --name T --company ACME --policy P1 --pin-stdin").Input("«phrase»").Exits(0).Sends("", `"insurance":{"company":"ACME","pin":"«phrase»","policy":"P1"}`),
 		h.Ln("task: cancel three quietly", "visit cancel v1 v2 v3 --yes --quiet --reason snow").Exits(0).Sends("", `"ids":["v1","v2","v3"],"notify":false,"reason":"snow"`),
 		h.Ln("task: a report since a time", "report --from 30d --json").Exits(0).Sends("", `"from":"2026-11-23T12:00:00Z"`).Prints(`{"visits":5,"revenueCents":1500}` + "\n"),
 		h.Ln("task: a report, its own default format", "report --from 30d").Exits(0).Prints("visits: 5\nrevenueCents: 1500\n"),

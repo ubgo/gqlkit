@@ -1,57 +1,45 @@
 {
   "app": "sprout",
   "summary": "Plants and devices of a greenhouse",
-  "runnerFlags": [
+  "flags": [
     {
-      "key": "output",
-      "flag": "output",
-      "short": "o",
+      "flag": "-o, --output",
       "doc": "output format"
     },
     {
-      "key": "json",
-      "flag": "json",
+      "flag": "--json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "key": "jq",
-      "flag": "jq",
+      "flag": "--jq",
       "doc": "jq expression over the answer"
     },
     {
-      "key": "select",
-      "flag": "select",
+      "flag": "--select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "key": "all",
-      "flag": "all",
+      "flag": "--all",
       "doc": "follow every page"
     },
     {
-      "key": "limit",
-      "flag": "limit",
+      "flag": "--limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "key": "yes",
-      "flag": "yes",
-      "short": "y",
+      "flag": "-y, --yes",
       "doc": "answer yes to confirmations"
     },
     {
-      "key": "dry-run",
-      "flag": "dry-run",
+      "flag": "--dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "key": "show-secrets",
-      "flag": "show-secrets",
+      "flag": "--show-secrets",
       "doc": "print secret fields unmasked"
     },
     {
-      "key": "no-headers",
-      "flag": "no-headers",
+      "flag": "--no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -88,41 +76,56 @@
       "operation": "emptyBed",
       "summary": "Empty a bed.",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         },
         {
           "flag": "hard",
           "arg": "hard",
           "type": "Boolean",
           "kind": "bool",
-          "doc": "(default false)",
-          "default": false
+          "falseForm": "--hard=false",
+          "default": false,
+          "doc": "(default false)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "yes",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
       "confirm": {
         "message": "Empty bed {id} (hard: {hard})?",
-        "asks": "sometimes"
+        "asks": "sometimes",
+        "if": "Hard"
       },
       "output": {
         "formats": [
@@ -140,6 +143,13 @@
       "summary": "List beds.",
       "flags": [
         {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
           "flag": "offset",
           "arg": "offset",
           "type": "Int",
@@ -148,15 +158,41 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -165,13 +201,25 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "NOTE"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "NOTE",
+            "path": ".note"
+          }
         ]
       },
       "paging": {
         "style": "offset",
+        "limit": "limit",
+        "offset": "offset",
+        "items": ".",
         "pageSize": 3,
         "maxItems": 10000
       },
@@ -184,14 +232,37 @@
       "summary": "List devices.",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -200,10 +271,23 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "PAIRING CODE"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "PAIRING CODE",
+            "path": ".pairingCode"
+          }
+        ],
+        "secretPaths": [
+          ".[].pairingCode"
+        ],
+        "secrets": "mask"
       },
       "returns": "[Device!]!"
     },
@@ -216,30 +300,54 @@
         {
           "flag": "name",
           "arg": "name",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "phrase-stdin",
           "arg": "phrase",
-          "type": "String!",
-          "kind": "string",
-          "doc": "(required)",
+          "type": "String",
+          "kind": "bool",
+          "valueKind": "string",
+          "requiredWithoutTerminal": true,
           "secret": true,
-          "required": true
+          "doc": "(required)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -247,10 +355,23 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "PAIRING CODE"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "PAIRING CODE",
+            "path": ".pairingCode"
+          }
+        ],
+        "secretPaths": [
+          ".pairingCode"
+        ],
+        "secrets": "mask"
       },
       "returns": "Device!"
     },
@@ -261,11 +382,25 @@
       "summary": "How many plants there are.",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -284,59 +419,56 @@
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "NewPlant!",
+          "type": "NewPlant",
           "kind": "object",
           "doc": "the whole NewPlant: JSON, @file or - for stdin"
         },
         {
           "flag": "name",
           "arg": "input.name",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "status",
           "arg": "input.status",
           "type": "PlantStatus",
           "kind": "enum",
-          "doc": "one of SEEDLING|GROWING|READY|SOLD (default SEEDLING)",
           "choices": [
             "SEEDLING",
             "GROWING",
             "READY",
             "SOLD"
           ],
-          "default": "SEEDLING"
+          "default": "SEEDLING",
+          "doc": "one of SEEDLING|GROWING|READY|SOLD (default SEEDLING)"
         },
         {
           "flag": "organic",
           "arg": "input.organic",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--organic=false"
         },
         {
           "flag": "height",
           "arg": "input.height",
           "type": "Float",
-          "kind": "float",
-          "doc": ""
+          "kind": "float"
         },
         {
           "flag": "price",
           "arg": "input.price",
           "type": "Decimal",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "count",
           "arg": "input.count",
           "type": "Long",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "planted-at",
@@ -357,8 +489,9 @@
           "arg": "input.labels",
           "type": "[String!]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "meta",
@@ -371,18 +504,37 @@
           "flag": "bed-id",
           "arg": "input.bedId",
           "type": "ID",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -390,14 +542,38 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "STATUS",
-          "ORGANIC",
-          "HEIGHT",
-          "PRICE",
-          "COUNT",
-          "PLANTED"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "STATUS",
+            "path": ".status"
+          },
+          {
+            "title": "ORGANIC",
+            "path": ".organic"
+          },
+          {
+            "title": "HEIGHT",
+            "path": ".height"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "COUNT",
+            "path": ".count"
+          },
+          {
+            "title": "PLANTED",
+            "path": ".plantedAt"
+          }
         ]
       },
       "returns": "Plant!"
@@ -408,29 +584,42 @@
       "operation": "deletePlant",
       "summary": "Remove a plant.",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "yes",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
       "confirm": {
         "message": "Remove plant {id}?",
@@ -451,31 +640,47 @@
       "operation": "plant",
       "summary": "Get one plant.",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -483,14 +688,38 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "STATUS",
-          "ORGANIC",
-          "HEIGHT",
-          "PRICE",
-          "COUNT",
-          "PLANTED"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "STATUS",
+            "path": ".status"
+          },
+          {
+            "title": "ORGANIC",
+            "path": ".organic"
+          },
+          {
+            "title": "HEIGHT",
+            "path": ".height"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "COUNT",
+            "path": ".count"
+          },
+          {
+            "title": "PLANTED",
+            "path": ".plantedAt"
+          }
         ]
       },
       "returns": "Plant"
@@ -506,21 +735,29 @@
           "arg": "status",
           "type": "PlantStatus",
           "kind": "enum",
-          "doc": "one of SEEDLING|GROWING|READY|SOLD",
           "choices": [
             "SEEDLING",
             "GROWING",
             "READY",
             "SOLD"
-          ]
+          ],
+          "doc": "one of SEEDLING|GROWING|READY|SOLD"
         },
         {
           "flag": "labels",
           "arg": "labels",
           "type": "[String!]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
+        },
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
         },
         {
           "flag": "after",
@@ -531,15 +768,41 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "ids",
@@ -549,19 +812,46 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "STATUS",
-          "ORGANIC",
-          "HEIGHT",
-          "PRICE",
-          "COUNT",
-          "PLANTED"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "STATUS",
+            "path": ".status"
+          },
+          {
+            "title": "ORGANIC",
+            "path": ".organic"
+          },
+          {
+            "title": "HEIGHT",
+            "path": ".height"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "COUNT",
+            "path": ".count"
+          },
+          {
+            "title": "PLANTED",
+            "path": ".plantedAt"
+          }
         ]
       },
       "paging": {
         "style": "cursor",
-        "items": "items",
+        "limit": "limit",
+        "cursor": "after",
+        "next": ".next",
+        "items": ".items",
         "pageSize": 3,
         "maxItems": 10000
       },
@@ -573,45 +863,51 @@
       "operation": "movePlants",
       "summary": "Move plants to a bed.",
       "positional": [
-        {
-          "word": "BED_ID",
-          "flag": "bed-id",
-          "arg": "bedId",
-          "type": "ID!",
-          "required": true
-        },
-        {
-          "word": "IDS",
-          "flag": "ids",
-          "arg": "ids",
-          "type": "[ID!]!",
-          "required": true,
-          "list": true
-        }
+        "bedId",
+        "ids"
       ],
       "flags": [
         {
           "flag": "ids",
           "arg": "ids",
-          "type": "[ID!]!",
+          "type": "[ID!]",
           "kind": "string",
+          "list": true,
+          "required": true,
+          "listForm": "repeat the flag",
           "doc": "(required: the words IDS or this flag, repeated)",
-          "repeat": true
+          "positional": 2
         },
         {
           "flag": "bed-id",
           "arg": "bedId",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word BED_ID or this flag)"
+          "required": true,
+          "doc": "(required: the word BED_ID or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -628,11 +924,25 @@
       "summary": "The names of every plant.",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -649,21 +959,17 @@
       "operation": "readings",
       "summary": "Read a device's temperatures.",
       "positional": [
-        {
-          "word": "DEVICE_ID",
-          "flag": "device-id",
-          "arg": "deviceId",
-          "type": "ID!",
-          "required": true
-        }
+        "deviceId"
       ],
       "flags": [
         {
           "flag": "device-id",
           "arg": "deviceId",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word DEVICE_ID or this flag)"
+          "required": true,
+          "doc": "(required: the word DEVICE_ID or this flag)",
+          "positional": 1
         },
         {
           "flag": "since",
@@ -690,18 +996,37 @@
           "flag": "min",
           "arg": "min",
           "type": "Float",
-          "kind": "float",
-          "doc": ""
+          "kind": "float"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -710,8 +1035,14 @@
         ],
         "terminal": "table",
         "columns": [
-          "AT",
-          "CELSIUS"
+          {
+            "title": "AT",
+            "path": ".at"
+          },
+          {
+            "title": "CELSIUS",
+            "path": ".celsius"
+          }
         ]
       },
       "returns": "[Reading!]!"
@@ -725,18 +1056,45 @@
         {
           "flag": "house",
           "arg": "house",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "format",
+          "short": "f",
+          "kind": "string",
+          "choices": [
+            "dotenv",
+            "json",
+            "plain",
+            "shell",
+            "yaml"
+          ],
+          "doc": "output format"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "dotenv",
@@ -747,7 +1105,11 @@
         ],
         "default": "dotenv",
         "formatFlag": "format",
-        "formatShort": "f"
+        "formatShort": "f",
+        "secretPaths": [
+          ".[].value"
+        ],
+        "secrets": "show"
       },
       "returns": "[Setting!]!"
     },
@@ -760,21 +1122,44 @@
         {
           "flag": "house",
           "arg": "house",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -783,10 +1168,23 @@
         ],
         "terminal": "table",
         "columns": [
-          "KEY",
-          "VALUE",
-          "SECRET"
-        ]
+          {
+            "title": "KEY",
+            "path": ".key"
+          },
+          {
+            "title": "VALUE",
+            "path": ".value"
+          },
+          {
+            "title": "SECRET",
+            "path": ".secret"
+          }
+        ],
+        "secretPaths": [
+          ".[].value"
+        ],
+        "secrets": "mask"
       },
       "returns": "[Setting!]!"
     },
@@ -796,49 +1194,69 @@
       "operation": "setSetting",
       "summary": "Set a setting.",
       "positional": [
-        {
-          "word": "KEY",
-          "flag": "key",
-          "arg": "key",
-          "type": "String!",
-          "required": true
-        }
+        "key"
       ],
       "flags": [
         {
           "flag": "house",
           "arg": "house",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "key",
           "arg": "key",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required: the word KEY or this flag)"
+          "required": true,
+          "doc": "(required: the word KEY or this flag)",
+          "positional": 1
         },
         {
           "flag": "value-stdin",
           "arg": "value",
-          "type": "String!",
-          "kind": "string",
-          "doc": "(required)",
+          "type": "String",
+          "kind": "bool",
+          "valueKind": "string",
+          "requiredWithoutTerminal": true,
           "secret": true,
-          "required": true
+          "doc": "(required)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -846,10 +1264,23 @@
           "yaml"
         ],
         "columns": [
-          "KEY",
-          "VALUE",
-          "SECRET"
-        ]
+          {
+            "title": "KEY",
+            "path": ".key"
+          },
+          {
+            "title": "VALUE",
+            "path": ".value"
+          },
+          {
+            "title": "SECRET",
+            "path": ".secret"
+          }
+        ],
+        "secretPaths": [
+          ".value"
+        ],
+        "secrets": "mask"
       },
       "returns": "Setting!"
     }
@@ -877,67 +1308,27 @@
       "SOLD"
     ]
   },
-  "exitCodes": [
-    {
-      "exit": 0,
-      "name": "ok"
-    },
-    {
-      "exit": 1,
-      "name": "api_error"
-    },
-    {
-      "exit": 2,
-      "name": "usage"
-    },
-    {
-      "exit": 3,
-      "name": "unauthenticated"
-    },
-    {
-      "exit": 4,
-      "name": "forbidden"
-    },
-    {
-      "exit": 5,
-      "name": "not_found"
-    },
-    {
-      "exit": 6,
-      "name": "conflict"
-    },
-    {
-      "exit": 7,
-      "name": "rate_limited"
-    },
-    {
-      "exit": 8,
-      "name": "unavailable"
-    },
-    {
-      "exit": 9,
-      "name": "schema_mismatch"
-    },
-    {
-      "exit": 10,
-      "name": "confirmation_required"
-    },
-    {
-      "exit": 11,
-      "name": "partial",
-      "codes": [
-        "paging_loop",
-        "paging_cut",
-        "paging_capped"
-      ]
-    },
-    {
-      "exit": 12,
-      "name": "output_failed"
-    },
-    {
-      "exit": 130,
-      "name": "interrupted"
-    }
-  ]
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
 }

@@ -366,7 +366,7 @@ var WidgetRotateKeyRawOp = &commands.Operation[WidgetRotateKeyRawVars, WidgetRot
 func widgetRotateKeyRawCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "rotate-key-raw", Short: "Rotate a widget's key.", Args: commands.Words(0)}
 	idFlag := commands.IDFlag(cmd, "id", "(required)")
-	reasonFlag := commands.SecretFlag(cmd, "reason", "")
+	reasonFlag := commands.SecretFlag(cmd, "reason", "").NotAsked()
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{

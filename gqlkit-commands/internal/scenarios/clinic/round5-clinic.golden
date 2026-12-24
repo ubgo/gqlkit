@@ -16,7 +16,7 @@
 $ clinic describe --json pet tag
 exit: 0
 stdout:
-  | {"app":"clinic","summary":"Visits, pets and owners of a vet clinic","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"owner","summary":"Commands for owner"},{"name":"pet","summary":"Commands for pet","runs":"pet list"},{"name":"visit","aliases":["v"],"summary":"Commands for visit","runs":"visit list"}],"commands":[{"name":"pet tag","kind":"mutation","operation":"tagPets","summary":"Tag pets.","positional":[{"word":"TAG","flag":"tag","arg":"tag","type":"String!","required":true},{"word":"PET_IDS","flag":"pet-ids","arg":"petIds","type":"[ID!]!","required":true,"list":true}],"flags":[{"flag":"clinic","short":"c","arg":"clinicId","type":"ID!","kind":"string","doc":"clinic id (from the app when left out)"},{"flag":"tag","arg":"tag","type":"String!","kind":"string","doc":"(required: the word TAG or this flag)"},{"flag":"pet-ids","arg":"petIds","type":"[ID!]!","kind":"string","doc":"(required: the words PET_IDS or this flag, repeated)","repeat":true},{"flag":"replace","arg":"replace","type":"String!","kind":"bool","doc":"(required) --replace is replace, --replace=false is merge","required":true,"sends":{"true":"replace","false":"merge"}}],"filled":["clinicId"],"runnerFlags":["output","json","jq","select","dry-run","show-secrets","no-headers"],"output":{"formats":["json","table","yaml"],"terminal":"table","columns":["ID","NAME","SPECIES","WEIGHT KG","CHIP"]},"returns":"[Pet!]!"}],"inputs":{"DoseInput":{"drug":"String!","mg":"Float!","times":"[Time!]"},"InsuranceInput":{"company":"String!","policy":"String!","pin":"String"},"PetInput":{"name":"String!","species":"String! = \"dog\"","weightKg":"Float","tags":"[String!]","insurance":"InsuranceInput"}},"enums":{"SortOrder":["NEWEST","OLDEST"],"VisitState":["PLANNED","DONE","CANCELLED","NO_SHOW"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":71,"name":"clinic_closed"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+  | {"app":"clinic","version":"v1.0.0","command":{"name":"pet tag","kind":"mutation","operation":"tagPets","summary":"Tag pets.","positional":["tag","petIds"],"flags":[{"flag":"clinic","short":"c","arg":"clinicId","type":"ID","kind":"string","doc":"clinic id (from the app when left out)"},{"flag":"tag","arg":"tag","type":"String","kind":"string","required":true,"doc":"(required: the word TAG or this flag)","positional":1},{"flag":"pet-ids","arg":"petIds","type":"[ID!]","kind":"string","list":true,"required":true,"listForm":"repeat the flag","doc":"(required: the words PET_IDS or this flag, repeated)","positional":2},{"flag":"replace","arg":"replace","type":"String","kind":"bool","required":true,"falseForm":"--replace=false","sends":{"true":"replace","false":"merge"},"doc":"(required) --replace is replace, --replace=false is merge"}],"filled":["clinicId"],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"dry-run","flag":"dry-run"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"],"terminal":"table","columns":[{"title":"ID","path":".id"},{"title":"NAME","path":".name"},{"title":"SPECIES","path":".species"},{"title":"WEIGHT KG","path":".weightKg"},{"title":"CHIP","path":".chip"}],"secretPaths":[".[].owner.portalPhrase"],"secrets":"mask"},"returns":"[Pet!]!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","71":"clinic_closed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## F5: in help
 $ clinic pet tag --help
@@ -83,13 +83,13 @@ stderr:
 $ clinic describe --json visit purge
 exit: 0
 stdout:
-  | {"app":"clinic","summary":"Visits, pets and owners of a vet clinic","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"owner","summary":"Commands for owner"},{"name":"pet","summary":"Commands for pet","runs":"pet list"},{"name":"visit","aliases":["v"],"summary":"Commands for visit","runs":"visit list"}],"commands":[{"name":"visit purge","kind":"mutation","operation":"purgeVisits","summary":"Remove every visit older than a time.","flags":[{"flag":"clinic","short":"c","arg":"clinicId","type":"ID!","kind":"string","doc":"clinic id (from the app when left out)"},{"flag":"before","arg":"before","type":"Time!","kind":"time","doc":"(required) a time (RFC 3339), a day or an age (7d)","required":true},{"flag":"really","arg":"dryRun","type":"Boolean","kind":"bool","doc":"sends the opposite of dryRun (default false)","sends":{"true":false,"false":true},"default":false}],"filled":["clinicId"],"runnerFlags":["output","json","jq","yes","dry-run"],"confirm":{"message":"Remove visits before {before}?","asks":"sometimes"},"output":{"formats":["json","table","yaml"]},"returns":"Int!"}],"inputs":{"DoseInput":{"drug":"String!","mg":"Float!","times":"[Time!]"},"InsuranceInput":{"company":"String!","policy":"String!","pin":"String"},"PetInput":{"name":"String!","species":"String! = \"dog\"","weightKg":"Float","tags":"[String!]","insurance":"InsuranceInput"}},"enums":{"SortOrder":["NEWEST","OLDEST"],"VisitState":["PLANNED","DONE","CANCELLED","NO_SHOW"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":71,"name":"clinic_closed"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+  | {"app":"clinic","version":"v1.0.0","command":{"name":"visit purge","kind":"mutation","operation":"purgeVisits","summary":"Remove every visit older than a time.","flags":[{"flag":"clinic","short":"c","arg":"clinicId","type":"ID","kind":"string","doc":"clinic id (from the app when left out)"},{"flag":"before","arg":"before","type":"Time","kind":"time","required":true,"doc":"(required) a time (RFC 3339), a day or an age (7d)"},{"flag":"really","arg":"dryRun","type":"Boolean","kind":"bool","falseForm":"--really=false","sends":{"true":false,"false":true},"default":false,"doc":"sends the opposite of dryRun (default false)"}],"filled":["clinicId"],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"}],"confirm":{"message":"Remove visits before {before}?","asks":"sometimes","if":"Really"},"output":{"formats":["json","table","yaml"]},"returns":"Int!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","71":"clinic_closed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## F9: another
 $ clinic describe --json visit cancel
 exit: 0
 stdout:
-  | {"app":"clinic","summary":"Visits, pets and owners of a vet clinic","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"owner","summary":"Commands for owner"},{"name":"pet","summary":"Commands for pet","runs":"pet list"},{"name":"visit","aliases":["v"],"summary":"Commands for visit","runs":"visit list"}],"commands":[{"name":"visit cancel","kind":"mutation","operation":"cancelVisits","summary":"Cancel visits.","positional":[{"word":"IDS","flag":"ids","arg":"ids","type":"[ID!]!","required":true,"list":true}],"flags":[{"flag":"clinic","short":"c","arg":"clinicId","type":"ID!","kind":"string","doc":"clinic id (from the app when left out)"},{"flag":"ids","arg":"ids","type":"[ID!]!","kind":"string","doc":"(required: the words IDS or this flag, repeated)","repeat":true},{"flag":"quiet","arg":"notify","type":"Boolean","kind":"bool","doc":"sends the opposite of notify (default false)","sends":{"true":false,"false":true},"default":false},{"flag":"reason","arg":"reason","type":"String","kind":"string","doc":""}],"filled":["clinicId"],"runnerFlags":["output","json","jq","yes","dry-run"],"confirm":{"message":"Cancel {ids}?","asks":"sometimes"},"output":{"formats":["json","table","yaml"]},"returns":"Int!"}],"inputs":{"DoseInput":{"drug":"String!","mg":"Float!","times":"[Time!]"},"InsuranceInput":{"company":"String!","policy":"String!","pin":"String"},"PetInput":{"name":"String!","species":"String! = \"dog\"","weightKg":"Float","tags":"[String!]","insurance":"InsuranceInput"}},"enums":{"SortOrder":["NEWEST","OLDEST"],"VisitState":["PLANNED","DONE","CANCELLED","NO_SHOW"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":71,"name":"clinic_closed"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+  | {"app":"clinic","version":"v1.0.0","command":{"name":"visit cancel","kind":"mutation","operation":"cancelVisits","summary":"Cancel visits.","positional":["ids"],"flags":[{"flag":"clinic","short":"c","arg":"clinicId","type":"ID","kind":"string","doc":"clinic id (from the app when left out)"},{"flag":"ids","arg":"ids","type":"[ID!]","kind":"string","list":true,"required":true,"listForm":"repeat the flag","doc":"(required: the words IDS or this flag, repeated)","positional":1},{"flag":"quiet","arg":"notify","type":"Boolean","kind":"bool","falseForm":"--quiet=false","sends":{"true":false,"false":true},"default":false,"doc":"sends the opposite of notify (default false)"},{"flag":"reason","arg":"reason","type":"String","kind":"string"}],"filled":["clinicId"],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"}],"confirm":{"message":"Cancel {ids}?","asks":"sometimes","if":"MoreThanTwo"},"output":{"formats":["json","table","yaml"]},"returns":"Int!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","71":"clinic_closed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## F9: help says what it sends
 $ clinic visit purge --help
@@ -153,7 +153,7 @@ request 1: { whoami { id } }
 $ clinic describe --json visit cancel
 exit: 0
 stdout:
-  | {"app":"clinic","summary":"Visits, pets and owners of a vet clinic","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"owner","summary":"Commands for owner"},{"name":"pet","summary":"Commands for pet","runs":"pet list"},{"name":"visit","aliases":["v"],"summary":"Commands for visit","runs":"visit list"}],"commands":[{"name":"visit cancel","kind":"mutation","operation":"cancelVisits","summary":"Cancel visits.","positional":[{"word":"IDS","flag":"ids","arg":"ids","type":"[ID!]!","required":true,"list":true}],"flags":[{"flag":"clinic","short":"c","arg":"clinicId","type":"ID!","kind":"string","doc":"clinic id (from the app when left out)"},{"flag":"ids","arg":"ids","type":"[ID!]!","kind":"string","doc":"(required: the words IDS or this flag, repeated)","repeat":true},{"flag":"quiet","arg":"notify","type":"Boolean","kind":"bool","doc":"sends the opposite of notify (default false)","sends":{"true":false,"false":true},"default":false},{"flag":"reason","arg":"reason","type":"String","kind":"string","doc":""}],"filled":["clinicId"],"runnerFlags":["output","json","jq","yes","dry-run"],"confirm":{"message":"Cancel {ids}?","asks":"sometimes"},"output":{"formats":["json","table","yaml"]},"returns":"Int!"}],"inputs":{"DoseInput":{"drug":"String!","mg":"Float!","times":"[Time!]"},"InsuranceInput":{"company":"String!","policy":"String!","pin":"String"},"PetInput":{"name":"String!","species":"String! = \"dog\"","weightKg":"Float","tags":"[String!]","insurance":"InsuranceInput"}},"enums":{"SortOrder":["NEWEST","OLDEST"],"VisitState":["PLANNED","DONE","CANCELLED","NO_SHOW"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":71,"name":"clinic_closed"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+  | {"app":"clinic","version":"v1.0.0","command":{"name":"visit cancel","kind":"mutation","operation":"cancelVisits","summary":"Cancel visits.","positional":["ids"],"flags":[{"flag":"clinic","short":"c","arg":"clinicId","type":"ID","kind":"string","doc":"clinic id (from the app when left out)"},{"flag":"ids","arg":"ids","type":"[ID!]","kind":"string","list":true,"required":true,"listForm":"repeat the flag","doc":"(required: the words IDS or this flag, repeated)","positional":1},{"flag":"quiet","arg":"notify","type":"Boolean","kind":"bool","falseForm":"--quiet=false","sends":{"true":false,"false":true},"default":false,"doc":"sends the opposite of notify (default false)"},{"flag":"reason","arg":"reason","type":"String","kind":"string"}],"filled":["clinicId"],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"}],"confirm":{"message":"Cancel {ids}?","asks":"sometimes","if":"MoreThanTwo"},"output":{"formats":["json","table","yaml"]},"returns":"Int!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","71":"clinic_closed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## F10: a jq condition
 $ clinic visit purge --before 365d --really
@@ -204,7 +204,7 @@ stdout:
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
   | - `OWNER_ID` or `--owner-id` string: (required: the word OWNER_ID or this flag)
-  | - `--phrase-stdin` string, read from stdin, a terminal asks for it
+  | - `--phrase-stdin` string, read from stdin
   | 
   | Formats: json, table, yaml.
   | 
@@ -221,9 +221,9 @@ stdout:
   | - `--weight-kg` float
   | - `--tags` string, a list: (repeat it)
   | - `--insurance-json` object: the whole InsuranceInput: JSON, @file or - for stdin
-  | - `--insurance-company` string: (required with another field of insurance)
-  | - `--insurance-policy` string: (required with another field of insurance)
-  | - `--insurance-pin-stdin` string, read from stdin, a terminal asks for it
+  | - `--company` string: (required with another field of insurance)
+  | - `--policy` string: (required with another field of insurance)
+  | - `--pin-stdin` string, read from stdin
   | 
   | Formats: json, table, yaml.
   | 
@@ -457,7 +457,7 @@ stdout:
 $ clinic describe --json visit doses
 exit: 0
 stdout:
-  | {"app":"clinic","summary":"Visits, pets and owners of a vet clinic","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"owner","summary":"Commands for owner"},{"name":"pet","summary":"Commands for pet","runs":"pet list"},{"name":"visit","aliases":["v"],"summary":"Commands for visit","runs":"visit list"}],"commands":[{"name":"visit doses","kind":"mutation","operation":"recordDoses","summary":"Record the doses given in a visit.","flags":[{"flag":"clinic","short":"c","arg":"clinicId","type":"ID!","kind":"string","doc":"clinic id (from the app when left out)"},{"flag":"visit-id","arg":"visitId","type":"ID!","kind":"string","doc":"(required)","required":true},{"flag":"doses","arg":"doses","type":"[DoseInput!]!","kind":"object","doc":"(required) a DoseInput (must hold drug, mg): JSON, @file or - for stdin (repeat it)","required":true,"repeat":true}],"filled":["clinicId"],"runnerFlags":["output","json","jq","select","dry-run","show-secrets","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["ID","AT","STATE","PRICE CENTS","NOTES","ACCESS CODE"]},"returns":"Visit!"}],"inputs":{"DoseInput":{"drug":"String!","mg":"Float!","times":"[Time!]"},"InsuranceInput":{"company":"String!","policy":"String!","pin":"String"},"PetInput":{"name":"String!","species":"String! = \"dog\"","weightKg":"Float","tags":"[String!]","insurance":"InsuranceInput"}},"enums":{"SortOrder":["NEWEST","OLDEST"],"VisitState":["PLANNED","DONE","CANCELLED","NO_SHOW"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":71,"name":"clinic_closed"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+  | {"app":"clinic","version":"v1.0.0","command":{"name":"visit doses","kind":"mutation","operation":"recordDoses","summary":"Record the doses given in a visit.","flags":[{"flag":"clinic","short":"c","arg":"clinicId","type":"ID","kind":"string","doc":"clinic id (from the app when left out)"},{"flag":"visit-id","arg":"visitId","type":"ID","kind":"string","required":true,"doc":"(required)"},{"flag":"doses","arg":"doses","type":"[DoseInput!]","kind":"object","list":true,"required":true,"listForm":"repeat the flag","doc":"(required) a DoseInput (must hold drug, mg): JSON, @file or - for stdin (repeat it)"}],"filled":["clinicId"],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"dry-run","flag":"dry-run"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"],"columns":[{"title":"ID","path":".id"},{"title":"AT","path":".at"},{"title":"STATE","path":".state"},{"title":"PRICE CENTS","path":".priceCents"},{"title":"NOTES","path":".notes"},{"title":"ACCESS CODE","path":".accessCode"}],"secretPaths":[".pet.owner.portalPhrase",".accessCode"],"secrets":"mask"},"returns":"Visit!"},"inputs":{"DoseInput":{"drug":"String!","mg":"Float!","times":"[Time!]"}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","71":"clinic_closed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## F11: an unknown field
 $ clinic visit doses --visit-id v1 --doses '{"name":"x","mg":1}'
@@ -485,23 +485,23 @@ stdout:
   |   clinic pet create [flags]
   | 
   | Flags:
-  |   -c, --clinic string              clinic id (from the app when left out)
-  |       --dry-run                    print the request and send nothing
-  |   -h, --help                       help for create
-  |       --input-json json            the whole PetInput: JSON, @file or - for stdin
-  |       --insurance-company string   (required with another field of insurance)
-  |       --insurance-json json        the whole InsuranceInput: JSON, @file or - for stdin
-  |       --insurance-pin-stdin        (secret: read from stdin)
-  |       --insurance-policy string    (required with another field of insurance)
-  |       --jq string                  jq expression over the answer
-  |       --json                       compact JSON (-o json on one line)
-  |       --name string                (required)
-  |       --no-headers                 tables without a header row
-  |   -o, --output string              output format: json, table, yaml
-  |       --select string              GraphQL selection that replaces the default
-  |       --show-secrets               print secret fields unmasked
-  |       --species string             (default dog)
-  |       --tags string                (repeat it)
+  |   -c, --clinic string         clinic id (from the app when left out)
+  |       --company string        (required with another field of insurance)
+  |       --dry-run               print the request and send nothing
+  |   -h, --help                  help for create
+  |       --input-json json       the whole PetInput: JSON, @file or - for stdin
+  |       --insurance-json json   the whole InsuranceInput: JSON, @file or - for stdin
+  |       --jq string             jq expression over the answer
+  |       --json                  compact JSON (-o json on one line)
+  |       --name string           (required)
+  |       --no-headers            tables without a header row
+  |   -o, --output string         output format: json, table, yaml
+  |       --pin-stdin             (secret: read from stdin)
+  |       --policy string         (required with another field of insurance)
+  |       --select string         GraphQL selection that replaces the default
+  |       --show-secrets          print secret fields unmasked
+  |       --species string        (default dog)
+  |       --tags string           (repeat it)
   |       --weight-kg number
 
 ## F13: without insurance
@@ -550,23 +550,23 @@ stdout:
   |   clinic pet create [flags]
   | 
   | Flags:
-  |   -c, --clinic string              clinic id (from the app when left out)
-  |       --dry-run                    print the request and send nothing
-  |   -h, --help                       help for create
-  |       --input-json json            the whole PetInput: JSON, @file or - for stdin
-  |       --insurance-company string   (required with another field of insurance)
-  |       --insurance-json json        the whole InsuranceInput: JSON, @file or - for stdin
-  |       --insurance-pin-stdin        (secret: read from stdin)
-  |       --insurance-policy string    (required with another field of insurance)
-  |       --jq string                  jq expression over the answer
-  |       --json                       compact JSON (-o json on one line)
-  |       --name string                (required)
-  |       --no-headers                 tables without a header row
-  |   -o, --output string              output format: json, table, yaml
-  |       --select string              GraphQL selection that replaces the default
-  |       --show-secrets               print secret fields unmasked
-  |       --species string             (default dog)
-  |       --tags string                (repeat it)
+  |   -c, --clinic string         clinic id (from the app when left out)
+  |       --company string        (required with another field of insurance)
+  |       --dry-run               print the request and send nothing
+  |   -h, --help                  help for create
+  |       --input-json json       the whole PetInput: JSON, @file or - for stdin
+  |       --insurance-json json   the whole InsuranceInput: JSON, @file or - for stdin
+  |       --jq string             jq expression over the answer
+  |       --json                  compact JSON (-o json on one line)
+  |       --name string           (required)
+  |       --no-headers            tables without a header row
+  |   -o, --output string         output format: json, table, yaml
+  |       --pin-stdin             (secret: read from stdin)
+  |       --policy string         (required with another field of insurance)
+  |       --select string         GraphQL selection that replaces the default
+  |       --show-secrets          print secret fields unmasked
+  |       --species string        (default dog)
+  |       --tags string           (repeat it)
   |       --weight-kg number
 
 ## F16: an argument's
@@ -644,7 +644,7 @@ stdout:
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
   | - `OWNER_ID` or `--owner-id` string: (required: the word OWNER_ID or this flag)
-  | - `--phrase-stdin` string, read from stdin, a terminal asks for it
+  | - `--phrase-stdin` string, read from stdin
   | 
   | Formats: json, table, yaml.
   | 
@@ -661,9 +661,9 @@ stdout:
   | - `--weight-kg` float
   | - `--tags` string, a list: (repeat it)
   | - `--insurance-json` object: the whole InsuranceInput: JSON, @file or - for stdin
-  | - `--insurance-company` string: (required with another field of insurance)
-  | - `--insurance-policy` string: (required with another field of insurance)
-  | - `--insurance-pin-stdin` string, read from stdin, a terminal asks for it
+  | - `--company` string: (required with another field of insurance)
+  | - `--policy` string: (required with another field of insurance)
+  | - `--pin-stdin` string, read from stdin
   | 
   | Formats: json, table, yaml.
   | 
@@ -854,13 +854,13 @@ stdout:
   | - 130: interrupted
 
 ## task: a required field of an optional object
-$ clinic pet create --name T --insurance-company ACME
+$ clinic pet create --name T --company ACME
 exit: 2
 stderr:
   | {"code":"usage","message":"input.insurance.policy is missing","exit":2}
 
 ## task: with its secret
-$ clinic pet create --name T --insurance-company ACME --insurance-policy P1 --insurance-pin-stdin
+$ clinic pet create --name T --company ACME --policy P1 --pin-stdin
 stdin: "«phrase»"
 exit: 0
 stdout:

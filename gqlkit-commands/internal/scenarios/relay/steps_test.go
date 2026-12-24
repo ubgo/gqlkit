@@ -15,7 +15,7 @@ func order(id string) string {
 // "Checked and right".
 func steps() []h.Step {
 	const (
-		product = `product create --title t --price-amount 1`
+		product = `product create --title t --amount 1`
 		payload = `"userErrors":[{"message":"message-1"`
 		merge   = "customer merge c1 c2"
 		cancel  = "order cancel o1 --reason late"
@@ -29,7 +29,7 @@ func steps() []h.Step {
 		// The hook reads what the server will use: a nested default (I3), each
 		// result of a condition (I2), a default that is an empty list (I3).
 		h.Ln("I3: a nested field's default asks", product).Each(
-			h.V("").Exits(10).Sends(), h.V("--price-currency USD").Exits(10).Sends(), h.V("--price-currency EUR").Exits(0).Sends(`"currency":"EUR"`)),
+			h.V("").Exits(10).Sends(), h.V("--currency USD").Exits(10).Sends(), h.V("--currency EUR").Exits(0).Sends(`"currency":"EUR"`)),
 		h.Ln("I3: a default []", product).Each(
 			h.V("").Exits(10).Sends(), h.V("--tags a").Exits(0).Sends(`"tags":["a"]`)),
 		h.Ln("I3: a default of a list's items", "order create --line-items '{\"sku\":\"s\"}'").Each(
@@ -89,9 +89,9 @@ func steps() []h.Step {
 		h.Ln("ok: a command that shows it", "webhook create --topic t --url u -o env").Reveal().Exits(0).Prints("WEBHOOK_SECRET=«signing»\n"),
 		h.Ln("ok: never in the mask mode", "webhook create --topic t --url u -o env --show-secrets").With("AGENT").Exits(0).Shows("••••••"),
 		h.Ln("ok: a default that is an age", "access-token create --title t").Reveal().Exits(0).Sends(`{"expiresAt":"2027-01-22T12:00:00Z","title":"t"}`).Shows("«access»"),
-		h.Ln("ok: a nested object by its flags", product+" --price-currency INR --published-on 2026-12-24 --metadata '{\"a\":1.50}'").Exits(0).Sends(
+		h.Ln("ok: a nested object by its flags", product+" --currency INR --published-on 2026-12-24 --metadata '{\"a\":1.50}'").Exits(0).Sends(
 			`{"input":{"metadata":{"a":1.50},"price":{"amount":"1","currency":"INR"},"publishedOn":"2026-12-24","title":"t"}}`),
-		h.Ln("ok: what it lacks", "product create --title t").Exits(2).Sends().Says("missing --price-amount"),
+		h.Ln("ok: what it lacks", "product create --title t").Exits(2).Sends().Says("missing --amount"),
 		h.Ln("ok: an enum in any case, a deprecated value too", "order count --status open --status closed").Exits(0).Sends(`{"filter":{"status":["OPEN","CLOSED"]}}`),
 		h.Ln("ok: every page's flags are described", "describe --json order list").Exits(0).Shows(`"paging":`, `"key":"all"`, `"key":"limit"`),
 	}

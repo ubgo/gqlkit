@@ -919,7 +919,7 @@ func loginCommand(app *commands.App, _ Code) *cobra.Command {
 	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole Login: JSON, @file or - for stdin").Secrets("phrase")
 	inputUserFlag := commands.StringFlag(cmd, "input-user", "(required)")
 	inputPhraseFlag := commands.SecretFlag(cmd, "input-phrase", "(required)")
-	pinFlag := commands.SecretFlag(cmd, "pin", "")
+	pinFlag := commands.SecretFlag(cmd, "pin", "").NotAsked()
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

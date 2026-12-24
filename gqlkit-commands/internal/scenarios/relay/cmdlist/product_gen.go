@@ -90,8 +90,8 @@ func productCreateCommand(app *commands.App, code Code) *cobra.Command {
 	titleFlag := commands.StringFlag(cmd, "title", "(required)")
 	vendorFlag := commands.StringFlag(cmd, "vendor", "")
 	priceJSONFlag := commands.JSONFlag(cmd, "price-json", "the whole MoneyInput: JSON, @file or - for stdin")
-	priceAmountFlag := commands.StringFlag(cmd, "price-amount", "(required)")
-	priceCurrencyFlag := commands.EnumFlag(cmd, "price-currency", "one of USD|EUR|INR (default USD)", CurrencyCodeUsd, CurrencyCodeEur, CurrencyCodeInr)
+	amountFlag := commands.StringFlag(cmd, "amount", "(required)")
+	currencyFlag := commands.EnumFlag(cmd, "currency", "one of USD|EUR|INR (default USD)", CurrencyCodeUsd, CurrencyCodeEur, CurrencyCodeInr)
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it; default [])"))
 	publishedOnFlag := commands.DateFlag(cmd, "published-on", "a day (YYYY-MM-DD) or an age (7d)")
 	metadataFlag := commands.JSONFlag(cmd, "metadata", "JSON, @file or - for stdin")
@@ -125,10 +125,10 @@ func productCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if err := priceJSONFlag.Into(inputObject, "price"); err != nil {
 			return err
 		}
-		if err := priceAmountFlag.Into(inputObject, "price.amount"); err != nil {
+		if err := amountFlag.Into(inputObject, "price.amount"); err != nil {
 			return err
 		}
-		if err := priceCurrencyFlag.Into(inputObject, "price.currency"); err != nil {
+		if err := currencyFlag.Into(inputObject, "price.currency"); err != nil {
 			return err
 		}
 		if err := tagsFlag.Into(inputObject, "tags"); err != nil {
@@ -147,7 +147,7 @@ func productCreateCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("--title (or title in --input-json)")
 		}
 		if !inputObject.Has("price.amount") {
-			return commands.Missing("--price-amount (or price.amount in --input-json)")
+			return commands.Missing("--amount (or price.amount in --input-json)")
 		}
 		if err := inputObject.Check(checkProductInput); err != nil {
 			return err
@@ -436,8 +436,8 @@ func productUpdateCommand(app *commands.App, _ Code) *cobra.Command {
 	titleFlag := commands.StringFlag(cmd, "title", "(required)")
 	vendorFlag := commands.StringFlag(cmd, "vendor", "")
 	priceJSONFlag := commands.JSONFlag(cmd, "price-json", "the whole MoneyInput: JSON, @file or - for stdin")
-	priceAmountFlag := commands.StringFlag(cmd, "price-amount", "(required)")
-	priceCurrencyFlag := commands.EnumFlag(cmd, "price-currency", "one of USD|EUR|INR (default USD)", CurrencyCodeUsd, CurrencyCodeEur, CurrencyCodeInr)
+	amountFlag := commands.StringFlag(cmd, "amount", "(required)")
+	currencyFlag := commands.EnumFlag(cmd, "currency", "one of USD|EUR|INR (default USD)", CurrencyCodeUsd, CurrencyCodeEur, CurrencyCodeInr)
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it; default [])"))
 	publishedOnFlag := commands.DateFlag(cmd, "published-on", "a day (YYYY-MM-DD) or an age (7d)")
 	metadataFlag := commands.JSONFlag(cmd, "metadata", "JSON, @file or - for stdin")
@@ -477,10 +477,10 @@ func productUpdateCommand(app *commands.App, _ Code) *cobra.Command {
 		if err := priceJSONFlag.Into(inputObject, "price"); err != nil {
 			return err
 		}
-		if err := priceAmountFlag.Into(inputObject, "price.amount"); err != nil {
+		if err := amountFlag.Into(inputObject, "price.amount"); err != nil {
 			return err
 		}
-		if err := priceCurrencyFlag.Into(inputObject, "price.currency"); err != nil {
+		if err := currencyFlag.Into(inputObject, "price.currency"); err != nil {
 			return err
 		}
 		if err := tagsFlag.Into(inputObject, "tags"); err != nil {
@@ -499,7 +499,7 @@ func productUpdateCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--title (or title in --input-json)")
 		}
 		if !inputObject.Has("price.amount") {
-			return commands.Missing("--price-amount (or price.amount in --input-json)")
+			return commands.Missing("--amount (or price.amount in --input-json)")
 		}
 		if err := inputObject.Check(checkProductInput); err != nil {
 			return err

@@ -1,57 +1,45 @@
 {
   "app": "freight",
   "summary": "Shipments, warehouses and carriers",
-  "runnerFlags": [
+  "flags": [
     {
-      "key": "output",
-      "flag": "output",
-      "short": "o",
+      "flag": "-o, --output",
       "doc": "output format"
     },
     {
-      "key": "json",
-      "flag": "json",
+      "flag": "--json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "key": "jq",
-      "flag": "jq",
+      "flag": "--jq",
       "doc": "jq expression over the answer"
     },
     {
-      "key": "select",
-      "flag": "select",
+      "flag": "--select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "key": "all",
-      "flag": "all",
+      "flag": "--all",
       "doc": "follow every page"
     },
     {
-      "key": "limit",
-      "flag": "limit",
+      "flag": "--limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "key": "yes",
-      "flag": "yes",
-      "short": "y",
+      "flag": "-y, --yes",
       "doc": "answer yes to confirmations"
     },
     {
-      "key": "dry-run",
-      "flag": "dry-run",
+      "flag": "--dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "key": "show-secrets",
-      "flag": "show-secrets",
+      "flag": "--show-secrets",
       "doc": "print secret fields unmasked"
     },
     {
-      "key": "no-headers",
-      "flag": "no-headers",
+      "flag": "--no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -111,30 +99,48 @@
         {
           "flag": "before",
           "arg": "before",
-          "type": "Date!",
+          "type": "Date",
           "kind": "date",
-          "doc": "(required) a day (YYYY-MM-DD) or an age (7d)",
-          "required": true
+          "required": true,
+          "doc": "(required) a day (YYYY-MM-DD) or an age (7d)"
         },
         {
           "flag": "older-than-days",
           "arg": "olderThanDays",
           "type": "Int",
           "kind": "int",
-          "doc": "(default 30)",
-          "default": 30
+          "default": 30,
+          "doc": "(default 30)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "yes",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
       "confirm": {
         "message": "Run `freight archive`?",
-        "asks": "sometimes"
+        "asks": "sometimes",
+        "if": "Recent"
       },
       "output": {
         "formats": [
@@ -155,16 +161,29 @@
           "flag": "min",
           "arg": "min",
           "type": "BigInt",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -183,27 +202,42 @@
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "pin-stdin",
           "arg": "pin",
-          "type": "String!",
-          "kind": "string",
-          "doc": "(required)",
+          "type": "String",
+          "kind": "bool",
+          "valueKind": "string",
+          "requiredWithoutTerminal": true,
           "secret": true,
-          "required": true
+          "doc": "(required)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -220,11 +254,25 @@
       "summary": "List carriers",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -242,14 +290,37 @@
       "summary": "Show me",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -257,25 +328,58 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "API KEY"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "API KEY",
+            "path": ".apiKey"
+          }
+        ],
+        "secretPaths": [
+          ".apiKey"
+        ],
+        "secrets": "mask"
       },
       "returns": "Me!"
     },
     {
       "name": "me show",
       "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
       "summary": "Who am I (a raw query)",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -290,32 +394,51 @@
       "operation": "node",
       "summary": "Get a node",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -323,8 +446,14 @@
           "yaml"
         ],
         "columns": [
-          "TYPENAME",
-          "ID"
+          {
+            "title": "TYPENAME",
+            "path": ".__typename"
+          },
+          {
+            "title": "ID",
+            "path": ".id"
+          }
         ]
       },
       "returns": "Node"
@@ -339,114 +468,121 @@
           "flag": "output",
           "arg": "output",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "limit",
           "arg": "limit",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "select",
           "arg": "select",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "all",
           "arg": "all",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--all=false"
         },
         {
           "flag": "jq",
           "arg": "jq",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "dry-run",
           "arg": "dryRun",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--dry-run=false"
         },
         {
           "flag": "yes",
           "arg": "yes",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--yes=false"
         },
         {
           "flag": "confirm",
           "arg": "confirm",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "show-secrets",
           "arg": "showSecrets",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--show-secrets=false"
         },
         {
           "flag": "json",
           "arg": "json",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--json=false"
         },
         {
           "flag": "no-headers",
           "arg": "noHeaders",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--no-headers=false"
         },
         {
           "flag": "filter",
           "arg": "filter",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "max",
           "arg": "max",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "preview",
           "arg": "preview",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--preview=false"
         },
         {
           "flag": "reveal",
           "arg": "reveal",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--reveal=false"
         }
       ],
       "runnerFlags": [
-        "cli-output",
-        "cli-json",
-        "cli-jq",
-        "cli-dry-run"
+        {
+          "key": "output",
+          "flag": "cli-output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "cli-json"
+        },
+        {
+          "key": "jq",
+          "flag": "cli-jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "cli-dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -462,32 +598,87 @@
       "operation": "party",
       "summary": "Get a party",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "secretPaths": [
+          ".apiToken"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "Party"
+    },
+    {
+      "name": "ping",
+      "kind": "query",
+      "operation": "ping",
+      "hidden": true,
+      "summary": "Run the ping query",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -495,7 +686,7 @@
           "yaml"
         ]
       },
-      "returns": "Party"
+      "returns": "String!"
     },
     {
       "name": "purge-warehouse",
@@ -503,36 +694,48 @@
       "operation": "purgeWarehouse",
       "summary": "Purge a warehouse",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         },
         {
           "flag": "keep-days",
           "arg": "keepDays",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "yes",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
       "confirm": {
         "message": "Purge warehouse {id} keeping {keepDays} days?",
@@ -553,65 +756,84 @@
       "operation": "relabel",
       "summary": "Run the relabel mutation",
       "positional": [
-        {
-          "word": "CARRIER",
-          "flag": "carrier",
-          "arg": "carrier",
-          "type": "Carrier!",
-          "required": true
-        },
-        {
-          "word": "IDS",
-          "flag": "ids",
-          "arg": "ids",
-          "type": "[ID!]!",
-          "required": true,
-          "list": true
-        }
+        "carrier",
+        "ids"
       ],
       "flags": [
         {
           "flag": "ids",
           "arg": "ids",
-          "type": "[ID!]!",
+          "type": "[ID!]",
           "kind": "string",
+          "list": true,
+          "required": true,
+          "listForm": "repeat the flag",
           "doc": "(required: the words IDS or this flag, repeated)",
-          "repeat": true
+          "positional": 2
         },
         {
           "flag": "carrier",
           "arg": "carrier",
-          "type": "Carrier!",
+          "type": "Carrier",
           "kind": "enum",
-          "doc": "(required: the word CARRIER or this flag) one of FASTCO|SLOWCO|AIRCO|SEACO",
+          "required": true,
           "choices": [
             "FASTCO",
             "SLOWCO",
             "AIRCO",
             "SEACO"
-          ]
+          ],
+          "doc": "(required: the word CARRIER or this flag) one of FASTCO|SLOWCO|AIRCO|SEACO",
+          "positional": 1
         },
         {
           "flag": "force",
           "arg": "force",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--force=false"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "yes",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
       "confirm": {
         "message": "Run `freight relabel`?",
-        "asks": "sometimes"
+        "asks": "sometimes",
+        "if": "MoreThanTwo"
       },
       "output": {
         "formats": [
@@ -621,13 +843,37 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "REFERENCE",
-          "STATUS",
-          "CARRIER",
-          "TRACKING SECRET",
-          "CREATED ON"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "REFERENCE",
+            "path": ".reference"
+          },
+          {
+            "title": "STATUS",
+            "path": ".status"
+          },
+          {
+            "title": "CARRIER",
+            "path": ".carrier"
+          },
+          {
+            "title": "TRACKING SECRET",
+            "path": ".trackingSecret"
+          },
+          {
+            "title": "CREATED ON",
+            "path": ".createdOn"
+          }
+        ],
+        "secretPaths": [
+          ".[].trackingSecret",
+          ".[].shipper.apiToken",
+          ".[].label.pdfToken"
+        ],
+        "secrets": "mask"
       },
       "returns": "[Shipment!]!"
     },
@@ -640,33 +886,48 @@
         {
           "flag": "carrier",
           "arg": "carrier",
-          "type": "Carrier!",
+          "type": "Carrier",
           "kind": "enum",
-          "doc": "(required) one of FASTCO|SLOWCO|AIRCO|SEACO",
           "required": true,
           "choices": [
             "FASTCO",
             "SLOWCO",
             "AIRCO",
             "SEACO"
-          ]
+          ],
+          "doc": "(required) one of FASTCO|SLOWCO|AIRCO|SEACO"
         },
         {
           "flag": "key-stdin",
           "arg": "key",
-          "type": "String!",
-          "kind": "string",
-          "doc": "(required)",
+          "type": "String",
+          "kind": "bool",
+          "valueKind": "string",
+          "requiredWithoutTerminal": true,
           "secret": true,
-          "required": true
+          "doc": "(required)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -685,63 +946,116 @@
         {
           "flag": "term",
           "arg": "term",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
           "table",
           "yaml"
         ],
-        "terminal": "table"
+        "terminal": "table",
+        "secretPaths": [
+          ".[].trackingSecret",
+          ".[].apiToken"
+        ],
+        "secrets": "mask"
       },
       "returns": "[SearchHit!]!"
     },
     {
       "name": "shipment cancel",
       "kind": "mutation",
+      "custom": {
+        "mode": "wrap"
+      },
       "operation": "cancelShipment",
       "summary": "Cancel a shipment",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "yes",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
       "confirm": {
         "message": "Cancel shipment {id}?",
@@ -754,13 +1068,37 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "REFERENCE",
-          "STATUS",
-          "CARRIER",
-          "TRACKING SECRET",
-          "CREATED ON"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "REFERENCE",
+            "path": ".reference"
+          },
+          {
+            "title": "STATUS",
+            "path": ".status"
+          },
+          {
+            "title": "CARRIER",
+            "path": ".carrier"
+          },
+          {
+            "title": "TRACKING SECRET",
+            "path": ".trackingSecret"
+          },
+          {
+            "title": "CREATED ON",
+            "path": ".createdOn"
+          }
+        ],
+        "secretPaths": [
+          ".trackingSecret",
+          ".shipper.apiToken",
+          ".label.pdfToken"
+        ],
+        "secrets": "mask"
       },
       "returns": "Shipment!"
     },
@@ -773,138 +1111,142 @@
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "ShipmentInput!",
+          "type": "ShipmentInput",
           "kind": "object",
-          "doc": "the whole ShipmentInput: JSON, @file or - for stdin",
-          "secret": true
+          "secret": true,
+          "doc": "the whole ShipmentInput: JSON, @file or - for stdin"
         },
         {
           "flag": "input-reference",
           "arg": "input.reference",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "input-from-json",
           "arg": "input.from",
-          "type": "AddressInput!",
+          "type": "AddressInput",
           "kind": "object",
           "doc": "the whole AddressInput: JSON, @file or - for stdin"
         },
         {
           "flag": "input-from-name",
           "arg": "input.from.name",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "input-from-line1",
           "arg": "input.from.line1",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "input-from-city",
           "arg": "input.from.city",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "input-from-country",
           "arg": "input.from.country",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "input-to-json",
           "arg": "input.to",
-          "type": "AddressInput!",
+          "type": "AddressInput",
           "kind": "object",
           "doc": "the whole AddressInput: JSON, @file or - for stdin"
         },
         {
           "flag": "input-to-name",
           "arg": "input.to.name",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "input-to-line1",
           "arg": "input.to.line1",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "input-to-city",
           "arg": "input.to.city",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "input-to-country",
           "arg": "input.to.country",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "input-parcels",
           "arg": "input.parcels",
-          "type": "[ParcelInput!]!",
+          "type": "[ParcelInput!]",
           "kind": "object",
-          "doc": "(required) a ParcelInput (must hold label, items): JSON, @file or - for stdin (repeat it)",
+          "list": true,
           "required": true,
-          "repeat": true
+          "listForm": "repeat the flag",
+          "doc": "(required) a ParcelInput (must hold label, items): JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "input-carriers",
           "arg": "input.carriers",
           "type": "[Carrier!]",
           "kind": "enum",
-          "doc": "of FASTCO|SLOWCO|AIRCO|SEACO (repeat it, or split at commas)",
-          "repeat": true,
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas",
           "choices": [
             "FASTCO",
             "SLOWCO",
             "AIRCO",
             "SEACO"
-          ]
+          ],
+          "doc": "of FASTCO|SLOWCO|AIRCO|SEACO (repeat it, or split at commas)"
         },
         {
           "flag": "input-hazards",
           "arg": "input.hazards",
           "type": "[Hazard!]",
           "kind": "enum",
-          "doc": "of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)",
-          "repeat": true,
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas",
           "choices": [
             "NONE",
             "FLAMMABLE",
             "FRAGILE"
-          ]
+          ],
+          "doc": "of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)"
         },
         {
           "flag": "input-grid",
           "arg": "input.grid",
           "type": "[[Int!]!]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -912,14 +1254,15 @@
           "arg": "input.serials",
           "type": "[[String!]!]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
           "flag": "input-api-key-stdin",
           "arg": "input.apiKey",
           "type": "String",
-          "kind": "string",
-          "doc": "",
+          "kind": "bool",
+          "valueKind": "string",
           "secret": true
         },
         {
@@ -931,14 +1274,37 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -946,40 +1312,96 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "REFERENCE",
-          "STATUS",
-          "CARRIER",
-          "TRACKING SECRET",
-          "CREATED ON"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "REFERENCE",
+            "path": ".reference"
+          },
+          {
+            "title": "STATUS",
+            "path": ".status"
+          },
+          {
+            "title": "CARRIER",
+            "path": ".carrier"
+          },
+          {
+            "title": "TRACKING SECRET",
+            "path": ".trackingSecret"
+          },
+          {
+            "title": "CREATED ON",
+            "path": ".createdOn"
+          }
+        ],
+        "secretPaths": [
+          ".trackingSecret",
+          ".shipper.apiToken",
+          ".label.pdfToken"
+        ],
+        "secrets": "mask"
       },
       "returns": "Shipment!"
     },
     {
+      "name": "shipment explode",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "hidden": true,
+      "summary": "A handler that panics",
+      "flags": [],
+      "runnerFlags": [],
+      "confirm": null
+    },
+    {
       "name": "shipment export-all",
       "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
       "summary": "Every shipment, one per line",
       "flags": [
         {
           "flag": "status",
           "kind": "string",
-          "doc": "only this status. one of DRAFT|IN_TRANSIT|DELIVERED|CANCELLED",
           "choices": [
             "DRAFT",
             "IN_TRANSIT",
             "DELIVERED",
             "CANCELLED"
-          ]
+          ],
+          "doc": "only this status. one of DRAFT|IN_TRANSIT|DELIVERED|CANCELLED"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -991,35 +1413,57 @@
     {
       "name": "shipment get",
       "kind": "query",
+      "custom": {
+        "mode": "wrap"
+      },
       "operation": "shipment",
       "summary": "Get a shipment",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1027,13 +1471,37 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "REFERENCE",
-          "STATUS",
-          "CARRIER",
-          "TRACKING SECRET",
-          "CREATED ON"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "REFERENCE",
+            "path": ".reference"
+          },
+          {
+            "title": "STATUS",
+            "path": ".status"
+          },
+          {
+            "title": "CARRIER",
+            "path": ".carrier"
+          },
+          {
+            "title": "TRACKING SECRET",
+            "path": ".trackingSecret"
+          },
+          {
+            "title": "CREATED ON",
+            "path": ".createdOn"
+          }
+        ],
+        "secretPaths": [
+          ".trackingSecret",
+          ".shipper.apiToken",
+          ".label.pdfToken"
+        ],
+        "secrets": "mask"
       },
       "returns": "Shipment"
     },
@@ -1065,26 +1533,55 @@
           "arg": "status",
           "type": "Status",
           "kind": "enum",
-          "doc": "one of DRAFT|IN_TRANSIT|DELIVERED|CANCELLED",
           "choices": [
             "DRAFT",
             "IN_TRANSIT",
             "DELIVERED",
             "CANCELLED"
-          ]
+          ],
+          "doc": "one of DRAFT|IN_TRANSIT|DELIVERED|CANCELLED"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1093,19 +1590,45 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "REFERENCE",
-          "STATUS",
-          "CARRIER",
-          "TRACKING SECRET",
-          "CREATED ON"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "REFERENCE",
+            "path": ".reference"
+          },
+          {
+            "title": "STATUS",
+            "path": ".status"
+          },
+          {
+            "title": "CARRIER",
+            "path": ".carrier"
+          },
+          {
+            "title": "TRACKING SECRET",
+            "path": ".trackingSecret"
+          },
+          {
+            "title": "CREATED ON",
+            "path": ".createdOn"
+          }
+        ],
+        "secretPaths": [
+          ".edges[].node.trackingSecret",
+          ".edges[].node.shipper.apiToken",
+          ".edges[].node.label.pdfToken"
+        ],
+        "secrets": "mask"
       },
       "paging": {
         "style": "relay",
-        "items": "edges.node",
-        "pageSize": 2,
+        "limit": "first",
+        "cursor": "after",
+        "items": ".edges[].node",
         "max": 2,
+        "pageSize": 2,
         "maxItems": 10000
       },
       "returns": "ShipmentConnection!"
@@ -1117,24 +1640,74 @@
       "summary": "List warehouses",
       "flags": [
         {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
           "flag": "offset",
           "arg": "offset",
           "type": "Int",
           "kind": "int",
           "doc": "start here"
+        },
+        {
+          "flag": "as",
+          "short": "a",
+          "kind": "string",
+          "choices": [
+            "env",
+            "json",
+            "md",
+            "table",
+            "tpl",
+            "yaml"
+          ],
+          "doc": "output format"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "env",
@@ -1145,18 +1718,37 @@
           "yaml"
         ],
         "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "CITY",
+            "path": ".city"
+          },
+          {
+            "title": "DOCK CODE",
+            "path": ".dockCode"
+          }
+        ],
         "formatFlag": "as",
         "formatShort": "a",
-        "columns": [
-          "ID",
-          "NAME",
-          "CITY",
-          "DOCK CODE"
-        ]
+        "secretPaths": [
+          ".items[].dockCode"
+        ],
+        "secrets": "mask"
       },
       "paging": {
         "style": "offset",
-        "items": "items",
+        "limit": "limit",
+        "offset": "offset",
+        "total": ".total",
+        "items": ".items",
         "pageSize": 100,
         "maxItems": 10000
       },
@@ -1221,71 +1813,28 @@
       "CANCELLED"
     ]
   },
-  "exitCodes": [
-    {
-      "exit": 0,
-      "name": "ok"
-    },
-    {
-      "exit": 1,
-      "name": "api_error"
-    },
-    {
-      "exit": 2,
-      "name": "usage"
-    },
-    {
-      "exit": 3,
-      "name": "unauthenticated"
-    },
-    {
-      "exit": 4,
-      "name": "forbidden"
-    },
-    {
-      "exit": 5,
-      "name": "not_found"
-    },
-    {
-      "exit": 6,
-      "name": "conflict"
-    },
-    {
-      "exit": 7,
-      "name": "rate_limited"
-    },
-    {
-      "exit": 8,
-      "name": "unavailable"
-    },
-    {
-      "exit": 9,
-      "name": "schema_mismatch"
-    },
-    {
-      "exit": 10,
-      "name": "confirmation_required"
-    },
-    {
-      "exit": 11,
-      "name": "partial",
-      "codes": [
-        "paging_loop",
-        "paging_cut",
-        "paging_capped"
-      ]
-    },
-    {
-      "exit": 12,
-      "name": "output_failed"
-    },
-    {
-      "exit": 71,
-      "name": "carrier_down"
-    },
-    {
-      "exit": 130,
-      "name": "interrupted"
-    }
-  ]
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "71": "carrier_down",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
 }

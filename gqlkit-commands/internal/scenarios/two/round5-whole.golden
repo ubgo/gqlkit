@@ -9,7 +9,7 @@
   | flags --p-json --f-json --n ⏎(no newline)
 
 ## probe F66: Flatten 2, WholeFlag ""
-  | flags --p-json --f-json --f-a --n ⏎(no newline)
+  | flags --p-json --f-json --a --n ⏎(no newline)
 
 ## probe F66: Flatten 0, WholeFlag "<arg>-obj"
   | flags --p-obj ⏎(no newline)
@@ -18,7 +18,7 @@
   | flags --p-obj --f-obj --n ⏎(no newline)
 
 ## probe F66: Flatten 2, WholeFlag "<arg>-obj"
-  | flags --p-obj --f-obj --f-a --n ⏎(no newline)
+  | flags --p-obj --f-obj --a --n ⏎(no newline)
 
 ## ok: the whole object and a field over it
 $ whole w --p-json '{"f":{"a":1}}' --n 2

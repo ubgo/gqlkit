@@ -38,9 +38,9 @@ func petCreateCommand(app *commands.App, code Code) *cobra.Command {
 	weightKgFlag := commands.FloatFlag(cmd, "weight-kg", "")
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it)"))
 	insuranceJSONFlag := commands.JSONFlag(cmd, "insurance-json", "the whole InsuranceInput: JSON, @file or - for stdin").Secrets("pin")
-	insuranceCompanyFlag := commands.StringFlag(cmd, "insurance-company", "(required with another field of insurance)")
-	insurancePolicyFlag := commands.StringFlag(cmd, "insurance-policy", "(required with another field of insurance)")
-	insurancePinFlag := commands.SecretFlag(cmd, "insurance-pin", "")
+	companyFlag := commands.StringFlag(cmd, "company", "(required with another field of insurance)")
+	policyFlag := commands.StringFlag(cmd, "policy", "(required with another field of insurance)")
+	pinFlag := commands.SecretFlag(cmd, "pin", "").NotAsked()
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{
@@ -81,14 +81,14 @@ func petCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if err := insuranceJSONFlag.Into(inputObject, "insurance"); err != nil {
 			return err
 		}
-		if err := insuranceCompanyFlag.Into(inputObject, "insurance.company"); err != nil {
+		if err := companyFlag.Into(inputObject, "insurance.company"); err != nil {
 			return err
 		}
-		if err := insurancePolicyFlag.Into(inputObject, "insurance.policy"); err != nil {
+		if err := policyFlag.Into(inputObject, "insurance.policy"); err != nil {
 			return err
 		}
-		if insurancePinFlag.Given() {
-			if err := insurancePinFlag.Into(c, inputObject, "insurance.pin"); err != nil {
+		if pinFlag.Given() {
+			if err := pinFlag.Into(c, inputObject, "insurance.pin"); err != nil {
 				return err
 			}
 		}

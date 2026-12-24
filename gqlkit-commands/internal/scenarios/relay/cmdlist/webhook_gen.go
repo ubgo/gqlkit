@@ -35,7 +35,7 @@ func webhookCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "create", Short: "Webhook a create", Args: commands.Words(0)}
 	topicFlag := commands.StringFlag(cmd, "topic", "(required)")
 	urlFlag := commands.StringFlag(cmd, "url", "(required)")
-	secretFlag := commands.SecretFlag(cmd, "secret", "")
+	secretFlag := commands.SecretFlag(cmd, "secret", "").NotAsked()
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{

@@ -296,12 +296,12 @@ stdout:
   | - `--name` string, required: (required)
   | - `--url` string, required: (required)
   | - `--auth-json` object: the whole AuthInput: JSON, @file or - for stdin
-  | - `--auth-user` string, required: (required)
-  | - `--auth-pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
-  | - `--auth-tls-json` object: the whole TlsInput: JSON, @file or - for stdin
-  | - `--auth-tls-private-key-stdin` string, read from stdin, a terminal asks for it: Private key of the client certificate. (required with another field of auth.tls)
-  | - `--auth-tls-phrase-stdin` string, read from stdin, a terminal asks for it
-  | - `--auth-tls-server-name` string
+  | - `--user` string, required: (required)
+  | - `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | - `--tls-json` object: the whole TlsInput: JSON, @file or - for stdin
+  | - `--private-key-stdin` string, read from stdin: Private key of the client certificate. (required with another field of auth.tls)
+  | - `--phrase-stdin` string, read from stdin
+  | - `--server-name` string
   | - `--headers` object, a list: a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
   | 
   | Formats: json, table, yaml.
@@ -316,12 +316,12 @@ stdout:
   | - `--name` string, required: (required)
   | - `--url` string, required: (required)
   | - `--auth-json` object: the whole AuthInput: JSON, @file or - for stdin
-  | - `--auth-user` string, required: (required)
-  | - `--auth-pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
-  | - `--auth-tls-json` object: the whole TlsInput: JSON, @file or - for stdin
-  | - `--auth-tls-private-key-stdin` string, read from stdin, a terminal asks for it: Private key of the client certificate. (required with another field of auth.tls)
-  | - `--auth-tls-phrase-stdin` string, read from stdin, a terminal asks for it
-  | - `--auth-tls-server-name` string
+  | - `--user` string, required: (required)
+  | - `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | - `--tls-json` object: the whole TlsInput: JSON, @file or - for stdin
+  | - `--private-key-stdin` string, read from stdin: Private key of the client certificate. (required with another field of auth.tls)
+  | - `--phrase-stdin` string, read from stdin
+  | - `--server-name` string
   | - `--headers` object, a list: a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
   | 
   | Formats: json, table, yaml.
@@ -593,33 +593,33 @@ stdout:
   |   orbit connection create [flags]
   | 
   | Flags:
-  |       --auth-json json                the whole AuthInput: JSON, @file or - for stdin
-  |       --auth-pin-stdin                (required) (secret: read from stdin)
-  |       --auth-tls-json json            the whole TlsInput: JSON, @file or - for stdin
-  |       --auth-tls-phrase-stdin         (secret: read from stdin)
-  |       --auth-tls-private-key-stdin    Private key of the client certificate. (required with another field of auth.tls) (secret: read from stdin)
-  |       --auth-tls-server-name string   
-  |       --auth-user string              (required)
-  |       --dry-run                       print the request and send nothing
-  |       --headers json                  a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
-  |   -h, --help                          help for create
-  |       --input-json json               the whole ConnectionInput: JSON, @file or - for stdin
-  |       --jq string                     jq expression over the answer
-  |       --json                          compact JSON (-o json on one line)
-  |       --name string                   (required)
-  |       --no-headers                    tables without a header row
-  |   -o, --output string                 output format: json, table, yaml
-  |       --select string                 GraphQL selection that replaces the default
-  |       --url string                    (required)
+  |       --auth-json json       the whole AuthInput: JSON, @file or - for stdin
+  |       --dry-run              print the request and send nothing
+  |       --headers json         a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
+  |   -h, --help                 help for create
+  |       --input-json json      the whole ConnectionInput: JSON, @file or - for stdin
+  |       --jq string            jq expression over the answer
+  |       --json                 compact JSON (-o json on one line)
+  |       --name string          (required)
+  |       --no-headers           tables without a header row
+  |   -o, --output string        output format: json, table, yaml
+  |       --phrase-stdin         (secret: read from stdin)
+  |       --pin-stdin            (required) (secret: read from stdin)
+  |       --private-key-stdin    Private key of the client certificate. (required with another field of auth.tls) (secret: read from stdin)
+  |       --select string        GraphQL selection that replaces the default
+  |       --server-name string   
+  |       --tls-json json        the whole TlsInput: JSON, @file or - for stdin
+  |       --url string           (required)
+  |       --user string          (required)
 
 ## F13: in describe
 $ orbit describe --json connection create
 exit: 0
 stdout:
-  | {"app":"orbit","summary":"Projects, variables and credentials of Orbit","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"account","summary":"Commands for account"},{"name":"connection","summary":"Commands for connection"},{"name":"credential","summary":"Commands for credential","runs":"credential list"},{"name":"environment","summary":"Commands for environment"},{"name":"person","summary":"Commands for person"},{"name":"project","summary":"Commands for project","runs":"project list"},{"name":"token","summary":"Commands for token"},{"name":"variable","summary":"Commands for variable","runs":"variable list"}],"commands":[{"name":"connection create","kind":"mutation","operation":"createConnection","summary":"Create a connection.","flags":[{"flag":"input-json","arg":"input","type":"ConnectionInput!","kind":"object","doc":"the whole ConnectionInput: JSON, @file or - for stdin","secret":true},{"flag":"name","arg":"input.name","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"url","arg":"input.url","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"auth-json","arg":"input.auth","type":"AuthInput!","kind":"object","doc":"the whole AuthInput: JSON, @file or - for stdin","secret":true},{"flag":"auth-user","arg":"input.auth.user","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"auth-pin-stdin","arg":"input.auth.pin","type":"String!","kind":"string","doc":"(required)","secret":true,"required":true},{"flag":"auth-tls-json","arg":"input.auth.tls","type":"TlsInput","kind":"object","doc":"the whole TlsInput: JSON, @file or - for stdin","secret":true},{"flag":"auth-tls-private-key-stdin","arg":"input.auth.tls.privateKey","type":"String!","kind":"string","doc":"Private key of the client certificate. (required with another field of auth.tls)","secret":true},{"flag":"auth-tls-phrase-stdin","arg":"input.auth.tls.phrase","type":"String","kind":"string","doc":"","secret":true},{"flag":"auth-tls-server-name","arg":"input.auth.tls.serverName","type":"String","kind":"string","doc":""},{"flag":"headers","arg":"input.headers","type":"[HeaderInput!]","kind":"object","doc":"a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)","repeat":true}],"runnerFlags":["output","json","jq","select","dry-run","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["ID","NAME","URL"]},"returns":"Connection!"}],"inputs":{"AuthInput":{"user":"String!","pin":"String!","tls":"TlsInput"},"ConnectionInput":{"name":"String!","url":"String!","auth":"AuthInput!","headers":"[HeaderInput!]"},"HeaderInput":{"name":"String!","value":"String!"},"TlsInput":{"privateKey":"String!","phrase":"String","serverName":"String"},"VariableInput":{"key":"String!","value":"String!","note":"String","environment":"String"}},"enums":{"Role":["ADMIN","MEMBER","VIEWER"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+  | {"app":"orbit","version":"v1.0.0","command":{"name":"connection create","kind":"mutation","operation":"createConnection","summary":"Create a connection.","flags":[{"flag":"input-json","arg":"input","type":"ConnectionInput","kind":"object","secret":true,"doc":"the whole ConnectionInput: JSON, @file or - for stdin"},{"flag":"name","arg":"input.name","type":"String","kind":"string","required":true,"doc":"(required)"},{"flag":"url","arg":"input.url","type":"String","kind":"string","required":true,"doc":"(required)"},{"flag":"auth-json","arg":"input.auth","type":"AuthInput","kind":"object","secret":true,"doc":"the whole AuthInput: JSON, @file or - for stdin"},{"flag":"user","arg":"input.auth.user","type":"String","kind":"string","required":true,"doc":"(required)"},{"flag":"pin-stdin","arg":"input.auth.pin","type":"String","kind":"bool","valueKind":"string","requiredWithoutTerminal":true,"secret":true,"doc":"(required)"},{"flag":"tls-json","arg":"input.auth.tls","type":"TlsInput","kind":"object","secret":true,"doc":"the whole TlsInput: JSON, @file or - for stdin"},{"flag":"private-key-stdin","arg":"input.auth.tls.privateKey","type":"String","kind":"bool","valueKind":"string","secret":true,"doc":"Private key of the client certificate. (required with another field of auth.tls)"},{"flag":"phrase-stdin","arg":"input.auth.tls.phrase","type":"String","kind":"bool","valueKind":"string","secret":true},{"flag":"server-name","arg":"input.auth.tls.serverName","type":"String","kind":"string"},{"flag":"headers","arg":"input.headers","type":"[HeaderInput!]","kind":"object","list":true,"listForm":"repeat the flag","doc":"a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"],"columns":[{"title":"ID","path":".id"},{"title":"NAME","path":".name"},{"title":"URL","path":".url"}]},"returns":"Connection!"},"inputs":{"ConnectionInput":{"name":"String!","url":"String!","auth":"AuthInput!","headers":"[HeaderInput!]"},"AuthInput":{"user":"String!","pin":"String!","tls":"TlsInput"},"TlsInput":{"privateKey":"String!","phrase":"String","serverName":"String"},"HeaderInput":{"name":"String!","value":"String!"}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## F13: without tls it works
-$ orbit connection create --name pg --url u --auth-user app --auth-pin-stdin
+$ orbit connection create --name pg --url u --user app --pin-stdin
 stdin: "«pin»"
 exit: 0
 stdout:
@@ -680,24 +680,24 @@ stdout:
   |   orbit connection import [flags]
   | 
   | Flags:
-  |       --auth-json json                the whole AuthInput: JSON, @file or - for stdin
-  |       --auth-pin-stdin                (required) (secret: read from stdin)
-  |       --auth-tls-json json            the whole TlsInput: JSON, @file or - for stdin
-  |       --auth-tls-phrase-stdin         (secret: read from stdin)
-  |       --auth-tls-private-key-stdin    Private key of the client certificate. (required with another field of auth.tls) (secret: read from stdin)
-  |       --auth-tls-server-name string   
-  |       --auth-user string              (required)
-  |       --dry-run                       print the request and send nothing
-  |       --headers json                  a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
-  |   -h, --help                          help for import
-  |       --input-json json               the whole ConnectionInput: JSON, @file or - for stdin
-  |       --jq string                     jq expression over the answer
-  |       --json                          compact JSON (-o json on one line)
-  |       --name string                   (required)
-  |       --no-headers                    tables without a header row
-  |   -o, --output string                 output format: json, table, yaml
-  |       --select string                 GraphQL selection that replaces the default
-  |       --url string                    (required)
+  |       --auth-json json       the whole AuthInput: JSON, @file or - for stdin
+  |       --dry-run              print the request and send nothing
+  |       --headers json         a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)
+  |   -h, --help                 help for import
+  |       --input-json json      the whole ConnectionInput: JSON, @file or - for stdin
+  |       --jq string            jq expression over the answer
+  |       --json                 compact JSON (-o json on one line)
+  |       --name string          (required)
+  |       --no-headers           tables without a header row
+  |   -o, --output string        output format: json, table, yaml
+  |       --phrase-stdin         (secret: read from stdin)
+  |       --pin-stdin            (required) (secret: read from stdin)
+  |       --private-key-stdin    Private key of the client certificate. (required with another field of auth.tls) (secret: read from stdin)
+  |       --select string        GraphQL selection that replaces the default
+  |       --server-name string   
+  |       --tls-json json        the whole TlsInput: JSON, @file or - for stdin
+  |       --url string           (required)
+  |       --user string          (required)
 
 ## F20: a key in the endpoint's path
 $ orbit account show
@@ -1255,11 +1255,11 @@ stderr:
   | {"code":"usage","message":"--input-json: input.auth.tls.privateKey is missing","exit":2}
 
 ## ok: two readers of stdin
-$ orbit connection create --name pg --url u --auth-user app --auth-pin-stdin --auth-tls-private-key-stdin
+$ orbit connection create --name pg --url u --user app --pin-stdin --private-key-stdin
 stdin: "«pin»"
 exit: 2
 stderr:
-  | {"code":"usage","message":"--auth-pin-stdin and --auth-tls-private-key-stdin both read stdin; give one of them another way","exit":2}
+  | {"code":"usage","message":"--pin-stdin and --private-key-stdin both read stdin; give one of them another way","exit":2}
 
 ## ok: the end of the line is not part of a secret
 $ orbit account login --email a --pin-stdin
@@ -1315,7 +1315,7 @@ request 1: mutation($project: String!, $input: VariableInput!) { setVariable(pro
   variables: {"input":{"key":"K","note":"x","value":"«newsecret»"},"project":"atlas"}
 
 ## task: a connection without its private key
-$ orbit connection create --name pg --url u --auth-user app --auth-pin-stdin --auth-tls-server-name sn
+$ orbit connection create --name pg --url u --user app --pin-stdin --server-name sn
 stdin: "«pin»"
 exit: 2
 stderr:

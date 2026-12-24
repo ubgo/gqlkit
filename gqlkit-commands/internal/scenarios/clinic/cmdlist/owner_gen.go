@@ -30,7 +30,7 @@ func ownerResetPhraseCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "reset-phrase OWNER_ID", Short: "Send the owner a new portal phrase.", Args: commands.Words(1)}
 	clinicFlag := commands.IDFlag(cmd, "clinic,c", "clinic id (from the app when left out)")
 	ownerIDFlag := commands.IDFlag(cmd, "owner-id", "(required: the word OWNER_ID or this flag)")
-	phraseFlag := commands.SecretFlag(cmd, "phrase", "")
+	phraseFlag := commands.SecretFlag(cmd, "phrase", "").NotAsked()
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{

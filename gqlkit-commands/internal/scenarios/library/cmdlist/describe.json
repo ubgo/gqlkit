@@ -1,53 +1,41 @@
 {
   "app": "lib",
   "summary": "The library's API",
-  "runnerFlags": [
+  "flags": [
     {
-      "key": "output",
-      "flag": "output",
-      "short": "o",
+      "flag": "-o, --output",
       "doc": "output format"
     },
     {
-      "key": "jq",
-      "flag": "jq",
+      "flag": "--jq",
       "doc": "jq expression over the answer"
     },
     {
-      "key": "select",
-      "flag": "select",
+      "flag": "--select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "key": "all",
-      "flag": "all",
+      "flag": "--all",
       "doc": "follow every page"
     },
     {
-      "key": "limit",
-      "flag": "limit",
+      "flag": "--limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "key": "yes",
-      "flag": "force",
-      "short": "f",
-      "doc": "answer yes to confirmations",
-      "everywhere": true
+      "flag": "-f, --force",
+      "doc": "answer yes to confirmations (every command takes it)"
     },
     {
-      "key": "dry-run",
-      "flag": "dry-run",
+      "flag": "--dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "key": "show-secrets",
-      "flag": "show-secrets",
+      "flag": "--show-secrets",
       "doc": "print secret fields unmasked"
     },
     {
-      "key": "no-headers",
-      "flag": "no-headers",
+      "flag": "--no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -88,33 +76,50 @@
       "operation": "booksByIds",
       "summary": "Books by their ids.",
       "positional": [
-        {
-          "word": "IDS",
-          "flag": "ids",
-          "arg": "ids",
-          "type": "[ID!]!",
-          "required": true,
-          "list": true
-        }
+        "ids"
       ],
       "flags": [
         {
           "flag": "ids",
           "arg": "ids",
-          "type": "[ID!]!",
+          "type": "[ID!]",
           "kind": "string",
+          "list": true,
+          "required": true,
+          "listForm": "repeat the flag",
           "doc": "(required: the words IDS or this flag, repeated) The ids.",
-          "repeat": true
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "jq",
-        "select",
-        "force",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "force",
+          "short": "f"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -123,10 +128,22 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "TITLE",
-          "GENRE",
-          "YEAR"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "GENRE",
+            "path": ".genre"
+          },
+          {
+            "title": "YEAR",
+            "path": ".year"
+          }
         ]
       },
       "returns": "[Book!]!"
@@ -134,21 +151,39 @@
     {
       "name": "book card",
       "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
       "summary": "A book's card",
       "positional": [
-        {
-          "word": "ID",
-          "required": true
-        }
+        "ID"
       ],
       "flags": [],
       "runnerFlags": [
-        "output",
-        "jq",
-        "force",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "force",
+          "short": "f"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -163,31 +198,48 @@
       "operation": "book",
       "summary": "One book.",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag) The book's id."
+          "required": true,
+          "doc": "(required: the word ID or this flag) The book's id.",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "jq",
-        "select",
-        "force",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "force",
+          "short": "f"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -195,10 +247,22 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "TITLE",
-          "GENRE",
-          "YEAR"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "GENRE",
+            "path": ".genre"
+          },
+          {
+            "title": "YEAR",
+            "path": ".year"
+          }
         ]
       },
       "returns": "Book"
@@ -231,25 +295,52 @@
           "arg": "genre",
           "type": "Genre",
           "kind": "enum",
-          "doc": "Only this genre. one of FICTION|SCIENCE|HISTORY|POETRY",
           "choices": [
             "FICTION",
             "SCIENCE",
             "HISTORY",
             "POETRY"
-          ]
+          ],
+          "doc": "Only this genre. one of FICTION|SCIENCE|HISTORY|POETRY"
         }
       ],
       "runnerFlags": [
-        "output",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "force",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "yes",
+          "flag": "force",
+          "short": "f"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "ids",
@@ -259,18 +350,34 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "TITLE",
-          "GENRE",
-          "YEAR",
-          "AGE"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "GENRE",
+            "path": ".genre"
+          },
+          {
+            "title": "YEAR",
+            "path": ".year"
+          },
+          {
+            "title": "AGE"
+          }
         ]
       },
       "paging": {
         "style": "relay",
-        "items": "edges.node",
-        "pageSize": 3,
+        "limit": "first",
+        "cursor": "after",
+        "items": ".edges[].node",
         "max": 3,
+        "pageSize": 3,
         "maxItems": 10000
       },
       "returns": "BookConnection!"
@@ -284,18 +391,18 @@
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "BranchInput!",
+          "type": "BranchInput",
           "kind": "object",
-          "doc": "The branch. the whole BranchInput: JSON, @file or - for stdin",
-          "secret": true
+          "secret": true,
+          "doc": "The branch. the whole BranchInput: JSON, @file or - for stdin"
         },
         {
           "flag": "name",
           "arg": "input.name",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required) The branch's name.",
-          "required": true
+          "required": true,
+          "doc": "(required) The branch's name."
         },
         {
           "flag": "opens",
@@ -307,30 +414,53 @@
         {
           "flag": "admin-token-stdin",
           "arg": "input.adminToken",
-          "type": "String!",
-          "kind": "string",
-          "doc": "(required) The admin token (secret).",
+          "type": "String",
+          "kind": "bool",
+          "valueKind": "string",
+          "requiredWithoutTerminal": true,
           "secret": true,
-          "required": true
+          "doc": "(required) The admin token (secret)."
         },
         {
           "flag": "shelves",
           "arg": "input.shelves",
-          "type": "[ShelfInput!]!",
+          "type": "[ShelfInput!]",
           "kind": "object",
-          "doc": "(required) The shelves. a ShelfInput (must hold label, sections): JSON, @file or - for stdin (repeat it)",
+          "list": true,
           "required": true,
-          "repeat": true
+          "listForm": "repeat the flag",
+          "doc": "(required) The shelves. a ShelfInput (must hold label, sections): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "jq",
-        "select",
-        "force",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "force",
+          "short": "f"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -338,9 +468,18 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "OPENS"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "OPENS",
+            "path": ".opens"
+          }
         ]
       },
       "returns": "Branch!"
@@ -351,35 +490,46 @@
       "operation": "deleteBranch",
       "summary": "Delete a branch.",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag) The branch's id."
+          "required": true,
+          "doc": "(required: the word ID or this flag) The branch's id.",
+          "positional": 1
         },
         {
           "flag": "force",
           "arg": "force",
           "type": "Boolean",
           "kind": "bool",
+          "falseForm": "--force=false",
           "doc": "Delete even with loans."
         }
       ],
       "runnerFlags": [
-        "output",
-        "jq",
-        "cli-force",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "cli-force",
+          "short": "f"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
       "confirm": {
         "message": "Delete branch {id}?",
@@ -401,13 +551,34 @@
       "summary": "Every branch.",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "jq",
-        "select",
-        "force",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "force",
+          "short": "f"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "env",
@@ -417,9 +588,18 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "OPENS"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "OPENS",
+            "path": ".opens"
+          }
         ]
       },
       "returns": "[Branch!]!"
@@ -442,6 +622,7 @@
           "arg": "all",
           "type": "Boolean",
           "kind": "bool",
+          "falseForm": "--all=false",
           "doc": "Every book, not only new ones."
         },
         {
@@ -453,11 +634,26 @@
         }
       ],
       "runnerFlags": [
-        "cli-output",
-        "cli-jq",
-        "force",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "cli-output",
+          "short": "o"
+        },
+        {
+          "key": "jq",
+          "flag": "cli-jq"
+        },
+        {
+          "key": "yes",
+          "flag": "force",
+          "short": "f"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -473,28 +669,38 @@
       "operation": "deleteLoan",
       "summary": "Delete a loan.",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag) The loan's id."
+          "required": true,
+          "doc": "(required: the word ID or this flag) The loan's id.",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "jq",
-        "force",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "force",
+          "short": "f"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
       "confirm": {
         "message": "Delete loan {id}?",
@@ -516,6 +722,13 @@
       "summary": "Loans, a page at a time.",
       "flags": [
         {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
           "flag": "offset",
           "arg": "offset",
           "type": "Int",
@@ -527,12 +740,12 @@
           "arg": "status",
           "type": "LoanStatus",
           "kind": "enum",
-          "doc": "Only this status. one of ACTIVE|OVERDUE|RETURNED",
           "choices": [
             "ACTIVE",
             "OVERDUE",
             "RETURNED"
-          ]
+          ],
+          "doc": "Only this status. one of ACTIVE|OVERDUE|RETURNED"
         },
         {
           "flag": "since",
@@ -543,15 +756,42 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "force",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "yes",
+          "flag": "force",
+          "short": "f"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -560,16 +800,34 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "BOOK ID",
-          "MEMBER ID",
-          "STATUS",
-          "DUE"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "BOOK ID",
+            "path": ".bookId"
+          },
+          {
+            "title": "MEMBER ID",
+            "path": ".memberId"
+          },
+          {
+            "title": "STATUS",
+            "path": ".status"
+          },
+          {
+            "title": "DUE",
+            "path": ".due"
+          }
         ]
       },
       "paging": {
         "style": "offset",
-        "items": "items",
+        "limit": "limit",
+        "offset": "offset",
+        "total": ".total",
+        "items": ".items",
         "pageSize": 100,
         "maxItems": 10000
       },
@@ -581,36 +839,44 @@
       "operation": "renewLoans",
       "summary": "Renew a member's loans until a day.",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag) The loan's id."
+          "required": true,
+          "doc": "(required: the word ID or this flag) The loan's id.",
+          "positional": 1
         },
         {
           "flag": "until",
           "arg": "until",
-          "type": "Date!",
+          "type": "Date",
           "kind": "date",
-          "doc": "(required) The new due day. a day (YYYY-MM-DD) or an age (7d)",
-          "required": true
+          "required": true,
+          "doc": "(required) The new due day. a day (YYYY-MM-DD) or an age (7d)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "force",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "yes",
+          "flag": "force",
+          "short": "f"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -623,17 +889,20 @@
     {
       "name": "loan stats",
       "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
       "summary": "Count loans",
       "flags": [
         {
           "flag": "by",
           "kind": "string",
-          "doc": "(required) count by. one of status|member",
           "required": true,
           "choices": [
             "status",
             "member"
-          ]
+          ],
+          "doc": "(required) count by. one of status|member"
         },
         {
           "flag": "status",
@@ -642,12 +911,30 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "jq",
-        "force",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "force",
+          "short": "f"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "env",
@@ -663,32 +950,52 @@
       "operation": "member",
       "summary": "One member.",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag) The member's id."
+          "required": true,
+          "doc": "(required: the word ID or this flag) The member's id.",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "jq",
-        "select",
-        "force",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "force",
+          "short": "f"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -696,13 +1003,35 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "EMAIL",
-          "ROLE",
-          "API KEY",
-          "JOINED"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "EMAIL",
+            "path": ".email"
+          },
+          {
+            "title": "ROLE",
+            "path": ".role"
+          },
+          {
+            "title": "API KEY",
+            "path": ".apiKey"
+          },
+          {
+            "title": "JOINED",
+            "path": ".joined"
+          }
+        ],
+        "secretPaths": [
+          ".apiKey"
+        ],
+        "secrets": "mask"
       },
       "returns": "Member"
     },
@@ -735,16 +1064,46 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "jq",
-        "select",
-        "all",
-        "cli-limit",
-        "force",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "cli-limit"
+        },
+        {
+          "key": "yes",
+          "flag": "force",
+          "short": "f"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "ids",
@@ -754,17 +1113,41 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "EMAIL",
-          "ROLE",
-          "API KEY",
-          "JOINED"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "EMAIL",
+            "path": ".email"
+          },
+          {
+            "title": "ROLE",
+            "path": ".role"
+          },
+          {
+            "title": "API KEY",
+            "path": ".apiKey"
+          },
+          {
+            "title": "JOINED",
+            "path": ".joined"
+          }
+        ],
+        "secretPaths": [
+          ".edges[].node.apiKey"
+        ],
+        "secrets": "mask"
       },
       "paging": {
         "style": "relay",
-        "items": "edges.node",
+        "limit": "first",
+        "cursor": "after",
+        "items": ".edges[].node",
         "pageSize": 100,
         "maxItems": 10000
       },
@@ -779,41 +1162,66 @@
         {
           "flag": "name",
           "arg": "name",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required) The member's name.",
-          "required": true
+          "required": true,
+          "doc": "(required) The member's name."
         },
         {
           "flag": "phrase-stdin",
           "arg": "phrase",
-          "type": "String!",
-          "kind": "string",
-          "doc": "(required) The first phrase.",
+          "type": "String",
+          "kind": "bool",
+          "valueKind": "string",
+          "requiredWithoutTerminal": true,
           "secret": true,
-          "required": true
+          "doc": "(required) The first phrase."
         },
         {
           "flag": "role",
           "arg": "role",
           "type": "Role",
           "kind": "enum",
-          "doc": "The role. one of READER|LIBRARIAN",
           "choices": [
             "READER",
             "LIBRARIAN"
-          ]
+          ],
+          "doc": "The role. one of READER|LIBRARIAN"
         }
       ],
       "runnerFlags": [
-        "output",
-        "jq",
-        "select",
-        "force",
-        "dry-run",
-        "show-secrets",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "yes",
+          "flag": "force",
+          "short": "f"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -821,15 +1229,74 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "EMAIL",
-          "ROLE",
-          "API KEY",
-          "JOINED"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "EMAIL",
+            "path": ".email"
+          },
+          {
+            "title": "ROLE",
+            "path": ".role"
+          },
+          {
+            "title": "API KEY",
+            "path": ".apiKey"
+          },
+          {
+            "title": "JOINED",
+            "path": ".joined"
+          }
+        ],
+        "secretPaths": [
+          ".apiKey"
+        ],
+        "secrets": "mask"
       },
       "returns": "Member!"
+    },
+    {
+      "name": "stats",
+      "kind": "query",
+      "operation": "stats",
+      "hidden": true,
+      "summary": "Internal statistics.",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "force",
+          "short": "f"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
     }
   ],
   "inputs": {
@@ -866,71 +1333,28 @@
       "LIBRARIAN"
     ]
   },
-  "exitCodes": [
-    {
-      "exit": 0,
-      "name": "ok"
-    },
-    {
-      "exit": 1,
-      "name": "api_error"
-    },
-    {
-      "exit": 2,
-      "name": "usage"
-    },
-    {
-      "exit": 3,
-      "name": "unauthenticated"
-    },
-    {
-      "exit": 4,
-      "name": "forbidden"
-    },
-    {
-      "exit": 5,
-      "name": "not_found"
-    },
-    {
-      "exit": 6,
-      "name": "conflict"
-    },
-    {
-      "exit": 7,
-      "name": "rate_limited"
-    },
-    {
-      "exit": 8,
-      "name": "unavailable"
-    },
-    {
-      "exit": 9,
-      "name": "schema_mismatch"
-    },
-    {
-      "exit": 10,
-      "name": "confirmation_required"
-    },
-    {
-      "exit": 11,
-      "name": "partial",
-      "codes": [
-        "paging_loop",
-        "paging_cut",
-        "paging_capped"
-      ]
-    },
-    {
-      "exit": 12,
-      "name": "output_failed"
-    },
-    {
-      "exit": 70,
-      "name": "card_expired"
-    },
-    {
-      "exit": 130,
-      "name": "interrupted"
-    }
-  ]
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "70": "card_expired",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
 }

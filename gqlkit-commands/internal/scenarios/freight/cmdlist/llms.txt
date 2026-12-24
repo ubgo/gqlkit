@@ -217,7 +217,7 @@ Create a shipment
 - `--input-hazards` enum, a list: of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)
 - `--input-grid` json: the whole list as JSON, @file or - for stdin
 - `--input-serials` json: the whole list as JSON, @file or - for stdin
-- `--input-api-key-stdin` string, read from stdin, a terminal asks for it
+- `--input-api-key-stdin` string, read from stdin
 - `--input-notes` json: JSON, @file or - for stdin
 
 Formats: json, table, yaml.

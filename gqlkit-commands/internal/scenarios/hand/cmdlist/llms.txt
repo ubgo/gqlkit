@@ -373,11 +373,11 @@ Create a service
 - `--replicas` int: (default 1)
 - `--ports` object, a list: a PortInput (must hold container): JSON, @file or - for stdin (repeat it)
 - `--health-check-json` object: the whole HealthCheck: JSON, @file or - for stdin
-- `--health-check-path` string: (required with another field of healthCheck)
-- `--health-check-interval` string: (default 10s)
-- `--health-check-tls-json` object: the whole TLSInput: JSON, @file or - for stdin
-- `--health-check-tls-cert` string: (required with another field of healthCheck.tls)
-- `--health-check-tls-key` string: (required with another field of healthCheck.tls)
+- `--path` string: (required with another field of healthCheck)
+- `--interval` string: (default 10s)
+- `--tls-json` object: the whole TLSInput: JSON, @file or - for stdin
+- `--cert` string: (required with another field of healthCheck.tls)
+- `--key` string: (required with another field of healthCheck.tls)
 - `--labels` json: JSON, @file or - for stdin
 - `--cpu` float
 - `--matrix` json: the whole list as JSON, @file or - for stdin

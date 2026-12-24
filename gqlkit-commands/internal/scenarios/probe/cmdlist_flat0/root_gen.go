@@ -661,7 +661,7 @@ var LoginOp = &commands.Operation[LoginVars, *bool]{
 func loginCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "login", Short: "Run the login mutation", Args: commands.Words(0)}
 	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole Login (must hold user, phrase): JSON, @file or - for stdin").Secrets("phrase")
-	pinFlag := commands.SecretFlag(cmd, "pin", "")
+	pinFlag := commands.SecretFlag(cmd, "pin", "").NotAsked()
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

@@ -1,52 +1,41 @@
 {
   "app": "two",
   "summary": "Two",
-  "runnerFlags": [
+  "flags": [
     {
-      "key": "output",
-      "flag": "output",
-      "short": "o",
+      "flag": "-o, --output",
       "doc": "output format"
     },
     {
-      "key": "json",
-      "flag": "json",
+      "flag": "--json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "key": "jq",
-      "flag": "jq",
+      "flag": "--jq",
       "doc": "jq expression over the answer"
     },
     {
-      "key": "select",
-      "flag": "select",
+      "flag": "--select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "key": "all",
-      "flag": "all",
+      "flag": "--all",
       "doc": "follow every page"
     },
     {
-      "key": "limit",
-      "flag": "limit",
+      "flag": "--limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "key": "yes",
-      "flag": "yes",
-      "short": "y",
+      "flag": "-y, --yes",
       "doc": "answer yes to confirmations"
     },
     {
-      "key": "dry-run",
-      "flag": "dry-run",
+      "flag": "--dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "key": "no-headers",
-      "flag": "no-headers",
+      "flag": "--no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -58,47 +47,59 @@
       "operation": "bulk",
       "summary": "Run the bulk mutation",
       "positional": [
-        {
-          "word": "NAME",
-          "flag": "name",
-          "arg": "name",
-          "type": "String!",
-          "required": true
-        },
-        {
-          "word": "IDS",
-          "flag": "ids",
-          "arg": "ids",
-          "type": "[ID!]!",
-          "required": true,
-          "list": true
-        }
+        "name",
+        "ids"
       ],
       "flags": [
         {
           "flag": "ids",
           "arg": "ids",
-          "type": "[ID!]!",
+          "type": "[ID!]",
           "kind": "string",
+          "list": true,
+          "required": true,
+          "listForm": "repeat the flag",
           "doc": "(required: the words IDS or this flag, repeated)",
-          "repeat": true
+          "positional": 2
         },
         {
           "flag": "name",
           "arg": "name",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required: the word NAME or this flag)"
+          "required": true,
+          "doc": "(required: the word NAME or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -107,12 +108,30 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "N",
-          "BIG",
-          "F",
-          "AT"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "F",
+            "path": ".f"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          }
         ]
       },
       "returns": "[T!]"
@@ -127,37 +146,47 @@
           "flag": "some-arg",
           "arg": "Some_Arg",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "url",
           "arg": "URL",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "x1y2",
           "arg": "x1y2",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "u",
           "arg": "_u",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -177,88 +206,100 @@
           "flag": "output",
           "arg": "output",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "json",
           "arg": "json",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "jq",
           "arg": "jq",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "select",
           "arg": "select",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "limit",
           "arg": "limit",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "all",
           "arg": "all",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--all=false"
         },
         {
           "flag": "yes",
           "arg": "yes",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--yes=false"
         },
         {
           "flag": "dry-run",
           "arg": "dryRun",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--dry-run=false"
         },
         {
           "flag": "no-headers",
           "arg": "noHeaders",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "o",
           "arg": "o",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "y",
           "arg": "y",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         }
       ],
       "runnerFlags": [
-        "cli-output",
-        "cli-json",
-        "cli-jq",
-        "cli-select",
-        "cli-dry-run",
-        "cli-no-headers"
+        {
+          "key": "output",
+          "flag": "cli-output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "cli-json"
+        },
+        {
+          "key": "jq",
+          "flag": "cli-jq"
+        },
+        {
+          "key": "select",
+          "flag": "cli-select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "cli-dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "cli-no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -267,12 +308,30 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "N",
-          "BIG",
-          "F",
-          "AT"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "F",
+            "path": ".f"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          }
         ]
       },
       "returns": "T"
@@ -287,15 +346,14 @@
           "flag": "limit",
           "arg": "limit",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "all",
           "arg": "all",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--all=false"
         },
         {
           "flag": "after",
@@ -313,15 +371,41 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "cli-all",
-        "cli-limit",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "cli-all"
+        },
+        {
+          "key": "limit",
+          "flag": "cli-limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -330,17 +414,38 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "N",
-          "BIG",
-          "F",
-          "AT"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "F",
+            "path": ".f"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          }
         ]
       },
       "paging": {
         "style": "cursor",
-        "items": "data.items",
+        "limit": "first",
+        "cursor": "after",
+        "next": ".page.next",
+        "items": ".data.items",
         "pageSize": 3,
         "maxItems": 7
       },
@@ -353,6 +458,13 @@
       "summary": "Get a cur before",
       "flags": [
         {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
           "flag": "before",
           "arg": "before",
           "type": "String",
@@ -361,15 +473,41 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -378,17 +516,38 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "N",
-          "BIG",
-          "F",
-          "AT"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "F",
+            "path": ".f"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          }
         ]
       },
       "paging": {
         "style": "cursor",
-        "items": "data.items",
+        "limit": "limit",
+        "cursor": "before",
+        "next": ".page.next",
+        "items": ".data.items",
         "pageSize": 3,
         "maxItems": 7
       },
@@ -405,44 +564,42 @@
           "arg": "f",
           "type": "Filter",
           "kind": "object",
-          "doc": "the whole Filter: JSON, @file or - for stdin (default {\"limit\":3,\"q\":\"d\"})",
           "default": {
             "limit": 3,
             "q": "d"
-          }
+          },
+          "doc": "the whole Filter: JSON, @file or - for stdin (default {\"limit\":3,\"q\":\"d\"})"
         },
         {
           "flag": "limit",
           "arg": "f.limit",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "json",
           "arg": "f.json",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "all",
           "arg": "f.all",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--all=false"
         },
         {
           "flag": "mode",
           "arg": "f.mode",
           "type": "Mode",
           "kind": "enum",
-          "doc": "one of FAST|SLOW (default FAST)",
           "choices": [
             "FAST",
             "SLOW"
           ],
-          "default": "FAST"
+          "default": "FAST",
+          "doc": "one of FAST|SLOW (default FAST)"
         },
         {
           "flag": "range-json",
@@ -454,46 +611,42 @@
         {
           "flag": "q",
           "arg": "f.q",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(default z)",
-          "default": "z"
+          "default": "z",
+          "doc": "(default z)"
         },
         {
           "flag": "user-name",
           "arg": "f.User_Name",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "user-id",
           "arg": "f.userId",
           "type": "ID",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "id",
           "arg": "f.ID",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "select",
           "arg": "f.select",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "ms",
           "arg": "ms",
           "type": "[Mode!]",
           "kind": "enum",
-          "doc": "of FAST|SLOW (repeat it, or split at commas; default [\"FAST\",\"SLOW\"])",
-          "repeat": true,
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas",
           "choices": [
             "FAST",
             "SLOW"
@@ -501,29 +654,51 @@
           "default": [
             "FAST",
             "SLOW"
-          ]
+          ],
+          "doc": "of FAST|SLOW (repeat it, or split at commas; default [\"FAST\",\"SLOW\"])"
         },
         {
           "flag": "n",
           "arg": "n",
           "type": "[Int!]",
           "kind": "int",
-          "doc": "(repeat it; default [1,2])",
-          "repeat": true,
+          "list": true,
+          "listForm": "repeat the flag",
           "default": [
             1,
             2
-          ]
+          ],
+          "doc": "(repeat it; default [1,2])"
         }
       ],
       "runnerFlags": [
-        "output",
-        "cli-json",
-        "jq",
-        "cli-select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "cli-json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "cli-select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -531,12 +706,30 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "N",
-          "BIG",
-          "F",
-          "AT"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "F",
+            "path": ".f"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          }
         ]
       },
       "returns": "T"
@@ -558,34 +751,32 @@
           "flag": "limit",
           "arg": "filter.limit",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "json",
           "arg": "filter.json",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "all",
           "arg": "filter.all",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--all=false"
         },
         {
           "flag": "mode",
           "arg": "filter.mode",
           "type": "Mode",
           "kind": "enum",
-          "doc": "one of FAST|SLOW (default FAST)",
           "choices": [
             "FAST",
             "SLOW"
           ],
-          "default": "FAST"
+          "default": "FAST",
+          "doc": "one of FAST|SLOW (default FAST)"
         },
         {
           "flag": "range-json",
@@ -597,48 +788,64 @@
         {
           "flag": "q",
           "arg": "filter.q",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(default z)",
-          "default": "z"
+          "default": "z",
+          "doc": "(default z)"
         },
         {
           "flag": "user-name",
           "arg": "filter.User_Name",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "user-id",
           "arg": "filter.userId",
           "type": "ID",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "id",
           "arg": "filter.ID",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "select",
           "arg": "filter.select",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         }
       ],
       "runnerFlags": [
-        "output",
-        "cli-json",
-        "jq",
-        "cli-select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "cli-json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "cli-select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -647,12 +854,30 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "N",
-          "BIG",
-          "F",
-          "AT"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "F",
+            "path": ".f"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          }
         ]
       },
       "returns": "[T!]"
@@ -664,11 +889,25 @@
       "summary": "List id list results",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -686,6 +925,13 @@
       "summary": "Get an int cursor",
       "flags": [
         {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
           "flag": "after",
           "arg": "after",
           "type": "Int",
@@ -694,13 +940,33 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "all",
-        "limit",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -711,7 +977,10 @@
       },
       "paging": {
         "style": "cursor",
-        "items": "ints",
+        "limit": "limit",
+        "cursor": "after",
+        "next": ".next",
+        "items": ".ints",
         "pageSize": 3,
         "maxItems": 7
       },
@@ -722,15 +991,47 @@
       "kind": "query",
       "operation": "kvs",
       "summary": "Show the kvs",
-      "flags": [],
-      "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+      "flags": [
+        {
+          "flag": "format",
+          "short": "f",
+          "kind": "string",
+          "choices": [
+            "json",
+            "kv",
+            "table"
+          ],
+          "doc": "output format"
+        }
       ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -738,12 +1039,18 @@
           "table"
         ],
         "default": "kv",
-        "formatFlag": "format",
-        "formatShort": "f",
         "columns": [
-          "ID",
-          "NAME"
-        ]
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ],
+        "formatFlag": "format",
+        "formatShort": "f"
       },
       "returns": "Wrap"
     },
@@ -756,44 +1063,60 @@
         {
           "flag": "replace",
           "arg": "replace",
-          "type": "String!",
+          "type": "String",
           "kind": "bool",
-          "doc": "(required) --replace is yes!, --replace=false is no!",
           "required": true,
+          "falseForm": "--replace=false",
           "sends": {
             "true": "yes!",
             "false": "no!"
-          }
+          },
+          "doc": "(required) --replace is yes!, --replace=false is no!"
         },
         {
           "flag": "preview",
           "arg": "apply",
           "type": "Boolean",
           "kind": "bool",
-          "doc": "sends the opposite of apply",
+          "falseForm": "--preview=false",
           "sends": {
             "true": false,
             "false": true
-          }
+          },
+          "doc": "sends the opposite of apply"
         },
         {
           "flag": "mode",
           "arg": "mode",
           "type": "String",
           "kind": "string",
-          "doc": "one of Alpha|beta",
           "choices": [
             "Alpha",
             "beta"
-          ]
+          ],
+          "doc": "one of Alpha|beta"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -812,7 +1135,7 @@
         {
           "flag": "size",
           "arg": "size",
-          "type": "Int!",
+          "type": "Int",
           "kind": "int",
           "doc": "the page size"
         },
@@ -826,22 +1149,48 @@
         {
           "flag": "q",
           "arg": "q",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -850,19 +1199,40 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "N",
-          "BIG",
-          "F",
-          "AT"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "F",
+            "path": ".f"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          }
         ]
       },
       "paging": {
         "style": "cursor",
-        "items": "data.items",
-        "pageSize": 2,
+        "limit": "size",
+        "cursor": "token",
+        "next": ".page.next",
+        "items": ".data.items",
         "max": 2,
+        "pageSize": 2,
         "maxItems": 7
       },
       "returns": "Wrap"
@@ -876,21 +1246,47 @@
         {
           "flag": "page",
           "arg": "page",
-          "type": "Int!",
+          "type": "Int",
           "kind": "int",
           "doc": "start at this page"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -899,17 +1295,37 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "N",
-          "BIG",
-          "F",
-          "AT"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "F",
+            "path": ".f"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          }
         ]
       },
       "paging": {
         "style": "page",
-        "items": "data.items",
+        "page": "page",
+        "totalPages": ".page.last",
+        "items": ".data.items",
         "pageSize": 3,
         "maxItems": 7
       },
@@ -921,28 +1337,18 @@
       "operation": "search",
       "summary": "List search results",
       "positional": [
-        {
-          "word": "TERM",
-          "flag": "term",
-          "arg": "term",
-          "type": "String!",
-          "required": true
-        },
-        {
-          "word": "IDS",
-          "flag": "ids",
-          "arg": "ids",
-          "type": "[ID!]",
-          "list": true
-        }
+        "term",
+        "ids"
       ],
       "flags": [
         {
           "flag": "term",
           "arg": "term",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required: the word TERM or this flag)"
+          "required": true,
+          "doc": "(required: the word TERM or this flag)",
+          "positional": 1
         },
         {
           "flag": "filter-json",
@@ -955,34 +1361,32 @@
           "flag": "limit",
           "arg": "filter.limit",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "json",
           "arg": "filter.json",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "all",
           "arg": "filter.all",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--all=false"
         },
         {
           "flag": "mode",
           "arg": "filter.mode",
           "type": "Mode",
           "kind": "enum",
-          "doc": "one of FAST|SLOW (default FAST)",
           "choices": [
             "FAST",
             "SLOW"
           ],
-          "default": "FAST"
+          "default": "FAST",
+          "doc": "one of FAST|SLOW (default FAST)"
         },
         {
           "flag": "range-json",
@@ -994,56 +1398,74 @@
         {
           "flag": "q",
           "arg": "filter.q",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(default z)",
-          "default": "z"
+          "default": "z",
+          "doc": "(default z)"
         },
         {
           "flag": "user-name",
           "arg": "filter.User_Name",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "user-id",
           "arg": "filter.userId",
           "type": "ID",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "id",
           "arg": "filter.ID",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "select",
           "arg": "filter.select",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "ids",
           "arg": "ids",
           "type": "[ID!]",
           "kind": "string",
+          "list": true,
+          "listForm": "repeat the flag",
           "doc": "(the words IDS or this flag, repeated)",
-          "repeat": true
+          "positional": 2
         }
       ],
       "runnerFlags": [
-        "output",
-        "cli-json",
-        "jq",
-        "cli-select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "cli-json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "cli-select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1052,12 +1474,30 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "N",
-          "BIG",
-          "F",
-          "AT"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "F",
+            "path": ".f"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          }
         ]
       },
       "returns": "[T!]"
@@ -1071,27 +1511,46 @@
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "name",
           "arg": "name",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1099,12 +1558,30 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "N",
-          "BIG",
-          "F",
-          "AT"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "F",
+            "path": ".f"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          }
         ]
       },
       "returns": "T"
@@ -1115,31 +1592,47 @@
       "operation": "t",
       "summary": "Get a t",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1147,12 +1640,30 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "N",
-          "BIG",
-          "F",
-          "AT"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "F",
+            "path": ".f"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          }
         ]
       },
       "returns": "T"
@@ -1164,13 +1675,33 @@
       "summary": "List ts results",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1182,11 +1713,26 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "BIG",
-          "F",
-          "PARTS",
-          "AT"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "F",
+            "path": ".f"
+          },
+          {
+            "title": "PARTS",
+            "path": ".parts"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          }
         ]
       },
       "returns": "[T!]"
@@ -1198,13 +1744,33 @@
       "summary": "Show the wrap2",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1243,67 +1809,27 @@
       "SLOW"
     ]
   },
-  "exitCodes": [
-    {
-      "exit": 0,
-      "name": "ok"
-    },
-    {
-      "exit": 1,
-      "name": "api_error"
-    },
-    {
-      "exit": 2,
-      "name": "usage"
-    },
-    {
-      "exit": 3,
-      "name": "unauthenticated"
-    },
-    {
-      "exit": 4,
-      "name": "forbidden"
-    },
-    {
-      "exit": 5,
-      "name": "not_found"
-    },
-    {
-      "exit": 6,
-      "name": "conflict"
-    },
-    {
-      "exit": 7,
-      "name": "rate_limited"
-    },
-    {
-      "exit": 8,
-      "name": "unavailable"
-    },
-    {
-      "exit": 9,
-      "name": "schema_mismatch"
-    },
-    {
-      "exit": 10,
-      "name": "confirmation_required"
-    },
-    {
-      "exit": 11,
-      "name": "partial",
-      "codes": [
-        "paging_loop",
-        "paging_cut",
-        "paging_capped"
-      ]
-    },
-    {
-      "exit": 12,
-      "name": "output_failed"
-    },
-    {
-      "exit": 130,
-      "name": "interrupted"
-    }
-  ]
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
 }

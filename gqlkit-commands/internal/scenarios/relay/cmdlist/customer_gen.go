@@ -38,11 +38,11 @@ func customerCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	phoneFlag := commands.StringFlag(cmd, "phone", "")
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it)"))
 	defaultAddressJSONFlag := commands.JSONFlag(cmd, "default-address-json", "the whole AddressInput: JSON, @file or - for stdin")
-	defaultAddressLine1Flag := commands.StringFlag(cmd, "default-address-line1", "(required with another field of defaultAddress)")
-	defaultAddressLine2Flag := commands.StringFlag(cmd, "default-address-line2", "")
-	defaultAddressCityFlag := commands.StringFlag(cmd, "default-address-city", "(required with another field of defaultAddress)")
-	defaultAddressCountryFlag := commands.StringFlag(cmd, "default-address-country", "(default US)")
-	phraseFlag := commands.SecretFlag(cmd, "phrase", "")
+	line1Flag := commands.StringFlag(cmd, "line1", "(required with another field of defaultAddress)")
+	line2Flag := commands.StringFlag(cmd, "line2", "")
+	cityFlag := commands.StringFlag(cmd, "city", "(required with another field of defaultAddress)")
+	countryFlag := commands.StringFlag(cmd, "country", "(default US)")
+	phraseFlag := commands.SecretFlag(cmd, "phrase", "").NotAsked()
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{
@@ -77,16 +77,16 @@ func customerCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if err := defaultAddressJSONFlag.Into(inputObject, "defaultAddress"); err != nil {
 			return err
 		}
-		if err := defaultAddressLine1Flag.Into(inputObject, "defaultAddress.line1"); err != nil {
+		if err := line1Flag.Into(inputObject, "defaultAddress.line1"); err != nil {
 			return err
 		}
-		if err := defaultAddressLine2Flag.Into(inputObject, "defaultAddress.line2"); err != nil {
+		if err := line2Flag.Into(inputObject, "defaultAddress.line2"); err != nil {
 			return err
 		}
-		if err := defaultAddressCityFlag.Into(inputObject, "defaultAddress.city"); err != nil {
+		if err := cityFlag.Into(inputObject, "defaultAddress.city"); err != nil {
 			return err
 		}
-		if err := defaultAddressCountryFlag.Into(inputObject, "defaultAddress.country"); err != nil {
+		if err := countryFlag.Into(inputObject, "defaultAddress.country"); err != nil {
 			return err
 		}
 		if phraseFlag.Given() {
@@ -374,10 +374,10 @@ func customerUpdateCommand(app *commands.App, _ Code) *cobra.Command {
 	phoneFlag := commands.StringFlag(cmd, "phone", "")
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it)"))
 	defaultAddressJSONFlag := commands.JSONFlag(cmd, "default-address-json", "the whole AddressInput: JSON, @file or - for stdin")
-	defaultAddressLine1Flag := commands.StringFlag(cmd, "default-address-line1", "(required with another field of defaultAddress)")
-	defaultAddressLine2Flag := commands.StringFlag(cmd, "default-address-line2", "")
-	defaultAddressCityFlag := commands.StringFlag(cmd, "default-address-city", "(required with another field of defaultAddress)")
-	defaultAddressCountryFlag := commands.StringFlag(cmd, "default-address-country", "(default US)")
+	line1Flag := commands.StringFlag(cmd, "line1", "(required with another field of defaultAddress)")
+	line2Flag := commands.StringFlag(cmd, "line2", "")
+	cityFlag := commands.StringFlag(cmd, "city", "(required with another field of defaultAddress)")
+	countryFlag := commands.StringFlag(cmd, "country", "(default US)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{
@@ -415,16 +415,16 @@ func customerUpdateCommand(app *commands.App, _ Code) *cobra.Command {
 		if err := defaultAddressJSONFlag.Into(inputObject, "defaultAddress"); err != nil {
 			return err
 		}
-		if err := defaultAddressLine1Flag.Into(inputObject, "defaultAddress.line1"); err != nil {
+		if err := line1Flag.Into(inputObject, "defaultAddress.line1"); err != nil {
 			return err
 		}
-		if err := defaultAddressLine2Flag.Into(inputObject, "defaultAddress.line2"); err != nil {
+		if err := line2Flag.Into(inputObject, "defaultAddress.line2"); err != nil {
 			return err
 		}
-		if err := defaultAddressCityFlag.Into(inputObject, "defaultAddress.city"); err != nil {
+		if err := cityFlag.Into(inputObject, "defaultAddress.city"); err != nil {
 			return err
 		}
-		if err := defaultAddressCountryFlag.Into(inputObject, "defaultAddress.country"); err != nil {
+		if err := countryFlag.Into(inputObject, "defaultAddress.country"); err != nil {
 			return err
 		}
 		if !inputObject.Has("id") {

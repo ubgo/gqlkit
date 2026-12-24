@@ -30,12 +30,12 @@ func connectionCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	nameFlag := commands.StringFlag(cmd, "name", "(required)")
 	urlFlag := commands.StringFlag(cmd, "url", "(required)")
 	authJSONFlag := commands.JSONFlag(cmd, "auth-json", "the whole AuthInput: JSON, @file or - for stdin").Secrets("pin", "tls.phrase", "tls.privateKey")
-	authUserFlag := commands.StringFlag(cmd, "auth-user", "(required)")
-	authPinFlag := commands.SecretFlag(cmd, "auth-pin", "(required)")
-	authTlsJSONFlag := commands.JSONFlag(cmd, "auth-tls-json", "the whole TlsInput: JSON, @file or - for stdin").Secrets("phrase", "privateKey")
-	authTlsPrivateKeyFlag := commands.SecretFlag(cmd, "auth-tls-private-key", "Private key of the client certificate. (required with another field of auth.tls)")
-	authTlsPhraseFlag := commands.SecretFlag(cmd, "auth-tls-phrase", "")
-	authTlsServerNameFlag := commands.StringFlag(cmd, "auth-tls-server-name", "")
+	userFlag := commands.StringFlag(cmd, "user", "(required)")
+	pinFlag := commands.SecretFlag(cmd, "pin", "(required)")
+	tlsJSONFlag := commands.JSONFlag(cmd, "tls-json", "the whole TlsInput: JSON, @file or - for stdin").Secrets("phrase", "privateKey")
+	privateKeyFlag := commands.SecretFlag(cmd, "private-key", "Private key of the client certificate. (required with another field of auth.tls)").NotAsked()
+	phraseFlag := commands.SecretFlag(cmd, "phrase", "").NotAsked()
+	serverNameFlag := commands.StringFlag(cmd, "server-name", "")
 	headersFlag := commands.JSONListFlag(cmd, "headers", "a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
@@ -65,26 +65,26 @@ func connectionCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if err := authJSONFlag.Into(inputObject, "auth"); err != nil {
 			return err
 		}
-		if err := authUserFlag.Into(inputObject, "auth.user"); err != nil {
+		if err := userFlag.Into(inputObject, "auth.user"); err != nil {
 			return err
 		}
-		if err := authPinFlag.Into(c, inputObject, "auth.pin"); err != nil {
+		if err := pinFlag.Into(c, inputObject, "auth.pin"); err != nil {
 			return err
 		}
-		if err := authTlsJSONFlag.Into(inputObject, "auth.tls"); err != nil {
+		if err := tlsJSONFlag.Into(inputObject, "auth.tls"); err != nil {
 			return err
 		}
-		if authTlsPrivateKeyFlag.Given() {
-			if err := authTlsPrivateKeyFlag.Into(c, inputObject, "auth.tls.privateKey"); err != nil {
+		if privateKeyFlag.Given() {
+			if err := privateKeyFlag.Into(c, inputObject, "auth.tls.privateKey"); err != nil {
 				return err
 			}
 		}
-		if authTlsPhraseFlag.Given() {
-			if err := authTlsPhraseFlag.Into(c, inputObject, "auth.tls.phrase"); err != nil {
+		if phraseFlag.Given() {
+			if err := phraseFlag.Into(c, inputObject, "auth.tls.phrase"); err != nil {
 				return err
 			}
 		}
-		if err := authTlsServerNameFlag.Into(inputObject, "auth.tls.serverName"); err != nil {
+		if err := serverNameFlag.Into(inputObject, "auth.tls.serverName"); err != nil {
 			return err
 		}
 		if err := headersFlag.Into(inputObject, "headers"); err != nil {
@@ -97,7 +97,7 @@ func connectionCreateCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--url (or url in --input-json)")
 		}
 		if !inputObject.Has("auth.user") {
-			return commands.Missing("--auth-user (or auth.user in --input-json)")
+			return commands.Missing("--user (or auth.user in --input-json)")
 		}
 		if err := inputObject.Check(checkConnectionInput); err != nil {
 			return err
@@ -124,12 +124,12 @@ func connectionImportCommand(app *commands.App, _ Code) *cobra.Command {
 	nameFlag := commands.StringFlag(cmd, "name", "(required)")
 	urlFlag := commands.StringFlag(cmd, "url", "(required)")
 	authJSONFlag := commands.JSONFlag(cmd, "auth-json", "the whole AuthInput: JSON, @file or - for stdin").Secrets("pin", "tls.phrase", "tls.privateKey")
-	authUserFlag := commands.StringFlag(cmd, "auth-user", "(required)")
-	authPinFlag := commands.SecretFlag(cmd, "auth-pin", "(required)")
-	authTlsJSONFlag := commands.JSONFlag(cmd, "auth-tls-json", "the whole TlsInput: JSON, @file or - for stdin").Secrets("phrase", "privateKey")
-	authTlsPrivateKeyFlag := commands.SecretFlag(cmd, "auth-tls-private-key", "Private key of the client certificate. (required with another field of auth.tls)")
-	authTlsPhraseFlag := commands.SecretFlag(cmd, "auth-tls-phrase", "")
-	authTlsServerNameFlag := commands.StringFlag(cmd, "auth-tls-server-name", "")
+	userFlag := commands.StringFlag(cmd, "user", "(required)")
+	pinFlag := commands.SecretFlag(cmd, "pin", "(required)")
+	tlsJSONFlag := commands.JSONFlag(cmd, "tls-json", "the whole TlsInput: JSON, @file or - for stdin").Secrets("phrase", "privateKey")
+	privateKeyFlag := commands.SecretFlag(cmd, "private-key", "Private key of the client certificate. (required with another field of auth.tls)").NotAsked()
+	phraseFlag := commands.SecretFlag(cmd, "phrase", "").NotAsked()
+	serverNameFlag := commands.StringFlag(cmd, "server-name", "")
 	headersFlag := commands.JSONListFlag(cmd, "headers", "a HeaderInput (must hold name, value): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
@@ -159,26 +159,26 @@ func connectionImportCommand(app *commands.App, _ Code) *cobra.Command {
 		if err := authJSONFlag.Into(inputObject, "auth"); err != nil {
 			return err
 		}
-		if err := authUserFlag.Into(inputObject, "auth.user"); err != nil {
+		if err := userFlag.Into(inputObject, "auth.user"); err != nil {
 			return err
 		}
-		if err := authPinFlag.Into(c, inputObject, "auth.pin"); err != nil {
+		if err := pinFlag.Into(c, inputObject, "auth.pin"); err != nil {
 			return err
 		}
-		if err := authTlsJSONFlag.Into(inputObject, "auth.tls"); err != nil {
+		if err := tlsJSONFlag.Into(inputObject, "auth.tls"); err != nil {
 			return err
 		}
-		if authTlsPrivateKeyFlag.Given() {
-			if err := authTlsPrivateKeyFlag.Into(c, inputObject, "auth.tls.privateKey"); err != nil {
+		if privateKeyFlag.Given() {
+			if err := privateKeyFlag.Into(c, inputObject, "auth.tls.privateKey"); err != nil {
 				return err
 			}
 		}
-		if authTlsPhraseFlag.Given() {
-			if err := authTlsPhraseFlag.Into(c, inputObject, "auth.tls.phrase"); err != nil {
+		if phraseFlag.Given() {
+			if err := phraseFlag.Into(c, inputObject, "auth.tls.phrase"); err != nil {
 				return err
 			}
 		}
-		if err := authTlsServerNameFlag.Into(inputObject, "auth.tls.serverName"); err != nil {
+		if err := serverNameFlag.Into(inputObject, "auth.tls.serverName"); err != nil {
 			return err
 		}
 		if err := headersFlag.Into(inputObject, "headers"); err != nil {
@@ -191,7 +191,7 @@ func connectionImportCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--url (or url in --input-json)")
 		}
 		if !inputObject.Has("auth.user") {
-			return commands.Missing("--auth-user (or auth.user in --input-json)")
+			return commands.Missing("--user (or auth.user in --input-json)")
 		}
 		if err := inputObject.Check(checkConnectionInput); err != nil {
 			return err

@@ -1,52 +1,41 @@
 {
   "app": "probe",
   "summary": "Probe",
-  "runnerFlags": [
+  "flags": [
     {
-      "key": "output",
-      "flag": "output",
-      "short": "o",
+      "flag": "-o, --output",
       "doc": "output format"
     },
     {
-      "key": "json",
-      "flag": "json",
+      "flag": "--json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "key": "jq",
-      "flag": "jq",
+      "flag": "--jq",
       "doc": "jq expression over the answer"
     },
     {
-      "key": "select",
-      "flag": "select",
+      "flag": "--select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "key": "all",
-      "flag": "all",
+      "flag": "--all",
       "doc": "follow every page"
     },
     {
-      "key": "limit",
-      "flag": "limit",
+      "flag": "--limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "key": "yes",
-      "flag": "yes",
-      "short": "y",
+      "flag": "-y, --yes",
       "doc": "answer yes to confirmations"
     },
     {
-      "key": "dry-run",
-      "flag": "dry-run",
+      "flag": "--dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "key": "no-headers",
-      "flag": "no-headers",
+      "flag": "--no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -59,11 +48,25 @@
       "summary": "Run the big query",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -80,11 +83,25 @@
       "summary": "List colors",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -102,6 +119,13 @@
       "summary": "List cur results",
       "flags": [
         {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
           "flag": "after",
           "arg": "after",
           "type": "String",
@@ -112,20 +136,45 @@
           "flag": "tag",
           "arg": "tag",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -134,19 +183,46 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "PRICE",
-          "BIG",
-          "AT",
-          "DAY",
-          "ACTIVE",
-          "META"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          },
+          {
+            "title": "DAY",
+            "path": ".day"
+          },
+          {
+            "title": "ACTIVE",
+            "path": ".active"
+          },
+          {
+            "title": "META",
+            "path": ".meta"
+          }
         ]
       },
       "paging": {
         "style": "cursor",
-        "items": "items",
+        "limit": "limit",
+        "cursor": "after",
+        "next": ".nextCursor",
+        "items": ".items",
         "pageSize": 10,
         "maxItems": 50
       },
@@ -159,13 +235,33 @@
       "summary": "List deep results",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -173,7 +269,10 @@
           "yaml"
         ],
         "columns": [
-          "TOTAL"
+          {
+            "title": "TOTAL",
+            "path": ".total"
+          }
         ]
       },
       "returns": "Deep"
@@ -189,82 +288,98 @@
           "arg": "s",
           "type": "String",
           "kind": "string",
-          "doc": "(default x)",
-          "default": "x"
+          "default": "x",
+          "doc": "(default x)"
         },
         {
           "flag": "ident",
           "arg": "ident",
           "type": "ID",
           "kind": "string",
-          "doc": "(default 7)",
-          "default": "7"
+          "default": "7",
+          "doc": "(default 7)"
         },
         {
           "flag": "i",
           "arg": "i",
           "type": "Int",
           "kind": "int",
-          "doc": "(default 3)",
-          "default": 3
+          "default": 3,
+          "doc": "(default 3)"
         },
         {
           "flag": "f",
           "arg": "f",
           "type": "Float",
           "kind": "float",
-          "doc": "(default 1.5)",
-          "default": 1.5
+          "default": 1.5,
+          "doc": "(default 1.5)"
         },
         {
           "flag": "b",
           "arg": "b",
           "type": "Boolean",
           "kind": "bool",
-          "doc": "(default true)",
-          "default": true
+          "falseForm": "--b=false",
+          "default": true,
+          "doc": "(default true)"
         },
         {
           "flag": "e",
           "arg": "e",
           "type": "Color",
           "kind": "enum",
-          "doc": "one of RED|GREEN|BLUE|deep_blue (default RED)",
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
           ],
-          "default": "RED"
+          "default": "RED",
+          "doc": "one of RED|GREEN|BLUE|deep_blue (default RED)"
         },
         {
           "flag": "ss",
           "arg": "ss",
           "type": "[String!]",
           "kind": "string",
-          "doc": "(repeat it; default [\"a\",\"b\"])",
-          "repeat": true,
+          "list": true,
+          "listForm": "repeat the flag",
           "default": [
             "a",
             "b"
-          ]
+          ],
+          "doc": "(repeat it; default [\"a\",\"b\"])"
         },
         {
           "flag": "t",
           "arg": "t",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d) (default 2026-01-01T00:00:00Z)",
-          "default": "2026-01-01T00:00:00Z"
+          "default": "2026-01-01T00:00:00Z",
+          "doc": "a time (RFC 3339), a day or an age (7d) (default 2026-01-01T00:00:00Z)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -280,29 +395,42 @@
       "operation": "del",
       "summary": "Run the del mutation",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "yes",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
       "confirm": {
         "message": "Delete {id}?",
@@ -326,20 +454,40 @@
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -347,14 +495,38 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "PRICE",
-          "BIG",
-          "AT",
-          "DAY",
-          "ACTIVE",
-          "META"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          },
+          {
+            "title": "DAY",
+            "path": ".day"
+          },
+          {
+            "title": "ACTIVE",
+            "path": ".active"
+          },
+          {
+            "title": "META",
+            "path": ".meta"
+          }
         ]
       },
       "returns": "Item"
@@ -376,57 +548,53 @@
           "flag": "filter-s",
           "arg": "filter.s",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "filter-sd",
           "arg": "filter.sd",
           "type": "String",
           "kind": "string",
-          "doc": "(default dflt)",
-          "default": "dflt"
+          "default": "dflt",
+          "doc": "(default dflt)"
         },
         {
           "flag": "filter-ident",
           "arg": "filter.ident",
           "type": "ID",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "filter-i",
           "arg": "filter.i",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "filter-f",
           "arg": "filter.f",
           "type": "Float",
-          "kind": "float",
-          "doc": ""
+          "kind": "float"
         },
         {
           "flag": "filter-b",
           "arg": "filter.b",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--filter-b=false"
         },
         {
           "flag": "filter-e",
           "arg": "filter.e",
           "type": "Color",
           "kind": "enum",
-          "doc": "one of RED|GREEN|BLUE|deep_blue",
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
-          ]
+          ],
+          "doc": "one of RED|GREEN|BLUE|deep_blue"
         },
         {
           "flag": "filter-t",
@@ -446,15 +614,13 @@
           "flag": "filter-big",
           "arg": "filter.big",
           "type": "BigInt",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "filter-dec",
           "arg": "filter.dec",
           "type": "Decimal",
-          "kind": "float",
-          "doc": ""
+          "kind": "float"
         },
         {
           "flag": "filter-j",
@@ -467,100 +633,110 @@
           "flag": "filter-slug",
           "arg": "filter.slug",
           "type": "Slug",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "filter-ss",
           "arg": "filter.ss",
           "type": "[String!]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "filter-sn",
           "arg": "filter.sn",
           "type": "[String]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "filter-ii",
           "arg": "filter.ii",
           "type": "[Int!]",
           "kind": "int",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "filter-ff",
           "arg": "filter.ff",
           "type": "[Float!]",
           "kind": "float",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "filter-bb",
           "arg": "filter.bb",
           "type": "[Boolean!]",
           "kind": "bool",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "filter-ee",
           "arg": "filter.ee",
           "type": "[Color!]",
           "kind": "enum",
-          "doc": "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)",
-          "repeat": true,
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas",
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
-          ]
+          ],
+          "doc": "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)"
         },
         {
           "flag": "filter-ids",
           "arg": "filter.ids",
           "type": "[ID!]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "filter-tt",
           "arg": "filter.tt",
           "type": "[DateTime!]",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d) (repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a time (RFC 3339), a day or an age (7d) (repeat it)"
         },
         {
           "flag": "filter-dd",
           "arg": "filter.dd",
           "type": "[Date!]",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d) (repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a day (YYYY-MM-DD) or an age (7d) (repeat it)"
         },
         {
           "flag": "filter-bigs",
           "arg": "filter.bigs",
           "type": "[BigInt!]",
           "kind": "int",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "filter-jj",
           "arg": "filter.jj",
           "type": "[JSON]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -568,6 +744,7 @@
           "arg": "filter.grid",
           "type": "[[Int!]!]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -575,6 +752,7 @@
           "arg": "filter.sgrid",
           "type": "[[String]]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -582,6 +760,7 @@
           "arg": "filter.egrid",
           "type": "[[Color!]!]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -594,7 +773,7 @@
         {
           "flag": "filter-size-w",
           "arg": "filter.size.w",
-          "type": "Int!",
+          "type": "Int",
           "kind": "int",
           "doc": "(required with another field of size)"
         },
@@ -602,16 +781,15 @@
           "flag": "filter-size-h",
           "arg": "filter.size.h",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "filter-size-unit",
           "arg": "filter.size.unit",
           "type": "String",
           "kind": "string",
-          "doc": "(default cm)",
-          "default": "cm"
+          "default": "cm",
+          "doc": "(default cm)"
         },
         {
           "flag": "filter-size-at",
@@ -625,8 +803,9 @@
           "arg": "filter.sizes",
           "type": "[Size!]",
           "kind": "object",
-          "doc": "a Size (must hold w): JSON, @file or - for stdin (repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a Size (must hold w): JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "filter-next-json",
@@ -639,57 +818,53 @@
           "flag": "filter-next-s",
           "arg": "filter.next.s",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "filter-next-sd",
           "arg": "filter.next.sd",
           "type": "String",
           "kind": "string",
-          "doc": "(default dflt)",
-          "default": "dflt"
+          "default": "dflt",
+          "doc": "(default dflt)"
         },
         {
           "flag": "filter-next-ident",
           "arg": "filter.next.ident",
           "type": "ID",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "filter-next-i",
           "arg": "filter.next.i",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "filter-next-f",
           "arg": "filter.next.f",
           "type": "Float",
-          "kind": "float",
-          "doc": ""
+          "kind": "float"
         },
         {
           "flag": "filter-next-b",
           "arg": "filter.next.b",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--filter-next-b=false"
         },
         {
           "flag": "filter-next-e",
           "arg": "filter.next.e",
           "type": "Color",
           "kind": "enum",
-          "doc": "one of RED|GREEN|BLUE|deep_blue",
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
-          ]
+          ],
+          "doc": "one of RED|GREEN|BLUE|deep_blue"
         },
         {
           "flag": "filter-next-t",
@@ -709,15 +884,13 @@
           "flag": "filter-next-big",
           "arg": "filter.next.big",
           "type": "BigInt",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "filter-next-dec",
           "arg": "filter.next.dec",
           "type": "Decimal",
-          "kind": "float",
-          "doc": ""
+          "kind": "float"
         },
         {
           "flag": "filter-next-j",
@@ -730,100 +903,110 @@
           "flag": "filter-next-slug",
           "arg": "filter.next.slug",
           "type": "Slug",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "filter-next-ss",
           "arg": "filter.next.ss",
           "type": "[String!]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "filter-next-sn",
           "arg": "filter.next.sn",
           "type": "[String]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "filter-next-ii",
           "arg": "filter.next.ii",
           "type": "[Int!]",
           "kind": "int",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "filter-next-ff",
           "arg": "filter.next.ff",
           "type": "[Float!]",
           "kind": "float",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "filter-next-bb",
           "arg": "filter.next.bb",
           "type": "[Boolean!]",
           "kind": "bool",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "filter-next-ee",
           "arg": "filter.next.ee",
           "type": "[Color!]",
           "kind": "enum",
-          "doc": "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)",
-          "repeat": true,
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas",
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
-          ]
+          ],
+          "doc": "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)"
         },
         {
           "flag": "filter-next-ids",
           "arg": "filter.next.ids",
           "type": "[ID!]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "filter-next-tt",
           "arg": "filter.next.tt",
           "type": "[DateTime!]",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d) (repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a time (RFC 3339), a day or an age (7d) (repeat it)"
         },
         {
           "flag": "filter-next-dd",
           "arg": "filter.next.dd",
           "type": "[Date!]",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d) (repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a day (YYYY-MM-DD) or an age (7d) (repeat it)"
         },
         {
           "flag": "filter-next-bigs",
           "arg": "filter.next.bigs",
           "type": "[BigInt!]",
           "kind": "int",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "filter-next-jj",
           "arg": "filter.next.jj",
           "type": "[JSON]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -831,6 +1014,7 @@
           "arg": "filter.next.grid",
           "type": "[[Int!]!]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -838,6 +1022,7 @@
           "arg": "filter.next.sgrid",
           "type": "[[String]]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -845,6 +1030,7 @@
           "arg": "filter.next.egrid",
           "type": "[[Color!]!]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -859,8 +1045,9 @@
           "arg": "filter.next.sizes",
           "type": "[Size!]",
           "kind": "object",
-          "doc": "a Size (must hold w): JSON, @file or - for stdin (repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a Size (must hold w): JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "filter-next-next-json",
@@ -874,21 +1061,35 @@
           "arg": "want",
           "type": "Color",
           "kind": "enum",
-          "doc": "one of RED|GREEN|BLUE|deep_blue",
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
-          ]
+          ],
+          "doc": "one of RED|GREEN|BLUE|deep_blue"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -905,11 +1106,25 @@
       "summary": "Run the flag query",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -930,84 +1145,100 @@
           "arg": "s",
           "type": "String",
           "kind": "string",
-          "doc": "(default hook)",
-          "default": "hook"
+          "default": "hook",
+          "doc": "(default hook)"
         },
         {
           "flag": "i",
           "arg": "i",
           "type": "Int",
           "kind": "int",
-          "doc": "(default 42)",
-          "default": 42
+          "default": 42,
+          "doc": "(default 42)"
         },
         {
           "flag": "b",
           "arg": "b",
           "type": "Boolean",
           "kind": "bool",
-          "doc": "(default true)",
-          "default": true
+          "falseForm": "--b=false",
+          "default": true,
+          "doc": "(default true)"
         },
         {
           "flag": "ss",
           "arg": "ss",
           "type": "[String!]",
           "kind": "string",
-          "doc": "(repeat it; default [\"p\",\"q\"])",
-          "repeat": true,
+          "list": true,
+          "listForm": "repeat the flag",
           "default": [
             "p",
             "q"
-          ]
+          ],
+          "doc": "(repeat it; default [\"p\",\"q\"])"
         },
         {
           "flag": "t",
           "arg": "t",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d) (default 2026-02-02T00:00:00Z)",
-          "default": "2026-02-02T00:00:00Z"
+          "default": "2026-02-02T00:00:00Z",
+          "doc": "a time (RFC 3339), a day or an age (7d) (default 2026-02-02T00:00:00Z)"
         },
         {
           "flag": "e",
           "arg": "e",
           "type": "Color",
           "kind": "enum",
-          "doc": "one of RED|GREEN|BLUE|deep_blue (default BLUE)",
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
           ],
-          "default": "BLUE"
+          "default": "BLUE",
+          "doc": "one of RED|GREEN|BLUE|deep_blue (default BLUE)"
         },
         {
           "flag": "f",
           "arg": "f",
           "type": "Float",
           "kind": "float",
-          "doc": "(default 2.5)",
-          "default": 2.5
+          "default": 2.5,
+          "doc": "(default 2.5)"
         },
         {
           "flag": "j",
           "arg": "j",
           "type": "JSON",
           "kind": "json",
-          "doc": "JSON, @file or - for stdin (default {\"k\":1})",
           "default": {
             "k": 1
-          }
+          },
+          "doc": "JSON, @file or - for stdin (default {\"k\":1})"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1024,13 +1255,33 @@
       "summary": "Show the hit",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1047,13 +1298,33 @@
       "summary": "List hits",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1071,11 +1342,25 @@
       "summary": "Run the int query",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1091,31 +1376,47 @@
       "operation": "item",
       "summary": "Get an item",
       "positional": [
-        {
-          "word": "ID",
-          "flag": "id",
-          "arg": "id",
-          "type": "ID!",
-          "required": true
-        }
+        "id"
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word ID or this flag)"
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1123,14 +1424,38 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "PRICE",
-          "BIG",
-          "AT",
-          "DAY",
-          "ACTIVE",
-          "META"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          },
+          {
+            "title": "DAY",
+            "path": ".day"
+          },
+          {
+            "title": "ACTIVE",
+            "path": ".active"
+          },
+          {
+            "title": "META",
+            "path": ".meta"
+          }
         ]
       },
       "returns": "Item"
@@ -1142,13 +1467,33 @@
       "summary": "List item grid results",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1165,13 +1510,33 @@
       "summary": "List items",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "ids",
@@ -1186,14 +1551,38 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "PRICE",
-          "BIG",
-          "AT",
-          "DAY",
-          "ACTIVE",
-          "META"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          },
+          {
+            "title": "DAY",
+            "path": ".day"
+          },
+          {
+            "title": "ACTIVE",
+            "path": ".active"
+          },
+          {
+            "title": "META",
+            "path": ".meta"
+          }
         ]
       },
       "returns": "[Item]"
@@ -1205,11 +1594,25 @@
       "summary": "Run the json query",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1228,43 +1631,58 @@
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "Login!",
+          "type": "Login",
           "kind": "object",
-          "doc": "the whole Login: JSON, @file or - for stdin",
-          "secret": true
+          "secret": true,
+          "doc": "the whole Login: JSON, @file or - for stdin"
         },
         {
           "flag": "input-user",
           "arg": "input.user",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "input-phrase-stdin",
           "arg": "input.phrase",
-          "type": "String!",
-          "kind": "string",
-          "doc": "(required)",
+          "type": "String",
+          "kind": "bool",
+          "valueKind": "string",
+          "requiredWithoutTerminal": true,
           "secret": true,
-          "required": true
+          "doc": "(required)"
         },
         {
           "flag": "pin-stdin",
           "arg": "pin",
           "type": "String",
-          "kind": "string",
-          "doc": "",
+          "kind": "bool",
+          "valueKind": "string",
           "secret": true
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1281,11 +1699,25 @@
       "summary": "List matrix results",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1302,13 +1734,33 @@
       "summary": "Show the node",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1316,8 +1768,14 @@
           "yaml"
         ],
         "columns": [
-          "TYPENAME",
-          "ID"
+          {
+            "title": "TYPENAME",
+            "path": ".__typename"
+          },
+          {
+            "title": "ID",
+            "path": ".id"
+          }
         ]
       },
       "returns": "Node"
@@ -1329,13 +1787,33 @@
       "summary": "List nodes",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1344,8 +1822,14 @@
         ],
         "terminal": "table",
         "columns": [
-          "TYPENAME",
-          "ID"
+          {
+            "title": "TYPENAME",
+            "path": ".__typename"
+          },
+          {
+            "title": "ID",
+            "path": ".id"
+          }
         ]
       },
       "returns": "[Node]"
@@ -1372,15 +1856,41 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1389,19 +1899,46 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "PRICE",
-          "BIG",
-          "AT",
-          "DAY",
-          "ACTIVE",
-          "META"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          },
+          {
+            "title": "DAY",
+            "path": ".day"
+          },
+          {
+            "title": "ACTIVE",
+            "path": ".active"
+          },
+          {
+            "title": "META",
+            "path": ".meta"
+          }
         ]
       },
       "paging": {
         "style": "page",
-        "items": "rows",
+        "limit": "perPage",
+        "page": "page",
+        "totalPages": ".totalPages",
+        "items": ".rows",
         "pageSize": 10,
         "maxItems": 50
       },
@@ -1429,15 +1966,41 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1446,19 +2009,47 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "PRICE",
-          "BIG",
-          "AT",
-          "DAY",
-          "ACTIVE",
-          "META"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          },
+          {
+            "title": "DAY",
+            "path": ".day"
+          },
+          {
+            "title": "ACTIVE",
+            "path": ".active"
+          },
+          {
+            "title": "META",
+            "path": ".meta"
+          }
         ]
       },
       "paging": {
         "style": "page",
-        "items": "rows",
+        "limit": "perPage",
+        "page": "page",
+        "hasNext": ".meta.hasMore",
+        "start": 0,
+        "items": ".rows",
         "pageSize": 10,
         "maxItems": 50
       },
@@ -1486,15 +2077,41 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1503,19 +2120,45 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "PRICE",
-          "BIG",
-          "AT",
-          "DAY",
-          "ACTIVE",
-          "META"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          },
+          {
+            "title": "DAY",
+            "path": ".day"
+          },
+          {
+            "title": "ACTIVE",
+            "path": ".active"
+          },
+          {
+            "title": "META",
+            "path": ".meta"
+          }
         ]
       },
       "paging": {
         "style": "page",
-        "items": "rows",
+        "limit": "perPage",
+        "page": "page",
+        "items": ".rows",
         "pageSize": 10,
         "maxItems": 50
       },
@@ -1543,13 +2186,33 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "all",
-        "limit",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1560,7 +2223,10 @@
       },
       "paging": {
         "style": "page",
-        "items": "rows",
+        "limit": "perPage",
+        "page": "page",
+        "totalPages": ".totalPages",
+        "items": ".rows",
         "pageSize": 10,
         "maxItems": 50
       },
@@ -1573,6 +2239,13 @@
       "summary": "List off results",
       "flags": [
         {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
           "flag": "offset",
           "arg": "offset",
           "type": "Int",
@@ -1581,15 +2254,41 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1599,18 +2298,45 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "PRICE",
-          "BIG",
-          "AT",
-          "DAY",
-          "ACTIVE",
-          "META"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          },
+          {
+            "title": "DAY",
+            "path": ".day"
+          },
+          {
+            "title": "ACTIVE",
+            "path": ".active"
+          },
+          {
+            "title": "META",
+            "path": ".meta"
+          }
         ]
       },
       "paging": {
         "style": "offset",
+        "limit": "limit",
+        "offset": "offset",
+        "items": ".",
         "pageSize": 10,
         "maxItems": 50
       },
@@ -1634,28 +2360,54 @@
           "arg": "page.limit",
           "type": "Int",
           "kind": "int",
-          "doc": "the page size (default 5)",
-          "default": 5
+          "default": 5,
+          "doc": "the page size (default 5)"
         },
         {
           "flag": "page-offset",
           "arg": "page.offset",
           "type": "Int",
           "kind": "int",
-          "doc": "start here (default 0)",
-          "default": 0
+          "default": 0,
+          "doc": "start here (default 0)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1664,18 +2416,45 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "PRICE",
-          "BIG",
-          "AT",
-          "DAY",
-          "ACTIVE",
-          "META"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          },
+          {
+            "title": "DAY",
+            "path": ".day"
+          },
+          {
+            "title": "ACTIVE",
+            "path": ".active"
+          },
+          {
+            "title": "META",
+            "path": ".meta"
+          }
         ]
       },
       "paging": {
         "style": "offset",
+        "limit": "page.limit",
+        "offset": "page.offset",
+        "items": ".",
         "pageSize": 10,
         "maxItems": 50
       },
@@ -1688,6 +2467,13 @@
       "summary": "List off obj results",
       "flags": [
         {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
           "flag": "offset",
           "arg": "offset",
           "type": "Int",
@@ -1696,15 +2482,41 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1713,19 +2525,46 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "PRICE",
-          "BIG",
-          "AT",
-          "DAY",
-          "ACTIVE",
-          "META"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          },
+          {
+            "title": "DAY",
+            "path": ".day"
+          },
+          {
+            "title": "ACTIVE",
+            "path": ".active"
+          },
+          {
+            "title": "META",
+            "path": ".meta"
+          }
         ]
       },
       "paging": {
         "style": "offset",
-        "items": "rows",
+        "limit": "limit",
+        "offset": "offset",
+        "total": ".total",
+        "items": ".rows",
         "pageSize": 10,
         "maxItems": 50
       },
@@ -1741,49 +2580,45 @@
           "flag": "s",
           "arg": "s",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "ident",
           "arg": "ident",
           "type": "ID",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "i",
           "arg": "i",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "f",
           "arg": "f",
           "type": "Float",
-          "kind": "float",
-          "doc": ""
+          "kind": "float"
         },
         {
           "flag": "b",
           "arg": "b",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--b=false"
         },
         {
           "flag": "e",
           "arg": "e",
           "type": "Color",
           "kind": "enum",
-          "doc": "one of RED|GREEN|BLUE|deep_blue",
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
-          ]
+          ],
+          "doc": "one of RED|GREEN|BLUE|deep_blue"
         },
         {
           "flag": "t",
@@ -1803,15 +2638,13 @@
           "flag": "big",
           "arg": "big",
           "type": "BigInt",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "dec",
           "arg": "dec",
           "type": "Decimal",
-          "kind": "float",
-          "doc": ""
+          "kind": "float"
         },
         {
           "flag": "j",
@@ -1824,100 +2657,110 @@
           "flag": "slug",
           "arg": "slug",
           "type": "Slug",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "ss",
           "arg": "ss",
           "type": "[String!]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "sn",
           "arg": "sn",
           "type": "[String]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "ii",
           "arg": "ii",
           "type": "[Int!]",
           "kind": "int",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "ff",
           "arg": "ff",
           "type": "[Float!]",
           "kind": "float",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "bb",
           "arg": "bb",
           "type": "[Boolean!]",
           "kind": "bool",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "ee",
           "arg": "ee",
           "type": "[Color!]",
           "kind": "enum",
-          "doc": "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)",
-          "repeat": true,
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas",
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
-          ]
+          ],
+          "doc": "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)"
         },
         {
           "flag": "ids",
           "arg": "ids",
           "type": "[ID!]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "tt",
           "arg": "tt",
           "type": "[DateTime!]",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d) (repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a time (RFC 3339), a day or an age (7d) (repeat it)"
         },
         {
           "flag": "dd",
           "arg": "dd",
           "type": "[Date!]",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d) (repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a day (YYYY-MM-DD) or an age (7d) (repeat it)"
         },
         {
           "flag": "bigs",
           "arg": "bigs",
           "type": "[BigInt!]",
           "kind": "int",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "jj",
           "arg": "jj",
           "type": "[JSON]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -1925,6 +2768,7 @@
           "arg": "grid",
           "type": "[[Int!]!]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -1932,6 +2776,7 @@
           "arg": "sgrid",
           "type": "[[String]]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -1939,15 +2784,30 @@
           "arg": "egrid",
           "type": "[[Color!]!]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1963,29 +2823,39 @@
       "operation": "posBig",
       "summary": "Run the pos big query",
       "positional": [
-        {
-          "word": "B",
-          "flag": "b",
-          "arg": "b",
-          "type": "BigInt!",
-          "required": true
-        }
+        "b"
       ],
       "flags": [
         {
           "flag": "b",
           "arg": "b",
-          "type": "BigInt!",
+          "type": "BigInt",
           "kind": "int",
-          "doc": "(required: the word B or this flag)"
+          "required": true,
+          "doc": "(required: the word B or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2004,18 +2874,33 @@
         {
           "flag": "b",
           "arg": "b",
-          "type": "Boolean!",
+          "type": "Boolean",
           "kind": "bool",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "falseForm": "--b=false",
+          "doc": "(required)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2031,29 +2916,39 @@
       "operation": "posDate",
       "summary": "Run the pos date query",
       "positional": [
-        {
-          "word": "D",
-          "flag": "d",
-          "arg": "d",
-          "type": "Date!",
-          "required": true
-        }
+        "d"
       ],
       "flags": [
         {
           "flag": "d",
           "arg": "d",
-          "type": "Date!",
+          "type": "Date",
           "kind": "date",
-          "doc": "(required: the word D or this flag) a day (YYYY-MM-DD) or an age (7d)"
+          "required": true,
+          "doc": "(required: the word D or this flag) a day (YYYY-MM-DD) or an age (7d)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2069,35 +2964,45 @@
       "operation": "posEnum",
       "summary": "Run the pos enum query",
       "positional": [
-        {
-          "word": "E",
-          "flag": "e",
-          "arg": "e",
-          "type": "Color!",
-          "required": true
-        }
+        "e"
       ],
       "flags": [
         {
           "flag": "e",
           "arg": "e",
-          "type": "Color!",
+          "type": "Color",
           "kind": "enum",
-          "doc": "(required: the word E or this flag) one of RED|GREEN|BLUE|deep_blue",
+          "required": true,
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
-          ]
+          ],
+          "doc": "(required: the word E or this flag) one of RED|GREEN|BLUE|deep_blue",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2113,13 +3018,7 @@
       "operation": "posEnums",
       "summary": "Run the pos enums query",
       "positional": [
-        {
-          "word": "REST",
-          "flag": "rest",
-          "arg": "rest",
-          "type": "[Color!]",
-          "list": true
-        }
+        "rest"
       ],
       "flags": [
         {
@@ -2127,22 +3026,38 @@
           "arg": "rest",
           "type": "[Color!]",
           "kind": "enum",
-          "doc": "of RED|GREEN|BLUE|deep_blue (the words REST or this flag, repeated)",
-          "repeat": true,
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas",
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
-          ]
+          ],
+          "doc": "of RED|GREEN|BLUE|deep_blue (the words REST or this flag, repeated)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2158,29 +3073,39 @@
       "operation": "posFloat",
       "summary": "Run the pos float query",
       "positional": [
-        {
-          "word": "F",
-          "flag": "f",
-          "arg": "f",
-          "type": "Float!",
-          "required": true
-        }
+        "f"
       ],
       "flags": [
         {
           "flag": "f",
           "arg": "f",
-          "type": "Float!",
+          "type": "Float",
           "kind": "float",
-          "doc": "(required: the word F or this flag)"
+          "required": true,
+          "doc": "(required: the word F or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2196,29 +3121,39 @@
       "operation": "posId",
       "summary": "Run the pos id query",
       "positional": [
-        {
-          "word": "IDENT",
-          "flag": "ident",
-          "arg": "ident",
-          "type": "ID!",
-          "required": true
-        }
+        "ident"
       ],
       "flags": [
         {
           "flag": "ident",
           "arg": "ident",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required: the word IDENT or this flag)"
+          "required": true,
+          "doc": "(required: the word IDENT or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2237,32 +3172,31 @@
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "Size!",
+          "type": "Size",
           "kind": "object",
           "doc": "the whole Size: JSON, @file or - for stdin"
         },
         {
           "flag": "input-w",
           "arg": "input.w",
-          "type": "Int!",
+          "type": "Int",
           "kind": "int",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "input-h",
           "arg": "input.h",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "input-unit",
           "arg": "input.unit",
           "type": "String",
           "kind": "string",
-          "doc": "(default cm)",
-          "default": "cm"
+          "default": "cm",
+          "doc": "(default cm)"
         },
         {
           "flag": "input-at",
@@ -2273,11 +3207,25 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2293,29 +3241,39 @@
       "operation": "posInt",
       "summary": "Run the pos int query",
       "positional": [
-        {
-          "word": "I",
-          "flag": "i",
-          "arg": "i",
-          "type": "Int!",
-          "required": true
-        }
+        "i"
       ],
       "flags": [
         {
           "flag": "i",
           "arg": "i",
-          "type": "Int!",
+          "type": "Int",
           "kind": "int",
-          "doc": "(required: the word I or this flag)"
+          "required": true,
+          "doc": "(required: the word I or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2331,13 +3289,7 @@
       "operation": "posInts",
       "summary": "Run the pos ints query",
       "positional": [
-        {
-          "word": "REST",
-          "flag": "rest",
-          "arg": "rest",
-          "type": "[Int!]",
-          "list": true
-        }
+        "rest"
       ],
       "flags": [
         {
@@ -2345,16 +3297,32 @@
           "arg": "rest",
           "type": "[Int!]",
           "kind": "int",
+          "list": true,
+          "listForm": "repeat the flag",
           "doc": "(the words REST or this flag, repeated)",
-          "repeat": true
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2373,18 +3341,32 @@
         {
           "flag": "j",
           "arg": "j",
-          "type": "JSON!",
+          "type": "JSON",
           "kind": "json",
-          "doc": "(required) JSON, @file or - for stdin",
-          "required": true
+          "required": true,
+          "doc": "(required) JSON, @file or - for stdin"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2400,45 +3382,51 @@
       "operation": "posList",
       "summary": "Run the pos list query",
       "positional": [
-        {
-          "word": "FIRST",
-          "flag": "first",
-          "arg": "first",
-          "type": "String!",
-          "required": true
-        },
-        {
-          "word": "REST",
-          "flag": "rest",
-          "arg": "rest",
-          "type": "[String!]!",
-          "required": true,
-          "list": true
-        }
+        "first",
+        "rest"
       ],
       "flags": [
         {
           "flag": "first",
           "arg": "first",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required: the word FIRST or this flag)"
+          "required": true,
+          "doc": "(required: the word FIRST or this flag)",
+          "positional": 1
         },
         {
           "flag": "rest",
           "arg": "rest",
-          "type": "[String!]!",
+          "type": "[String!]",
           "kind": "string",
+          "list": true,
+          "required": true,
+          "listForm": "repeat the flag",
           "doc": "(required: the words REST or this flag, repeated)",
-          "repeat": true
+          "positional": 2
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2454,18 +3442,8 @@
       "operation": "posOpt",
       "summary": "Run the pos opt query",
       "positional": [
-        {
-          "word": "A",
-          "flag": "a",
-          "arg": "a",
-          "type": "String"
-        },
-        {
-          "word": "B",
-          "flag": "b",
-          "arg": "b",
-          "type": "String"
-        }
+        "a",
+        "b"
       ],
       "flags": [
         {
@@ -2473,22 +3451,38 @@
           "arg": "a",
           "type": "String",
           "kind": "string",
-          "doc": "(the word A or this flag)"
+          "doc": "(the word A or this flag)",
+          "positional": 1
         },
         {
           "flag": "b",
           "arg": "b",
           "type": "String",
           "kind": "string",
-          "doc": "(the word B or this flag)"
+          "doc": "(the word B or this flag)",
+          "positional": 2
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2504,29 +3498,39 @@
       "operation": "posStr",
       "summary": "Run the pos str query",
       "positional": [
-        {
-          "word": "S",
-          "flag": "s",
-          "arg": "s",
-          "type": "String!",
-          "required": true
-        }
+        "s"
       ],
       "flags": [
         {
           "flag": "s",
           "arg": "s",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required: the word S or this flag)"
+          "required": true,
+          "doc": "(required: the word S or this flag)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2542,29 +3546,39 @@
       "operation": "posTime",
       "summary": "Run the pos time query",
       "positional": [
-        {
-          "word": "T",
-          "flag": "t",
-          "arg": "t",
-          "type": "DateTime!",
-          "required": true
-        }
+        "t"
       ],
       "flags": [
         {
           "flag": "t",
           "arg": "t",
-          "type": "DateTime!",
+          "type": "DateTime",
           "kind": "time",
-          "doc": "(required: the word T or this flag) a time (RFC 3339), a day or an age (7d)"
+          "required": true,
+          "doc": "(required: the word T or this flag) a time (RFC 3339), a day or an age (7d)",
+          "positional": 1
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2583,7 +3597,7 @@
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "Thing!",
+          "type": "Thing",
           "kind": "object",
           "doc": "the whole Thing: JSON, @file or - for stdin"
         },
@@ -2591,57 +3605,53 @@
           "flag": "input-s",
           "arg": "input.s",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "input-sd",
           "arg": "input.sd",
           "type": "String",
           "kind": "string",
-          "doc": "(default dflt)",
-          "default": "dflt"
+          "default": "dflt",
+          "doc": "(default dflt)"
         },
         {
           "flag": "input-ident",
           "arg": "input.ident",
           "type": "ID",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "input-i",
           "arg": "input.i",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "input-f",
           "arg": "input.f",
           "type": "Float",
-          "kind": "float",
-          "doc": ""
+          "kind": "float"
         },
         {
           "flag": "input-b",
           "arg": "input.b",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--input-b=false"
         },
         {
           "flag": "input-e",
           "arg": "input.e",
           "type": "Color",
           "kind": "enum",
-          "doc": "one of RED|GREEN|BLUE|deep_blue",
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
-          ]
+          ],
+          "doc": "one of RED|GREEN|BLUE|deep_blue"
         },
         {
           "flag": "input-t",
@@ -2661,15 +3671,13 @@
           "flag": "input-big",
           "arg": "input.big",
           "type": "BigInt",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "input-dec",
           "arg": "input.dec",
           "type": "Decimal",
-          "kind": "float",
-          "doc": ""
+          "kind": "float"
         },
         {
           "flag": "input-j",
@@ -2682,100 +3690,110 @@
           "flag": "input-slug",
           "arg": "input.slug",
           "type": "Slug",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "input-ss",
           "arg": "input.ss",
           "type": "[String!]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "input-sn",
           "arg": "input.sn",
           "type": "[String]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "input-ii",
           "arg": "input.ii",
           "type": "[Int!]",
           "kind": "int",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "input-ff",
           "arg": "input.ff",
           "type": "[Float!]",
           "kind": "float",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "input-bb",
           "arg": "input.bb",
           "type": "[Boolean!]",
           "kind": "bool",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "input-ee",
           "arg": "input.ee",
           "type": "[Color!]",
           "kind": "enum",
-          "doc": "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)",
-          "repeat": true,
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas",
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
-          ]
+          ],
+          "doc": "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)"
         },
         {
           "flag": "input-ids",
           "arg": "input.ids",
           "type": "[ID!]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "input-tt",
           "arg": "input.tt",
           "type": "[DateTime!]",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d) (repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a time (RFC 3339), a day or an age (7d) (repeat it)"
         },
         {
           "flag": "input-dd",
           "arg": "input.dd",
           "type": "[Date!]",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d) (repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a day (YYYY-MM-DD) or an age (7d) (repeat it)"
         },
         {
           "flag": "input-bigs",
           "arg": "input.bigs",
           "type": "[BigInt!]",
           "kind": "int",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "input-jj",
           "arg": "input.jj",
           "type": "[JSON]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -2783,6 +3801,7 @@
           "arg": "input.grid",
           "type": "[[Int!]!]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -2790,6 +3809,7 @@
           "arg": "input.sgrid",
           "type": "[[String]]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -2797,6 +3817,7 @@
           "arg": "input.egrid",
           "type": "[[Color!]!]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -2809,7 +3830,7 @@
         {
           "flag": "input-size-w",
           "arg": "input.size.w",
-          "type": "Int!",
+          "type": "Int",
           "kind": "int",
           "doc": "(required with another field of size)"
         },
@@ -2817,16 +3838,15 @@
           "flag": "input-size-h",
           "arg": "input.size.h",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "input-size-unit",
           "arg": "input.size.unit",
           "type": "String",
           "kind": "string",
-          "doc": "(default cm)",
-          "default": "cm"
+          "default": "cm",
+          "doc": "(default cm)"
         },
         {
           "flag": "input-size-at",
@@ -2840,8 +3860,9 @@
           "arg": "input.sizes",
           "type": "[Size!]",
           "kind": "object",
-          "doc": "a Size (must hold w): JSON, @file or - for stdin (repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a Size (must hold w): JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "input-next-json",
@@ -2854,57 +3875,53 @@
           "flag": "input-next-s",
           "arg": "input.next.s",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "input-next-sd",
           "arg": "input.next.sd",
           "type": "String",
           "kind": "string",
-          "doc": "(default dflt)",
-          "default": "dflt"
+          "default": "dflt",
+          "doc": "(default dflt)"
         },
         {
           "flag": "input-next-ident",
           "arg": "input.next.ident",
           "type": "ID",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "input-next-i",
           "arg": "input.next.i",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "input-next-f",
           "arg": "input.next.f",
           "type": "Float",
-          "kind": "float",
-          "doc": ""
+          "kind": "float"
         },
         {
           "flag": "input-next-b",
           "arg": "input.next.b",
           "type": "Boolean",
           "kind": "bool",
-          "doc": ""
+          "falseForm": "--input-next-b=false"
         },
         {
           "flag": "input-next-e",
           "arg": "input.next.e",
           "type": "Color",
           "kind": "enum",
-          "doc": "one of RED|GREEN|BLUE|deep_blue",
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
-          ]
+          ],
+          "doc": "one of RED|GREEN|BLUE|deep_blue"
         },
         {
           "flag": "input-next-t",
@@ -2924,15 +3941,13 @@
           "flag": "input-next-big",
           "arg": "input.next.big",
           "type": "BigInt",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "input-next-dec",
           "arg": "input.next.dec",
           "type": "Decimal",
-          "kind": "float",
-          "doc": ""
+          "kind": "float"
         },
         {
           "flag": "input-next-j",
@@ -2945,100 +3960,110 @@
           "flag": "input-next-slug",
           "arg": "input.next.slug",
           "type": "Slug",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         },
         {
           "flag": "input-next-ss",
           "arg": "input.next.ss",
           "type": "[String!]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "input-next-sn",
           "arg": "input.next.sn",
           "type": "[String]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "input-next-ii",
           "arg": "input.next.ii",
           "type": "[Int!]",
           "kind": "int",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "input-next-ff",
           "arg": "input.next.ff",
           "type": "[Float!]",
           "kind": "float",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "input-next-bb",
           "arg": "input.next.bb",
           "type": "[Boolean!]",
           "kind": "bool",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "input-next-ee",
           "arg": "input.next.ee",
           "type": "[Color!]",
           "kind": "enum",
-          "doc": "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)",
-          "repeat": true,
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas",
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
-          ]
+          ],
+          "doc": "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)"
         },
         {
           "flag": "input-next-ids",
           "arg": "input.next.ids",
           "type": "[ID!]",
           "kind": "string",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "input-next-tt",
           "arg": "input.next.tt",
           "type": "[DateTime!]",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d) (repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a time (RFC 3339), a day or an age (7d) (repeat it)"
         },
         {
           "flag": "input-next-dd",
           "arg": "input.next.dd",
           "type": "[Date!]",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d) (repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a day (YYYY-MM-DD) or an age (7d) (repeat it)"
         },
         {
           "flag": "input-next-bigs",
           "arg": "input.next.bigs",
           "type": "[BigInt!]",
           "kind": "int",
-          "doc": "(repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
         },
         {
           "flag": "input-next-jj",
           "arg": "input.next.jj",
           "type": "[JSON]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -3046,6 +4071,7 @@
           "arg": "input.next.grid",
           "type": "[[Int!]!]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -3053,6 +4079,7 @@
           "arg": "input.next.sgrid",
           "type": "[[String]]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -3060,6 +4087,7 @@
           "arg": "input.next.egrid",
           "type": "[[Color!]!]",
           "kind": "json",
+          "list": true,
           "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
@@ -3074,8 +4102,9 @@
           "arg": "input.next.sizes",
           "type": "[Size!]",
           "kind": "object",
-          "doc": "a Size (must hold w): JSON, @file or - for stdin (repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a Size (must hold w): JSON, @file or - for stdin (repeat it)"
         },
         {
           "flag": "input-next-next-json",
@@ -3086,13 +4115,33 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3100,14 +4149,38 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "PRICE",
-          "BIG",
-          "AT",
-          "DAY",
-          "ACTIVE",
-          "META"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          },
+          {
+            "title": "DAY",
+            "path": ".day"
+          },
+          {
+            "title": "ACTIVE",
+            "path": ".active"
+          },
+          {
+            "title": "META",
+            "path": ".meta"
+          }
         ]
       },
       "returns": "Item"
@@ -3121,19 +4194,34 @@
         {
           "flag": "inputs",
           "arg": "inputs",
-          "type": "[Size!]!",
+          "type": "[Size!]",
           "kind": "object",
-          "doc": "(required) a Size (must hold w): JSON, @file or - for stdin (repeat it)",
+          "list": true,
           "required": true,
-          "repeat": true
+          "listForm": "repeat the flag",
+          "doc": "(required) a Size (must hold w): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3152,18 +4240,33 @@
         {
           "flag": "m",
           "arg": "m",
-          "type": "[[Size!]!]!",
+          "type": "[[Size!]!]",
           "kind": "json",
-          "doc": "(required) the whole list as JSON, @file or - for stdin",
-          "required": true
+          "list": true,
+          "required": true,
+          "doc": "(required) the whole list as JSON, @file or - for stdin"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3189,7 +4292,7 @@
         {
           "flag": "input-w",
           "arg": "input.w",
-          "type": "Int!",
+          "type": "Int",
           "kind": "int",
           "doc": "(required with another field of input)"
         },
@@ -3197,16 +4300,15 @@
           "flag": "input-h",
           "arg": "input.h",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "input-unit",
           "arg": "input.unit",
           "type": "String",
           "kind": "string",
-          "doc": "(default cm)",
-          "default": "cm"
+          "default": "cm",
+          "doc": "(default cm)"
         },
         {
           "flag": "input-at",
@@ -3220,16 +4322,31 @@
           "arg": "inputs",
           "type": "[Size!]",
           "kind": "object",
-          "doc": "a Size (must hold w): JSON, @file or - for stdin (repeat it)",
-          "repeat": true
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "a Size (must hold w): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3248,77 +4365,76 @@
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "ReqThing!",
+          "type": "ReqThing",
           "kind": "object",
           "doc": "the whole ReqThing: JSON, @file or - for stdin"
         },
         {
           "flag": "input-name",
           "arg": "input.name",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "input-ident",
           "arg": "input.ident",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "input-n",
           "arg": "input.n",
-          "type": "Int!",
+          "type": "Int",
           "kind": "int",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "input-c",
           "arg": "input.c",
-          "type": "Color!",
+          "type": "Color",
           "kind": "enum",
-          "doc": "(required) one of RED|GREEN|BLUE|deep_blue",
           "required": true,
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
-          ]
+          ],
+          "doc": "(required) one of RED|GREEN|BLUE|deep_blue"
         },
         {
           "flag": "input-size-json",
           "arg": "input.size",
-          "type": "Size!",
+          "type": "Size",
           "kind": "object",
           "doc": "the whole Size: JSON, @file or - for stdin"
         },
         {
           "flag": "input-size-w",
           "arg": "input.size.w",
-          "type": "Int!",
+          "type": "Int",
           "kind": "int",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "input-size-h",
           "arg": "input.size.h",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "input-size-unit",
           "arg": "input.size.unit",
           "type": "String",
           "kind": "string",
-          "doc": "(default cm)",
-          "default": "cm"
+          "default": "cm",
+          "doc": "(default cm)"
         },
         {
           "flag": "input-size-at",
@@ -3330,29 +4446,50 @@
         {
           "flag": "input-tags",
           "arg": "input.tags",
-          "type": "[String!]!",
+          "type": "[String!]",
           "kind": "string",
-          "doc": "(required) (repeat it)",
+          "list": true,
           "required": true,
-          "repeat": true
+          "listForm": "repeat the flag",
+          "doc": "(required) (repeat it)"
         },
         {
           "flag": "input-note",
           "arg": "input.note",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(default none)",
-          "default": "none"
+          "default": "none",
+          "doc": "(default none)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3360,14 +4497,38 @@
           "yaml"
         ],
         "columns": [
-          "ID",
-          "NAME",
-          "PRICE",
-          "BIG",
-          "AT",
-          "DAY",
-          "ACTIVE",
-          "META"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          },
+          {
+            "title": "DAY",
+            "path": ".day"
+          },
+          {
+            "title": "ACTIVE",
+            "path": ".active"
+          },
+          {
+            "title": "META",
+            "path": ".meta"
+          }
         ]
       },
       "returns": "Item"
@@ -3396,27 +4557,51 @@
           "flag": "last",
           "arg": "last",
           "type": "Int",
-          "kind": "int",
-          "doc": ""
+          "kind": "int"
         },
         {
           "flag": "before",
           "arg": "before",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "ids",
@@ -3426,19 +4611,45 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "PRICE",
-          "BIG",
-          "AT",
-          "DAY",
-          "ACTIVE",
-          "META"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          },
+          {
+            "title": "DAY",
+            "path": ".day"
+          },
+          {
+            "title": "ACTIVE",
+            "path": ".active"
+          },
+          {
+            "title": "META",
+            "path": ".meta"
+          }
         ]
       },
       "paging": {
         "style": "relay",
-        "items": "nodes",
+        "limit": "first",
+        "cursor": "after",
+        "items": ".nodes",
         "pageSize": 10,
         "maxItems": 50
       },
@@ -3466,15 +4677,41 @@
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "all",
-        "limit",
-        "dry-run",
-        "no-headers"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3483,21 +4720,47 @@
         ],
         "terminal": "table",
         "columns": [
-          "ID",
-          "NAME",
-          "PRICE",
-          "BIG",
-          "AT",
-          "DAY",
-          "ACTIVE",
-          "META"
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          },
+          {
+            "title": "BIG",
+            "path": ".big"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          },
+          {
+            "title": "DAY",
+            "path": ".day"
+          },
+          {
+            "title": "ACTIVE",
+            "path": ".active"
+          },
+          {
+            "title": "META",
+            "path": ".meta"
+          }
         ]
       },
       "paging": {
         "style": "relay",
-        "items": "edges.node",
-        "pageSize": 10,
+        "limit": "first",
+        "cursor": "after",
+        "items": ".edges[].node",
         "max": 20,
+        "pageSize": 10,
         "maxItems": 50
       },
       "returns": "ItemConn!"
@@ -3511,90 +4774,107 @@
         {
           "flag": "s",
           "arg": "s",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "ident",
           "arg": "ident",
-          "type": "ID!",
+          "type": "ID",
           "kind": "string",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "i",
           "arg": "i",
-          "type": "Int!",
+          "type": "Int",
           "kind": "int",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "f",
           "arg": "f",
-          "type": "Float!",
+          "type": "Float",
           "kind": "float",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "doc": "(required)"
         },
         {
           "flag": "b",
           "arg": "b",
-          "type": "Boolean!",
+          "type": "Boolean",
           "kind": "bool",
-          "doc": "(required)",
-          "required": true
+          "required": true,
+          "falseForm": "--b=false",
+          "doc": "(required)"
         },
         {
           "flag": "e",
           "arg": "e",
-          "type": "Color!",
+          "type": "Color",
           "kind": "enum",
-          "doc": "(required) one of RED|GREEN|BLUE|deep_blue",
           "required": true,
           "choices": [
             "RED",
             "GREEN",
             "BLUE",
             "deep_blue"
-          ]
+          ],
+          "doc": "(required) one of RED|GREEN|BLUE|deep_blue"
         },
         {
           "flag": "t",
           "arg": "t",
-          "type": "DateTime!",
+          "type": "DateTime",
           "kind": "time",
-          "doc": "(required) a time (RFC 3339), a day or an age (7d)",
-          "required": true
+          "required": true,
+          "doc": "(required) a time (RFC 3339), a day or an age (7d)"
         },
         {
           "flag": "ss",
           "arg": "ss",
-          "type": "[String!]!",
+          "type": "[String!]",
           "kind": "string",
-          "doc": "(required) (repeat it)",
+          "list": true,
           "required": true,
-          "repeat": true
+          "listForm": "repeat the flag",
+          "doc": "(required) (repeat it)"
         },
         {
           "flag": "ii",
           "arg": "ii",
-          "type": "[Int!]!",
+          "type": "[Int!]",
           "kind": "int",
-          "doc": "(required) (repeat it)",
+          "list": true,
           "required": true,
-          "repeat": true
+          "listForm": "repeat the flag",
+          "doc": "(required) (repeat it)"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3611,11 +4891,25 @@
       "summary": "Run the str query",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3632,11 +4926,25 @@
       "summary": "List strs",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3656,26 +4964,39 @@
         {
           "flag": "body",
           "arg": "body",
-          "type": "String!",
+          "type": "String",
           "kind": "string",
-          "doc": "(required) a file, or - for stdin",
           "required": true,
-          "file": true
+          "file": true,
+          "doc": "(required) a file, or - for stdin"
         },
         {
           "flag": "other",
           "arg": "other",
           "type": "String",
-          "kind": "string",
-          "doc": ""
+          "kind": "string"
         }
       ],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3692,11 +5013,25 @@
       "summary": "List times",
       "flags": [],
       "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "dry-run"
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
       ],
+      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3773,67 +5108,27 @@
       "deep_blue"
     ]
   },
-  "exitCodes": [
-    {
-      "exit": 0,
-      "name": "ok"
-    },
-    {
-      "exit": 1,
-      "name": "api_error"
-    },
-    {
-      "exit": 2,
-      "name": "usage"
-    },
-    {
-      "exit": 3,
-      "name": "unauthenticated"
-    },
-    {
-      "exit": 4,
-      "name": "forbidden"
-    },
-    {
-      "exit": 5,
-      "name": "not_found"
-    },
-    {
-      "exit": 6,
-      "name": "conflict"
-    },
-    {
-      "exit": 7,
-      "name": "rate_limited"
-    },
-    {
-      "exit": 8,
-      "name": "unavailable"
-    },
-    {
-      "exit": 9,
-      "name": "schema_mismatch"
-    },
-    {
-      "exit": 10,
-      "name": "confirmation_required"
-    },
-    {
-      "exit": 11,
-      "name": "partial",
-      "codes": [
-        "paging_loop",
-        "paging_cut",
-        "paging_capped"
-      ]
-    },
-    {
-      "exit": 12,
-      "name": "output_failed"
-    },
-    {
-      "exit": 130,
-      "name": "interrupted"
-    }
-  ]
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
 }

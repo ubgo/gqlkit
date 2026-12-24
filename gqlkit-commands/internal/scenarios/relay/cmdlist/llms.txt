@@ -62,11 +62,11 @@ Customer a create
 - `--phone` string
 - `--tags` string, a list: (repeat it)
 - `--default-address-json` object: the whole AddressInput: JSON, @file or - for stdin
-- `--default-address-line1` string: (required with another field of defaultAddress)
-- `--default-address-line2` string
-- `--default-address-city` string: (required with another field of defaultAddress)
-- `--default-address-country` string: (default US)
-- `--phrase-stdin` string, read from stdin, a terminal asks for it
+- `--line1` string: (required with another field of defaultAddress)
+- `--line2` string
+- `--city` string: (required with another field of defaultAddress)
+- `--country` string: (default US)
+- `--phrase-stdin` string, read from stdin
 
 Formats: json, table, yaml.
 
@@ -145,10 +145,10 @@ Customer an update
 - `--phone` string
 - `--tags` string, a list: (repeat it)
 - `--default-address-json` object: the whole AddressInput: JSON, @file or - for stdin
-- `--default-address-line1` string: (required with another field of defaultAddress)
-- `--default-address-line2` string
-- `--default-address-city` string: (required with another field of defaultAddress)
-- `--default-address-country` string: (default US)
+- `--line1` string: (required with another field of defaultAddress)
+- `--line2` string
+- `--city` string: (required with another field of defaultAddress)
+- `--country` string: (default US)
 
 Formats: json, table, yaml.
 
@@ -257,8 +257,8 @@ Product a create
 - `--title` string, required: (required)
 - `--vendor` string
 - `--price-json` object: the whole MoneyInput: JSON, @file or - for stdin
-- `--price-amount` string, required: (required)
-- `--price-currency` enum: one of USD|EUR|INR (default USD)
+- `--amount` string, required: (required)
+- `--currency` enum: one of USD|EUR|INR (default USD)
 - `--tags` string, a list: (repeat it; default [])
 - `--published-on` date: a day (YYYY-MM-DD) or an age (7d)
 - `--metadata` json: JSON, @file or - for stdin
@@ -347,8 +347,8 @@ Product an update
 - `--title` string, required: (required)
 - `--vendor` string
 - `--price-json` object: the whole MoneyInput: JSON, @file or - for stdin
-- `--price-amount` string, required: (required)
-- `--price-currency` enum: one of USD|EUR|INR (default USD)
+- `--amount` string, required: (required)
+- `--currency` enum: one of USD|EUR|INR (default USD)
 - `--tags` string, a list: (repeat it; default [])
 - `--published-on` date: a day (YYYY-MM-DD) or an age (7d)
 - `--metadata` json: JSON, @file or - for stdin
@@ -418,7 +418,7 @@ Webhook a create
 
 - `--topic` string, required: (required)
 - `--url` string, required: (required)
-- `--secret-stdin` string, read from stdin, a terminal asks for it
+- `--secret-stdin` string, read from stdin
 
 Formats: env, json, table, yaml.
 

@@ -106,7 +106,7 @@ func shipmentCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	inputHazardsFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "input-hazards", "of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)", HazardNone, HazardFlammable, HazardFragile))
 	inputGridFlag := commands.JSONFlag(cmd, "input-grid", "the whole list as JSON, @file or - for stdin")
 	inputSerialsFlag := commands.JSONFlag(cmd, "input-serials", "the whole list as JSON, @file or - for stdin")
-	inputAPIKeyFlag := commands.SecretFlag(cmd, "input-api-key", "")
+	inputAPIKeyFlag := commands.SecretFlag(cmd, "input-api-key", "").NotAsked()
 	inputNotesFlag := commands.JSONFlag(cmd, "input-notes", "JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
