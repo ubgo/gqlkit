@@ -1,6 +1,6 @@
 # Values the app gives
 
-Most APIs want a workspace or project id with every call, and nobody wants to type it. A **fill** gives such an argument from your own Go: a hook names a function, the generator adds it to the struct `Code` with the argument's exact type, and the command calls it right before the request. The code on this page is the `widgets` app in [`examples/commands/custom/`](../../examples/commands/custom/README.md).
+Most APIs want a workspace or project id with every call. A **fill** gives such an argument from your own Go: a hook names a function, the generator adds it to the struct `Code` with the argument's exact type, and the command calls it right before the request. The code on this page is the `widgets` app in [`examples/commands/custom/`](../../examples/commands/custom/README.md).
 
 ## Contents
 
@@ -24,7 +24,7 @@ Most APIs want a workspace or project id with every call, and nobody wants to ty
 | The app, when it runs: a setting, an environment variable, a lookup | `m.Fill` or `m.FillAll` | a call of your function, no flag |
 | The app, but the person may choose another | `m.Fill`, and set `c.Arg("environmentId").Flag = "environment"` after it | a flag; without it your function is called |
 
-`Set` and `Default` are read once, when the code is generated. An age (`7d`) is refused there, since it would be the day of the generation for ever.
+`Set` and `Default` are read once, when the code is generated. An age (`7d`) is refused there.
 
 ## Step 1 — Name the function in a hook
 
@@ -49,7 +49,7 @@ func fills(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=553d81 -->
 
-`FillAll` fills an argument on every command that has it, `Fill` on one command; call `FillAll` first and then `Fill` where a command differs. A field of an input object is named by its path: `m.Fill(c, "input.workspaceId", "WorkspaceID")`. One function may serve many arguments, as long as they have one type.
+`FillAll` fills an argument on every command that has it, `Fill` on one command; call `FillAll` first and then `Fill` where a command differs. A field of an input object is named by its path: `m.Fill(c, "input.workspaceId", "WorkspaceID")`. One function may serve many arguments of one type.
 
 `go run ./gen` then writes the field, with the commands it serves:
 
@@ -65,7 +65,7 @@ type Code struct {
 
 ## Step 2 — Write the function
 
-The order in which places are asked is yours, in plain Go:
+The order of the places asked is yours:
 
 <!-- ds:block id=custom-workspaceid-v4vahuf8 -->
 **app.workspaceID** · [`examples/commands/custom/fills.go:14-23`](../../examples/commands/custom/fills.go#L14-L23)
@@ -86,9 +86,9 @@ func (a *app) workspaceID(c *commands.Ctx) (commands.ID, error) {
 
 Give it to `Mount` in `cmdlist.Code{WorkspaceID: a.workspaceID, ...}`. A function of the wrong type does not compile; one that is missing is refused when the app starts, by name.
 
-When there is no value, return `commands.ErrNotSet` (or, for an optional list or JSON, nil): an optional argument is then not sent, a required one is exit 2. Wrap it to say what to do: `fmt.Errorf("pass --workspace: %w", commands.ErrNotSet)`. An empty text means the same. Any other error ends the run before anything is sent, and so does "no value" where a lookup of the function had failed (not found is no failure): an app that drops the error gets no list without its scope.
+When there is no value, return `commands.ErrNotSet` (or, for an optional list or JSON, nil): an optional argument is then not sent, a required one is exit 2. Wrap it to say what to do: `fmt.Errorf("pass --workspace: %w", commands.ErrNotSet)`. An empty text means the same. Any other error ends the run before anything is sent, and so does "no value" after a lookup that failed (not found is no failure).
 
-A value is held to what a typed one is: the values of an enum, a hook's `Choices`, the form of a time. Another is exit 2, and nothing is sent.
+A value is checked as a typed one is: an enum's values, a hook's `Choices`, the form of a time.
 
 ## Step 3 — Ask the API for a value
 

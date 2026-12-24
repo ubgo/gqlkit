@@ -110,7 +110,7 @@ A hook gets the `*Model`: the list of commands with every field open, `m.Schema`
 | `Confirm` | Ask first: `Message`, `If`, `With` ([Step 6 of the hooks guide](hooks.md#step-6--ask-before-data-is-lost)). |
 | `Output` | [Columns and formats](output.md). |
 | `Secrets` | `SecretsShow` for a command that is there to print its secrets. |
-| `Sensitive` | Its answer holds secrets on purpose: `Request.Sensitive` tells your Sender not to log it. |
+| `Sensitive` | Its answer holds a secret no field is marked for: `Request.Sensitive` tells your Sender not to log it. |
 | `NoFlags` | Flags of the library it does not take. |
 | `Custom` | [Go of the app](#commands-written-in-go) around it (`ModeWrap`) or instead of a request (`ModeAdd`). |
 | `Kind`, `Field`, `Returns`, `List`, `Document`, `Selection`, `Paging` | Written by the generator, for hooks and tests to read. |

@@ -280,10 +280,10 @@ func TestShellWords(t *testing.T) {
 // the runner says itself stays.
 func TestSameOnEveryGo(t *testing.T) {
 	for text, want := range map[string]string{
-		`{"message":"--f is not JSON: unexpected end of JSON input","exit":2}`:                        `{"message":"--f is not JSON: «why»","exit":2}`,
-		`{"message":"--f is not JSON: invalid character '\"' after x","exit":2}`:                      `{"message":"--f is not JSON: «why»","exit":2}`,
+		`{"message":"--f is not JSON: unexpected end of JSON input","exit":2}`:                            `{"message":"--f is not JSON: «why»","exit":2}`,
+		`{"message":"--f is not JSON: invalid character '\"' after x","exit":2}`:                          `{"message":"--f is not JSON: «why»","exit":2}`,
 		`{"message":"a value of the app is no JSON: json: error for type json.RawMessage: EOF","exit":1}`: `{"message":"a value of the app is no JSON: «why»","exit":1}`,
-		`{"message":"--f is not JSON: there is more after the JSON value","exit":2}`:                  `{"message":"--f is not JSON: there is more after the JSON value","exit":2}`,
+		`{"message":"--f is not JSON: there is more after the JSON value","exit":2}`:                      `{"message":"--f is not JSON: there is more after the JSON value","exit":2}`,
 	} {
 		if got := sameOnEveryGo(text); got != want || sameOnEveryGo(got) != want {
 			t.Errorf("%s\ngives %s\nwant  %s", text, got, want)

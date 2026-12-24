@@ -507,6 +507,40 @@ $ vault run -p web
   request 1 variables: {"slug":"web"}
   request 2 variables: {"environmentId":"e1","projectId":"p_web"}
 
+## P1: a program has the terminal, and its end is the run's
+$ vault run -p web -- sh -c 'test -t 0 && test -t 1 && echo $LOG_LEVEL:; read x; echo got $x; exit 7'
+on a real terminal, typed: "word\r"
+exit: 7
+stdout:
+  | info:
+  | word
+  | got word
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"web"}
+request 2: query($projectId: ID!, $environmentId: ID!) { exportVariables(projectId: $projectId, environmentId: $environmentId) { key value secret } }
+  variables: {"environmentId":"e1","projectId":"p_web"}
+
+## P1: Ctrl-C is the program's
+$ vault run -p web -- sh -c 'trap "echo cleaned; exit 9" INT; echo ready:; while :; do sleep 0.05; done'
+on a real terminal, typed: "\x03"
+exit: 9
+stdout:
+  | ready:
+  | ^Ccleaned
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"web"}
+request 2: query($projectId: ID!, $environmentId: ID!) { exportVariables(projectId: $projectId, environmentId: $environmentId) { key value secret } }
+  variables: {"environmentId":"e1","projectId":"p_web"}
+
+## P1: nobody types, and it ends
+$ vault run -p web -- sh -c 'exit 7'
+on a real terminal, typed: ""
+exit: 7
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"web"}
+request 2: query($projectId: ID!, $environmentId: ID!) { exportVariables(projectId: $projectId, environmentId: $environmentId) { key value secret } }
+  variables: {"environmentId":"e1","projectId":"p_web"}
+
 ## no program
 $ vault run -p web
 + 

@@ -45,6 +45,7 @@ Why: an author of hooks finds a mistake when the code is generated, not when som
 
 ### Fixed
 
+- A fill hands the check of its argument to the library where the Go type does not say it all, so a value outside an enum or a hook's `Choices`, or a time that is none, is exit 2 and not sent.
 - Help, `describe` and `llms.txt` say what a command does: `@file` or `-` alone for JSON that can hold a secret, `-o json` only where that flag is, what a pipe gets where a command has a default format, UTC and full times for days, the API's own text of a page limit, the whole path in "another field of input.style", and that a bare group runs its list.
 - `describe --json` gives a `--<name>-stdin` flag as the switch it is, with `stdin` and `requiredWithoutTerminal`, and `requiredWhen` for a field its object needs.
 - The usage line of a command that runs a program has `[flags]` before `--`. An argument called `_` has the flag `--arg`, or `--arg-json` for an object.

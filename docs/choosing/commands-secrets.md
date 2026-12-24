@@ -34,7 +34,7 @@ Every failure leaves through one place, which replaces the run's secrets: secret
 ## What is not hidden
 
 - **What your own code prints.** A `commands.Secret` protects itself: printed, logged or encoded it reads `[redacted]`. The string `Reveal` gives does not.
-- **What your Sender logs.** `Request.Variables` hold real values. Log the command and the document, and no answer where `Request.Sensitive` is true.
+- **What your Sender logs.** `Request.Variables` hold real values. Log the command and the document, and no answer where `Request.Sensitive` is true: that is every one that may hold a secret field, masked or not.
 - **A field you did not mark**, unless its name is that of one you did: then the generation fails until `m.Secrets.Public` or `Fields` names it too. Go through the schema once for passwords, tokens, keys and links that sign in, and hold the list in [a test on the model](../commands/hooks.md#when-a-hook-is-wrong).
 
 ## Masked too much

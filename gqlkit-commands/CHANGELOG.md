@@ -34,6 +34,12 @@ Why: the runner read a command list at run time and settled there what its setti
 - The runner's flags stand after the command's words, as before: `acme --json todo list` is exit 2.
 - `describe --json` has another shape: `describe --json COMMAND` gives a list of one under `commands` and not `command`, `exitCodes` is a list of `{exit, name, codes}`, the runner's flags are `runnerFlags`, words are objects, and `values`, `custom` and a flag's `except` are gone. [Every key](../docs/commands/upgrading.md#what-people-and-scripts-notice).
 
+- After `Ctx.Confirm` without a yes no change is sent, and `Do` gives that error back. An app that asks an optional question first and goes on without its yes sends nothing; ask what the change itself needs last.
+- A command in Go that drops the error of a change ends with it (exit 0 before). One the app looks at with `errors.As`, or that is followed by a change that succeeds, does not count.
+- `App.Execute` runs an App once; a second call is refused, since the flags of the first, a `--yes` too, were still set. Mount one for each run.
+- `Request.Sensitive` is true for every request whose answer may hold a secret field, masked or not. It was true for the commands a hook calls `Sensitive` alone.
+- `Secret.IsZero` is gone: `omitzero` read an empty secret as none.
+
 What the types cannot catch: every `ID` is one Go type; a handler that reads a flag and ignores it.
 
 [Move from v0.1.2](../docs/commands/upgrading.md) has every step, before and after.
@@ -56,6 +62,11 @@ Why: a program that reads a command line needs to know what it takes, what it se
 
 ### Fixed
 
+- A program a command runs (`Passthrough`) has the real stdin and stdout, so it has the terminal, and the run ends when it ends. It hung on an open stdin, and `psql` or a shell could not work. Ctrl-C is that program's, and the run ends as it does (Linux and macOS; elsewhere it still ends both).
+- An empty `Secret` that is there is sent by `Do` and printed by `Print`. A change that cleared a password left the old one and said it worked.
+- A `Secret` whose reading failed cannot be sent; the empty text was.
+- "No value" from a function of `Code` whose own lookup failed is that failure. A list lost its scope and showed every workspace, exit 0.
+- What a function of `Code` gives for an argument is checked as a typed value is: the values of an enum, a hook's `Choices`, the form of a time, also in lists and objects. It was sent as it came.
 - An error of the server that quotes a big secret whole is printed at once. Hiding it took the square of its length: 1 MB was not done after two minutes.
 - `api graphql` tells a public field from a secret one of the same name by its type, as `--select` does; a note's `value` was masked beside a variable's. It is safe since the generator wants a word about every such field ([changelog](../gqlkit/CHANGELOG.md)).
 - The shell offers the choices of a word (`user roles ada <Tab>`), as it does those of its flag, and `describe <Tab>` the names of commands and groups, one word at a time. `CompleteWords` is what the generated code calls.
