@@ -1,6 +1,8 @@
 package commands
 
 import (
+	"errors"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -8,6 +10,7 @@ import (
 	"github.com/spf13/pflag"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/gqlerror"
 	"github.com/vektah/gqlparser/v2/parser"
 )
 
@@ -107,13 +110,16 @@ func (a *App) apiCommand() *cobra.Command {
 	a.Output(cmd, OutputSpec{Secrets: len(a.set.Secrets) > 0, Formats: []Format{JSON, Table(), YAML}})
 	a.DryRun(cmd)
 	a.Run(cmd, func(c *Ctx, _ []string) error {
+		if file.text == "-" && secret.given {
+			return usage("--file and --var-stdin both read stdin; give the document another way")
+		}
 		doc, err := c.rawDocument(query, file)
 		if err != nil {
 			return err
 		}
 		q, err := parser.ParseQuery(&ast.Source{Input: doc})
 		if err != nil {
-			return usage("the document cannot be read: %v", err)
+			return usage("the document cannot be read: %s", documentFault(err, file.given))
 		}
 		if len(q.Operations) != 1 {
 			return usage("the document holds %d operations, and a request is one", len(q.Operations))
@@ -130,6 +136,20 @@ func (a *App) apiCommand() *cobra.Command {
 	})
 	api.AddCommand(cmd)
 	return api
+}
+
+// documentFault is why a document does not parse. One from a file or stdin may
+// hold a secret, which the parser's message would quote: then it is the place
+// alone.
+func documentFault(err error, hidden bool) string {
+	var at *gqlerror.Error
+	if !hidden {
+		return err.Error()
+	}
+	if errors.As(err, &at) && len(at.Locations) > 0 {
+		return fmt.Sprintf("a mistake at line %d, column %d", at.Locations[0].Line, at.Locations[0].Column)
+	}
+	return "it is no GraphQL"
 }
 
 func (c *Ctx) rawDocument(query, file ownFlag) (string, error) {

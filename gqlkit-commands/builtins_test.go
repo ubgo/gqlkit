@@ -55,3 +55,18 @@ func TestJQOnATerminal(t *testing.T) {
 		}
 	}
 }
+
+// A document from stdin or a file may hold a secret: no error quotes it, and
+// stdin has one reader.
+func TestRawDocumentIsNotQuoted(t *testing.T) {
+	t.Parallel()
+	for line, says := range map[string]string{
+		"api graphql --file - --var-stdin v": "both read stdin",
+		"api graphql --file -":               "line 1, column 1",
+	} {
+		s := &session{t: t, stdin: strings.NewReader("zz7 zz7")}
+		if code := s.run(strings.Fields(line)...); code != 2 || strings.Contains(s.stderr.String(), "zz7") || !strings.Contains(s.failure().Message, says) {
+			t.Errorf("%s: exit %d: %s", line, code, s.stderr.String())
+		}
+	}
+}
