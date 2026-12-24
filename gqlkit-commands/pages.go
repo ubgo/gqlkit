@@ -92,7 +92,7 @@ func (p OffsetPages) pager() pages {
 				return nil, ended, err
 			}
 			next := *at + rows
-			total, err := wholeAt(page, p.Total)
+			total, err := countAt(page, p.Total)
 			switch {
 			case err != nil:
 				return nil, ended, err
@@ -143,7 +143,7 @@ func (p NumberPages) pager() pages {
 			if err != nil {
 				return nil, ended, err
 			}
-			total, err := wholeAt(page, p.TotalPages)
+			total, err := countAt(page, p.TotalPages)
 			if err != nil {
 				return nil, ended, err
 			}
@@ -188,6 +188,14 @@ func boolAt(page any, path string) (*bool, error) {
 	}
 }
 
+// countAt is the count a page gives at a path, nil where the pager names none.
+func countAt(page any, path string) (*int, error) {
+	if path == "" {
+		return nil, nil
+	}
+	return wholeAt(page, path)
+}
+
 func wholeAt(page any, path string) (*int, error) {
 	v := output.At(page, path)
 	if v == nil {
@@ -195,9 +203,6 @@ func wholeAt(page any, path string) (*int, error) {
 	}
 	n, err := readInt(output.Text(v))
 	if err != nil {
-		if _, isPage := v.(*output.Object); isPage && path == "" {
-			return nil, nil
-		}
 		return nil, wrongPage(path, "a whole number")
 	}
 	return &n, nil
@@ -228,10 +233,14 @@ func Pages[V, R any](c *Ctx, _ *Output, op *Operation[V, R], vars V, p Pager, re
 	if err != nil {
 		return err
 	}
+	pages := p.pager()
+	if err := pages.sized(sent); err != nil {
+		return err
+	}
 	if !limited && !all {
 		return c.runOnce(&o, sent, reflect.TypeFor[R]())
 	}
-	w := &walk{c: c, op: &o, answer: reflect.TypeFor[R](), pages: p.pager(), vars: sent, limited: limited, seen: map[string]bool{}}
+	w := &walk{c: c, op: &o, answer: reflect.TypeFor[R](), pages: pages, vars: sent, limited: limited, seen: map[string]bool{}}
 	w.most = w.maxItems
 	if limited {
 		w.most = limit
@@ -240,6 +249,19 @@ func Pages[V, R any](c *Ctx, _ *Output, op *Operation[V, R], vars V, p Pager, re
 		return err
 	}
 	return w.run()
+}
+
+// sized refuses a page size no page can have, on one request too: the server
+// would answer it with nothing, or with a page of its own size.
+func (p pages) sized(vars map[string]any) error {
+	given := valueAt(vars, p.limitVar)
+	if p.limitVar == "" || given == nil {
+		return nil
+	}
+	if size, err := readInt(output.Text(given)); err != nil || size < 1 {
+		return usage("the page size (%s) must be 1 or more", p.limitVar)
+	}
+	return nil
 }
 
 // walk is one run through the pages.
@@ -290,11 +312,7 @@ func (w *walk) begin() error {
 		w.size = 0
 	}
 	if given != nil && w.limitVar != "" {
-		size, err := readInt(output.Text(given))
-		if err != nil || size < 1 {
-			return usage("the page size (%s) must be 1 or more", w.limitVar)
-		}
-		w.size = size
+		w.size, _ = readInt(output.Text(given)) // sized has read it
 	}
 	if w.max > 0 {
 		w.size = min(w.size, w.max)
