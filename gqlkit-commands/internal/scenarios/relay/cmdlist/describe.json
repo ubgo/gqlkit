@@ -116,7 +116,7 @@
           "arg": "expiresAt",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (from the app when left out)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (from the app when left out)"
         }
       ],
       "filled": [
@@ -172,7 +172,7 @@
           "arg": "input",
           "type": "CustomerInput!",
           "kind": "object",
-          "doc": "the whole CustomerInput: JSON, @file or - for stdin",
+          "doc": "the whole CustomerInput: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -217,7 +217,8 @@
           "arg": "input.defaultAddress.line1",
           "type": "String!",
           "kind": "string",
-          "doc": "(required with another field of defaultAddress)"
+          "doc": "(required with another field of input.defaultAddress)",
+          "requiredWhen": "input.defaultAddress"
         },
         {
           "flag": "line2",
@@ -231,7 +232,8 @@
           "arg": "input.defaultAddress.city",
           "type": "String!",
           "kind": "string",
-          "doc": "(required with another field of defaultAddress)"
+          "doc": "(required with another field of input.defaultAddress)",
+          "requiredWhen": "input.defaultAddress"
         },
         {
           "flag": "country",
@@ -245,9 +247,10 @@
           "flag": "phrase-stdin",
           "arg": "input.phrase",
           "type": "String",
-          "kind": "string",
+          "kind": "bool",
           "doc": "",
-          "secret": true
+          "secret": true,
+          "stdin": "string"
         }
       ],
       "runnerFlags": [
@@ -645,7 +648,8 @@
           "arg": "input.defaultAddress.line1",
           "type": "String!",
           "kind": "string",
-          "doc": "(required with another field of defaultAddress)"
+          "doc": "(required with another field of input.defaultAddress)",
+          "requiredWhen": "input.defaultAddress"
         },
         {
           "flag": "line2",
@@ -659,7 +663,8 @@
           "arg": "input.defaultAddress.city",
           "type": "String!",
           "kind": "string",
-          "doc": "(required with another field of defaultAddress)"
+          "doc": "(required with another field of input.defaultAddress)",
+          "requiredWhen": "input.defaultAddress"
         },
         {
           "flag": "country",
@@ -853,7 +858,7 @@
           "arg": "filter.createdAfter",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "customer-id",
@@ -1039,7 +1044,7 @@
           "arg": "filter.createdAfter",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "customer-id",
@@ -1231,7 +1236,7 @@
           "arg": "input.publishedOn",
           "type": "Date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "metadata",
@@ -1545,7 +1550,7 @@
           "arg": "on",
           "type": "Date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -1647,7 +1652,7 @@
           "arg": "input.publishedOn",
           "type": "Date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "metadata",
@@ -1712,7 +1717,7 @@
           "arg": "on",
           "type": "Date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -1966,9 +1971,10 @@
           "flag": "secret-stdin",
           "arg": "secret",
           "type": "String",
-          "kind": "string",
+          "kind": "bool",
           "doc": "",
-          "secret": true
+          "secret": true,
+          "stdin": "string"
         }
       ],
       "runnerFlags": [

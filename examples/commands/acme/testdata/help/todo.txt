@@ -1,5 +1,7 @@
 Commands for todo
 
+Alone it runs `acme todo list`.
+
 Usage:
   acme todo [flags]
   acme todo [command]

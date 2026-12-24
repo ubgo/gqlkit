@@ -11,6 +11,7 @@ import (
 func treeGroup(app *commands.App, code Code) *cobra.Command {
 	group := treeListCommand(app, code)
 	group.Use, group.Short = "tree", "Commands for tree"
+	group.Long = "Commands for tree\n\nAlone it runs `orchard tree list`."
 	group.AddCommand(
 		treeListCommand(app, code),
 	)

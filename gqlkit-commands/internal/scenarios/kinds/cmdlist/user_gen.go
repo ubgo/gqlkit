@@ -11,6 +11,7 @@ import (
 func userGroup(app *commands.App, code Code) *cobra.Command {
 	group := userListCommand(app, code)
 	group.Use, group.Short = "user", "Commands for user"
+	group.Long = "Commands for user\n\nAlone it runs `kinds user list`."
 	group.AddCommand(
 		userImportCommand(app, code),
 		userListCommand(app, code),

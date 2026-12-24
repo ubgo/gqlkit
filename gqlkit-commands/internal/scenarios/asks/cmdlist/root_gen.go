@@ -20,7 +20,7 @@ func keepCommand(app *commands.App, _ Code) *cobra.Command {
 	phraseFlag := commands.SecretFlag(cmd, "phrase", "(required)")
 	bodyFlag := commands.FileFlag(cmd, "body", "a file, or - for stdin")
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it)"))
-	inJSONFlag := commands.JSONFlag(cmd, "in-json", "the whole In: JSON, @file or - for stdin").Secrets("pin")
+	inJSONFlag := commands.JSONFlag(cmd, "in-json", "the whole In: @file or - for stdin, since it can hold a secret").Secrets("pin")
 	titleFlag := commands.StringFlag(cmd, "title", "")
 	noteFlag := commands.StringFlag(cmd, "note", "")
 	pinFlag := commands.SecretFlag(cmd, "pin", "")
@@ -346,7 +346,7 @@ func tuneCommand(app *commands.App, _ Code) *cobra.Command {
 	nameFlag := commands.StringFlag(cmd, "name", "(default d, or none once another field of in is given)")
 	scopeJSONFlag := commands.JSONFlag(cmd, "scope-json", "the whole Scope: JSON, @file or - for stdin (default {\"wide\":false}, which any field flag replaces)")
 	orgFlag := commands.IDFlag(cmd, "org", "")
-	wideFlag := commands.BoolFlag(cmd, "wide", "(default false, or true once another field of scope is given)")
+	wideFlag := commands.BoolFlag(cmd, "wide", "(default false, or true once another field of in.scope is given)")
 	nFlag := commands.IntFlag(cmd, "n", "(default 5, or 1 once another field of in is given)")
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{

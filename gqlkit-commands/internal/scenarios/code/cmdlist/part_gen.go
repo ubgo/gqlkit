@@ -11,6 +11,7 @@ import (
 func partGroup(app *commands.App, code Code) *cobra.Command {
 	group := partListCommand(app, code)
 	group.Use, group.Short, group.Aliases = "part", "Commands for part", []string{"p"}
+	group.Long = "Commands for part\n\nAlone it runs `code part list`."
 	group.AddCommand(
 		partListCommand(app, code),
 	)

@@ -26,7 +26,7 @@ var CertificateSetOp = &commands.Operation[CertificateSetVars, bool]{
 func certificateSetCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "set", Short: "Set a certificate", Args: commands.Words(0)}
 	projectIDFlag := commands.IDFlag(cmd, "project-id", "(from the app when left out)")
-	tlsJSONFlag := commands.JSONFlag(cmd, "tls-json", "the whole TLSInput: JSON, @file or - for stdin").Secrets("key")
+	tlsJSONFlag := commands.JSONFlag(cmd, "tls-json", "the whole TLSInput: @file or - for stdin, since it can hold a secret").Secrets("key")
 	certFlag := commands.FileFlag(cmd, "cert", "(required) a file, or - for stdin")
 	keyFlag := commands.SecretFlag(cmd, "key", "(required)")
 	out := app.Output(cmd, commands.OutputSpec{

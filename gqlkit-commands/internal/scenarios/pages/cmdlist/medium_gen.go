@@ -11,6 +11,7 @@ import (
 func mediumGroup(app *commands.App, code Code) *cobra.Command {
 	group := mediumListCommand(app, code)
 	group.Use, group.Short = "medium", "Commands for medium"
+	group.Long = "Commands for medium\n\nAlone it runs `pages medium list`."
 	group.AddCommand(
 		mediumListCommand(app, code),
 	)

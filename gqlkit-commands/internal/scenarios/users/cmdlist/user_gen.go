@@ -11,6 +11,7 @@ import (
 func userGroup(app *commands.App, code Code) *cobra.Command {
 	group := userListCommand(app, code)
 	group.Use, group.Short = "user", "Read and change users"
+	group.Long = "Read and change users\n\nAlone it runs `acme user list`."
 	group.AddCommand(
 		userCreateCommand(app, code),
 		userDeleteCommand(app, code),
@@ -39,7 +40,7 @@ var UserCreateOp = &commands.Operation[UserCreateVars, UserCreateResult]{
 
 func userCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "create", Short: "Create a user.", Args: commands.Words(0)}
-	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole CreateUserInput: JSON, @file or - for stdin").Secrets("phrase")
+	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole CreateUserInput: @file or - for stdin, since it can hold a secret").Secrets("phrase")
 	nameFlag := commands.StringFlag(cmd, "name", "(required) The user's name.")
 	emailFlag := commands.StringFlag(cmd, "email", "Where mail goes.")
 	phraseFlag := commands.SecretFlag(cmd, "phrase", "(required) The first phrase.")
@@ -212,11 +213,11 @@ var UserListOp = &commands.Operation[UserListVars, UserListResult]{
 
 func userListCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "List users, a page at a time.", Args: commands.Words(0)}
-	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages; one page without it (default 20)")
+	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages; one page without it (default 20). The API's own limit: Most users per page.")
 	allFlag := commands.AllFlag(cmd, app)
 	offsetFlag := commands.IntFlag(cmd, "offset", "Skip this many users.")
 	roleFlag := commands.EnumFlag(cmd, "role", "Only this role. one of ADMIN|MEMBER|VIEWER", RoleAdmin, RoleMember, RoleViewer)
-	sinceFlag := commands.TimeFlag(cmd, "since", "Only users created after this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	sinceFlag := commands.TimeFlag(cmd, "since", "Only users created after this time. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{

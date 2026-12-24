@@ -92,10 +92,7 @@ func (p *plan) addedFunction(f *goFile, c *commandspec.Command, words []customWo
 	}
 	if x.Passthrough {
 		args = fmt.Sprintf("commands.WordsThenCommand(%d)", len(words))
-		if len(x.Flags) > 0 {
-			use += " [flags]"
-		}
-		use += " -- COMMAND..."
+		use += " [flags] -- COMMAND..." // cobra would put them last, where they are the program's
 	}
 	f.p("func %s(app *commands.App, code Code) *cobra.Command {", p.funcs[c])
 	p.cobraCommand(f, c, use, args)

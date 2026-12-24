@@ -21,7 +21,7 @@ func actCommand(app *commands.App, code Code) *cobra.Command {
 	idFlag := commands.IDFlag(cmd, "id", "")
 	nFlag := commands.IntFlag(cmd, "n", "(default 5)")
 	levelFlag := commands.EnumFlag(cmd, "level", "one of LOW|HIGH (default HIGH)", LevelLow, LevelHigh)
-	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it)"))
 	looseFlag := commands.StringFlag(cmd, "loose", "")
 	app.Asks(cmd)
@@ -82,7 +82,7 @@ func actOnCommand(app *commands.App, code Code) *cobra.Command {
 	idFlag := commands.IDFlag(cmd, "id", "")
 	nFlag := commands.IntFlag(cmd, "n", "(default 5)")
 	levelFlag := commands.EnumFlag(cmd, "level", "one of LOW|HIGH (default HIGH)", LevelLow, LevelHigh)
-	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it)"))
 	looseFlag := commands.StringFlag(cmd, "loose", "")
 	app.Asks(cmd)
@@ -238,13 +238,13 @@ var EchoOp = &commands.Operation[EchoVars, *string]{
 func echoCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "echo", Short: "Run the echo query", Args: commands.Words(0)}
 	modeFlag := commands.EnumFlag(cmd, "mode", "one of Merge|replace", "Merge", "replace")
-	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
-	onFlag := commands.DateFlag(cmd, "on", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
+	onFlag := commands.DateFlag(cmd, "on", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	kindFlag := commands.EnumFlag(cmd, "kind", "one of BIG|small|Small", KindBig, KindSmall, Kind_Small)
 	kindsFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "kinds", "of BIG|small|Small (repeat it, or split at commas)", KindBig, KindSmall, Kind_Small))
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it)"))
 	nsFlag := commands.Repeat(commands.IntFlag(cmd, "ns", "(repeat it)"))
-	timesFlag := commands.Repeat(commands.TimeFlag(cmd, "times", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"))
+	timesFlag := commands.Repeat(commands.TimeFlag(cmd, "times", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)"))
 	nFlag := commands.IntFlag(cmd, "n", "")
 	priceFlag := commands.FloatFlag(cmd, "price", "")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -827,7 +827,7 @@ var UnderOp = &commands.Operation[UnderVars, *string]{
 
 func underCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "under", Short: "Run the under query", Args: commands.Words(0)}
-	jsonFlag := commands.JSONFlag(cmd, "_-json", "the whole Place: JSON, @file or - for stdin")
+	argJSONFlag := commands.JSONFlag(cmd, "arg-json", "the whole Place: JSON, @file or - for stdin")
 	zipFlag := commands.StringFlag(cmd, "zip", "")
 	noteFlag := commands.StringFlag(cmd, "note", "")
 	looseFlag := commands.StringFlag(cmd, "loose", "")
@@ -842,7 +842,7 @@ func underCommand(app *commands.App, _ Code) *cobra.Command {
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
 		var vars UnderVars
-		xObject, err := jsonFlag.Object("_")
+		xObject, err := argJSONFlag.Object("_")
 		if err != nil {
 			return err
 		}

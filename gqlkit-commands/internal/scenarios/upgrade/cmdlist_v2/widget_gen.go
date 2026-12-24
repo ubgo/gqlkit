@@ -11,6 +11,7 @@ import (
 func widgetGroup(app *commands.App, code Code) *cobra.Command {
 	group := widgetListCommand(app, code)
 	group.Use, group.Short = "widget", "Commands for widget"
+	group.Long = "Commands for widget\n\nAlone it runs `gizmo widget list`."
 	group.AddCommand(
 		widgetCreateCommand(app, code),
 		widgetGetCommand(app, code),

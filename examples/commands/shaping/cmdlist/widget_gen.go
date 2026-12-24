@@ -11,6 +11,7 @@ import (
 func widgetGroup(app *commands.App, code Code) *cobra.Command {
 	group := widgetLsCommand(app, code)
 	group.Use, group.Short, group.Aliases = "widget", "List, read and change widgets", []string{"w"}
+	group.Long = "List, read and change widgets\n\nAlone it runs `shop widget ls`."
 	group.AddCommand(
 		widgetArchiveCommand(app, code),
 		widgetCountCommand(app, code),
@@ -113,8 +114,8 @@ func widgetCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "Labels to find the widget by. (repeat it)"))
 	priceCentsFlag := commands.IntFlag(cmd, "price-cents", "(required) Price in cents.")
 	sizeJSONFlag := commands.JSONFlag(cmd, "size-json", "the whole SizeInput: JSON, @file or - for stdin")
-	widthFlag := commands.IntFlag(cmd, "width", "Width in millimetres. (required with another field of size)")
-	heightFlag := commands.IntFlag(cmd, "height", "Height in millimetres. (required with another field of size)")
+	widthFlag := commands.IntFlag(cmd, "width", "Width in millimetres. (required with another field of input.size)")
+	heightFlag := commands.IntFlag(cmd, "height", "Height in millimetres. (required with another field of input.size)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{

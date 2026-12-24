@@ -11,6 +11,7 @@ import (
 func targetGroup(app *commands.App, code Code) *cobra.Command {
 	group := targetListCommand(app, code)
 	group.Use, group.Short, group.Aliases = "target", "Commands for target", []string{"tg"}
+	group.Long = "Commands for target\n\nAlone it runs `obs target list`."
 	group.AddCommand(
 		targetCreateCommand(app, code),
 		targetDeleteCommand(app, code),

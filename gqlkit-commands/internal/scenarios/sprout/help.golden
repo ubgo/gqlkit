@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## sprout
 The sprout app
@@ -30,6 +29,7 @@ Sends any document through the app's sign-in and error mapping. It asks nothing:
 
 ## sprout bed
 Commands for bed
+Alone it runs `sprout bed list`.
 Available Commands:
   empty  Empty a bed.
   list  List beds.
@@ -57,6 +57,7 @@ Describe the commands for programs and agents
 
 ## sprout device
 Commands for device
+Alone it runs `sprout device list`.
 Available Commands:
   list  List devices.
   pair  Pair a device.
@@ -74,6 +75,7 @@ Pair a device.
 
 ## sprout plant
 Commands for plant
+Alone it runs `sprout plant list`.
 Available Commands:
   count  How many plants there are.
   create  Add a plant.
@@ -96,14 +98,14 @@ How many plants there are.
 Add a plant.
   --bed-id string
   --count int
-  --harvest-on time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --harvest-on time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --height number
   --input-json json  the whole NewPlant: JSON, @file or - for stdin
   --labels string  (repeat it)
   --meta json  JSON, @file or - for stdin
   --name string  (required)
   --organic
-  --planted-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --planted-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --price string
   --status string  one of SEEDLING|GROWING|READY|SOLD (default SEEDLING)
   + --dry-run --jq --json --no-headers --output --select
@@ -150,13 +152,14 @@ Read a device's temperatures.
   sprout reading list DEVICE_ID [flags]
   --device-id string  (required: the word DEVICE_ID or this flag)
   --min number
-  --on time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
-  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  --until time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --on time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --since time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --until time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --dry-run --jq --json --no-headers --output --select
 
 ## sprout setting
 Commands for setting
+Alone it runs `sprout setting list`.
 Available Commands:
   export  Export settings with their values.
   list  List settings.

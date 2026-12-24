@@ -267,7 +267,7 @@ func curBeforeCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "cur-before", Short: "Get a cur before", Args: commands.Words(0)}
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
 	allFlag := commands.AllFlag(cmd, app)
-	beforeFlag := commands.StringFlag(cmd, "before", "start after this cursor")
+	beforeFlag := commands.StringFlag(cmd, "before", "start before this cursor")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{

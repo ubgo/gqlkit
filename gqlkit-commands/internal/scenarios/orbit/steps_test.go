@@ -38,8 +38,8 @@ func orbitFindings() []h.Step {
 		h.Ln("F12: the page says both", "describe --llms").Exits(0).Shows("in a pipe one JSON item per line, on a terminal or with --jq one list"),
 
 		h.Ln("F13: the condition of an optional object's field, help", "connection create --help").Exits(0).
-			Shows("--private-key", "required with another field of auth.tls"),
-		h.Ln("F13: in describe", "describe --json connection create").Exits(0).Shows("required with another field of auth.tls"),
+			Shows("--private-key", "required with another field of input.auth.tls"),
+		h.Ln("F13: in describe", "describe --json connection create").Exits(0).Shows("required with another field of input.auth.tls"),
 		h.Ln("F13: without tls it works", "connection create --name pg --url u --user app --pin-stdin").Input("«pin»").Exits(0).Sends(`"name":"pg"`),
 
 		h.Ln("F16: a schema default in help", "person invite --help").Exits(0).Shows("MEMBER"),

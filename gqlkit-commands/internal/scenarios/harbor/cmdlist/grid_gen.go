@@ -11,6 +11,7 @@ import (
 func gridGroup(app *commands.App, code Code) *cobra.Command {
 	group := gridListCommand(app, code)
 	group.Use, group.Short = "grid", "Commands for grid"
+	group.Long = "Commands for grid\n\nAlone it runs `harbor grid list`."
 	group.AddCommand(
 		gridListCommand(app, code),
 	)

@@ -11,6 +11,7 @@ import (
 func settingGroup(app *commands.App, code Code) *cobra.Command {
 	group := settingListCommand(app, code)
 	group.Use, group.Short = "setting", "Commands for setting"
+	group.Long = "Commands for setting\n\nAlone it runs `obs setting list`."
 	group.AddCommand(
 		settingDeleteCommand(app, code),
 		settingListCommand(app, code),

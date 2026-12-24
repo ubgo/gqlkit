@@ -37,7 +37,7 @@ func tellsNames() []h.Step {
 	return []h.Step{
 		h.Ln("K29: -o is the value's where it is read", "drop --id 1 -o json").Exits(0).Sends(`{"id":"1","org":"json"}`),
 		h.Ln("K29: and the runner's elsewhere", "widget --id 1 -o yaml").Exits(0).Shows("id: id-1\n"),
-		h.Ln("K29: help tells the two", "").Exits(0).Each(h.V("drop --help").Shows("-o, --org string").Never("-o, --output"), h.V("widget --help").Shows("-o, --output string")),
+		h.Ln("K29: help tells the two", "").Exits(0).Each(h.V("drop --help").Shows("-o, --org string").Never("-o, --output", "-o json"), h.V("widget --help").Shows("-o, --output string")),
 		h.Ln("K29: as does llms.txt", "describe --llms").Exits(0).Never("`--json` is the API's argument"),
 		h.Ln("K29: a value's --json", "labels").Exits(0).Each(h.V("--json x").Sends(`"format":"x"`), h.V("-o json").Prints("1\n")),
 	}

@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## obs
 The obs app
@@ -57,6 +56,7 @@ Import a catalog file.
 
 ## obs credential
 Commands for credential
+Alone it runs `obs credential list`.
 Available Commands:
   create  Create a credential.
   list  Credentials.
@@ -67,7 +67,7 @@ Available Commands:
 ## obs credential create
 Create a credential.
   obs credential create LABEL [flags]
-  --expires-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --expires-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --label string  (required: the word LABEL or this flag)
   + --dry-run --jq --json --no-headers --output --select --show-secrets
 
@@ -106,6 +106,7 @@ Fails with a code.
 
 ## obs frame
 Commands for frame
+Alone it runs `obs frame list`.
 Available Commands:
   list  Frames taken.
   tag  Store metadata.
@@ -127,6 +128,7 @@ Store metadata.
 
 ## obs log
 Commands for log
+Alone it runs `obs log list`.
 Available Commands:
   list  Log lines.
   --limit int  the first N items, following the pages; one page without it (default 10)
@@ -141,13 +143,14 @@ Log lines.
 
 ## obs login
 Sign in a robot.
-  --input-json json  the whole LoginInput: «B16»
+  --input-json json  the whole LoginInput: @file or - for stdin, since it can hold a secret
   --pin-stdin  (required) (secret: read from stdin)
   --user string  (required)
   + --dry-run --jq --json --output
 
 ## obs night
 Commands for night
+Alone it runs `obs night list`.
 Available Commands:
   close  Close a night.
   get  Get a night
@@ -155,7 +158,7 @@ Available Commands:
   open  Open a night.
   --filter-json json  the whole NightFilter: JSON, @file or - for stdin
   --limit int
-  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --since time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --state string  one of PLANNED|OPEN|CLOSED
   + --dry-run --jq --json --no-headers --output --select --show-secrets --site
 
@@ -174,18 +177,19 @@ Get a night
 Nights of a site.
   --filter-json json  the whole NightFilter: JSON, @file or - for stdin
   --limit int
-  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --since time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --state string  one of PLANNED|OPEN|CLOSED
   + --dry-run --jq --json --no-headers --output --select --show-secrets --site
 
 ## obs night open
 Open a night.
   obs night open ID [flags]
-  --at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --dry-run --id --jq --json --no-headers --output --select --show-secrets
 
 ## obs person
 Commands for person
+Alone it runs `obs person list`.
 Available Commands:
   list  People of a site.
   + --dry-run --jq --json --no-headers --output --select --site
@@ -196,6 +200,7 @@ People of a site.
 
 ## obs proposal
 Commands for proposal
+Alone it runs `obs proposal list`.
 Available Commands:
   approve  Approve a proposal.
   list  Proposals by page.
@@ -239,8 +244,8 @@ Available Commands:
 
 ## obs report usage
 Hours per band.
-  --from time  (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  --to time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --from time  (required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --to time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --dry-run --jq --json --no-headers --output --select --site
 
 ## obs seeing
@@ -255,6 +260,7 @@ Matrix of seeing values.
 
 ## obs setting
 Commands for setting
+Alone it runs `obs setting list`.
 Available Commands:
   delete  Delete settings.
   list  Settings of a site.
@@ -302,6 +308,7 @@ Run stats
 
 ## obs target
 Commands for target
+Alone it runs `obs target list`.
 Aliases:
   target, tg
 Available Commands:
@@ -352,6 +359,7 @@ Update a target.
 
 ## obs telescope
 Commands for telescope
+Alone it runs `obs telescope list`.
 Aliases:
   telescope, scope, t
 Available Commands:

@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## db
 The db app
@@ -38,6 +37,7 @@ Describe the commands for programs and agents
 
 ## db events
 Commands for events
+Alone it runs `db events list`.
 Available Commands:
   delete-many Delete events
   get  Get an events by pk
@@ -70,6 +70,7 @@ List events
 
 ## db invoices
 Commands for invoices
+Alone it runs `db invoices list`.
 Available Commands:
   delete  Delete an invoices by pk
   delete-many Delete invoices
@@ -107,7 +108,7 @@ Get an invoices by pk
 
 ## db invoices insert
 Insert an invoices one
-  --object-due time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --object-due time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --object-json json  the whole invoices_insert_input: JSON, @file or - for stdin
   --object-lines json  JSON, @file or - for stdin
   --object-memo string
@@ -145,7 +146,7 @@ Update an invoices by pk
   --inc-total number
   --pk-columns-json json  the whole invoices_pk_columns_input: JSON, @file or - for stdin
   --pk-columns-number int  (required: the word PK_COLUMNS_NUMBER or this flag)
-  --set-due time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --set-due time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --set-json json  the whole invoices_set_input: JSON, @file or - for stdin
   --set-memo string
   --set-status string  one of draft|open|paid|void
@@ -156,7 +157,7 @@ Update an invoices by pk
 Update invoices
   --inc-json json  the whole invoices_inc_input: JSON, @file or - for stdin
   --inc-total number
-  --set-due time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --set-due time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --set-json json  the whole invoices_set_input: JSON, @file or - for stdin
   --set-memo string
   --set-status string  one of draft|open|paid|void
@@ -168,6 +169,7 @@ Update invoices
 
 ## db memberships
 Commands for memberships
+Alone it runs `db memberships list`.
 Available Commands:
   delete  Delete a memberships by pk
   delete-many Delete memberships
@@ -245,6 +247,7 @@ List search users
 
 ## db users
 Commands for users
+Alone it runs `db users list`.
 Available Commands:
   delete  Delete a users by pk
   delete-many Delete users
@@ -288,7 +291,7 @@ Insert a users one
   --object-email string
   --object-id string
   --object-invoices-json json  the whole invoices_arr_rel_insert_input (must hold data): JSON, @file or - for stdin
-  --object-json json  the whole users_insert_input: «B16»
+  --object-json json  the whole users_insert_input: @file or - for stdin, since it can hold a secret
   --object-login-count int
   --object-name string
   --object-settings json  JSON, @file or - for stdin
@@ -300,7 +303,7 @@ Insert a users one
 
 ## db users insert-many
 Insert users
-  --objects json  (required) a users_insert_input or a list of them: @file or - for stdin, it holds a secret (repeat it)
+  --objects json  (required) a users_insert_input or a list of them: @file or - for stdin, since it can hold a secret (repeat it)
   --on-conflict-constraint string  one of users_pkey|users_email_key (required with another field of on_conflict)
   --on-conflict-json json  the whole users_on_conflict: JSON, @file or - for stdin
   --on-conflict-update-columns string  of email|name|balance (repeat it, or split at commas; default [])

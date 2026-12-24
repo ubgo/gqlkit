@@ -11,6 +11,7 @@ import (
 func eventsGroup(app *commands.App, code Code) *cobra.Command {
 	group := eventsListCommand(app, code)
 	group.Use, group.Short = "events", "Commands for events"
+	group.Long = "Commands for events\n\nAlone it runs `db events list`."
 	group.AddCommand(
 		eventsDeleteManyCommand(app, code),
 		eventsGetCommand(app, code),

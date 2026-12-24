@@ -11,6 +11,7 @@ import (
 func productGroup(app *commands.App, code Code) *cobra.Command {
 	group := productListCommand(app, code)
 	group.Use, group.Short = "product", "Commands for product"
+	group.Long = "Commands for product\n\nAlone it runs `shop product list`."
 	group.AddCommand(
 		productListCommand(app, code),
 	)

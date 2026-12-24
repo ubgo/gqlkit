@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## orchard
 The orchard app
@@ -30,6 +29,7 @@ Available Commands:
 
 ## orchard access-key
 Commands for access-key
+Alone it runs `orchard access-key list`.
 Available Commands:
   create  Create an access key.
   list  List the access keys.
@@ -59,6 +59,7 @@ Sends any document through the app's sign-in and error mapping. It asks nothing:
 
 ## orchard contract
 Commands for contract
+Alone it runs `orchard contract list`.
 Available Commands:
   get  Get a contract.
   list  List the contracts.
@@ -91,6 +92,7 @@ The planting grid.
 
 ## orchard harvest
 Commands for harvest
+Alone it runs `orchard harvest list`.
 Available Commands:
   delete  Delete a harvest.
   list  List the harvests.
@@ -122,6 +124,7 @@ Run probe
 
 ## orchard reading
 Commands for reading
+Alone it runs `orchard reading list`.
 Available Commands:
   list  List the readings.
   -o, --output string  output format: count, dump, ids, json, table, tmpl, yaml
@@ -151,6 +154,7 @@ Search everything.
 
 ## orchard sensor
 Commands for sensor
+Alone it runs `orchard sensor list`.
 Available Commands:
   list  List the sensors.
   rotate  Set a sensor's key.
@@ -172,6 +176,7 @@ Set a sensor's key.
 
 ## orchard setting
 Commands for setting
+Alone it runs `orchard setting list`.
 Available Commands:
   export  Export the settings with their values.
   list  List the settings.
@@ -199,12 +204,13 @@ Set a setting.
 
 ## orchard stats
 Statistics of a time span.
-  --from time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  --to time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --from time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --to time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --dry-run --jq --json --no-headers --orchard-id --output --select
 
 ## orchard tag
 Commands for tag
+Alone it runs `orchard tag list`.
 Available Commands:
   list  List the tags.
   + --dry-run --jq --json --orchard-id --output
@@ -215,6 +221,7 @@ List the tags.
 
 ## orchard tree
 Commands for tree
+Alone it runs `orchard tree list`.
 Available Commands:
   card  Show a tree with its web address.
   count  Count the trees.
@@ -230,7 +237,7 @@ Available Commands:
 ## orchard tree card
 Show a tree with its web address.
   orchard tree card ID [flags]
-  + --dry-run --id --jq --json --no-headers --orchard-id --output --select --show-secrets
+  + --dry-run --id --jq --json --no-headers --orchard-id --output
 
 ## orchard tree count
 Count the trees.
@@ -255,7 +262,7 @@ Plant a tree.
   --name string  (required)
   --orchard-id string  (required)
   -o, --output string  output format: dump, json, table, yaml
-  --planted-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --planted-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --price number
   --species string  (required) one of APPLE|PEAR|PLUM|CHERRY
   --tags string  (repeat it)
@@ -273,6 +280,7 @@ Remove a tree.
 
 ## orchard vault-key
 Commands for vault-key
+Alone it runs `orchard vault-key list`.
 Available Commands:
   get  Get a vault key.
   list  List the vault keys.
@@ -328,6 +336,7 @@ Register a worker.
 -The planting grid.
 -  + --dry-run --jq --json --orchard-id --output
 +Commands for grid
++Alone it runs `orchard grid list`.
 +Available Commands:
 +  list  The planting grid.
 +  --orchard-id string  (required)

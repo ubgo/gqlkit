@@ -11,6 +11,7 @@ import (
 func deviceGroup(app *commands.App, code Code) *cobra.Command {
 	group := deviceListCommand(app, code)
 	group.Use, group.Short = "device", "Commands for device"
+	group.Long = "Commands for device\n\nAlone it runs `sprout device list`."
 	group.AddCommand(
 		deviceListCommand(app, code),
 		devicePairCommand(app, code),

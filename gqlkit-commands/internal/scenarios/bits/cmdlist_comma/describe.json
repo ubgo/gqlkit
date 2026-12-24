@@ -69,14 +69,14 @@
           "arg": "at",
           "type": "Time",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "on",
           "arg": "on",
           "type": "Day",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "kind",
@@ -124,7 +124,7 @@
           "arg": "times",
           "type": "[Time!]",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)",
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)",
           "repeat": true
         },
         {

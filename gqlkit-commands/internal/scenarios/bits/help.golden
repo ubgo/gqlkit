@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## bits
 The bits app
@@ -83,10 +82,10 @@ Run the echo query
   --mode string  one of Merge|replace
   --n int
   --ns int  (repeat it)
-  --on time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --on time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --price number
   --tags string  (repeat it)
-  --times time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+  --times time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
   + --at --dry-run --jq --json --output
 
 ## bits item
@@ -166,7 +165,7 @@ Show the sound
 
 ## bits under
 Run the under query
-  --_-json json  the whole Place: JSON, @file or - for stdin
+  --arg-json json  the whole Place: JSON, @file or - for stdin
   --zip string
   + --dry-run --jq --json --loose --note --output
 
@@ -184,14 +183,14 @@ Run the wipe mutation
 -  --mode string  one of Merge|replace
 -  --ns int  (repeat it)
 -  --tags string  (repeat it)
--  --times time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  --times time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 +  --mode string
 +  --ns int  (repeat it, or split at commas)
 +  --tags string  (repeat it, or split at commas)
-+  --times time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
++  --times time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
 
 # On many pages
-  --at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --dry-run  print the request and send nothing
   --jq string  jq expression over the answer
   --json  compact JSON (-o json on one line)

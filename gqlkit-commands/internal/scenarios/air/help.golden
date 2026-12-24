@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## air
 The air app
@@ -39,6 +38,7 @@ Describe the commands for programs and agents
 
 ## air episode
 Commands for episode
+Alone it runs `air episode list`.
 Available Commands:
   last  The last episode, if any.
   list  Episodes of a station.
@@ -85,7 +85,7 @@ Purge old episodes.
 
 ## air episode schedule
 Put an episode on air.
-  --day time  (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --day time  (required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --input-json json  the whole ScheduleInput: JSON, @file or - for stdin
   --minutes int  (default 30)
   --priority string  one of LOW|NORMAL|HIGH (default NORMAL)
@@ -119,7 +119,7 @@ A network by id.
 
 ## air network link
 Sign in to a partner.
-  --login-json json  the whole Login: «B16»
+  --login-json json  the whole Login: @file or - for stdin, since it can hold a secret
   --note string
   --phrase-stdin  (required) (secret: read from stdin)
   --user string  (required)
@@ -132,6 +132,7 @@ Airtime left in a season.
 
 ## air show
 Commands for show
+Alone it runs `air show list`.
 Available Commands:
   copy  Copy a show from one station to another.
   create  Create a show.
@@ -205,6 +206,7 @@ Change a show.
 
 ## air station
 Commands for station
+Alone it runs `air station list`.
 Available Commands:
   get  A station by its slug.
   import  Send a playlist file.
@@ -239,7 +241,7 @@ Stations of a network.
 ## air station mute
 Mute or unmute.
   --muted  (default true)
-  --until time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --until time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --dry-run --jq --json --output --station-id
 
 ## air station set-key
@@ -249,7 +251,7 @@ Set the stream key of a station.
 
 ## air station stats
 Listener numbers of a station.
-  --day time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --day time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --genres string  of NEWS|JAZZ|ROCK|TALK (repeat it, or split at commas)
   --ids string  (repeat it)
   --live
@@ -272,6 +274,6 @@ Print the network and the station
   --no-headers  tables without a header row
   --select string  GraphQL selection that replaces the default
   --show-secrets  print secret fields unmasked
-  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --since time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --station-id string  (from the app when left out)
   -o, --output string  output format: json, table, yaml

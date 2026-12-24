@@ -16,7 +16,7 @@ var LoginOp = &commands.Operation[LoginVars, string]{
 
 func loginCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "login", Short: "Sign in a robot.", Args: commands.Words(0)}
-	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole LoginInput: JSON, @file or - for stdin").Secrets("pin")
+	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole LoginInput: @file or - for stdin, since it can hold a secret").Secrets("pin")
 	userFlag := commands.StringFlag(cmd, "user", "(required)")
 	pinFlag := commands.SecretFlag(cmd, "pin", "(required)")
 	out := app.Output(cmd, commands.OutputSpec{

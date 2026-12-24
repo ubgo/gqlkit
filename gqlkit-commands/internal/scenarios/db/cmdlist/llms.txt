@@ -78,6 +78,8 @@ List events
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
+--limit: the first N items, following the pages; one page without it (default 20)
+
 Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
@@ -136,7 +138,7 @@ Insert an invoices one
 - `--object-user-id` string
 - `--object-status` enum: one of draft|open|paid|void
 - `--object-total` float
-- `--object-due` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--object-due` date: a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--object-lines` json: JSON, @file or - for stdin
 - `--object-memo` string
 
@@ -204,7 +206,7 @@ Update an invoices by pk
 - `--set-json` object: the whole invoices_set_input: JSON, @file or - for stdin
 - `--set-status` enum: one of draft|open|paid|void
 - `--set-total` float
-- `--set-due` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--set-due` date: a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--set-memo` string
 - `--inc-json` object: the whole invoices_inc_input: JSON, @file or - for stdin
 - `--inc-total` float
@@ -229,7 +231,7 @@ Update invoices
 - `--set-json` object: the whole invoices_set_input: JSON, @file or - for stdin
 - `--set-status` enum: one of draft|open|paid|void
 - `--set-total` float
-- `--set-due` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--set-due` date: a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--set-memo` string
 - `--inc-json` object: the whole invoices_inc_input: JSON, @file or - for stdin
 - `--inc-total` float
@@ -404,14 +406,14 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 
 Insert a users one
 
-- `--object-json` object: the whole users_insert_input: JSON, @file or - for stdin
+- `--object-json` object: the whole users_insert_input: @file or - for stdin, since it can hold a secret
 - `--object-id` string
 - `--object-email` string
 - `--object-name` string
 - `--object-balance` float
 - `--object-login-count` int
 - `--object-settings` json: JSON, @file or - for stdin
-- `--object-api-key-stdin` string, read from stdin, a terminal asks for it
+- `--object-api-key-stdin` switch, reads a string from stdin
 - `--object-invoices-json` object: the whole invoices_arr_rel_insert_input (must hold data): JSON, @file or - for stdin
 - `--on-conflict-json` object: the whole users_on_conflict: JSON, @file or - for stdin
 - `--on-conflict-constraint` enum: one of users_pkey|users_email_key (required with another field of on_conflict)
@@ -426,7 +428,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 
 Insert users
 
-- `--objects` object, a list, required: (required) a users_insert_input or a list of them: @file or - for stdin, it holds a secret (repeat it)
+- `--objects` object, a list, required: (required) a users_insert_input or a list of them: @file or - for stdin, since it can hold a secret (repeat it)
 - `--on-conflict-json` object: the whole users_on_conflict: JSON, @file or - for stdin
 - `--on-conflict-constraint` enum: one of users_pkey|users_email_key (required with another field of on_conflict)
 - `--on-conflict-update-columns` enum, a list: of email|name|balance (repeat it, or split at commas; default [])

@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## custom
 Widgets of a workspace
@@ -40,7 +39,7 @@ Describe the commands for programs and agents
 
 ## custom exec
 Run a program with a widget's key in WIDGET_KEY
-  widgets exec ID -- COMMAND... [flags]
+  widgets exec ID [flags] -- COMMAND...
   + --yes
 
 ## custom whereami
@@ -49,6 +48,7 @@ Show the workspace and project in use
 
 ## custom widget
 Commands for widget
+Alone it runs `widgets widget list`.
 Available Commands:
   delete  Delete a widget.
   env  Print a widget's key as a line for the shell

@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## orbit
 The orbit app
@@ -67,28 +66,29 @@ Available Commands:
 
 ## orbit connection create
 Create a connection.
-  --auth-json json  the whole AuthInput: «B16»
-  --input-json json  the whole ConnectionInput: «B16»
+  --auth-json json  the whole AuthInput: @file or - for stdin, since it can hold a secret
+  --input-json json  the whole ConnectionInput: @file or - for stdin, since it can hold a secret
   --phrase-stdin  (secret: read from stdin)
-  --private-key-stdin  Private key of the client certificate. (required with another field of auth.tls) (secret: read from stdin)
+  --private-key-stdin  Private key of the client certificate. (required with another field of input.auth.tls) (secret: read from stdin)
   --server-name string
-  --tls-json json  the whole TlsInput: «B16»
+  --tls-json json  the whole TlsInput: @file or - for stdin, since it can hold a secret
   --user string  (required)
   + --dry-run --headers --jq --json --name --no-headers --output --pin-stdin --select --url
 
 ## orbit connection import
 Import a connection as one object.
-  --auth-json json  the whole AuthInput: «B16»
-  --input-json json  the whole ConnectionInput: «B16»
+  --auth-json json  the whole AuthInput: @file or - for stdin, since it can hold a secret
+  --input-json json  the whole ConnectionInput: @file or - for stdin, since it can hold a secret
   --phrase-stdin  (secret: read from stdin)
-  --private-key-stdin  Private key of the client certificate. (required with another field of auth.tls) (secret: read from stdin)
+  --private-key-stdin  Private key of the client certificate. (required with another field of input.auth.tls) (secret: read from stdin)
   --server-name string
-  --tls-json json  the whole TlsInput: «B16»
+  --tls-json json  the whole TlsInput: @file or - for stdin, since it can hold a secret
   --user string  (required)
   + --dry-run --headers --jq --json --name --no-headers --output --pin-stdin --select --url
 
 ## orbit credential
 Commands for credential
+Alone it runs `orbit credential list`.
 Available Commands:
   get  One credential.
   import  Import credentials as JSON.
@@ -154,6 +154,7 @@ Call project get and fail with its answer
 
 ## orbit project
 Commands for project
+Alone it runs `orbit project list`.
 Available Commands:
   delete  Delete a project and everything in it.
   get  One project by its slug.
@@ -202,6 +203,7 @@ Create an API token; its value is shown once.
 
 ## orbit variable
 Commands for variable
+Alone it runs `orbit variable list`.
 Available Commands:
   delete  Delete a variable of a project.
   export  Every variable of a project with its value, for a program.
@@ -244,7 +246,7 @@ The variables of a project, a page at a time.
 
 ## orbit variable set
 Set a variable of a project.
-  --input-json json  the whole VariableInput: «B16»
+  --input-json json  the whole VariableInput: @file or - for stdin, since it can hold a secret
   --value-stdin  (required) (secret: read from stdin)
   + --dry-run --environment --jq --json --key --no-headers --note --output --project --select --show-secrets --yes
 

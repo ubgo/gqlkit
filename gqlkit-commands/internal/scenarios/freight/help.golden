@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## freight
 The freight app
@@ -41,7 +40,7 @@ Sends any document through the app's sign-in and error mapping. It asks nothing:
 
 ## freight archive
 Run the archive mutation
-  --before time  (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --before time  (required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --older-than-days int  (default 30)
   + --assume-yes --filter --out --preview
 
@@ -70,6 +69,7 @@ Set a broker pin
 
 ## freight carrier
 Commands for carrier
+Alone it runs `freight carrier list`.
 Available Commands:
   list  List carriers
   + --assume-yes --filter --out --preview
@@ -165,6 +165,7 @@ Rotate a carrier key
 
 ## freight search
 Commands for search
+Alone it runs `freight search list`.
 Available Commands:
   list  List search results
   + --assume-yes --bare --fields --filter --out --preview --reveal --term
@@ -175,6 +176,7 @@ List search results
 
 ## freight shipment
 Shipments
+Alone it runs `freight shipment list`.
 Aliases:
   shipment, s, ship
 Available Commands:
@@ -201,7 +203,7 @@ Create a shipment
   --input-from-name string  (required)
   --input-grid json  the whole list as JSON, @file or - for stdin
   --input-hazards string  of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)
-  --input-json json  the whole ShipmentInput: «B16»
+  --input-json json  the whole ShipmentInput: @file or - for stdin, since it can hold a secret
   --input-notes json  JSON, @file or - for stdin
   --input-parcels json  (required) a ParcelInput or a list of them (must hold label, items): JSON, @file or - for stdin (repeat it)
   --input-reference string  (required)
@@ -231,6 +233,7 @@ Aliases:
 
 ## freight warehouse
 Warehouses
+Alone it runs `freight warehouse list`.
 Available Commands:
   list  List warehouses
   --limit int  the page size

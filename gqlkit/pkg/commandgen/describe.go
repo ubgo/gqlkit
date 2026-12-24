@@ -3,6 +3,7 @@ package commandgen
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -37,7 +38,9 @@ func (p *plan) describe() *about {
 		doc := runnerDocs[key]
 		if key == commandspec.FlagJSON {
 			doc = "compact JSON on one line"
-			if out, letter, on := commandspec.FlagFor(g.cfg.Flags, commandspec.FlagOutput); on && letter != "" {
+			if out, letter, on := commandspec.FlagFor(g.cfg.Flags, commandspec.FlagOutput); g.jsonWithoutOutput() {
+				// The page says it once for every command, and one has no such flag.
+			} else if on && letter != "" {
 				doc = "compact JSON (-" + letter + " json on one line)"
 			} else if on {
 				doc = "compact JSON (--" + out + " json on one line)"
@@ -103,6 +106,13 @@ func (p *plan) aboutTypes(d *about) {
 	}
 }
 
+// jsonWithoutOutput is whether a command has --json and no --output.
+func (g *generator) jsonWithoutOutput() bool {
+	return slices.ContainsFunc(g.list.Commands, func(c *commandspec.Command) bool {
+		return !c.Hidden && g.runnerName(c, commandspec.FlagJSON) != "" && g.runnerName(c, commandspec.FlagOutput) == ""
+	})
+}
+
 func (p *plan) aboutCommand(c *commandspec.Command) aboutCommand {
 	g, o := p.g, outputOf(c)
 	d := aboutCommand{
@@ -133,7 +143,10 @@ func (p *plan) aboutCommand(c *commandspec.Command) aboutCommand {
 		}
 	}
 	if x := c.Paging; x != nil {
-		d.Paging = &aboutPaging{x.Style, x.Items, g.pageSize(x), x.Max, g.list.Paging.MaxItems}
+		d.Paging = &aboutPaging{x.Style, x.Items, g.pageSize(x), x.Max, g.list.Paging.MaxItems, ""}
+		if doc := g.limitDoc(c); doc != runnerDocs[commandspec.FlagLimit] {
+			d.Paging.Limit = doc
+		}
 	}
 	if added(c) {
 		p.aboutAdded(c, &d)
@@ -170,12 +183,18 @@ func (p *plan) aboutFlag(c *commandspec.Command, a *commandspec.Arg) aboutFlag {
 	g := p.g
 	f := aboutFlag{
 		Flag: typedFlag(a), Short: a.Short, Arg: a.Name, Type: a.Type, Kind: a.Kind, Doc: g.flagDoc(c, a),
-		Secret: a.Secret || len(g.secretsIn(c, a)) > 0, File: a.File, Choices: a.Choices, stdin: a.Secret,
+		Secret: a.Secret || len(g.secretsIn(c, a)) > 0, File: a.File, Choices: a.Choices,
 		Required: g.needed(a) && a.Kind != commandspec.ArgObject && a.Positional == 0,
 		Repeat:   a.List && (plain(a) || g.objectList(c, a)),
 	}
 	if g.objectList(c, a) {
 		f.Kind = commandspec.ArgObject
+	}
+	if g.neededBeside(a) {
+		f.RequiredWhen = parentOf(a.Name)
+	}
+	if a.Secret { // a switch, and a terminal asks for the text
+		f.Stdin, f.Kind, f.RequiredWithoutTerminal, f.Required = a.Kind, commandspec.ArgBool, f.Required, false
 	}
 	if a.Positional > 0 {
 		f.word = commandspec.EnvName(a.Name)
@@ -198,7 +217,7 @@ func (p *plan) aboutFlag(c *commandspec.Command, a *commandspec.Arg) aboutFlag {
 		}
 	}
 	if without, differs := g.twoDefaults(c, a); differs && a.Bool == nil && a.Invert == nil {
-		f.DefaultWhen = []defaultWhen{{When: parentOf(a), Default: f.Default}}
+		f.DefaultWhen = []defaultWhen{{When: parentOf(a.Name), Default: f.Default}}
 		if f.Default = nil; without != nil {
 			if b, err := plainJSON(without, ""); err == nil {
 				raw := json.RawMessage(bytes.TrimSpace(b))
@@ -234,7 +253,7 @@ func (p *plan) aboutAdded(c *commandspec.Command, d *aboutCommand) {
 		d.usage += " " + usageWord(w.name, !w.optional, w.list)
 	}
 	if d.Passthrough = x.Passthrough; x.Passthrough {
-		d.usage += " -- COMMAND..."
+		d.usage += " [flags] -- COMMAND..."
 	}
 	for _, name := range sortedKeys(x.Flags) {
 		f := x.Flags[name]

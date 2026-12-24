@@ -17,7 +17,7 @@ var InviteUserOp = &commands.Operation[InviteUserVars, bool]{
 func inviteUserCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "invite-user", Short: "Invite a user until a time.", Args: commands.Words(0)}
 	emailFlag := commands.StringFlag(cmd, "email", "(required) Where the invitation goes.")
-	expiresAtFlag := commands.TimeFlag(cmd, "expires-at", "(required) When the invitation ends. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	expiresAtFlag := commands.TimeFlag(cmd, "expires-at", "(required) When the invitation ends. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

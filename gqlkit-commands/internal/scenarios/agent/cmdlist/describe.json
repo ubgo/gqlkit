@@ -1053,9 +1053,10 @@
           "flag": "reason-stdin",
           "arg": "reason",
           "type": "String",
-          "kind": "string",
+          "kind": "bool",
           "doc": "",
-          "secret": true
+          "secret": true,
+          "stdin": "string"
         }
       ],
       "runnerFlags": [

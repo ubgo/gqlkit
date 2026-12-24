@@ -11,6 +11,7 @@ import (
 func treeGroup(app *commands.App, code Code) *cobra.Command {
 	group := treeListCommand(app, code)
 	group.Use, group.Short = "tree", "Commands for tree"
+	group.Long = "Commands for tree\n\nAlone it runs `orchard tree list`."
 	group.AddCommand(
 		treeCardCommand(app, code),
 		treeCountCommand(app, code),
@@ -274,7 +275,7 @@ func treePlantCommand(app *commands.App, code Code) *cobra.Command {
 	speciesFlag := commands.EnumFlag(cmd, "species", "(required) one of APPLE|PEAR|PLUM|CHERRY", SpeciesApple, SpeciesPear, SpeciesPlum, SpeciesCherry)
 	heightCmFlag := commands.IntFlag(cmd, "height-cm", "(default 100)")
 	priceFlag := commands.FloatFlag(cmd, "price", "")
-	plantedAtFlag := commands.TimeFlag(cmd, "planted-at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	plantedAtFlag := commands.TimeFlag(cmd, "planted-at", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it)"))
 	addressJSONFlag := commands.JSONFlag(cmd, "address-json", "the whole AddressInput (must hold street): JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{

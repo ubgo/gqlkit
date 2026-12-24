@@ -109,9 +109,10 @@
           "flag": "phrase-stdin",
           "arg": "phrase",
           "type": "String",
-          "kind": "string",
+          "kind": "bool",
           "doc": "",
-          "secret": true
+          "secret": true,
+          "stdin": "string"
         }
       ],
       "filled": [
@@ -159,7 +160,7 @@
           "arg": "input",
           "type": "PetInput!",
           "kind": "object",
-          "doc": "the whole PetInput: JSON, @file or - for stdin",
+          "doc": "the whole PetInput: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -198,7 +199,7 @@
           "arg": "input.insurance",
           "type": "InsuranceInput",
           "kind": "object",
-          "doc": "the whole InsuranceInput: JSON, @file or - for stdin",
+          "doc": "the whole InsuranceInput: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -206,22 +207,25 @@
           "arg": "input.insurance.company",
           "type": "String!",
           "kind": "string",
-          "doc": "(required with another field of insurance)"
+          "doc": "(required with another field of input.insurance)",
+          "requiredWhen": "input.insurance"
         },
         {
           "flag": "policy",
           "arg": "input.insurance.policy",
           "type": "String!",
           "kind": "string",
-          "doc": "(required with another field of insurance)"
+          "doc": "(required with another field of input.insurance)",
+          "requiredWhen": "input.insurance"
         },
         {
           "flag": "pin-stdin",
           "arg": "input.insurance.pin",
           "type": "String",
-          "kind": "string",
+          "kind": "bool",
           "doc": "",
-          "secret": true
+          "secret": true,
+          "stdin": "string"
         }
       ],
       "filled": [
@@ -431,7 +435,7 @@
           "arg": "from",
           "type": "Time!",
           "kind": "time",
-          "doc": "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)",
+          "doc": "(required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)",
           "required": true
         },
         {
@@ -439,7 +443,7 @@
           "arg": "to",
           "type": "Time",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "filled": [
@@ -761,14 +765,14 @@
           "arg": "since",
           "type": "Time",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "until",
           "arg": "until",
           "type": "Time",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "order",
@@ -825,7 +829,8 @@
         "items": "items",
         "pageSize": 2,
         "max": 2,
-        "maxItems": 10000
+        "maxItems": 10000,
+        "limit": "the first N items, following the pages; one page without it (default 25)"
       },
       "returns": "VisitList!"
     },
@@ -856,7 +861,7 @@
           "arg": "at",
           "type": "Time!",
           "kind": "time",
-          "doc": "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)",
+          "doc": "(required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)",
           "required": true
         },
         {
@@ -915,7 +920,7 @@
           "arg": "before",
           "type": "Time!",
           "kind": "time",
-          "doc": "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)",
+          "doc": "(required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)",
           "required": true
         },
         {

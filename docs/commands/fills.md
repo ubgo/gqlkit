@@ -147,7 +147,7 @@ A flag the command does not use is refused:
 
 ```console
 $ widgets widget get w1 --project docs; echo "exit $?"
-{"code":"usage","message":"widget get does not use --project","exit":2}
+{"code":"usage","message":"widget get does not use --project (only lookups were sent)","exit":2}
 exit 2
 ```
 

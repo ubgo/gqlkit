@@ -11,6 +11,7 @@ import (
 func berthGroup(app *commands.App, code Code) *cobra.Command {
 	group := berthListCommand(app, code)
 	group.Use, group.Short = "berth", "Commands for berth"
+	group.Long = "Commands for berth\n\nAlone it runs `harbor berth list`."
 	group.AddCommand(
 		berthGetCommand(app, code),
 		berthListCommand(app, code),

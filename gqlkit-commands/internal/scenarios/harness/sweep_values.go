@@ -59,6 +59,9 @@ func (w *sweeper) flag(f sweepFlag) typed {
 	x := typed{name: "--" + f.Flag, arg: f.Arg, item: f.Repeat}
 	t, _ := w.typeOf(f.Arg)
 	kind := f.Kind
+	if f.Stdin != "" {
+		kind = f.Stdin
+	}
 	if f.Arg == "" && strings.HasSuffix(f.Flag, "-stdin") {
 		x.words, x.mark = []string{x.name}, "swept"+strconv.Itoa(w.marks) // the handler reads it
 		x.stdin = x.mark + "\n"
@@ -82,7 +85,7 @@ func (w *sweeper) flag(f sweepFlag) typed {
 	}
 	x.words, x.sent = []string{x.name, text}, sent
 	switch {
-	case f.Secret && strings.HasSuffix(f.Flag, "-stdin"):
+	case f.Stdin != "":
 		x.words, x.stdin = []string{x.name}, text+"\n"
 	case f.File, f.Secret:
 		file := filepath.Join(w.files, "f"+strconv.Itoa(w.marks))
@@ -326,7 +329,7 @@ func (w *sweeper) required(object string, have []typed) []typed {
 			continue
 		}
 		_, must := w.typeOf(f.Arg)
-		if f.Required || object != "" && must && f.Kind != "object" {
+		if f.Required || f.RequiredWithoutTerminal || object != "" && must && f.Kind != "object" {
 			out = append(out, w.flag(f))
 		}
 	}

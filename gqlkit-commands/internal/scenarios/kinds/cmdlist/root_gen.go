@@ -17,9 +17,9 @@ var FindOp = &commands.Operation[FindVars, *int]{
 
 func findCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "find", Short: "Run the find query", Args: commands.Words(0)}
-	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
-	dayFlag := commands.DateFlag(cmd, "day", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
-	daysFlag := commands.Repeat(commands.DateFlag(cmd, "days", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"))
+	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
+	dayFlag := commands.DateFlag(cmd, "day", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
+	daysFlag := commands.Repeat(commands.DateFlag(cmd, "days", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)"))
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

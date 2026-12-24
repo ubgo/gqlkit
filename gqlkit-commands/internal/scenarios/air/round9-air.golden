@@ -25,7 +25,7 @@ $ air station mute -s north -w net1
 server answers: {"data":{"stationBySlug":{"id":"st_9"}},"errors":[{"message":"slow replica"}]}
 exit: 1
 stderr:
-  | {"code":"api_error","message":"slow replica (the lookup FindStation failed)","exit":1}
+  | {"code":"api_error","message":"slow replica (the lookup FindStation failed) (only lookups were sent)","exit":1}
 request 1: query($network: ID!, $station: String!) { stationBySlug(networkId: $network, slug: $station) { id } }
   variables: {"network":"net1","station":"north"}
 
@@ -34,7 +34,7 @@ $ air station mute -s north -w net1
 server answers: {"data":{"stationBySlug":{"id":"st_9"}},"errors":[{"message":"not you","extensions":{"code":"AUTH_ROLE"}}]}
 exit: 4
 stderr:
-  | {"code":"AUTH_ROLE","message":"not you (the lookup FindStation failed)","exit":4}
+  | {"code":"AUTH_ROLE","message":"not you (the lookup FindStation failed) (only lookups were sent)","exit":4}
 request 1: query($network: ID!, $station: String!) { stationBySlug(networkId: $network, slug: $station) { id } }
   variables: {"network":"net1","station":"north"}
 
@@ -43,7 +43,7 @@ $ air show delete sh1 --yes
 server answers: {"data":{"currentNetwork":{"id":"net1"}},"errors":[{"message":"slow replica"}]}
 exit: 1
 stderr:
-  | {"code":"api_error","message":"slow replica (the lookup KeyNetwork failed)","exit":1}
+  | {"code":"api_error","message":"slow replica (the lookup KeyNetwork failed) (only lookups were sent)","exit":1}
 request 1: { currentNetwork { id } }
   variables: null
 
@@ -83,7 +83,7 @@ $ air
   |   air episode schedule [flags]
   | 
   | Flags:
-  |       --day time            (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  |       --day time            (required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   |       --dry-run             print the request and send nothing
   |   -h, --help                help for schedule
   |       --input-json json     the whole ScheduleInput: JSON, @file or - for stdin
@@ -125,7 +125,7 @@ $ air
   |   -o, --output string       output format: json, table, yaml
   |       --select string       GraphQL selection that replaces the default
   |       --show-secrets        print secret fields unmasked
-  |       --since time          a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  |       --since time          a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   |       --station-id string   (from the app when left out)
   | 
   | Global Flags:
@@ -133,7 +133,7 @@ $ air
   |   -s, --station string   station slug
 + describe --json episode schedule
   exit 0
-  | {"app":"air","summary":"Radio networks, stations and shows","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"episode","summary":"Commands for episode","runs":"episode list"},{"name":"network","summary":"Commands for network"},{"name":"show","summary":"Commands for show","runs":"show list"},{"name":"station","summary":"Commands for station","runs":"station list"}],"commands":[{"name":"episode schedule","kind":"mutation","operation":"scheduleEpisode","summary":"Put an episode on air.","flags":[{"flag":"station-id","arg":"stationId","type":"ID","kind":"string","doc":"(from the app when left out)"},{"flag":"input-json","arg":"input","type":"ScheduleInput!","kind":"object","doc":"the whole ScheduleInput: JSON, @file or - for stdin"},{"flag":"show-id","arg":"input.showId","type":"ID!","kind":"string","doc":"(required)","required":true},{"flag":"title","arg":"input.title","type":"String","kind":"string","doc":""},{"flag":"slot-json","arg":"input.slot","type":"Slot!","kind":"object","doc":"the whole Slot: JSON, @file or - for stdin"},{"flag":"day","arg":"input.slot.day","type":"Date!","kind":"date","doc":"(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)","required":true},{"flag":"start","arg":"input.slot.start","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"minutes","arg":"input.slot.minutes","type":"Int","kind":"int","doc":"(default 30)","default":30},{"flag":"priority","arg":"input.priority","type":"Priority","kind":"enum","doc":"one of LOW|NORMAL|HIGH (default NORMAL)","choices":["LOW","NORMAL","HIGH"],"default":"NORMAL"},{"flag":"tags","arg":"input.tags","type":"[String!]","kind":"string","doc":"(repeat it)","repeat":true}],"filled":["stationId"],"runnerFlags":["output","json","jq","select","dry-run","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["OK"]},"returns":"ScheduleResult"}],"inputs":{"EpisodeFilter":{"q":"String","since":"DateTime (time)","minNumber":"Int = 1","ids":"[ID!]"},"Login":{"user":"String!","phrase":"String!","note":"String"},"NewShow":{"stationId":"ID","title":"String","genre":"Genre = TALK","minutes":"Int"},"PurgeOpts":{"days":"Int = 30","dry":"Boolean = false"},"ScheduleInput":{"showId":"ID!","title":"String","slot":"Slot!","priority":"Priority = NORMAL","tags":"[String!]"},"ShowPatch":{"title":"String","genre":"Genre","minutes":"Int","hostId":"ID","end":"EndMode"},"Slot":{"day":"Date! (date)","start":"String!","minutes":"Int = 30"}},"enums":{"EndMode":["keep","drop"],"Genre":["NEWS","JAZZ","ROCK","TALK"],"Priority":["LOW","NORMAL","HIGH"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":70,"name":"key_expired"},{"exit":129,"name":"interrupted"},{"exit":130,"name":"interrupted"},{"exit":143,"name":"interrupted"}],"version":"v1.0.0","appFlags":[{"flag":"network","short":"w","kind":"string","doc":"network id (default: the API key's)"},{"flag":"station","short":"s","kind":"string","doc":"station slug"}]}
+  | {"app":"air","summary":"Radio networks, stations and shows","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"episode","summary":"Commands for episode","runs":"episode list"},{"name":"network","summary":"Commands for network"},{"name":"show","summary":"Commands for show","runs":"show list"},{"name":"station","summary":"Commands for station","runs":"station list"}],"commands":[{"name":"episode schedule","kind":"mutation","operation":"scheduleEpisode","summary":"Put an episode on air.","flags":[{"flag":"station-id","arg":"stationId","type":"ID","kind":"string","doc":"(from the app when left out)"},{"flag":"input-json","arg":"input","type":"ScheduleInput!","kind":"object","doc":"the whole ScheduleInput: JSON, @file or - for stdin"},{"flag":"show-id","arg":"input.showId","type":"ID!","kind":"string","doc":"(required)","required":true},{"flag":"title","arg":"input.title","type":"String","kind":"string","doc":""},{"flag":"slot-json","arg":"input.slot","type":"Slot!","kind":"object","doc":"the whole Slot: JSON, @file or - for stdin"},{"flag":"day","arg":"input.slot.day","type":"Date!","kind":"date","doc":"(required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)","required":true},{"flag":"start","arg":"input.slot.start","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"minutes","arg":"input.slot.minutes","type":"Int","kind":"int","doc":"(default 30)","default":30},{"flag":"priority","arg":"input.priority","type":"Priority","kind":"enum","doc":"one of LOW|NORMAL|HIGH (default NORMAL)","choices":["LOW","NORMAL","HIGH"],"default":"NORMAL"},{"flag":"tags","arg":"input.tags","type":"[String!]","kind":"string","doc":"(repeat it)","repeat":true}],"filled":["stationId"],"runnerFlags":["output","json","jq","select","dry-run","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["OK"]},"returns":"ScheduleResult"}],"inputs":{"EpisodeFilter":{"q":"String","since":"DateTime (time)","minNumber":"Int = 1","ids":"[ID!]"},"Login":{"user":"String!","phrase":"String!","note":"String"},"NewShow":{"stationId":"ID","title":"String","genre":"Genre = TALK","minutes":"Int"},"PurgeOpts":{"days":"Int = 30","dry":"Boolean = false"},"ScheduleInput":{"showId":"ID!","title":"String","slot":"Slot!","priority":"Priority = NORMAL","tags":"[String!]"},"ShowPatch":{"title":"String","genre":"Genre","minutes":"Int","hostId":"ID","end":"EndMode"},"Slot":{"day":"Date! (date)","start":"String!","minutes":"Int = 30"}},"enums":{"EndMode":["keep","drop"],"Genre":["NEWS","JAZZ","ROCK","TALK"],"Priority":["LOW","NORMAL","HIGH"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":70,"name":"key_expired"},{"exit":129,"name":"interrupted"},{"exit":130,"name":"interrupted"},{"exit":143,"name":"interrupted"}],"version":"v1.0.0","appFlags":[{"flag":"network","short":"w","kind":"string","doc":"network id (default: the API key's)"},{"flag":"station","short":"s","kind":"string","doc":"station slug"}]}
 
 ## K9, K10: in llms.txt
 $ air describe --llms
@@ -188,7 +188,7 @@ stdout:
   | - `--station-id` string: (from the app when left out)
   | - `--filter-json` object: the whole EpisodeFilter: JSON, @file or - for stdin
   | - `--q` string
-  | - `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--since` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | - `--min-number` int: (default 1)
   | - `--ids` string, a list: (repeat it)
   | - `--page` int: start at this page (default 1)
@@ -236,7 +236,7 @@ stdout:
   | - `--show-id` string, required: (required)
   | - `--title` string
   | - `--slot-json` object: the whole Slot: JSON, @file or - for stdin
-  | - `--day` date, required: (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--day` date, required: (required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | - `--start` string, required: (required)
   | - `--minutes` int: (default 30)
   | - `--priority` enum: one of LOW|NORMAL|HIGH (default NORMAL)
@@ -276,9 +276,9 @@ stdout:
   | 
   | Sign in to a partner.
   | 
-  | - `--login-json` object: the whole Login: JSON, @file or - for stdin
+  | - `--login-json` object: the whole Login: @file or - for stdin, since it can hold a secret
   | - `--user` string, required: (required)
-  | - `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | - `--phrase-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
   | - `--note` string
   | 
   | Formats: json, table, yaml.
@@ -359,7 +359,7 @@ stdout:
   | 
   | - `--station-id` string: (from the app when left out)
   | - `--genre` enum: one of NEWS|JAZZ|ROCK|TALK
-  | - `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--since` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | - `--first` int: the page size (default 10)
   | - `--after` string: start after this cursor
   | 
@@ -427,6 +427,8 @@ stdout:
   | 
   | Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
   | 
+  | --limit: the first N items, following the pages; one page without it (default 20)
+  | 
   | Formats: json, table, yaml.
   | 
   | Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
@@ -437,7 +439,7 @@ stdout:
   | 
   | - `--station-id` string: (from the app when left out)
   | - `--muted` bool: (default true)
-  | - `--until` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--until` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | 
   | Formats: json, table, yaml.
   | 
@@ -448,7 +450,7 @@ stdout:
   | Set the stream key of a station.
   | 
   | - `--station-id` string: (from the app when left out)
-  | - `--key-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | - `--key-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
   | 
   | Formats: json, table, yaml.
   | 
@@ -459,7 +461,7 @@ stdout:
   | Listener numbers of a station.
   | 
   | - `--station-id` string: (from the app when left out)
-  | - `--day` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--day` date: a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | - `--min-age` int: (default 18)
   | - `--share` float
   | - `--live` bool
@@ -539,7 +541,7 @@ $ air
   |   air station stats [flags]
   | 
   | Flags:
-  |       --day time            a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  |       --day time            a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   |       --dry-run             print the request and send nothing
   |       --genres string       of NEWS|JAZZ|ROCK|TALK (repeat it, or split at commas)
   |   -h, --help                help for stats
@@ -560,7 +562,7 @@ $ air
   |   -s, --station string   station slug
 + describe --json station stats
   exit 0
-  | {"app":"air","summary":"Radio networks, stations and shows","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"episode","summary":"Commands for episode","runs":"episode list"},{"name":"network","summary":"Commands for network"},{"name":"show","summary":"Commands for show","runs":"show list"},{"name":"station","summary":"Commands for station","runs":"station list"}],"commands":[{"name":"station stats","kind":"query","operation":"listenerStats","summary":"Listener numbers of a station.","flags":[{"flag":"station-id","arg":"stationId","type":"ID!","kind":"string","doc":"(from the app when left out)"},{"flag":"day","arg":"day","type":"Date","kind":"date","doc":"a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"},{"flag":"min-age","arg":"minAge","type":"Int","kind":"int","doc":"(default 18)","default":18},{"flag":"share","arg":"share","type":"Float","kind":"float","doc":""},{"flag":"live","arg":"live","type":"Boolean","kind":"bool","doc":""},{"flag":"genres","arg":"genres","type":"[Genre!]","kind":"enum","doc":"of NEWS|JAZZ|ROCK|TALK (repeat it, or split at commas)","repeat":true,"choices":["NEWS","JAZZ","ROCK","TALK"]},{"flag":"tags","arg":"tags","type":"[String!]","kind":"string","doc":"(repeat it)","repeat":true},{"flag":"ids","arg":"ids","type":"[ID!]","kind":"string","doc":"(repeat it)","repeat":true}],"filled":["stationId"],"runnerFlags":["output","json","jq","select","dry-run","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["TOTAL","PEAK"]},"returns":"Stats"}],"inputs":{"EpisodeFilter":{"q":"String","since":"DateTime (time)","minNumber":"Int = 1","ids":"[ID!]"},"Login":{"user":"String!","phrase":"String!","note":"String"},"NewShow":{"stationId":"ID","title":"String","genre":"Genre = TALK","minutes":"Int"},"PurgeOpts":{"days":"Int = 30","dry":"Boolean = false"},"ScheduleInput":{"showId":"ID!","title":"String","slot":"Slot!","priority":"Priority = NORMAL","tags":"[String!]"},"ShowPatch":{"title":"String","genre":"Genre","minutes":"Int","hostId":"ID","end":"EndMode"},"Slot":{"day":"Date! (date)","start":"String!","minutes":"Int = 30"}},"enums":{"EndMode":["keep","drop"],"Genre":["NEWS","JAZZ","ROCK","TALK"],"Priority":["LOW","NORMAL","HIGH"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":70,"name":"key_expired"},{"exit":129,"name":"interrupted"},{"exit":130,"name":"interrupted"},{"exit":143,"name":"interrupted"}],"version":"v1.0.0","appFlags":[{"flag":"network","short":"w","kind":"string","doc":"network id (default: the API key's)"},{"flag":"station","short":"s","kind":"string","doc":"station slug"}]}
+  | {"app":"air","summary":"Radio networks, stations and shows","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"episode","summary":"Commands for episode","runs":"episode list"},{"name":"network","summary":"Commands for network"},{"name":"show","summary":"Commands for show","runs":"show list"},{"name":"station","summary":"Commands for station","runs":"station list"}],"commands":[{"name":"station stats","kind":"query","operation":"listenerStats","summary":"Listener numbers of a station.","flags":[{"flag":"station-id","arg":"stationId","type":"ID!","kind":"string","doc":"(from the app when left out)"},{"flag":"day","arg":"day","type":"Date","kind":"date","doc":"a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"},{"flag":"min-age","arg":"minAge","type":"Int","kind":"int","doc":"(default 18)","default":18},{"flag":"share","arg":"share","type":"Float","kind":"float","doc":""},{"flag":"live","arg":"live","type":"Boolean","kind":"bool","doc":""},{"flag":"genres","arg":"genres","type":"[Genre!]","kind":"enum","doc":"of NEWS|JAZZ|ROCK|TALK (repeat it, or split at commas)","repeat":true,"choices":["NEWS","JAZZ","ROCK","TALK"]},{"flag":"tags","arg":"tags","type":"[String!]","kind":"string","doc":"(repeat it)","repeat":true},{"flag":"ids","arg":"ids","type":"[ID!]","kind":"string","doc":"(repeat it)","repeat":true}],"filled":["stationId"],"runnerFlags":["output","json","jq","select","dry-run","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["TOTAL","PEAK"]},"returns":"Stats"}],"inputs":{"EpisodeFilter":{"q":"String","since":"DateTime (time)","minNumber":"Int = 1","ids":"[ID!]"},"Login":{"user":"String!","phrase":"String!","note":"String"},"NewShow":{"stationId":"ID","title":"String","genre":"Genre = TALK","minutes":"Int"},"PurgeOpts":{"days":"Int = 30","dry":"Boolean = false"},"ScheduleInput":{"showId":"ID!","title":"String","slot":"Slot!","priority":"Priority = NORMAL","tags":"[String!]"},"ShowPatch":{"title":"String","genre":"Genre","minutes":"Int","hostId":"ID","end":"EndMode"},"Slot":{"day":"Date! (date)","start":"String!","minutes":"Int = 30"}},"enums":{"EndMode":["keep","drop"],"Genre":["NEWS","JAZZ","ROCK","TALK"],"Priority":["LOW","NORMAL","HIGH"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":70,"name":"key_expired"},{"exit":129,"name":"interrupted"},{"exit":130,"name":"interrupted"},{"exit":143,"name":"interrupted"}],"version":"v1.0.0","appFlags":[{"flag":"network","short":"w","kind":"string","doc":"network id (default: the API key's)"},{"flag":"station","short":"s","kind":"string","doc":"station slug"}]}
 
 ## K10: which flags split at commas
 $ air station stats --station-id x
@@ -580,7 +582,7 @@ $ air station stats --station-id x
   |   air station stats [flags]
   | 
   | Flags:
-  |       --day time            a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  |       --day time            a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   |       --dry-run             print the request and send nothing
   |       --genres string       of NEWS|JAZZ|ROCK|TALK (repeat it, or split at commas)
   |   -h, --help                help for stats
@@ -802,7 +804,7 @@ $ air episode purge -s north -w net1
 + --days 3
   exit 10
   stderr:
-  | {"code":"confirmation_required","message":"Purge episodes older than 3 days of north? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Purge episodes older than 3 days of north? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
   request 1 variables: {"network":"net1","station":"north"}
 + --days 3 --yes
   exit 0
@@ -817,7 +819,7 @@ $ air episode purge -s north -w net1
 + 
   exit 10
   stderr:
-  | {"code":"confirmation_required","message":"Purge episodes older than 0 days of north? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Purge episodes older than 0 days of north? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
   request 1 variables: {"network":"net1","station":"north"}
 
 ## ok: muted for two hours

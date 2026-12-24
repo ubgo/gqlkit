@@ -11,6 +11,7 @@ import (
 func showGroup(app *commands.App, code Code) *cobra.Command {
 	group := showListCommand(app, code)
 	group.Use, group.Short = "show", "Commands for show"
+	group.Long = "Commands for show\n\nAlone it runs `air show list`."
 	group.AddCommand(
 		showCopyCommand(app, code),
 		showCreateCommand(app, code),
@@ -347,7 +348,7 @@ func showListCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "Shows of a network or one station.", Args: commands.Words(0)}
 	stationIDFlag := commands.IDFlag(cmd, "station-id", "(from the app when left out)")
 	genreFlag := commands.EnumFlag(cmd, "genre", "one of NEWS|JAZZ|ROCK|TALK", GenreNews, GenreJazz, GenreRock, GenreTalk)
-	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	firstFlag := commands.IntFlag(cmd, "first", "the page size (default 10)")
 	afterFlag := commands.StringFlag(cmd, "after", "start after this cursor")
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")

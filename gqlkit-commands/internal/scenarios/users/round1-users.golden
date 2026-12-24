@@ -153,7 +153,7 @@ stderr:
 $ acme describe --json user set-key
 exit: 0
 stdout:
-  | {"app":"acme","summary":"Users and teams","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","short":"n","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"bare","doc":"tables without a header row"}],"groups":[{"name":"report","summary":"Daily reports"},{"name":"team","summary":"Read and delete teams","runs":"team list"},{"name":"user","summary":"Read and change users","runs":"user list"},{"name":"user-count","summary":"Count users"}],"commands":[{"name":"user set-key","kind":"mutation","operation":"setApiKey","summary":"Set a user's API key.","flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required) The user's id.","required":true},{"flag":"key-stdin","arg":"key","type":"String!","kind":"string","doc":"(required) The new key.","secret":true,"required":true}],"runnerFlags":["output","json","jq","select","dry-run","show-secrets","bare"],"output":{"formats":["json","table","yaml"],"columns":["ID","NAME","EMAIL","ROLE","API KEY","CREATED"]},"returns":"User!"}],"inputs":{"AddressInput":{"street":"String!","city":"String!"},"CreateUserInput":{"name":"String!","email":"String","phrase":"String!","role":"Role","address":"AddressInput!","phones":"[PhoneInput!]!"},"PhoneInput":{"kind":"String","number":"String!"}},"enums":{"Role":["ADMIN","MEMBER","VIEWER"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":129,"name":"interrupted"},{"exit":130,"name":"interrupted"},{"exit":143,"name":"interrupted"}],"version":"v1.0.0"}
+  | {"app":"acme","summary":"Users and teams","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","short":"n","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"bare","doc":"tables without a header row"}],"groups":[{"name":"report","summary":"Daily reports"},{"name":"team","summary":"Read and delete teams","runs":"team list"},{"name":"user","summary":"Read and change users","runs":"user list"},{"name":"user-count","summary":"Count users"}],"commands":[{"name":"user set-key","kind":"mutation","operation":"setApiKey","summary":"Set a user's API key.","flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required) The user's id.","required":true},{"flag":"key-stdin","arg":"key","type":"String!","kind":"bool","doc":"(required) The new key.","secret":true,"stdin":"string","requiredWithoutTerminal":true}],"runnerFlags":["output","json","jq","select","dry-run","show-secrets","bare"],"output":{"formats":["json","table","yaml"],"columns":["ID","NAME","EMAIL","ROLE","API KEY","CREATED"]},"returns":"User!"}],"inputs":{"AddressInput":{"street":"String!","city":"String!"},"CreateUserInput":{"name":"String!","email":"String","phrase":"String!","role":"Role","address":"AddressInput!","phones":"[PhoneInput!]!"},"PhoneInput":{"kind":"String","number":"String!"}},"enums":{"Role":["ADMIN","MEMBER","VIEWER"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":129,"name":"interrupted"},{"exit":130,"name":"interrupted"},{"exit":143,"name":"interrupted"}],"version":"v1.0.0"}
 
 ## B8
 $ acme user set-key --id u1 --key-stdin abc
@@ -186,13 +186,13 @@ stdout:
   |   -h, --help            help for list
   |       --jq string       jq expression over the answer
   |       --json            compact JSON (-o json on one line)
-  |       --limit int       the first N items, following the pages; one page without it (default 20)
+  |       --limit int       the first N items, following the pages; one page without it (default 20). The API's own limit: Most users per page.
   |       --offset int      Skip this many users.
   |   -o, --output string   output format: apikeys, env, json, keys, table, yaml
   |       --role string     Only this role. one of ADMIN|MEMBER|VIEWER
   |       --select string   GraphQL selection that replaces the default
   |       --show-secrets    print secret fields unmasked
-  |       --since time      Only users created after this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  |       --since time      Only users created after this time. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 
 ## B10
 $ acme user list --jq '.items|length'
@@ -354,7 +354,7 @@ stdout:
   | Invite a user until a time.
   | 
   | - `--email` string, required: (required) Where the invitation goes.
-  | - `--expires-at` time, required: (required) When the invitation ends. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--expires-at` time, required: (required) When the invitation ends. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | 
   | Formats: json, table, yaml.
   | 
@@ -364,7 +364,7 @@ stdout:
   | 
   | The report of one day.
   | 
-  | - `--day` date, required: (required) The day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--day` date, required: (required) The day. a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | 
   | Formats: json, table, yaml.
   | 
@@ -394,10 +394,10 @@ stdout:
   | 
   | Create a user.
   | 
-  | - `--input-json` object: the whole CreateUserInput: JSON, @file or - for stdin
+  | - `--input-json` object: the whole CreateUserInput: @file or - for stdin, since it can hold a secret
   | - `--name` string, required: (required) The user's name.
   | - `--email` string: Where mail goes.
-  | - `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required) The first phrase.
+  | - `--phrase-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required) The first phrase.
   | - `--role` enum: The role. one of ADMIN|MEMBER|VIEWER
   | - `--address-json` object: The postal address. the whole AddressInput (must hold street, city): JSON, @file or - for stdin
   | - `--phones` object, a list, required: (required) the phones. a PhoneInput or a list of them (must hold number): JSON, @file or - for stdin (repeat it)
@@ -434,9 +434,11 @@ stdout:
   | 
   | - `--offset` int: Skip this many users.
   | - `--role` enum: Only this role. one of ADMIN|MEMBER|VIEWER
-  | - `--since` time: Only users created after this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--since` time: Only users created after this time. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | 
   | Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+  | 
+  | --limit: the first N items, following the pages; one page without it (default 20). The API's own limit: Most users per page.
   | 
   | Formats: apikeys, env, json, keys, table, yaml.
   | 
@@ -447,7 +449,7 @@ stdout:
   | Set a user's API key.
   | 
   | - `--id` string, required: (required) The user's id.
-  | - `--key-stdin` string, required, read from stdin, a terminal asks for it: (required) The new key.
+  | - `--key-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required) The new key.
   | 
   | Formats: json, table, yaml.
   | 
@@ -515,7 +517,7 @@ stdout:
 $ acme describe --json user
 exit: 0
 stdout:
-  | {"app":"acme","summary":"Users and teams","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","short":"n","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"bare","doc":"tables without a header row"}],"groups":[{"name":"report","summary":"Daily reports"},{"name":"team","summary":"Read and delete teams","runs":"team list"},{"name":"user","summary":"Read and change users","runs":"user list"},{"name":"user-count","summary":"Count users"}],"commands":[{"name":"user create","kind":"mutation","operation":"createUser","summary":"Create a user.","flags":[{"flag":"input-json","arg":"input","type":"CreateUserInput!","kind":"object","doc":"the whole CreateUserInput: JSON, @file or - for stdin","secret":true},{"flag":"name","arg":"input.name","type":"String!","kind":"string","doc":"(required) The user's name.","required":true},{"flag":"email","arg":"input.email","type":"String","kind":"string","doc":"Where mail goes."},{"flag":"phrase-stdin","arg":"input.phrase","type":"String!","kind":"string","doc":"(required) The first phrase.","secret":true,"required":true},{"flag":"role","arg":"input.role","type":"Role","kind":"enum","doc":"The role. one of ADMIN|MEMBER|VIEWER","choices":["ADMIN","MEMBER","VIEWER"]},{"flag":"address-json","arg":"input.address","type":"AddressInput!","kind":"object","doc":"The postal address. the whole AddressInput (must hold street, city): JSON, @file or - for stdin"},{"flag":"phones","arg":"input.phones","type":"[PhoneInput!]!","kind":"object","doc":"(required) the phones. a PhoneInput or a list of them (must hold number): JSON, @file or - for stdin (repeat it)","required":true,"repeat":true}],"runnerFlags":["output","json","jq","select","dry-run","show-secrets","bare"],"output":{"formats":["json","table","yaml"],"columns":["ID","NAME","EMAIL","ROLE","API KEY","CREATED"]},"returns":"User!"},{"name":"user delete","kind":"mutation","operation":"deleteUser","summary":"Delete a user.","positional":[{"word":"ID","flag":"id","arg":"id","type":"ID!","required":true}],"flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required: the word ID or this flag) The user's id."}],"runnerFlags":["output","json","jq","yes","dry-run"],"confirm":{"message":"Delete user {id}?","asks":"always"},"output":{"formats":["json","table","yaml"]},"returns":"Boolean!"},{"name":"user get","kind":"query","operation":"user","summary":"One user.","positional":[{"word":"ID","flag":"id","arg":"id","type":"ID!","required":true}],"flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required: the word ID or this flag) The user's id."}],"runnerFlags":["output","json","jq","select","dry-run","show-secrets","bare"],"output":{"formats":["card","env","json","table","yaml"],"columns":["ID","NAME","EMAIL","ROLE","API KEY","CREATED"]},"returns":"User"},{"name":"user list","kind":"query","operation":"users","summary":"List users, a page at a time.","flags":[{"flag":"offset","arg":"offset","type":"Int","kind":"int","doc":"Skip this many users."},{"flag":"role","arg":"role","type":"Role","kind":"enum","doc":"Only this role. one of ADMIN|MEMBER|VIEWER","choices":["ADMIN","MEMBER","VIEWER"]},{"flag":"since","arg":"createdAfter","type":"DateTime","kind":"time","doc":"Only users created after this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"}],"runnerFlags":["output","json","jq","select","all","limit","dry-run","show-secrets","bare"],"output":{"formats":["apikeys","env","json","keys","table","yaml"],"terminal":"table","columns":["ID","NAME","EMAIL","ROLE","API KEY","CREATED"]},"paging":{"style":"offset","items":"items","pageSize":100,"maxItems":10000},"returns":"UserPage!"},{"name":"user set-key","kind":"mutation","operation":"setApiKey","summary":"Set a user's API key.","flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required) The user's id.","required":true},{"flag":"key-stdin","arg":"key","type":"String!","kind":"string","doc":"(required) The new key.","secret":true,"required":true}],"runnerFlags":["output","json","jq","select","dry-run","show-secrets","bare"],"output":{"formats":["json","table","yaml"],"columns":["ID","NAME","EMAIL","ROLE","API KEY","CREATED"]},"returns":"User!"},{"name":"user stats","kind":"custom","summary":"Count users per role","flags":[{"flag":"by","kind":"string","doc":"count by. one of role|domain","choices":["role","domain"]}],"runnerFlags":["output","json","jq","dry-run","bare"],"output":{"formats":["json","table","yaml"]}}],"inputs":{"AddressInput":{"street":"String!","city":"String!"},"CreateUserInput":{"name":"String!","email":"String","phrase":"String!","role":"Role","address":"AddressInput!","phones":"[PhoneInput!]!"},"PhoneInput":{"kind":"String","number":"String!"}},"enums":{"Role":["ADMIN","MEMBER","VIEWER"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":129,"name":"interrupted"},{"exit":130,"name":"interrupted"},{"exit":143,"name":"interrupted"}],"version":"v1.0.0"}
+  | {"app":"acme","summary":"Users and teams","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","short":"n","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"bare","doc":"tables without a header row"}],"groups":[{"name":"report","summary":"Daily reports"},{"name":"team","summary":"Read and delete teams","runs":"team list"},{"name":"user","summary":"Read and change users","runs":"user list"},{"name":"user-count","summary":"Count users"}],"commands":[{"name":"user create","kind":"mutation","operation":"createUser","summary":"Create a user.","flags":[{"flag":"input-json","arg":"input","type":"CreateUserInput!","kind":"object","doc":"the whole CreateUserInput: @file or - for stdin, since it can hold a secret","secret":true},{"flag":"name","arg":"input.name","type":"String!","kind":"string","doc":"(required) The user's name.","required":true},{"flag":"email","arg":"input.email","type":"String","kind":"string","doc":"Where mail goes."},{"flag":"phrase-stdin","arg":"input.phrase","type":"String!","kind":"bool","doc":"(required) The first phrase.","secret":true,"stdin":"string","requiredWithoutTerminal":true},{"flag":"role","arg":"input.role","type":"Role","kind":"enum","doc":"The role. one of ADMIN|MEMBER|VIEWER","choices":["ADMIN","MEMBER","VIEWER"]},{"flag":"address-json","arg":"input.address","type":"AddressInput!","kind":"object","doc":"The postal address. the whole AddressInput (must hold street, city): JSON, @file or - for stdin"},{"flag":"phones","arg":"input.phones","type":"[PhoneInput!]!","kind":"object","doc":"(required) the phones. a PhoneInput or a list of them (must hold number): JSON, @file or - for stdin (repeat it)","required":true,"repeat":true}],"runnerFlags":["output","json","jq","select","dry-run","show-secrets","bare"],"output":{"formats":["json","table","yaml"],"columns":["ID","NAME","EMAIL","ROLE","API KEY","CREATED"]},"returns":"User!"},{"name":"user delete","kind":"mutation","operation":"deleteUser","summary":"Delete a user.","positional":[{"word":"ID","flag":"id","arg":"id","type":"ID!","required":true}],"flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required: the word ID or this flag) The user's id."}],"runnerFlags":["output","json","jq","yes","dry-run"],"confirm":{"message":"Delete user {id}?","asks":"always"},"output":{"formats":["json","table","yaml"]},"returns":"Boolean!"},{"name":"user get","kind":"query","operation":"user","summary":"One user.","positional":[{"word":"ID","flag":"id","arg":"id","type":"ID!","required":true}],"flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required: the word ID or this flag) The user's id."}],"runnerFlags":["output","json","jq","select","dry-run","show-secrets","bare"],"output":{"formats":["card","env","json","table","yaml"],"columns":["ID","NAME","EMAIL","ROLE","API KEY","CREATED"]},"returns":"User"},{"name":"user list","kind":"query","operation":"users","summary":"List users, a page at a time.","flags":[{"flag":"offset","arg":"offset","type":"Int","kind":"int","doc":"Skip this many users."},{"flag":"role","arg":"role","type":"Role","kind":"enum","doc":"Only this role. one of ADMIN|MEMBER|VIEWER","choices":["ADMIN","MEMBER","VIEWER"]},{"flag":"since","arg":"createdAfter","type":"DateTime","kind":"time","doc":"Only users created after this time. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"}],"runnerFlags":["output","json","jq","select","all","limit","dry-run","show-secrets","bare"],"output":{"formats":["apikeys","env","json","keys","table","yaml"],"terminal":"table","columns":["ID","NAME","EMAIL","ROLE","API KEY","CREATED"]},"paging":{"style":"offset","items":"items","pageSize":100,"maxItems":10000,"limit":"the first N items, following the pages; one page without it (default 20). The API's own limit: Most users per page."},"returns":"UserPage!"},{"name":"user set-key","kind":"mutation","operation":"setApiKey","summary":"Set a user's API key.","flags":[{"flag":"id","arg":"id","type":"ID!","kind":"string","doc":"(required) The user's id.","required":true},{"flag":"key-stdin","arg":"key","type":"String!","kind":"bool","doc":"(required) The new key.","secret":true,"stdin":"string","requiredWithoutTerminal":true}],"runnerFlags":["output","json","jq","select","dry-run","show-secrets","bare"],"output":{"formats":["json","table","yaml"],"columns":["ID","NAME","EMAIL","ROLE","API KEY","CREATED"]},"returns":"User!"},{"name":"user stats","kind":"custom","summary":"Count users per role","flags":[{"flag":"by","kind":"string","doc":"count by. one of role|domain","choices":["role","domain"]}],"runnerFlags":["output","json","jq","dry-run","bare"],"output":{"formats":["json","table","yaml"]}}],"inputs":{"AddressInput":{"street":"String!","city":"String!"},"CreateUserInput":{"name":"String!","email":"String","phrase":"String!","role":"Role","address":"AddressInput!","phones":"[PhoneInput!]!"},"PhoneInput":{"kind":"String","number":"String!"}},"enums":{"Role":["ADMIN","MEMBER","VIEWER"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":129,"name":"interrupted"},{"exit":130,"name":"interrupted"},{"exit":143,"name":"interrupted"}],"version":"v1.0.0"}
 
 ## B18: time forms
 $ acme user list --since 24h -n
@@ -970,7 +972,7 @@ stdout:
   | Invite a user until a time.
   | 
   | - `--email` string, required: (required) Where the invitation goes.
-  | - `--expires-at` time, required: (required) When the invitation ends. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--expires-at` time, required: (required) When the invitation ends. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | 
   | Formats: json, table, yaml.
   | 
@@ -980,7 +982,7 @@ stdout:
   | 
   | The report of one day.
   | 
-  | - `--day` date, required: (required) The day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--day` date, required: (required) The day. a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | 
   | Formats: json, table, yaml.
   | 
@@ -1010,10 +1012,10 @@ stdout:
   | 
   | Create a user.
   | 
-  | - `--input-json` object: the whole CreateUserInput: JSON, @file or - for stdin
+  | - `--input-json` object: the whole CreateUserInput: @file or - for stdin, since it can hold a secret
   | - `--name` string, required: (required) The user's name.
   | - `--email` string: Where mail goes.
-  | - `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required) The first phrase.
+  | - `--phrase-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required) The first phrase.
   | - `--role` enum: The role. one of ADMIN|MEMBER|VIEWER
   | - `--address-json` object: The postal address. the whole AddressInput (must hold street, city): JSON, @file or - for stdin
   | - `--phones` object, a list, required: (required) the phones. a PhoneInput or a list of them (must hold number): JSON, @file or - for stdin (repeat it)
@@ -1050,9 +1052,11 @@ stdout:
   | 
   | - `--offset` int: Skip this many users.
   | - `--role` enum: Only this role. one of ADMIN|MEMBER|VIEWER
-  | - `--since` time: Only users created after this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--since` time: Only users created after this time. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | 
   | Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+  | 
+  | --limit: the first N items, following the pages; one page without it (default 20). The API's own limit: Most users per page.
   | 
   | Formats: apikeys, env, json, keys, table, yaml.
   | 
@@ -1063,7 +1067,7 @@ stdout:
   | Set a user's API key.
   | 
   | - `--id` string, required: (required) The user's id.
-  | - `--key-stdin` string, required, read from stdin, a terminal asks for it: (required) The new key.
+  | - `--key-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required) The new key.
   | 
   | Formats: json, table, yaml.
   | 

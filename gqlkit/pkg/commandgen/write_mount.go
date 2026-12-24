@@ -26,6 +26,7 @@ func (p *plan) group(f *goFile, path string) {
 		} else {
 			f.p("group.Use, group.Short = %q, %q", word, summary)
 		}
+		f.p("group.Long = %q", strings.TrimSpace(summary+"\n\nAlone it runs `"+p.typed(list)+"`."))
 	} else {
 		f.p("// %s is `%s`.", fn, typed)
 		f.p("func %s(app *commands.App, code Code) *cobra.Command {", fn)

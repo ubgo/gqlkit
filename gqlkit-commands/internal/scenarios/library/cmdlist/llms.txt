@@ -78,10 +78,10 @@ Runner flags: `--output`, `--jq`, `--select`, `--all`, `--limit`, `--force`, `--
 
 Create a branch.
 
-- `--input-json` object: The branch. the whole BranchInput: JSON, @file or - for stdin
+- `--input-json` object: The branch. the whole BranchInput: @file or - for stdin, since it can hold a secret
 - `--name` string, required: (required) The branch's name.
 - `--opens` string: Opening time of day (HH:MM).
-- `--admin-token-stdin` string, required, read from stdin, a terminal asks for it: (required) The admin token (secret).
+- `--admin-token-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required) The admin token (secret).
 - `--shelves` object, a list, required: (required) The shelves. a ShelfInput or a list of them (must hold label, sections): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
@@ -139,9 +139,11 @@ Loans, a page at a time.
 
 - `--offset` int: Skip this many.
 - `--status` enum: Only this status. one of ACTIVE|OVERDUE|RETURNED
-- `--since` time: Only loans since this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--since` time: Only loans since this time. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+--limit: the first N items, following the pages. The API's own limit: Page size.
 
 Formats: json, table, yaml.
 
@@ -152,7 +154,7 @@ Runner flags: `--output`, `--jq`, `--select`, `--all`, `--limit`, `--force`, `--
 Renew a member's loans until a day.
 
 - `ID` or `--id` string: (required: the word ID or this flag) The loan's id.
-- `--until` date, required: (required) The new due day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--until` date, required: (required) The new due day. a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -198,7 +200,7 @@ Runner flags: `--output`, `--jq`, `--select`, `--all`, `--cli-limit`, `--force`,
 Register a member.
 
 - `--name` string, required: (required) The member's name.
-- `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required) The first phrase.
+- `--phrase-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required) The first phrase.
 - `--role` enum: The role. one of READER|LIBRARIAN
 
 Formats: json, table, yaml.

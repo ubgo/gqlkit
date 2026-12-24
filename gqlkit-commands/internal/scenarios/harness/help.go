@@ -2,7 +2,6 @@ package harness
 
 import (
 	"bytes"
-	"encoding/json"
 	"fmt"
 	"maps"
 	"regexp"
@@ -18,7 +17,6 @@ const helpHead = `# The --help of every command and group: rewritten by go test 
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 `
 
 // often is on how many pages a flag's line is written once for all.
@@ -191,54 +189,7 @@ func helpPages(t *testing.T, dir, app string, run func(args ...string) Result) h
 		}
 	}
 	walk(nil)
-	l.leaveOutFalse(run("describe", "--json").Stdout)
 	return l
-}
-
-const inlineJSON = ": JSON, @file or - for stdin"
-
-// besideOutput is what the help of --json says of the flag for formats.
-var besideOutput = regexp.MustCompile(`\(-\w json on one line\)`)
-
-// leaveOutFalse puts the name of a known fault in place of words that are not
-// true, so that no golden asks for them. Remove a case with its fault.
-func (l helpList) leaveOutFalse(describe string) {
-	var page struct {
-		Commands []struct {
-			Flags []struct {
-				Doc, Kind string
-				Secret    bool
-			}
-		}
-	}
-	// An app may have no describe; then nothing says which JSON is secret.
-	_ = json.Unmarshal([]byte(describe), &page)
-	secret := map[string]bool{}
-	for _, c := range page.Commands {
-		for _, f := range c.Flags {
-			if f.Secret && f.Kind == "object" && strings.Contains(f.Doc, inlineJSON) {
-				secret[f.Doc] = true
-			}
-		}
-	}
-	for _, lines := range l.pages {
-		formats := slices.ContainsFunc(lines, func(line string) bool { return strings.Contains(line, "  output format: ") })
-		for i, line := range lines {
-			if !formats {
-				lines[i] = besideOutput.ReplaceAllString(line, "«I70»")
-			}
-			// B16: JSON that can hold a secret is refused on the command line.
-			if _, doc, _ := strings.Cut(line, "  --"); secret[after(doc, "  ")] {
-				lines[i] = strings.Replace(line, inlineJSON, ": «B16»", 1)
-			}
-		}
-	}
-}
-
-// after is what follows the first sep.
-func after(text, sep string) string {
-	_, rest, _ := strings.Cut(text, sep)
-	return rest
 }
 
 // columns is the space between a flag or command and its text.

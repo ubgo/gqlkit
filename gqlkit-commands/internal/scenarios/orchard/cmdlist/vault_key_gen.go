@@ -11,6 +11,7 @@ import (
 func vaultKeyGroup(app *commands.App, code Code) *cobra.Command {
 	group := vaultKeyListCommand(app, code)
 	group.Use, group.Short = "vault-key", "Commands for vault-key"
+	group.Long = "Commands for vault-key\n\nAlone it runs `orchard vault-key list`."
 	group.AddCommand(
 		vaultKeyGetCommand(app, code),
 		vaultKeyListCommand(app, code),

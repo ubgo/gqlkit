@@ -11,6 +11,7 @@ import (
 func searchGroup(app *commands.App, code Code) *cobra.Command {
 	group := searchListCommand(app, code)
 	group.Use, group.Short = "search", "Commands for search"
+	group.Long = "Commands for search\n\nAlone it runs `harbor search list`."
 	group.AddCommand(
 		searchListCommand(app, code),
 	)

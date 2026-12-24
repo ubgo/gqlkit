@@ -11,6 +11,7 @@ import (
 func sensorGroup(app *commands.App, code Code) *cobra.Command {
 	group := sensorListCommand(app, code)
 	group.Use, group.Short = "sensor", "Commands for sensor"
+	group.Long = "Commands for sensor\n\nAlone it runs `orchard sensor list`."
 	group.AddCommand(
 		sensorListCommand(app, code),
 		sensorRotateCommand(app, code),

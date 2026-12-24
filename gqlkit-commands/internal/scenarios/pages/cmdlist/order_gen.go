@@ -11,6 +11,7 @@ import (
 func orderGroup(app *commands.App, code Code) *cobra.Command {
 	group := orderListCommand(app, code)
 	group.Use, group.Short = "order", "Commands for order"
+	group.Long = "Commands for order\n\nAlone it runs `pages order list`."
 	group.AddCommand(
 		orderListCommand(app, code),
 	)

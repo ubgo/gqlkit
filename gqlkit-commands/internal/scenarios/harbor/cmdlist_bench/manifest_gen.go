@@ -11,6 +11,7 @@ import (
 func manifestGroup(app *commands.App, code Code) *cobra.Command {
 	group := manifestListCommand(app, code)
 	group.Use, group.Short = "manifest", "Commands for manifest"
+	group.Long = "Commands for manifest\n\nAlone it runs `harbor manifest list`."
 	group.AddCommand(
 		manifestImportCommand(app, code),
 		manifestListCommand(app, code),

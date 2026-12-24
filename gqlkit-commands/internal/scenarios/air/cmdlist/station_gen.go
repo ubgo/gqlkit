@@ -11,6 +11,7 @@ import (
 func stationGroup(app *commands.App, code Code) *cobra.Command {
 	group := stationListCommand(app, code)
 	group.Use, group.Short = "station", "Commands for station"
+	group.Long = "Commands for station\n\nAlone it runs `air station list`."
 	group.AddCommand(
 		stationGetCommand(app, code),
 		stationImportCommand(app, code),
@@ -176,7 +177,7 @@ func stationMuteCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "mute", Short: "Mute or unmute.", Args: commands.Words(0)}
 	stationIDFlag := commands.IDFlag(cmd, "station-id", "(from the app when left out)")
 	mutedFlag := commands.BoolFlag(cmd, "muted", "(default true)")
-	untilFlag := commands.TimeFlag(cmd, "until", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	untilFlag := commands.TimeFlag(cmd, "until", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -273,7 +274,7 @@ var StationStatsOp = &commands.Operation[StationStatsVars, StationStatsResult]{
 func stationStatsCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "stats", Short: "Listener numbers of a station.", Args: commands.Words(0)}
 	stationIDFlag := commands.IDFlag(cmd, "station-id", "(from the app when left out)")
-	dayFlag := commands.DateFlag(cmd, "day", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	dayFlag := commands.DateFlag(cmd, "day", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	minAgeFlag := commands.IntFlag(cmd, "min-age", "(default 18)")
 	shareFlag := commands.FloatFlag(cmd, "share", "")
 	liveFlag := commands.BoolFlag(cmd, "live", "")

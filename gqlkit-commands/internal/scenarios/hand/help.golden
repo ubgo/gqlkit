@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## hand
 The hand app
@@ -79,6 +78,7 @@ Archive a project
 
 ## hand backup
 Commands for backup
+Alone it runs `hand backup list`.
 Available Commands:
   list  List backups
   restore  Restore a backup
@@ -104,12 +104,12 @@ Available Commands:
 Set a certificate
   --cert file  (required) a file, or - for stdin
   --key-stdin  (required) (secret: read from stdin)
-  --tls-json json  the whole TLSInput: «B16»
+  --tls-json json  the whole TLSInput: @file or - for stdin, since it can hold a secret
   + --dry-run --jq --json --output --project-id
 
 ## hand close-incident
 Close an incident
-  --at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --id string  (required)
   + --dry-run --jq --json --output
 
@@ -126,19 +126,20 @@ Upload a config
 
 ## hand deploy
 Commands for deploy
+Alone it runs `hand deploy list`.
 Available Commands:
   list  List deploys
   rollback  Run the rollback mutation
   --limit int  (default 5)
   --service string
-  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (from the app when left out)
+  --since time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (from the app when left out)
   + --dry-run --jq --json --no-headers --output --project-id --select
 
 ## hand deploy list
 List deploys
   --limit int  (default 5)
   --service string
-  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (from the app when left out)
+  --since time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (from the app when left out)
   + --dry-run --jq --json --no-headers --output --project-id --select
 
 ## hand deploy rollback
@@ -165,6 +166,7 @@ List health matrix results
 
 ## hand incident
 Commands for incident
+Alone it runs `hand incident list`.
 Available Commands:
   list  List incidents
   --open
@@ -294,6 +296,7 @@ Rename a project
 
 ## hand service
 Commands for service
+Alone it runs `hand service list`.
 Available Commands:
   create  Create a service
   deploy  Run the deploy mutation
@@ -309,21 +312,21 @@ Available Commands:
 
 ## hand service create
 Create a service
-  --cert string  (required with another field of healthCheck.tls)
+  --cert string  (required with another field of spec.healthCheck.tls)
   --cpu number
   --env string  (required) one of DEV|STAG|PROD
-  --health-check-json json  the whole HealthCheck: «B16»
+  --health-check-json json  the whole HealthCheck: @file or - for stdin, since it can hold a secret
   --image string  (required)
   --interval string  (default 10s)
-  --key-stdin  (required with another field of healthCheck.tls) (secret: read from stdin)
+  --key-stdin  (required with another field of spec.healthCheck.tls) (secret: read from stdin)
   --labels json  JSON, @file or - for stdin
   --matrix json  the whole list as JSON, @file or - for stdin
   --name string  (required)
-  --path string  (required with another field of healthCheck)
+  --path string  (required with another field of spec.healthCheck)
   --ports json  a PortInput or a list of them (must hold container): JSON, @file or - for stdin (repeat it)
   --replicas int  (default 1)
-  --spec-json json  the whole ServiceSpec: «B16»
-  --tls-json json  the whole TLSInput: «B16»
+  --spec-json json  the whole ServiceSpec: @file or - for stdin, since it can hold a secret
+  --tls-json json  the whole TLSInput: @file or - for stdin, since it can hold a secret
   --wait  (default true)
   + --dry-run --jq --json --no-headers --output --project-id --select
 
@@ -399,16 +402,17 @@ Unset variables
 List usage results
   --all  follow every page
   --filter-json json  the whole UsageFilter: JSON, @file or - for stdin
-  --from time  (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --from time  (required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --limit int  the first N items, following the pages
   --of-project string
   --page int  start at this page (default 1)
   --per-page int  the page size (default 50)
-  --to time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --to time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --dry-run --jq --json --no-headers --output --select
 
 ## hand user
 Commands for user
+Alone it runs `hand user list`.
 Available Commands:
   get  Get a user
   list  List users
@@ -439,6 +443,7 @@ Set roles
 
 ## hand variable
 Commands for variable
+Alone it runs `hand variable list`.
 Available Commands:
   get  Get a variable
   list  List variables

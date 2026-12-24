@@ -11,6 +11,7 @@ import (
 func petGroup(app *commands.App, code Code) *cobra.Command {
 	group := petListCommand(app, code)
 	group.Use, group.Short = "pet", "Commands for pet"
+	group.Long = "Commands for pet\n\nAlone it runs `clinic pet list`."
 	group.AddCommand(
 		petCreateCommand(app, code),
 		petListCommand(app, code),
@@ -36,14 +37,14 @@ var PetCreateOp = &commands.Operation[PetCreateVars, PetCreateResult]{
 func petCreateCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "create", Short: "Register a pet.", Args: commands.Words(0)}
 	clinicFlag := commands.IDFlag(cmd, "clinic,c", "clinic id (from the app when left out)")
-	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole PetInput: JSON, @file or - for stdin").Secrets("insurance.pin")
+	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole PetInput: @file or - for stdin, since it can hold a secret").Secrets("insurance.pin")
 	nameFlag := commands.StringFlag(cmd, "name", "(required)")
 	speciesFlag := commands.StringFlag(cmd, "species", "(default dog)")
 	weightKgFlag := commands.FloatFlag(cmd, "weight-kg", "")
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it)"))
-	insuranceJSONFlag := commands.JSONFlag(cmd, "insurance-json", "the whole InsuranceInput: JSON, @file or - for stdin").Secrets("pin")
-	companyFlag := commands.StringFlag(cmd, "company", "(required with another field of insurance)")
-	policyFlag := commands.StringFlag(cmd, "policy", "(required with another field of insurance)")
+	insuranceJSONFlag := commands.JSONFlag(cmd, "insurance-json", "the whole InsuranceInput: @file or - for stdin, since it can hold a secret").Secrets("pin")
+	companyFlag := commands.StringFlag(cmd, "company", "(required with another field of input.insurance)")
+	policyFlag := commands.StringFlag(cmd, "policy", "(required with another field of input.insurance)")
 	pinFlag := commands.SecretFlag(cmd, "pin", "")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,

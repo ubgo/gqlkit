@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## repro
 The repro app
@@ -206,8 +205,8 @@ Run the log query
   --in-json json  the whole Entry: JSON, @file or - for stdin
   --in-n int
   --n int
-  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  --v time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --since time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --v time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --dry-run --jq --json --output
 
 ## repro login
@@ -310,6 +309,7 @@ Run the scale mutation
 
 ## repro service
 Commands for service
+Alone it runs `repro service list`.
 Available Commands:
   list  Run the service list query
   + --dry-run --jq --json --output
@@ -353,7 +353,7 @@ Run the size mutation
 ## repro store
 Run the store mutation
   --creds json  JSON, @file or - for stdin
-  --in-json json  the whole Creds: «B16»
+  --in-json json  the whole Creds: @file or - for stdin, since it can hold a secret
   --in-pin-stdin  (secret: read from stdin)
   --pin-stdin  (secret: read from stdin)
   --title string
@@ -389,6 +389,7 @@ Run uses
 
 ## repro widget
 Commands for widget
+Alone it runs `repro widget list`.
 Available Commands:
   get  Get a widget
   list  List widgets

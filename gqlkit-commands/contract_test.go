@@ -365,7 +365,7 @@ func TestALookupInPart(t *testing.T) {
 			return `{"data":{"workspace":{"id":"ws1","name":"W"}},"errors":[` + x.errs + `]}`
 		}}
 		code := s.run("widget", "delete", "draft-1", "-y")
-		if e := s.failure(); code != x.exit || e.Code != x.code || len(s.sent()) != 0 || !strings.Contains(e.Message, "slow replica (the lookup WorkspaceInfo failed)") {
+		if e := s.failure(); code != x.exit || e.Code != x.code || len(s.sent()) != 0 || !strings.Contains(e.Message, "slow replica (the lookup WorkspaceInfo failed) (only lookups were sent)") {
 			t.Errorf("%s: exit %d, %d requests: %s", name, code, len(s.sent()), s.stderr.String())
 		}
 	}

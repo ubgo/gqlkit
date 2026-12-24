@@ -161,7 +161,7 @@ func fileCommand(app *commands.App, code Code) *cobra.Command {
 	dJSONFlag := commands.JSONFlag(cmd, "d-json", "the whole Draft: JSON, @file or - for stdin")
 	xFlag := commands.StringFlag(cmd, "x", "")
 	yFlag := commands.IntFlag(cmd, "y", "")
-	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	eFlag := commands.EnumFlag(cmd, "e", "one of ON|OFF", StateOn, StateOff)
 	idsFlag := commands.Repeat(commands.IDFlag(cmd, "ids", "(repeat it)"))
 	nFlag := commands.IntFlag(cmd, "n", "")

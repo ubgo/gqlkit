@@ -11,6 +11,7 @@ import (
 func usersGroup(app *commands.App, code Code) *cobra.Command {
 	group := usersListCommand(app, code)
 	group.Use, group.Short = "users", "Commands for users"
+	group.Long = "Commands for users\n\nAlone it runs `db users list`."
 	group.AddCommand(
 		usersDeleteCommand(app, code),
 		usersDeleteManyCommand(app, code),
@@ -245,7 +246,7 @@ var UsersInsertOp = &commands.Operation[UsersInsertVars, *UsersInsertResult]{
 
 func usersInsertCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "insert", Short: "Insert a users one", Args: commands.Words(0)}
-	objectJSONFlag := commands.JSONFlag(cmd, "object-json", "the whole users_insert_input: JSON, @file or - for stdin").Secrets("api_key")
+	objectJSONFlag := commands.JSONFlag(cmd, "object-json", "the whole users_insert_input: @file or - for stdin, since it can hold a secret").Secrets("api_key")
 	objectIDFlag := commands.StringFlag(cmd, "object-id", "")
 	objectEmailFlag := commands.StringFlag(cmd, "object-email", "")
 	objectNameFlag := commands.StringFlag(cmd, "object-name", "")
@@ -369,7 +370,7 @@ var UsersInsertManyOp = &commands.Operation[UsersInsertManyVars, *UsersInsertMan
 
 func usersInsertManyCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "insert-many", Short: "Insert users", Args: commands.Words(0)}
-	objectsFlag := commands.JSONListFlag(cmd, "objects", "(required) a users_insert_input or a list of them: @file or - for stdin, it holds a secret (repeat it)").Secrets("api_key")
+	objectsFlag := commands.JSONListFlag(cmd, "objects", "(required) a users_insert_input or a list of them: @file or - for stdin, since it can hold a secret (repeat it)").Secrets("api_key")
 	onConflictJSONFlag := commands.JSONFlag(cmd, "on-conflict-json", "the whole users_on_conflict: JSON, @file or - for stdin")
 	onConflictConstraintFlag := commands.EnumFlag(cmd, "on-conflict-constraint", "one of users_pkey|users_email_key (required with another field of on_conflict)", Users_constraintUsersPkey, Users_constraintUsersEmailKey)
 	onConflictUpdateColumnsFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "on-conflict-update-columns", "of email|name|balance (repeat it, or split at commas; default [])", Users_update_columnEmail, Users_update_columnName, Users_update_columnBalance))

@@ -11,6 +11,7 @@ import (
 func episodeGroup(app *commands.App, code Code) *cobra.Command {
 	group := episodeListCommand(app, code)
 	group.Use, group.Short = "episode", "Commands for episode"
+	group.Long = "Commands for episode\n\nAlone it runs `air episode list`."
 	group.AddCommand(
 		episodeLastCommand(app, code),
 		episodeListCommand(app, code),
@@ -75,7 +76,7 @@ func episodeListCommand(app *commands.App, code Code) *cobra.Command {
 	stationIDFlag := commands.IDFlag(cmd, "station-id", "(from the app when left out)")
 	filterJSONFlag := commands.JSONFlag(cmd, "filter-json", "the whole EpisodeFilter: JSON, @file or - for stdin")
 	qFlag := commands.StringFlag(cmd, "q", "")
-	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	minNumberFlag := commands.IntFlag(cmd, "min-number", "(default 1)")
 	idsFlag := commands.Repeat(commands.IDFlag(cmd, "ids", "(repeat it)"))
 	pageFlag := commands.IntFlag(cmd, "page", "start at this page (default 1)")
@@ -300,7 +301,7 @@ func episodeScheduleCommand(app *commands.App, code Code) *cobra.Command {
 	showIDFlag := commands.IDFlag(cmd, "show-id", "(required)")
 	titleFlag := commands.StringFlag(cmd, "title", "")
 	slotJSONFlag := commands.JSONFlag(cmd, "slot-json", "the whole Slot: JSON, @file or - for stdin")
-	dayFlag := commands.DateFlag(cmd, "day", "(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	dayFlag := commands.DateFlag(cmd, "day", "(required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	startFlag := commands.StringFlag(cmd, "start", "(required)")
 	minutesFlag := commands.IntFlag(cmd, "minutes", "(default 30)")
 	priorityFlag := commands.EnumFlag(cmd, "priority", "one of LOW|NORMAL|HIGH (default NORMAL)", PriorityLow, PriorityNormal, PriorityHigh)

@@ -134,7 +134,8 @@
         "style": "offset",
         "pageSize": 2,
         "max": 1000,
-        "maxItems": 4
+        "maxItems": 4,
+        "limit": "the first N items, following the pages; one page without it (default 20)"
       },
       "returns": "[events!]!"
     }

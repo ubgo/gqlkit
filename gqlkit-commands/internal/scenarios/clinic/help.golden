@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## clinic
 The clinic app
@@ -48,6 +47,7 @@ Send the owner a new portal phrase.
 
 ## clinic pet
 Commands for pet
+Alone it runs `clinic pet list`.
 Available Commands:
   create  Register a pet.
   list  The pets of the clinic.
@@ -60,12 +60,12 @@ Available Commands:
 
 ## clinic pet create
 Register a pet.
-  --company string  (required with another field of insurance)
-  --input-json json  the whole PetInput: «B16»
-  --insurance-json json  the whole InsuranceInput: «B16»
+  --company string  (required with another field of input.insurance)
+  --input-json json  the whole PetInput: @file or - for stdin, since it can hold a secret
+  --insurance-json json  the whole InsuranceInput: @file or - for stdin, since it can hold a secret
   --name string  (required)
   --pin-stdin  (secret: read from stdin)
-  --policy string  (required with another field of insurance)
+  --policy string  (required with another field of input.insurance)
   --species string  (default dog)
   --tags string  (repeat it)
   --weight-kg number
@@ -89,12 +89,13 @@ Tag pets.
 
 ## clinic report
 Money and visits between two times.
-  --from time  (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  --to time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --from time  (required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --to time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --clinic --dry-run --jq --json --no-headers --output --select
 
 ## clinic visit
 Commands for visit
+Alone it runs `clinic visit list`.
 Aliases:
   visit, v
 Examples:
@@ -111,9 +112,9 @@ Available Commands:
   --cursor string  start after this cursor
   --limit int  the first N items, following the pages; one page without it (default 25)
   --order string  one of NEWEST|OLDEST (default NEWEST)
-  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --since time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --state string  of PLANNED|DONE|CANCELLED|NO_SHOW (repeat it, or split at commas)
-  --until time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --until time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --all --clinic --dry-run --jq --json --no-headers --output --select --show-secrets
 
 ## clinic visit cancel
@@ -154,21 +155,21 @@ Examples:
   --cursor string  start after this cursor
   --limit int  the first N items, following the pages; one page without it (default 25)
   --order string  one of NEWEST|OLDEST (default NEWEST)
-  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --since time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --state string  of PLANNED|DONE|CANCELLED|NO_SHOW (repeat it, or split at commas)
-  --until time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --until time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --all --clinic --dry-run --jq --json --no-headers --output --select --show-secrets
 
 ## clinic visit plan
 Plan a visit.
-  --at time  (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --at time  (required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --notes string
   --pet-id string  (required)
   + --clinic --dry-run --jq --json --no-headers --output --select --show-secrets
 
 ## clinic visit purge
 Remove every visit older than a time.
-  --before time  (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --before time  (required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --really  sends the opposite of dryRun (default false)
   -y, --yes  answer yes to confirmations
   + --clinic --dry-run --jq --json --output

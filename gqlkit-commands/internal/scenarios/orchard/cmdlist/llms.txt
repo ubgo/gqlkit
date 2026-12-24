@@ -3,7 +3,7 @@
 > Trees, sensors and harvests
 
 Sign-in, the server address and the app's own flags are described by `orchard --help`; this page cannot know them.
-Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Piped, a command prints JSON, but the format its section names for "without a flag", or what its own code prints where the section names no formats; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
 Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 
 ## Runner flags
@@ -72,7 +72,7 @@ Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
 
-### `orchard exec -- COMMAND...`
+### `orchard exec [flags] -- COMMAND...`
 
 Run exec
 
@@ -195,7 +195,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--d
 Set a sensor's key.
 
 - `ID` or `--id` string: (required: the word ID or this flag)
-- `--key-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--key-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
 
 Asks before it runs; pass --yes without a terminal (else exit 10).
 
@@ -229,7 +229,7 @@ Set a setting.
 
 - `--orchard-id` string: orchard id (from the app when left out)
 - `KEY` or `--key` string: (required: the word KEY or this flag)
-- `--value-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--value-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
 
 Formats: json, table, yaml.
 
@@ -240,8 +240,8 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 Statistics of a time span.
 
 - `--orchard-id` string: orchard id (from the app when left out)
-- `--from` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-- `--to` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--from` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+- `--to` date: a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -314,7 +314,7 @@ Plant a tree.
 - `--species` enum, required: (required) one of APPLE|PEAR|PLUM|CHERRY
 - `--height-cm` int: (default 100)
 - `--price` float
-- `--planted-at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--planted-at` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--tags` string, a list: (repeat it)
 - `--address-json` object: the whole AddressInput (must hold street): JSON, @file or - for stdin
 
@@ -403,7 +403,7 @@ Any document goes through the app's sign-in and error mapping. It asks nothing: 
 
 ## Output
 
-- Piped, or with --json: compact JSON of the answer.
+- Piped without a default format, or with --json: compact JSON of the answer.
 - --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
 - With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 8 items; when more follow it is exit 11, paging_capped.
 

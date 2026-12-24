@@ -11,6 +11,7 @@ import (
 func invoicesGroup(app *commands.App, code Code) *cobra.Command {
 	group := invoicesListCommand(app, code)
 	group.Use, group.Short = "invoices", "Commands for invoices"
+	group.Long = "Commands for invoices\n\nAlone it runs `db invoices list`."
 	group.AddCommand(
 		invoicesDeleteCommand(app, code),
 		invoicesDeleteManyCommand(app, code),
@@ -267,7 +268,7 @@ func invoicesInsertCommand(app *commands.App, _ Code) *cobra.Command {
 	objectUserIDFlag := commands.StringFlag(cmd, "object-user-id", "")
 	objectStatusFlag := commands.EnumFlag(cmd, "object-status", "one of draft|open|paid|void", Invoice_statusDraft, Invoice_statusOpen, Invoice_statusPaid, Invoice_statusVoid)
 	objectTotalFlag := commands.FloatFlag(cmd, "object-total", "")
-	objectDueFlag := commands.DateFlag(cmd, "object-due", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	objectDueFlag := commands.DateFlag(cmd, "object-due", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	objectLinesFlag := commands.JSONFlag(cmd, "object-lines", "JSON, @file or - for stdin")
 	objectMemoFlag := commands.StringFlag(cmd, "object-memo", "")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -600,7 +601,7 @@ func invoicesUpdateCommand(app *commands.App, code Code) *cobra.Command {
 	setJSONFlag := commands.JSONFlag(cmd, "set-json", "the whole invoices_set_input: JSON, @file or - for stdin")
 	setStatusFlag := commands.EnumFlag(cmd, "set-status", "one of draft|open|paid|void", Invoice_statusDraft, Invoice_statusOpen, Invoice_statusPaid, Invoice_statusVoid)
 	setTotalFlag := commands.FloatFlag(cmd, "set-total", "")
-	setDueFlag := commands.DateFlag(cmd, "set-due", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	setDueFlag := commands.DateFlag(cmd, "set-due", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	setMemoFlag := commands.StringFlag(cmd, "set-memo", "")
 	incJSONFlag := commands.JSONFlag(cmd, "inc-json", "the whole invoices_inc_input: JSON, @file or - for stdin")
 	incTotalFlag := commands.FloatFlag(cmd, "inc-total", "")
@@ -730,7 +731,7 @@ func invoicesUpdateManyCommand(app *commands.App, _ Code) *cobra.Command {
 	setJSONFlag := commands.JSONFlag(cmd, "set-json", "the whole invoices_set_input: JSON, @file or - for stdin")
 	setStatusFlag := commands.EnumFlag(cmd, "set-status", "one of draft|open|paid|void", Invoice_statusDraft, Invoice_statusOpen, Invoice_statusPaid, Invoice_statusVoid)
 	setTotalFlag := commands.FloatFlag(cmd, "set-total", "")
-	setDueFlag := commands.DateFlag(cmd, "set-due", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	setDueFlag := commands.DateFlag(cmd, "set-due", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	setMemoFlag := commands.StringFlag(cmd, "set-memo", "")
 	incJSONFlag := commands.JSONFlag(cmd, "inc-json", "the whole invoices_inc_input: JSON, @file or - for stdin")
 	incTotalFlag := commands.FloatFlag(cmd, "inc-total", "")

@@ -239,7 +239,7 @@ stdout:
   |       --input-from-name string      (required)
   |       --input-grid json             the whole list as JSON, @file or - for stdin
   |       --input-hazards string        of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)
-  |       --input-json json             the whole ShipmentInput: JSON, @file or - for stdin
+  |       --input-json json             the whole ShipmentInput: @file or - for stdin, since it can hold a secret
   |       --input-notes json            JSON, @file or - for stdin
   |       --input-parcels json          (required) a ParcelInput or a list of them (must hold label, items): JSON, @file or - for stdin (repeat it)
   |       --input-reference string      (required)
@@ -840,6 +840,8 @@ exit: 0
 stdout:
   | Shipments
   | 
+  | Alone it runs `freight shipment list`.
+  | 
   | Usage:
   |   freight shipment [flags]
   |   freight shipment [command]
@@ -1072,7 +1074,7 @@ stdout:
   | 
   | Run the archive mutation
   | 
-  | - `--before` date, required: (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--before` date, required: (required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | - `--older-than-days` int: (default 30)
   | 
   | May ask before it runs; pass --assume-yes without a terminal (else exit 10).
@@ -1096,7 +1098,7 @@ stdout:
   | Set a broker pin
   | 
   | - `--id` string, required: (required)
-  | - `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | - `--pin-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
   | 
   | Formats: json, table, yaml.
   | 
@@ -1202,7 +1204,7 @@ stdout:
   | Rotate a carrier key
   | 
   | - `--carrier` enum, required: (required) one of FASTCO|SLOWCO|AIRCO|SEACO
-  | - `--key-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | - `--key-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
   | 
   | Formats: json, table, yaml.
   | 
@@ -1234,7 +1236,7 @@ stdout:
   | 
   | Create a shipment
   | 
-  | - `--input-json` object: the whole ShipmentInput: JSON, @file or - for stdin
+  | - `--input-json` object: the whole ShipmentInput: @file or - for stdin, since it can hold a secret
   | - `--input-reference` string, required: (required)
   | - `--input-from-json` object: the whole AddressInput: JSON, @file or - for stdin
   | - `--input-from-name` string, required: (required)
@@ -1251,7 +1253,7 @@ stdout:
   | - `--input-hazards` enum, a list: of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)
   | - `--input-grid` json: the whole list as JSON, @file or - for stdin
   | - `--input-serials` json: the whole list as JSON, @file or - for stdin
-  | - `--input-api-key-stdin` string, read from stdin, a terminal asks for it
+  | - `--input-api-key-stdin` switch, reads a string from stdin
   | - `--input-notes` json: JSON, @file or - for stdin
   | 
   | Formats: json, table, yaml.

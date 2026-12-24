@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## probe
 The probe app
@@ -102,7 +101,7 @@ Run the def query
   --ident string  (default 7)
   --s string  (default x)
   --ss string  (repeat it; default ["a","b"])
-  --t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (default 2026-01-01T00:00:00Z)
+  --t time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (default 2026-01-01T00:00:00Z)
   + --dry-run --jq --json --output
 
 ## probe del
@@ -148,7 +147,7 @@ Run the hdef query
   --j json  JSON, @file or - for stdin (default {"k":1})
   --s string  (default hook)
   --ss string  (repeat it; default ["p","q"])
-  --t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (default 2026-02-02T00:00:00Z)
+  --t time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (default 2026-02-02T00:00:00Z)
   + --dry-run --jq --json --output
 
 ## probe hit
@@ -183,7 +182,7 @@ Run the json query
 
 ## probe login
 Run the login mutation
-  --input-json json  the whole Login: «B16»
+  --input-json json  the whole Login: @file or - for stdin, since it can hold a secret
   --phrase-stdin  (required) (secret: read from stdin)
   --user string  (required)
   + --dry-run --jq --json --output --pin-stdin
@@ -249,7 +248,7 @@ Run the pos bool query
 ## probe pos-date
 Run the pos date query
   probe pos-date D [flags]
-  --d time  (required: the word D or this flag) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --d time  (required: the word D or this flag) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --dry-run --jq --json --output
 
 ## probe pos-enum
@@ -319,7 +318,7 @@ Run the pos str query
 ## probe pos-time
 Run the pos time query
   probe pos-time T [flags]
-  --t time  (required: the word T or this flag) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --t time  (required: the word T or this flag) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --dry-run --jq --json --output
 
 ## probe put
@@ -371,7 +370,7 @@ Run the req query
   --ii int  (required) (repeat it)
   --s string  (required)
   --ss string  (required) (repeat it)
-  --t time  (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --t time  (required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --dry-run --jq --json --output
 
 ## probe str
@@ -403,8 +402,8 @@ Send a value of a Go type
 +  --filter-bb  (repeat it)
 +  --filter-big int
 +  --filter-bigs int  (repeat it)
-+  --filter-d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
-+  --filter-dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
++  --filter-d time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
++  --filter-dd time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 +  --filter-dec number
 +  --filter-e string  one of RED|GREEN|BLUE|deep_blue
 +  --filter-ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
@@ -422,8 +421,8 @@ Send a value of a Go type
 +  --filter-next-bb  (repeat it)
 +  --filter-next-big int
 +  --filter-next-bigs int  (repeat it)
-+  --filter-next-d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
-+  --filter-next-dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
++  --filter-next-d time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
++  --filter-next-dd time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 +  --filter-next-dec number
 +  --filter-next-e string  one of RED|GREEN|BLUE|deep_blue
 +  --filter-next-ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
@@ -447,22 +446,22 @@ Send a value of a Go type
 +  --filter-next-slug string
 +  --filter-next-sn string  (repeat it)
 +  --filter-next-ss string  (repeat it)
-+  --filter-next-t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-+  --filter-next-tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
++  --filter-next-t time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
++  --filter-next-tt time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 +  --filter-s string
 +  --filter-sd string  (default dflt)
 +  --filter-sgrid json  the whole list as JSON, @file or - for stdin
-+  --filter-size-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
++  --filter-size-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 +  --filter-size-h int
 +  --filter-size-json json  the whole Size: JSON, @file or - for stdin
 +  --filter-size-unit string  (default cm)
-+  --filter-size-w int  (required with another field of size)
++  --filter-size-w int  (required with another field of filter.size)
 +  --filter-sizes json  a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 +  --filter-slug string
 +  --filter-sn string  (repeat it)
 +  --filter-ss string  (repeat it)
-+  --filter-t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-+  --filter-tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
++  --filter-t time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
++  --filter-tt time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 +  + --dry-run --filter-json --jq --json --output --want
 
 ## probe login
@@ -486,7 +485,7 @@ Send a value of a Go type
 ## probe pos-in
 -  --w int  (required)
 -  + --at --dry-run --h --input-json --jq --json --output --unit
-+  --input-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
++  --input-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 +  --input-h int
 +  --input-unit string  (default cm)
 +  --input-w int  (required)
@@ -498,8 +497,8 @@ Send a value of a Go type
 +  --input-bb  (repeat it)
 +  --input-big int
 +  --input-bigs int  (repeat it)
-+  --input-d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
-+  --input-dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
++  --input-d time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
++  --input-dd time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 +  --input-dec number
 +  --input-e string  one of RED|GREEN|BLUE|deep_blue
 +  --input-ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
@@ -517,8 +516,8 @@ Send a value of a Go type
 +  --input-next-bb  (repeat it)
 +  --input-next-big int
 +  --input-next-bigs int  (repeat it)
-+  --input-next-d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
-+  --input-next-dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
++  --input-next-d time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
++  --input-next-dd time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 +  --input-next-dec number
 +  --input-next-e string  one of RED|GREEN|BLUE|deep_blue
 +  --input-next-ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
@@ -542,28 +541,28 @@ Send a value of a Go type
 +  --input-next-slug string
 +  --input-next-sn string  (repeat it)
 +  --input-next-ss string  (repeat it)
-+  --input-next-t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-+  --input-next-tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
++  --input-next-t time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
++  --input-next-tt time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 +  --input-s string
 +  --input-sd string  (default dflt)
 +  --input-sgrid json  the whole list as JSON, @file or - for stdin
-+  --input-size-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
++  --input-size-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 +  --input-size-h int
 +  --input-size-json json  the whole Size: JSON, @file or - for stdin
 +  --input-size-unit string  (default cm)
-+  --input-size-w int  (required with another field of size)
++  --input-size-w int  (required with another field of input.size)
 +  --input-sizes json  a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 +  --input-slug string
 +  --input-sn string  (repeat it)
 +  --input-ss string  (repeat it)
-+  --input-t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-+  --input-tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
++  --input-t time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
++  --input-tt time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 +  + --dry-run --jq --json --no-headers --output --select
 
 ## probe put-opt
 -  --w int  (required with another field of input)
 -  + --at --dry-run --h --input-json --jq --json --output --unit
-+  --input-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
++  --input-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 +  --input-h int
 +  --input-unit string  (default cm)
 +  --input-w int  (required with another field of input)
@@ -582,7 +581,7 @@ Send a value of a Go type
 +  --input-n int  (required)
 +  --input-name string  (required)
 +  --input-note string  (default none)
-+  --input-size-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
++  --input-size-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 +  --input-size-h int
 +  --input-size-json json  the whole Size: JSON, @file or - for stdin
 +  --input-size-unit string  (default cm)
@@ -597,8 +596,8 @@ Send a value of a Go type
 -  --filter-bb  (repeat it)
 -  --filter-big int
 -  --filter-bigs int  (repeat it)
--  --filter-d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
--  --filter-dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  --filter-d time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+-  --filter-dd time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 -  --filter-dec number
 -  --filter-e string  one of RED|GREEN|BLUE|deep_blue
 -  --filter-ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
@@ -616,8 +615,8 @@ Send a value of a Go type
 -  --filter-next-bb  (repeat it)
 -  --filter-next-big int
 -  --filter-next-bigs int  (repeat it)
--  --filter-next-d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
--  --filter-next-dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  --filter-next-d time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+-  --filter-next-dd time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 -  --filter-next-dec number
 -  --filter-next-e string  one of RED|GREEN|BLUE|deep_blue
 -  --filter-next-ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
@@ -641,28 +640,28 @@ Send a value of a Go type
 -  --filter-next-slug string
 -  --filter-next-sn string  (repeat it)
 -  --filter-next-ss string  (repeat it)
--  --filter-next-t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
--  --filter-next-tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  --filter-next-t time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+-  --filter-next-tt time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 -  --filter-s string
 -  --filter-sd string  (default dflt)
 -  --filter-sgrid json  the whole list as JSON, @file or - for stdin
--  --filter-size-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+-  --filter-size-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 -  --filter-size-h int
 -  --filter-size-json json  the whole Size: JSON, @file or - for stdin
 -  --filter-size-unit string  (default cm)
--  --filter-size-w int  (required with another field of size)
+-  --filter-size-w int  (required with another field of filter.size)
 -  --filter-sizes json  a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 -  --filter-slug string
 -  --filter-sn string  (repeat it)
 -  --filter-ss string  (repeat it)
--  --filter-t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
--  --filter-tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  --filter-t time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+-  --filter-tt time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 
 ## probe login
--  --input-json json  the whole Login: «B16»
+-  --input-json json  the whole Login: @file or - for stdin, since it can hold a secret
 -  --input-phrase-stdin  (required) (secret: read from stdin)
 -  --input-user string  (required)
-+  --input-json json  the whole Login (must hold user, phrase): «B16»
++  --input-json json  the whole Login (must hold user, phrase): @file or - for stdin, since it can hold a secret
 
 ## probe off-in
 -  --page-limit int  the page size (default 5)
@@ -671,7 +670,7 @@ Send a value of a Go type
 +  + --dry-run --jq --json --no-headers --output --page-json --select
 
 ## probe pos-in
--  --input-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+-  --input-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 -  --input-h int
 -  --input-unit string  (default cm)
 -  --input-w int  (required)
@@ -684,8 +683,8 @@ Send a value of a Go type
 -  --input-bb  (repeat it)
 -  --input-big int
 -  --input-bigs int  (repeat it)
--  --input-d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
--  --input-dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  --input-d time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+-  --input-dd time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 -  --input-dec number
 -  --input-e string  one of RED|GREEN|BLUE|deep_blue
 -  --input-ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
@@ -703,8 +702,8 @@ Send a value of a Go type
 -  --input-next-bb  (repeat it)
 -  --input-next-big int
 -  --input-next-bigs int  (repeat it)
--  --input-next-d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
--  --input-next-dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  --input-next-d time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+-  --input-next-dd time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 -  --input-next-dec number
 -  --input-next-e string  one of RED|GREEN|BLUE|deep_blue
 -  --input-next-ee string  of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
@@ -728,25 +727,25 @@ Send a value of a Go type
 -  --input-next-slug string
 -  --input-next-sn string  (repeat it)
 -  --input-next-ss string  (repeat it)
--  --input-next-t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
--  --input-next-tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  --input-next-t time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+-  --input-next-tt time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 -  --input-s string
 -  --input-sd string  (default dflt)
 -  --input-sgrid json  the whole list as JSON, @file or - for stdin
--  --input-size-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+-  --input-size-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 -  --input-size-h int
 -  --input-size-json json  the whole Size: JSON, @file or - for stdin
 -  --input-size-unit string  (default cm)
--  --input-size-w int  (required with another field of size)
+-  --input-size-w int  (required with another field of input.size)
 -  --input-sizes json  a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 -  --input-slug string
 -  --input-sn string  (repeat it)
 -  --input-ss string  (repeat it)
--  --input-t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
--  --input-tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  --input-t time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+-  --input-tt time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 
 ## probe put-opt
--  --input-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+-  --input-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 -  --input-h int
 -  --input-unit string  (default cm)
 -  --input-w int  (required with another field of input)
@@ -761,7 +760,7 @@ Send a value of a Go type
 -  --input-n int  (required)
 -  --input-name string  (required)
 -  --input-note string  (default none)
--  --input-size-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+-  --input-size-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 -  --input-size-h int
 -  --input-size-json json  the whole Size: JSON, @file or - for stdin
 -  --input-size-unit string  (default cm)
@@ -780,13 +779,13 @@ Send a value of a Go type
 -  + --b --bb --big --bigs --d --dd --dec --dry-run --e --ee --egrid --f --ff --filter-json --grid --i --ident --ids --ii --j --jj --jq --json --next-json --output --s --sd --sgrid --size-json --sizes --slug --sn --ss --t --tt --want
 +  --bb  (repeat it, or split at commas)
 +  --bigs int  (repeat it, or split at commas)
-+  --dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
++  --dd time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
 +  --ff number  (repeat it, or split at commas)
 +  --ids string  (repeat it, or split at commas)
 +  --ii int  (repeat it, or split at commas)
 +  --sn string  (repeat it, or split at commas)
 +  --ss string  (repeat it, or split at commas)
-+  --tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
++  --tt time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
 +  + --b --big --d --dec --dry-run --e --ee --egrid --f --filter-json --grid --i --ident --j --jj --jq --json --next-json --output --s --sd --sgrid --size-json --sizes --slug --t --want
 
 ## probe hdef
@@ -801,26 +800,26 @@ Send a value of a Go type
 -  + --b --bb --big --bigs --d --dd --dec --dry-run --e --ee --egrid --f --ff --grid --i --ident --ids --ii --j --jj --jq --json --output --s --sgrid --slug --sn --ss --t --tt
 +  --bb  (repeat it, or split at commas)
 +  --bigs int  (repeat it, or split at commas)
-+  --dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
++  --dd time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
 +  --ff number  (repeat it, or split at commas)
 +  --ids string  (repeat it, or split at commas)
 +  --ii int  (repeat it, or split at commas)
 +  --sn string  (repeat it, or split at commas)
 +  --ss string  (repeat it, or split at commas)
-+  --tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
++  --tt time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
 +  + --b --big --d --dec --dry-run --e --ee --egrid --f --grid --i --ident --j --jj --jq --json --output --s --sgrid --slug --t
 
 ## probe put
 -  + --b --bb --big --bigs --d --dd --dec --dry-run --e --ee --egrid --f --ff --grid --i --ident --ids --ii --j --jj --jq --json --next-json --no-headers --output --s --sd --select --sgrid --size-json --sizes --slug --sn --ss --t --tt
 +  --bb  (repeat it, or split at commas)
 +  --bigs int  (repeat it, or split at commas)
-+  --dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
++  --dd time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
 +  --ff number  (repeat it, or split at commas)
 +  --ids string  (repeat it, or split at commas)
 +  --ii int  (repeat it, or split at commas)
 +  --sn string  (repeat it, or split at commas)
 +  --ss string  (repeat it, or split at commas)
-+  --tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
++  --tt time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
 +  + --b --big --d --dec --dry-run --e --ee --egrid --f --grid --i --ident --j --jj --jq --json --next-json --no-headers --output --s --sd --select --sgrid --size-json --sizes --slug --t
 
 ## probe put-req
@@ -837,15 +836,15 @@ Send a value of a Go type
   --a string  (the word A or this flag)
   --after string  start after this cursor
   --all  follow every page
-  --at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --b
   --bb  (repeat it)
   --before string
   --big int
   --bigs int  (repeat it)
   --body file  (required) a file, or - for stdin
-  --d time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
-  --dd time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+  --d time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --dd time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
   --dec number
   --dry-run  print the request and send nothing
   --e string  one of RED|GREEN|BLUE|deep_blue
@@ -892,9 +891,9 @@ Send a value of a Go type
   --slug string
   --sn string  (repeat it)
   --ss string  (repeat it)
-  --t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --t time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --tag string
-  --tt time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+  --tt time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
   --unit string  (default cm)
   --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
   --var-stdin string  the NAME of a variable whose value is read from stdin

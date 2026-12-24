@@ -11,6 +11,7 @@ import (
 func contractGroup(app *commands.App, code Code) *cobra.Command {
 	group := contractListCommand(app, code)
 	group.Use, group.Short = "contract", "Commands for contract"
+	group.Long = "Commands for contract\n\nAlone it runs `orchard contract list`."
 	group.AddCommand(
 		contractGetCommand(app, code),
 		contractListCommand(app, code),

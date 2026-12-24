@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## harbor
 The harbor app
@@ -84,6 +83,7 @@ Assign a captain
 
 ## harbor berth
 Commands for berth
+Alone it runs `harbor berth list`.
 Available Commands:
   get  Get a berth
   list  Berths of the harbor (Liegeplätze).
@@ -106,6 +106,7 @@ Berths of the harbor (Liegeplätze).
 
 ## harbor boarding-pass
 Commands for boarding-pass
+Alone it runs `harbor boarding-pass list`.
 Available Commands:
   create  Create a boarding pass
   list  List boarding passes
@@ -116,7 +117,7 @@ Available Commands:
 ## harbor boarding-pass create
 Create a boarding pass
   -n, --dry-run  print the request and send nothing
-  --expires-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --expires-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --json --name --no-headers --output --query --select --show-secrets --yes
 
 ## harbor boarding-pass list
@@ -158,7 +159,7 @@ Run the clash query
 ## harbor close-harbor
 Close a harbor
   -n, --dry-run  print the request and send nothing
-  --until time  (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --until time  (required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --harbor --json --no-headers --output --query --select --yes
 
 ## harbor count
@@ -177,6 +178,7 @@ Run the count query
 
 ## harbor crew
 Commands for crew
+Alone it runs `harbor crew list`.
 Available Commands:
   list  People aboard.
   -n, --dry-run  print the request and send nothing
@@ -215,6 +217,7 @@ Run the func query
 
 ## harbor grid
 Commands for grid
+Alone it runs `harbor grid list`.
 Available Commands:
   list  List grid results
   -n, --dry-run  print the request and send nothing
@@ -245,7 +248,7 @@ Shows help.
 Sign in.
   --device-json json  the whole DeviceInput (must hold name): JSON, @file or - for stdin
   -n, --dry-run  print the request and send nothing
-  --input-json json  the whole LoginInput: «B16»
+  --input-json json  the whole LoginInput: @file or - for stdin, since it can hold a secret
   --knock-stdin  (required) (secret: read from stdin)
   --remember  (default false)
   --user string  (required)
@@ -253,6 +256,7 @@ Sign in.
 
 ## harbor manifest
 Commands for manifest
+Alone it runs `harbor manifest list`.
 Available Commands:
   import  Import a manifest
   list  List manifests
@@ -297,6 +301,7 @@ Set a meta
 
 ## harbor notice
 Commands for notice
+Alone it runs `harbor notice list`.
 Available Commands:
   list  List notices
   send  Send a notice (Mitteilung) to a person.
@@ -319,8 +324,8 @@ Send a notice (Mitteilung) to a person.
   + --json --no-headers --output --query --select --show-secrets --yes
 
 ## harbor old-search
-Old search.
-Deprecated: use search
+Commands for old-search
+Alone it runs `harbor old-search list`.
 Available Commands:
   list  Old search (deprecated: use search)
   -n, --dry-run  print the request and send nothing
@@ -369,6 +374,7 @@ Place orders
 
 ## harbor price-cap
 Commands for price-cap
+Alone it runs `harbor price-cap list`.
 Available Commands:
   list  List price cap results
   -n, --dry-run  print the request and send nothing
@@ -419,6 +425,7 @@ Print a report.
 
 ## harbor search
 Commands for search
+Alone it runs `harbor search list`.
 Available Commands:
   list  Search everything.
   -n, --dry-run  print the request and send nothing
@@ -433,6 +440,7 @@ Search everything.
 
 ## harbor setting
 Commands for setting
+Alone it runs `harbor setting list`.
 Available Commands:
   delete  Delete a setting
   get  Get a setting
@@ -478,9 +486,9 @@ Available Commands:
 
 ## harbor total get
 Get totals
-  --day time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --day time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   -n, --dry-run  print the request and send nothing
-  --since time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --since time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --json --no-headers --output --query --select --yes
 
 ## harbor type
@@ -507,6 +515,7 @@ Run the version query
 
 ## harbor vessel
 Schiffe: list, read, change
+Alone it runs `harbor vessel list`.
 Aliases:
   vessel, v, ship
 Available Commands:
@@ -535,7 +544,7 @@ People and vessels
 
 ## harbor vessel create
 Register a vessel.
-  --built-on time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --built-on time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --contact-json json  the whole ContactInput (must hold name): JSON, @file or - for stdin
   -n, --dry-run  print the request and send nothing
   --input-json json  the whole VesselInput: JSON, @file or - for stdin
@@ -573,7 +582,7 @@ Every vessel.
 ## harbor vessel move
 Move a vessel to a berth.
   harbor vessel move VESSEL_ID [flags]
-  --at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --berth-id string  (from the app when left out)
   -n, --dry-run  print the request and send nothing
   --vessel-id string  (required: the word VESSEL_ID or this flag)
@@ -598,10 +607,11 @@ Update a vessel
 
 ## harbor voyage
 Commands for voyage
+Alone it runs `harbor voyage list`.
 Available Commands:
   get  Get a voyage
   list  Find voyages.
-  --after time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   -n, --dry-run  print the request and send nothing
   + --and --filter-json --filter-limit --from --json --no-headers --offset --output --page-json --page-limit --query --select --show-secrets --state --to --yes
 
@@ -612,7 +622,7 @@ Get a voyage
 
 ## harbor voyage list
 Find voyages.
-  --after time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   -n, --dry-run  print the request and send nothing
   + --and --filter-json --filter-limit --from --json --no-headers --offset --output --page-json --page-limit --query --select --show-secrets --state --to --yes
 
@@ -624,8 +634,8 @@ Available Commands:
 
 ## harbor weather get
 Get a weather
-  --at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  --days time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+  --at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --days time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
   -n, --dry-run  print the request and send nothing
   + --json --no-headers --output --query --select --yes
 
@@ -785,7 +795,7 @@ The app's own
 
 ## harbor login
 -  -n, --dry-run  print the request and send nothing
--  --input-json json  the whole LoginInput: «B16»
+-  --input-json json  the whole LoginInput: @file or - for stdin, since it can hold a secret
 -  --knock-stdin  (required) (secret: read from stdin)
 -  + --json --no-headers --output --query --select --show-secrets --yes
 +  --input-json json  the whole LoginInput: JSON, @file or - for stdin
@@ -1045,12 +1055,12 @@ Scrap vessels
 +  + --after --all --dry-run --first --jq --json --limit --no-headers --select --show-secrets --sort
 
 ## harbor vessel move
--  --at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+-  --at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 -  --berth-id string  (from the app when left out)
 -  -n, --dry-run  print the request and send nothing
 -  --vessel-id string  (required: the word VESSEL_ID or this flag)
 -  + --json --no-headers --output --query --select --show-secrets --yes
-+  --at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (from the app when left out)
++  --at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (from the app when left out)
 +  --berth-id string  (required)
 +  --vessel-id string  (required)
 +  + --dry-run --jq --json --no-headers --output --select --show-secrets
@@ -1081,10 +1091,10 @@ Scrap vessels
 -  + --yes
 
 ## harbor weather get
--  --days time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+-  --days time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 -  -n, --dry-run  print the request and send nothing
 -  + --json --no-headers --output --query --select --yes
-+  --days time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
++  --days time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
 +  + --dry-run --jq --json --no-headers --output --select
 
 ## harbor x

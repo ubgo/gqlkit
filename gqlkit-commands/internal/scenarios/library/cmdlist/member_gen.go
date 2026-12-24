@@ -11,6 +11,7 @@ import (
 func memberGroup(app *commands.App, code Code) *cobra.Command {
 	group := memberListCommand(app, code)
 	group.Use, group.Short = "member", "Members"
+	group.Long = "Members\n\nAlone it runs `lib member list`."
 	group.AddCommand(
 		memberGetCommand(app, code),
 		memberListCommand(app, code),

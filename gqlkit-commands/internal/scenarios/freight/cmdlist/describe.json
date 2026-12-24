@@ -110,7 +110,7 @@
           "arg": "before",
           "type": "Date!",
           "kind": "date",
-          "doc": "(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)",
+          "doc": "(required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)",
           "required": true
         },
         {
@@ -188,10 +188,11 @@
           "flag": "pin-stdin",
           "arg": "pin",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         }
       ],
       "runnerFlags": [
@@ -649,10 +650,11 @@
           "flag": "key-stdin",
           "arg": "key",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         }
       ],
       "runnerFlags": [
@@ -768,7 +770,7 @@
           "arg": "input",
           "type": "ShipmentInput!",
           "kind": "object",
-          "doc": "the whole ShipmentInput: JSON, @file or - for stdin",
+          "doc": "the whole ShipmentInput: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -911,9 +913,10 @@
           "flag": "input-api-key-stdin",
           "arg": "input.apiKey",
           "type": "String",
-          "kind": "string",
+          "kind": "bool",
           "doc": "",
-          "secret": true
+          "secret": true,
+          "stdin": "string"
         },
         {
           "flag": "input-notes",

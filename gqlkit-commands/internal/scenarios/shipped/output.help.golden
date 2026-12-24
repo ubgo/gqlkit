@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## output
 Variables and API tokens of a project
@@ -34,6 +33,7 @@ Describe the commands for programs and agents
 
 ## output token
 Commands for token
+Alone it runs `acme-env token list`.
 Available Commands:
   create  Create an API token.
   list  List the API tokens.
@@ -50,6 +50,7 @@ List the API tokens.
 
 ## output variable
 Commands for variable
+Alone it runs `acme-env variable list`.
 Available Commands:
   export  Export the variables an environment sees, with their real values.
   get  Get one variable of a project.

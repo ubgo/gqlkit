@@ -210,19 +210,20 @@ func commandLine(err error) bool {
 
 // changeNote says what became of a change the run sent before it failed, since
 // running it again may do it twice.
-func (r *run) changeNote() string {
-	switch r.change.Load() {
-	case changeSent:
-		return " (the change was sent and may have run)"
-	case changeRan:
-		return " (the change had run)"
-	}
-	return ""
+func (r *run) changeNote() string { return changeNotes[r.change.Load()] }
+
+var changeNotes = map[int32]string{
+	lookedUp:   " (only lookups were sent)",
+	changeSent: " (the change was sent and may have run)",
+	changeRan:  " (the change had run)",
 }
 
-// What is known of the last mutation of a run.
+// What is known of the last mutation of a run. lookedUp says that
+// lookups were sent and nothing else, asked that another request was.
 const (
 	changeNone int32 = iota
+	lookedUp
+	asked
 	changeSent
 	changeRan
 )

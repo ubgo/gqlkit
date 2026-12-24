@@ -62,8 +62,8 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--d
 List events
 
 - `--filter-json` object: the whole EventFilter: JSON, @file or - for stdin
-- `--filter-after` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-- `--before` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--filter-after` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+- `--before` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--first` int: the page size
 - `--after` string: start after this cursor
 
@@ -120,11 +120,11 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 List notes
 
 - `--from-json` object: the whole EventFilter: JSON, @file or - for stdin
-- `--from-after` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-- `--from-before` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--from-after` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+- `--from-before` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--to-json` object: the whole EventFilter: JSON, @file or - for stdin
-- `--to-after` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-- `--to-before` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--to-after` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+- `--to-before` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--first` int
 
 Formats: json, yaml.

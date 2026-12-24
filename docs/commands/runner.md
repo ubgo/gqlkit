@@ -368,7 +368,7 @@ $ widgets widget rename w2 Sprocket; echo "exit $?"
 {"code":"conflict","message":"the API refused the change: the name is taken","exit":6}
 exit 6
 $ echo new-key | widgets widget rotate-key w1 --key-stdin; echo "exit $?"
-{"code":"confirmation_required","message":"Rotate the key of widget w1? The old one stops working at once. There is no terminal to ask: pass --yes for yes.","exit":10}
+{"code":"confirmation_required","message":"Rotate the key of widget w1? The old one stops working at once. There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
 exit 10
 $ echo new-key | widgets widget rotate-key w1 --key-stdin --yes
 {"widget":"w1","rotatedAt":"2026-01-02T03:04:05Z"}

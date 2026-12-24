@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## lib
 The lib app
@@ -32,6 +31,7 @@ Sends any document through the app's sign-in and error mapping. It asks nothing:
 
 ## lib book
 Books of the catalog
+Alone it runs `lib book list`.
 Aliases:
   book, books, b
 Available Commands:
@@ -40,8 +40,9 @@ Available Commands:
   get  One book.
   list  Books, a page at a time.
   --genre string  Only this genre. one of FICTION|SCIENCE|HISTORY|POETRY
+  --limit int  the first N items, following the pages
   -o, --output string  output format: ids, json, table, yaml
-  + --after --all --dry-run --first --force --jq --limit --no-headers --select
+  + --after --all --dry-run --first --force --jq --no-headers --select
 
 ## lib book by-ids
 Books by their ids.
@@ -65,11 +66,13 @@ Books, a page at a time.
 Aliases:
   list, ls
   --genre string  Only this genre. one of FICTION|SCIENCE|HISTORY|POETRY
+  --limit int  the first N items, following the pages
   -o, --output string  output format: ids, json, table, yaml
-  + --after --all --dry-run --first --force --jq --limit --no-headers --select
+  + --after --all --dry-run --first --force --jq --no-headers --select
 
 ## lib branch
 Library branches
+Alone it runs `lib branch list`.
 Available Commands:
   create  Create a branch.
   delete  Delete a branch.
@@ -80,7 +83,7 @@ Available Commands:
 ## lib branch create
 Create a branch.
   --admin-token-stdin  (required) The admin token (secret). (secret: read from stdin)
-  --input-json json  The branch. the whole BranchInput: «B16»
+  --input-json json  The branch. the whole BranchInput: @file or - for stdin, since it can hold a secret
   --name string  (required) The branch's name.
   --opens string  Opening time of day (HH:MM).
   --shelves json  (required) The shelves. a ShelfInput or a list of them (must hold label, sections): JSON, @file or - for stdin (repeat it)
@@ -123,15 +126,17 @@ Describe the commands for programs and agents
 
 ## lib loan
 Loans
+Alone it runs `lib loan list`.
 Available Commands:
   delete  Delete a loan.
   list  Loans, a page at a time.
   renew  Renew a member's loans until a day.
   stats  Count loans
+  --limit int  the first N items, following the pages. The API's own limit: Page size.
   --offset int  Skip this many.
-  --since time  Only loans since this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --since time  Only loans since this time. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --status string  Only this status. one of ACTIVE|OVERDUE|RETURNED
-  + --all --dry-run --force --jq --limit --no-headers --output --select
+  + --all --dry-run --force --jq --no-headers --output --select
 
 ## lib loan delete
 Delete a loan.
@@ -141,16 +146,17 @@ Delete a loan.
 
 ## lib loan list
 Loans, a page at a time.
+  --limit int  the first N items, following the pages. The API's own limit: Page size.
   --offset int  Skip this many.
-  --since time  Only loans since this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --since time  Only loans since this time. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --status string  Only this status. one of ACTIVE|OVERDUE|RETURNED
-  + --all --dry-run --force --jq --limit --no-headers --output --select
+  + --all --dry-run --force --jq --no-headers --output --select
 
 ## lib loan renew
 Renew a member's loans until a day.
   lib loan renew ID [flags]
   --id string  (required: the word ID or this flag) The loan's id.
-  --until time  (required) The new due day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --until time  (required) The new due day. a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --dry-run --force --output
 
 ## lib loan stats
@@ -162,6 +168,7 @@ Count loans
 
 ## lib member
 Members
+Alone it runs `lib member list`.
 Available Commands:
   get  One member.
   list  Members, a page at a time.
@@ -197,7 +204,6 @@ Register a member.
   --dry-run  print the request and send nothing
   --first int  Page size.
   --jq string  jq expression over the answer
-  --limit int  the first N items, following the pages
   --no-headers  tables without a header row
   --select string  GraphQL selection that replaces the default
   --show-secrets  print secret fields unmasked

@@ -11,6 +11,7 @@ import (
 func todoGroup(app *commands.App, code Code) *cobra.Command {
 	group := todoListCommand(app, code)
 	group.Use, group.Short = "todo", "Commands for todo"
+	group.Long = "Commands for todo\n\nAlone it runs `acme todo list`."
 	group.AddCommand(
 		todoCreateCommand(app, code),
 		todoDeleteCommand(app, code),

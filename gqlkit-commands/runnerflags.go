@@ -131,11 +131,10 @@ func (a *App) add(cmd *cobra.Command, f *ownFlag, key, more string) {
 	}
 	doc := ownDocs[key]
 	if key == FlagJSON {
-		switch long, letter := a.nameOn(cmd, FlagOutput); {
-		case letter != "":
-			doc += " (-" + letter + " json on one line)"
-		case long != "":
-			doc += " (--" + long + " json on one line)"
+		if out := cmd.Flags().Lookup(a.flagsOf(cmd).output.name); out != nil && out.Shorthand != "" {
+			doc += " (-" + out.Shorthand + " json on one line)"
+		} else if out != nil {
+			doc += " (--" + out.Name + " json on one line)"
 		}
 	}
 	addOwn(cmd, f, name, short, doc+more)

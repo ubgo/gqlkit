@@ -38,7 +38,7 @@ Each command's section names the ones it takes.
 Access a token create
 
 - `--title` string, required: (required)
-- `--expires-at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (from the app when left out)
+- `--expires-at` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (from the app when left out)
 
 Formats: json, yaml.
 
@@ -56,17 +56,17 @@ Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
 
 Customer a create
 
-- `--input-json` object: the whole CustomerInput: JSON, @file or - for stdin
+- `--input-json` object: the whole CustomerInput: @file or - for stdin, since it can hold a secret
 - `--display-name` string, required: (required)
 - `--email` string
 - `--phone` string
 - `--tags` string, a list: (repeat it)
 - `--default-address-json` object: the whole AddressInput: JSON, @file or - for stdin
-- `--line1` string: (required with another field of defaultAddress)
+- `--line1` string: (required with another field of input.defaultAddress)
 - `--line2` string
-- `--city` string: (required with another field of defaultAddress)
+- `--city` string: (required with another field of input.defaultAddress)
 - `--country` string: (default US)
-- `--phrase-stdin` string, read from stdin, a terminal asks for it
+- `--phrase-stdin` switch, reads a string from stdin
 
 Formats: json, table, yaml.
 
@@ -145,9 +145,9 @@ Customer an update
 - `--phone` string
 - `--tags` string, a list: (repeat it)
 - `--default-address-json` object: the whole AddressInput: JSON, @file or - for stdin
-- `--line1` string: (required with another field of defaultAddress)
+- `--line1` string: (required with another field of input.defaultAddress)
 - `--line2` string
-- `--city` string: (required with another field of defaultAddress)
+- `--city` string: (required with another field of input.defaultAddress)
 - `--country` string: (default US)
 
 Formats: json, table, yaml.
@@ -186,7 +186,7 @@ Run the orders count query
 
 - `--filter-json` object: the whole OrderFilter: JSON, @file or - for stdin
 - `--status` enum, a list: of OPEN|IN_PROGRESS|CLOSED|DONE (repeat it, or split at commas)
-- `--created-after` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--created-after` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--customer-id` string
 - `--min-total` string
 
@@ -226,7 +226,7 @@ Orders, newest first.
 - `--after` string: start after this cursor
 - `--filter-json` object: the whole OrderFilter: JSON, @file or - for stdin
 - `--status` enum, a list: of OPEN|IN_PROGRESS|CLOSED|DONE (repeat it, or split at commas)
-- `--created-after` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--created-after` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--customer-id` string
 - `--min-total` string
 - `--sort-key` enum: one of CREATED_AT|TOTAL|NUMBER (default CREATED_AT)
@@ -260,7 +260,7 @@ Product a create
 - `--amount` string, required: (required)
 - `--currency` enum: one of USD|EUR|INR (default USD)
 - `--tags` string, a list: (repeat it; default [])
-- `--published-on` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--published-on` date: a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--metadata` json: JSON, @file or - for stdin
 - `--media` object, a list: a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)
 
@@ -332,7 +332,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 Products a publish
 
 - `IDS` or `--ids` string, a list: (required: the words IDS or this flag, repeated)
-- `--on` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--on` date: a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -350,7 +350,7 @@ Product an update
 - `--amount` string, required: (required)
 - `--currency` enum: one of USD|EUR|INR (default USD)
 - `--tags` string, a list: (repeat it; default [])
-- `--published-on` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--published-on` date: a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--metadata` json: JSON, @file or - for stdin
 - `--media` object, a list: a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)
 
@@ -363,7 +363,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 List currency rates
 
 - `--base` enum: one of USD|EUR|INR (default USD)
-- `--on` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--on` date: a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -418,7 +418,7 @@ Webhook a create
 
 - `--topic` string, required: (required)
 - `--url` string, required: (required)
-- `--secret-stdin` string, read from stdin, a terminal asks for it
+- `--secret-stdin` switch, reads a string from stdin
 
 Formats: env, json, table, yaml.
 

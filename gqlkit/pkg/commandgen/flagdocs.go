@@ -29,7 +29,7 @@ func (g *generator) flagDoc(c *commandspec.Command, a *commandspec.Arg) string {
 	case word != "":
 		marks = append(marks, word)
 	case g.neededBeside(a):
-		marks = append(marks, "required with another field of "+parentOf(a))
+		marks = append(marks, "required with another field of "+parentOf(a.Name))
 	}
 	takes := g.takesDoc(c, a)
 	if a.List && word == "" && (plain(a) || g.objectList(c, a)) {
@@ -70,15 +70,20 @@ func (g *generator) takesDoc(c *commandspec.Command, a *commandspec.Arg) string 
 	case len(a.Choices) > 0:
 		takes = "one of " + choiceList(a.Choices)
 	case a.Kind == commandspec.ArgTime:
-		takes = "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+		takes = "a time (RFC 3339), a day (its start in UTC), " + ages
 	case a.Kind == commandspec.ArgDate:
-		takes = "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+		takes = "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), " + ages
 	}
 	if by := g.pagedBy(c, a); by != "" && takes == "" && a.Doc == "" {
 		takes = pageDocs[by]
+		if own := strings.ToLower(ownName(a)); by == "Cursor" && (strings.HasPrefix(own, "before") || strings.HasSuffix(own, "before")) {
+			takes = "start before this cursor"
+		}
 	}
 	return takes
 }
+
+const ages = "or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
 
 var pageDocs = map[string]string{
 	"Limit": "the page size", "Offset": "start here", "Cursor": "start after this cursor", "Page": "start at this page",
@@ -87,8 +92,8 @@ var pageDocs = map[string]string{
 // jsonDoc says what a flag takes as JSON.
 func (g *generator) jsonDoc(c *commandspec.Command, a *commandspec.Arg) string {
 	how := "JSON, @file or - for stdin"
-	if len(g.secretsIn(c, a)) > 0 && a.Kind != commandspec.ArgObject {
-		how = "@file or - for stdin, it holds a secret"
+	if len(g.secretsIn(c, a)) > 0 { // refused on the command line, a secret in it or not
+		how = "@file or - for stdin, since it can hold a secret"
 	}
 	name := commandspec.NamedType(a.Type)
 	switch {
@@ -117,11 +122,19 @@ func (g *generator) mustHold(c *commandspec.Command, a *commandspec.Arg) string 
 	return " (must hold " + strings.Join(names, ", ") + ")"
 }
 
-// limitDoc is the help of --limit on a paged command.
+// limitDoc is the help of --limit on a paged command, with what the API says of
+// the argument where that has no flag of its own.
 func (g *generator) limitDoc(c *commandspec.Command) string {
 	doc := runnerDocs[commandspec.FlagLimit]
-	if a := c.Arg(c.Paging.Limit); a != nil && a.Default != nil && g.isRunnerLimit(c, a) {
+	a := c.Arg(c.Paging.Limit)
+	if a == nil || !g.isRunnerLimit(c, a) {
+		return doc
+	}
+	if a.Default != nil {
 		doc += "; one page without it (default " + docValue(a.Default) + ")"
+	}
+	if own := commandspec.LineText(a.Doc); own != "" {
+		doc += ". The API's own limit: " + own
 	}
 	return doc
 }
@@ -151,7 +164,7 @@ func (g *generator) defaultDoc(c *commandspec.Command, a *commandspec.Arg) strin
 		if a.Default != nil {
 			own = docValue(a.Default)
 		}
-		return "default " + docValue(without) + ", or " + own + " once another field of " + parentOf(a) + " is given"
+		return "default " + docValue(without) + ", or " + own + " once another field of " + parentOf(a.Name) + " is given"
 	case a.Default == nil:
 		return ""
 	case a.Kind == commandspec.ArgObject && g.hasFieldFlags(c, a):
@@ -169,14 +182,9 @@ func (g *generator) hasFieldFlags(c *commandspec.Command, whole *commandspec.Arg
 	return slices.ContainsFunc(c.Args, func(a *commandspec.Arg) bool { return a.Flag != "" && strings.HasPrefix(a.Name, whole.Name+".") })
 }
 
-// parentOf is the object a field stands in, as its flags name it: "style",
-// or the argument itself.
-func parentOf(a *commandspec.Arg) string {
-	if i := strings.LastIndex(a.Field, "."); i >= 0 {
-		return a.Field[:i]
-	}
-	return a.Var
-}
+// parentOf is the path of the object a field stands in, from its argument:
+// "input.style". Two arguments may each have a field called style.
+func parentOf(name string) string { return name[:max(strings.LastIndex(name, "."), 0)] }
 
 // choiceList are choices in a help text, the first of many.
 func choiceList(choices []string) string {

@@ -1,5 +1,7 @@
 Commands for user
 
+Alone it runs `acme user list`.
+
 Usage:
   acme user [flags]
   acme user [command]

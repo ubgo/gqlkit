@@ -11,6 +11,7 @@ import (
 func crateGroup(app *commands.App, code Code) *cobra.Command {
 	group := crateListCommand(app, code)
 	group.Use, group.Short = "crate", "Commands for crate"
+	group.Long = "Commands for crate\n\nAlone it runs `kinds crate list`."
 	group.AddCommand(
 		crateCreateCommand(app, code),
 		crateListCommand(app, code),

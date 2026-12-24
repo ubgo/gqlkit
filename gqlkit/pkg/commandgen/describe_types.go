@@ -72,24 +72,29 @@ type defaultWhen struct {
 }
 
 type aboutFlag struct {
-	Flag     string           `json:"flag"`
-	Short    string           `json:"short,omitempty"`
-	Arg      string           `json:"arg,omitempty"`
-	Type     string           `json:"type,omitempty"`
-	Kind     string           `json:"kind"`
-	Doc      string           `json:"doc"`
-	Secret   bool             `json:"secret,omitempty"`
-	Required bool             `json:"required,omitempty"`
-	Repeat   bool             `json:"repeat,omitempty"`
-	File     bool             `json:"file,omitempty"`
-	Sends    *ordered[any]    `json:"sends,omitempty"`
-	Choices  []string         `json:"choices,omitempty"`
-	Default  *json.RawMessage `json:"default,omitempty"`
+	Flag     string `json:"flag"`
+	Short    string `json:"short,omitempty"`
+	Arg      string `json:"arg,omitempty"`
+	Type     string `json:"type,omitempty"`
+	Kind     string `json:"kind"`
+	Doc      string `json:"doc"`
+	Secret   bool   `json:"secret,omitempty"`
+	Required bool   `json:"required,omitempty"`
+	// RequiredWhen is the object that needs this field once another one of it
+	// is given.
+	RequiredWhen string `json:"requiredWhen,omitempty"`
+	// Stdin is the kind of the text a switch reads from stdin.
+	Stdin                   string           `json:"stdin,omitempty"`
+	RequiredWithoutTerminal bool             `json:"requiredWithoutTerminal,omitempty"`
+	Repeat                  bool             `json:"repeat,omitempty"`
+	File                    bool             `json:"file,omitempty"`
+	Sends                   *ordered[any]    `json:"sends,omitempty"`
+	Choices                 []string         `json:"choices,omitempty"`
+	Default                 *json.RawMessage `json:"default,omitempty"`
 	// DefaultWhen is the default once another field of an object is given.
 	DefaultWhen []defaultWhen `json:"defaultWhen,omitempty"`
 
-	stdin bool
-	word  string
+	word string
 }
 
 type aboutConfirm struct {
@@ -112,6 +117,8 @@ type aboutPaging struct {
 	PageSize int    `json:"pageSize"`
 	Max      int    `json:"max,omitempty"`
 	MaxItems int    `json:"maxItems"`
+	// Limit is what --limit does here, where that is more than elsewhere.
+	Limit string `json:"limit,omitempty"`
 }
 
 type aboutExit struct {

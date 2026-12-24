@@ -55,6 +55,8 @@ func (c *Ctx) ask(op *operation, vars map[string]any, selectable bool) (*answer,
 		}
 		return nil, ErrDryRun
 	}
+	c.run.change.CompareAndSwap(changeNone, asked)
+	c.run.change.CompareAndSwap(lookedUp, asked)
 	resp, err := c.send(req)
 	if err != nil {
 		return nil, err
@@ -181,6 +183,7 @@ func (c *Ctx) send(req Request) (*Response, error) {
 	case errors.As(err, &unsent), exits && refusal(e.Exit):
 		r.change.Store(before)
 	case err != nil || req.Kind != KindMutation:
+		r.change.CompareAndSwap(changeNone, lookedUp) // any other request is asked already
 	case hasData(resp):
 		r.change.Store(changeRan)
 	case len(resp.Errors) > 0, noData(resp) && resp.Status >= http.StatusMultipleChoices:

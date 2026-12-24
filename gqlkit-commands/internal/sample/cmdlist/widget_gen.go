@@ -11,6 +11,7 @@ import (
 func widgetGroup(app *commands.App, code Code) *cobra.Command {
 	group := widgetListCommand(app, code)
 	group.Use, group.Short = "widget", "Widgets"
+	group.Long = "Widgets\n\nAlone it runs `acme widget list`."
 	group.AddCommand(
 		widgetCreateCommand(app, code),
 		widgetDeleteCommand(app, code),
@@ -35,11 +36,11 @@ var WidgetCreateOp = &commands.Operation[WidgetCreateVars, WidgetCreateResult]{
 
 func widgetCreateCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "create", Short: "Create a widget", Args: commands.Words(0)}
-	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole CreateWidgetInput: JSON, @file or - for stdin").Secrets("signingKey")
+	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole CreateWidgetInput: @file or - for stdin, since it can hold a secret").Secrets("signingKey")
 	nameFlag := commands.StringFlag(cmd, "name", "(required)")
 	colorFlag := commands.EnumFlag(cmd, "color", "one of RED|BLUE (default RED)", ColorRed, ColorBlue)
 	styleJSONFlag := commands.JSONFlag(cmd, "style-json", "the whole StyleInput: JSON, @file or - for stdin")
-	widthFlag := commands.IntFlag(cmd, "width", "(required with another field of style)")
+	widthFlag := commands.IntFlag(cmd, "width", "(required with another field of input.style)")
 	borderFlag := commands.EnumFlag(cmd, "border", "one of RED|BLUE", ColorRed, ColorBlue)
 	signingKeyFlag := commands.SecretFlag(cmd, "signing-key", "The key the widget signs with.")
 	metadataFlag := commands.JSONFlag(cmd, "metadata", "Any JSON. JSON, @file or - for stdin")
@@ -231,7 +232,7 @@ func widgetListCommand(app *commands.App, code Code) *cobra.Command {
 	filterJSONFlag := commands.JSONFlag(cmd, "filter-json", "the whole WidgetFilter: JSON, @file or - for stdin")
 	colorFlag := commands.EnumFlag(cmd, "color", "one of RED|BLUE", ColorRed, ColorBlue)
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it)"))
-	createdAfterFlag := commands.TimeFlag(cmd, "created-after", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	createdAfterFlag := commands.TimeFlag(cmd, "created-after", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	firstFlag := commands.IntFlag(cmd, "first", "the page size")
 	afterFlag := commands.StringFlag(cmd, "after", "start after this cursor")
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")

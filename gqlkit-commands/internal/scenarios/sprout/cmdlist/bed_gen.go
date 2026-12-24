@@ -11,6 +11,7 @@ import (
 func bedGroup(app *commands.App, code Code) *cobra.Command {
 	group := bedListCommand(app, code)
 	group.Use, group.Short = "bed", "Commands for bed"
+	group.Long = "Commands for bed\n\nAlone it runs `sprout bed list`."
 	group.AddCommand(
 		bedEmptyCommand(app, code),
 		bedListCommand(app, code),

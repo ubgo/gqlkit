@@ -84,7 +84,7 @@ An app maps the API's error codes to these as well: `todo.NOT_FOUND` above is ex
 
 ## After a change that failed
 
-A request is sent once; nothing is retried. When a mutation was sent before a run failed, the message ends with `(the change had run)` or `(the change was sent and may have run)`. Look at the state before you run it again. Exit 8 has no such note where a server or a proxy answered with an HTTP error and no GraphQL (a 502): nobody knows then, so look too.
+A request is sent once; nothing is retried. When a mutation was sent before a run failed, the message ends with `(the change had run)` or `(the change was sent and may have run)`. `(only lookups were sent)` says that it ended before its own request. Look at the state before you run it again. Exit 8 has no such note where a server or a proxy answered with an HTTP error and no GraphQL (a 502): nobody knows then, so look too.
 
 ## Preview with --dry-run
 
@@ -117,7 +117,7 @@ $ acme describe --json todo delete
 |---|---|
 | `kind` | `query`, `mutation`, or `custom` for one written in Go. |
 | `positional` | Its words: `word`, `required`, `list`, and the `flag` that gives the same. |
-| `flags` | Its own flags: `kind`, `required`, `repeat`, `choices`, `default`, `secret`, what a switch `sends`. |
+| `flags` | Its own flags: `kind`, `required`, `repeat`, `choices`, `default`, `secret`, what a switch `sends`. `requiredWhen` is the object whose other fields make it needed. `stdin` marks a switch that reads a secret from stdin, and `requiredWithoutTerminal` that only a terminal asks for it. |
 | `runnerFlags` | The names of the library's flags it takes. |
 | `filled` | Arguments the app gives. |
 | `confirm` | The question, and whether it asks `always` or `sometimes`. Not there when it never asks. |

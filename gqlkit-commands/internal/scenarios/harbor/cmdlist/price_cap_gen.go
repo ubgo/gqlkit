@@ -11,6 +11,7 @@ import (
 func priceCapGroup(app *commands.App, code Code) *cobra.Command {
 	group := priceCapListCommand(app, code)
 	group.Use, group.Short = "price-cap", "Commands for price-cap"
+	group.Long = "Commands for price-cap\n\nAlone it runs `harbor price-cap list`."
 	group.AddCommand(
 		priceCapListCommand(app, code),
 	)

@@ -84,7 +84,7 @@ var CloseHarborOp = &commands.Operation[CloseHarborVars, CloseHarborResult]{
 func closeHarborCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "close-harbor", Short: "Close a harbor", Args: commands.Words(0)}
 	harborFlag := commands.IDFlag(cmd, "harbor,H", "harbor id (from the app when left out)")
-	untilFlag := commands.DateFlag(cmd, "until", "(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	untilFlag := commands.DateFlag(cmd, "until", "(required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{

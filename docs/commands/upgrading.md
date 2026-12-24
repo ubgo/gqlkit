@@ -90,7 +90,7 @@ Look through this list for the scripts that call your program.
 
 | What | v0.1.2 | Now |
 |---|---|---|
-| `--limit N` without `--all` | the server's page of N, with its page object | the first N items, one JSON item per line in a pipe |
+| `--limit N` without `--all` | the server's page of N, with its page object | the first N items, one per line in a pipe |
 | `--all` that reaches `MaxItems` | a note, exit 0 | exit 11, `paging_capped` |
 | A server that repeats a cursor | exit 1 | exit 11, `paging_loop` |
 | Offset paging | ends at a short page | ends at `Total` or an empty page: perhaps one request more |
@@ -119,7 +119,7 @@ The runner's flags stand after the command's words: `acme todo list --json`. `ac
 | A flag | `list`; `type` without `!` | `repeat`; `type` as in the schema |
 | `confirm` of a command that never asks | `null` | not there |
 | `output` | `columns` with `title` and `path`, `secretPaths`, `secrets` | `columns` are the titles; which fields are secret is not there |
-| `paging` | the names of its arguments | `style`, `items`, `pageSize`, `max`, `maxItems` |
+| `paging` | the names of its arguments | `style`, `items`, `pageSize`, `max`, `maxItems`, `limit` |
 | `values`, `except`, `custom`, hidden commands | there | not there |
 | `groups`, `filled`, `inputs`, `enums`, `appFlags` | not there | new |
 

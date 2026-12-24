@@ -11,6 +11,7 @@ import (
 func reportGroup(app *commands.App, code Code) *cobra.Command {
 	group := reportListCommand(app, code)
 	group.Use, group.Short = "report", "Reports"
+	group.Long = "Reports\n\nAlone it runs `acme report list`."
 	group.AddCommand(
 		reportListCommand(app, code),
 		reportRenderCommand(app, code),

@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## tells
 The tells app
@@ -30,7 +29,7 @@ Available Commands:
 
 ## tells all
 List all results
-  --json  compact JSON «I70»
+  --json  compact JSON
   --no-headers  tables without a header row
   -o, --org string  (from the app when left out)
   --select string  GraphQL selection that replaces the default
@@ -52,7 +51,7 @@ Sends any document through the app's sign-in and error mapping. It asks nothing:
 
 ## tells between
 Run the between query
-  --from time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --from time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --to string  one of ON|OFF
   + --dry-run --jq --json --output
 
@@ -68,7 +67,7 @@ Run the color query
 
 ## tells day
 Run the day query
-  --a time  (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --a time  (required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --dry-run --jq --json --output
 
 ## tells describe
@@ -80,7 +79,7 @@ Describe the commands for programs and agents
 ## tells drop
 Run the drop mutation
   --id string  (required)
-  --json  compact JSON «I70»
+  --json  compact JSON
   -o, --org string  (from the app when left out)
   + --dry-run --jq
 
@@ -128,7 +127,7 @@ Run the texts query
 
 ## tells time
 Run the time query
-  --a time  (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --a time  (required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --dry-run --jq --json --output
 
 ## tells whole

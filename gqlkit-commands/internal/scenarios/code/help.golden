@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## code
 The code app
@@ -75,7 +74,7 @@ Run the file mutation
   --e string  one of ON|OFF
   --ids string  (repeat it)
   --n int
-  --t time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --t time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --x string
   --y int
   + --dry-run --jq --json --no-headers --org --output --select
@@ -87,6 +86,7 @@ Run file-as
 
 ## code gadget
 Commands for gadget
+Alone it runs `code gadget list`.
 Available Commands:
   list  List gadgets
   show  Get a gadget
@@ -110,6 +110,7 @@ Get an one
 
 ## code part
 Commands for part
+Alone it runs `code part list`.
 Aliases:
   part, p
 Available Commands:
@@ -144,6 +145,7 @@ Delete a product
 
 ## code row
 Commands for row
+Alone it runs `code row list`.
 Available Commands:
   list  List rows
   -o, --output string  output format: free, json, table, yaml
@@ -166,6 +168,7 @@ Run sweep
 
 ## code user
 Commands for user
+Alone it runs `code user list`.
 Available Commands:
   list  List users
   --offset int  start here

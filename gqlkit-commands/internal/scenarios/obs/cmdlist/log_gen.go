@@ -11,6 +11,7 @@ import (
 func logGroup(app *commands.App, code Code) *cobra.Command {
 	group := logListCommand(app, code)
 	group.Use, group.Short = "log", "Commands for log"
+	group.Long = "Commands for log\n\nAlone it runs `obs log list`."
 	group.AddCommand(
 		logListCommand(app, code),
 	)

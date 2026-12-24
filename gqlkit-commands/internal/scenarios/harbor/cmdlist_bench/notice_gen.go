@@ -11,6 +11,7 @@ import (
 func noticeGroup(app *commands.App, code Code) *cobra.Command {
 	group := noticeListCommand(app, code)
 	group.Use, group.Short = "notice", "Commands for notice"
+	group.Long = "Commands for notice\n\nAlone it runs `harbor notice list`."
 	group.AddCommand(
 		noticeListCommand(app, code),
 		noticeSendCommand(app, code),

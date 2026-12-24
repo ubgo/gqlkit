@@ -77,7 +77,9 @@ type sweepCommand struct {
 
 type sweepFlag struct {
 	Flag, Arg, Type, Kind          string
+	Stdin                          string
 	Required, Repeat, Secret, File bool
+	RequiredWithoutTerminal        bool
 	Choices                        []string
 	Sends                          map[string]any
 }

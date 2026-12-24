@@ -368,7 +368,7 @@ $ ties todos-req
 server answers: {"data":{"currentKey":null}}
 exit: 2
 stderr:
-  | {"code":"usage","message":"pass --workspace: not set","exit":2}
+  | {"code":"usage","message":"pass --workspace: not set (only lookups were sent)","exit":2}
 request 1: query { currentKey { workspaceId } }
   variables: null
 
@@ -379,7 +379,7 @@ stdout:
   | ws_1
   | ws_1
 stderr:
-  | {"code":"usage","message":"missing --team","exit":2}
+  | {"code":"usage","message":"missing --team (only lookups were sent)","exit":2}
 request 1: query { currentKey { workspaceId } }
   variables: null
 
@@ -405,7 +405,7 @@ stdout:
 $ ties drop --project docs --id last
 exit: 10
 stderr:
-  | {"code":"confirmation_required","message":"Drop last? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Drop last? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
 request 1: query { currentKey { workspaceId } }
   variables: null
 request 2: query($workspace: ID!, $project: String!) { project(workspaceId: $workspace, slug: $project) { id } }

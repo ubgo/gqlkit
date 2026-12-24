@@ -291,7 +291,7 @@ $ obs telescope move t1
 + 
   exit 2
   stderr:
-  | {"code":"usage","message":"missing --dome","exit":2}
+  | {"code":"usage","message":"missing --dome (only lookups were sent)","exit":2}
   request 1 variables: null
 
 ## ok: nights
@@ -689,7 +689,7 @@ $ obs setting delete A,B C
 + 
   exit 10
   stderr:
-  | {"code":"confirmation_required","message":"Delete [\"A\",\"B\",\"C\"]? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Delete [\"A\",\"B\",\"C\"]? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
   request 1 variables: null
 + --yes
   exit 0

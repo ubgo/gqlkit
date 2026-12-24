@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## acme
 The acme app
@@ -83,6 +82,7 @@ Run the sum query
 
 ## acme todo
 Commands for todo
+Alone it runs `acme todo list`.
 Available Commands:
   complete-all Complete all todos
   create  Create a todo
@@ -170,6 +170,7 @@ Update a todo
 
 ## acme user
 Commands for user
+Alone it runs `acme user list`.
 Available Commands:
   get  Get a user
   list  List users

@@ -18,7 +18,7 @@ var RatesOp = &commands.Operation[RatesVars, []RatesRow]{
 func ratesCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "rates", Short: "List currency rates", Args: commands.Words(0)}
 	baseFlag := commands.EnumFlag(cmd, "base", "one of USD|EUR|INR (default USD)", CurrencyCodeUsd, CurrencyCodeEur, CurrencyCodeInr)
-	onFlag := commands.DateFlag(cmd, "on", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	onFlag := commands.DateFlag(cmd, "on", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{

@@ -867,10 +867,10 @@ var LogOp = &commands.Operation[LogVars, *int]{
 
 func logCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "log", Short: "Run the log query", Args: commands.Words(0)}
-	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	nFlag := commands.WholeFlag(cmd, "n", "")
 	inJSONFlag := commands.JSONFlag(cmd, "in-json", "the whole Entry: JSON, @file or - for stdin")
-	vFlag := commands.TimeFlag(cmd, "v", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	vFlag := commands.TimeFlag(cmd, "v", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	inNFlag := commands.WholeFlag(cmd, "in-n", "")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -1842,7 +1842,7 @@ var StoreOp = &commands.Operation[StoreVars, *int]{
 
 func storeCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "store", Short: "Run the store mutation", Args: commands.Words(0)}
-	inJSONFlag := commands.JSONFlag(cmd, "in-json", "the whole Creds: JSON, @file or - for stdin").Secrets("pin")
+	inJSONFlag := commands.JSONFlag(cmd, "in-json", "the whole Creds: @file or - for stdin, since it can hold a secret").Secrets("pin")
 	titleFlag := commands.StringFlag(cmd, "title", "")
 	inPinFlag := commands.SecretFlag(cmd, "in-pin", "")
 	pinFlag := commands.SecretFlag(cmd, "pin", "")

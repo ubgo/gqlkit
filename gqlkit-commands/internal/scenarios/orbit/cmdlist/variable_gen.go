@@ -11,6 +11,7 @@ import (
 func variableGroup(app *commands.App, code Code) *cobra.Command {
 	group := variableListCommand(app, code)
 	group.Use, group.Short = "variable", "Commands for variable"
+	group.Long = "Commands for variable\n\nAlone it runs `orbit variable list`."
 	group.AddCommand(
 		variableDeleteCommand(app, code),
 		variableExportCommand(app, code),
@@ -308,7 +309,7 @@ var VariableSetOp = &commands.Operation[VariableSetVars, VariableSetResult]{
 func variableSetCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "set", Short: "Set a variable of a project.", Args: commands.Words(0)}
 	projectFlag := commands.StringFlag(cmd, "project", "(required)")
-	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole VariableInput: JSON, @file or - for stdin").Secrets("value")
+	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole VariableInput: @file or - for stdin, since it can hold a secret").Secrets("value")
 	keyFlag := commands.StringFlag(cmd, "key", "(required)")
 	valueFlag := commands.SecretFlag(cmd, "value", "(required)")
 	noteFlag := commands.StringFlag(cmd, "note", "")

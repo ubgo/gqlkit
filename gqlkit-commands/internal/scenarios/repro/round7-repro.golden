@@ -383,6 +383,8 @@ $ repro
   exit 0
   | Commands for service
   | 
+  | Alone it runs `repro service list`.
+  | 
   | Usage:
   |   repro service [flags]
   |   repro service [command]

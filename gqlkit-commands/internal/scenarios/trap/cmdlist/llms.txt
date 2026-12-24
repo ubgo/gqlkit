@@ -3,7 +3,7 @@
 > What goes wrong
 
 Sign-in, the server address and the app's own flags are described by `trap --help`; this page cannot know them.
-Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Piped, a command prints JSON, but the format its section names for "without a flag", or what its own code prints where the section names no formats; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
 Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 
 ## Runner flags
@@ -66,7 +66,7 @@ Runner flags: `--output`, `--cli-json`, `--jq`, `--select`, `--dry-run`, `--no-h
 Keep a word
 
 - `--id` string, required: (required)
-- `-w, --word-stdin` string, read from stdin, a terminal asks for it
+- `-w, --word-stdin` switch, reads a string from stdin
 
 Formats: json, table, yaml.
 

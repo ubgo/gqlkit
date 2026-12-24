@@ -11,6 +11,7 @@ import (
 func widgetGroup(app *commands.App, code Code) *cobra.Command {
 	group := widgetListCommand(app, code)
 	group.Use, group.Short, group.Aliases = "widget", "Commands for widget", nil
+	group.Long = "Commands for widget\n\nAlone it runs `gadgetry widget list`."
 	group.AddCommand(
 		widgetByColorCommand(app, code),
 		widgetCloneCommand(app, code),

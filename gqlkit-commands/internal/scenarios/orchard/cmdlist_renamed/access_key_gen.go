@@ -11,6 +11,7 @@ import (
 func accessKeyGroup(app *commands.App, code Code) *cobra.Command {
 	group := accessKeyListCommand(app, code)
 	group.Use, group.Short = "access-key", "Commands for access-key"
+	group.Long = "Commands for access-key\n\nAlone it runs `orchard access-key list`."
 	group.AddCommand(
 		accessKeyListCommand(app, code),
 	)

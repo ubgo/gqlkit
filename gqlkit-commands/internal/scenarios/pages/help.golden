@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## pages
 The pages app
@@ -35,6 +34,7 @@ Sends any document through the app's sign-in and error mapping. It asks nothing:
 
 ## pages crate
 Commands for crate
+Alone it runs `pages crate list`.
 Available Commands:
   create  Create a crate
   list  List crates
@@ -61,18 +61,19 @@ Describe the commands for programs and agents
 
 ## pages event
 Commands for event
+Alone it runs `pages event list`.
 Available Commands:
   list  List events
-  --before time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  --filter-after time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --before time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --filter-after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --filter-json json  the whole EventFilter: JSON, @file or - for stdin
   --first int  the page size
   + --after --all --dry-run --jq --json --limit --no-headers --output --select --show-secrets
 
 ## pages event list
 List events
-  --before time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  --filter-after time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --before time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --filter-after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --filter-json json  the whole EventFilter: JSON, @file or - for stdin
   --first int  the page size
   + --after --all --dry-run --jq --json --limit --no-headers --output --select --show-secrets
@@ -93,6 +94,7 @@ List feed results
 
 ## pages item
 Commands for item
+Alone it runs `pages item list`.
 Available Commands:
   list  Get items
   --limit int
@@ -107,6 +109,7 @@ Get items
 
 ## pages medium
 Commands for medium
+Alone it runs `pages medium list`.
 Available Commands:
   list  List media results
   --limit int
@@ -119,32 +122,34 @@ List media results
 
 ## pages note
 Commands for note
+Alone it runs `pages note list`.
 Available Commands:
   list  List notes
   --first int
-  --from-after time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  --from-before time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --from-after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --from-before time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --from-json json  the whole EventFilter: JSON, @file or - for stdin
   -o, --output string  output format: json, yaml
-  --to-after time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  --to-before time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --to-after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --to-before time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --to-json json  the whole EventFilter: JSON, @file or - for stdin
   + --dry-run --jq --json --select --show-secrets
 
 ## pages note list
 List notes
   --first int
-  --from-after time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  --from-before time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --from-after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --from-before time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --from-json json  the whole EventFilter: JSON, @file or - for stdin
   -o, --output string  output format: json, yaml
-  --to-after time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  --to-before time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --to-after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --to-before time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --to-json json  the whole EventFilter: JSON, @file or - for stdin
   + --dry-run --jq --json --select --show-secrets
 
 ## pages order
 Commands for order
+Alone it runs `pages order list`.
 Available Commands:
   list  List orders
   + --after --all --dry-run --jq --json --limit --no-headers --output --select --show-secrets
@@ -155,6 +160,7 @@ List orders
 
 ## pages user
 Commands for user
+Alone it runs `pages user list`.
 Available Commands:
   list  List users
   --filter-json json  the whole UserFilter: JSON, @file or - for stdin
@@ -173,6 +179,7 @@ List users
 
 ## pages widget
 Commands for widget
+Alone it runs `pages widget list`.
 Available Commands:
   create  Create a widget
   get  Show the widget

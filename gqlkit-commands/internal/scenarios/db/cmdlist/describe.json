@@ -304,7 +304,8 @@
         "style": "offset",
         "pageSize": 100,
         "max": 1000,
-        "maxItems": 10000
+        "maxItems": 10000,
+        "limit": "the first N items, following the pages; one page without it (default 20)"
       },
       "returns": "[events!]!"
     },
@@ -594,7 +595,7 @@
           "arg": "object.due",
           "type": "date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "object-lines",
@@ -963,7 +964,7 @@
           "arg": "_set.due",
           "type": "date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "set-memo",
@@ -1121,7 +1122,7 @@
           "arg": "_set.due",
           "type": "date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "set-memo",
@@ -1939,7 +1940,7 @@
           "arg": "object",
           "type": "users_insert_input!",
           "kind": "object",
-          "doc": "the whole users_insert_input: JSON, @file or - for stdin",
+          "doc": "the whole users_insert_input: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -1988,9 +1989,10 @@
           "flag": "object-api-key-stdin",
           "arg": "object.api_key",
           "type": "String",
-          "kind": "string",
+          "kind": "bool",
           "doc": "",
-          "secret": true
+          "secret": true,
+          "stdin": "string"
         },
         {
           "flag": "object-invoices-json",
@@ -2012,6 +2014,7 @@
           "type": "users_constraint!",
           "kind": "enum",
           "doc": "one of users_pkey|users_email_key (required with another field of on_conflict)",
+          "requiredWhen": "on_conflict",
           "choices": [
             "users_pkey",
             "users_email_key"
@@ -2078,7 +2081,7 @@
           "arg": "objects",
           "type": "[users_insert_input!]!",
           "kind": "object",
-          "doc": "(required) a users_insert_input or a list of them: @file or - for stdin, it holds a secret (repeat it)",
+          "doc": "(required) a users_insert_input or a list of them: @file or - for stdin, since it can hold a secret (repeat it)",
           "secret": true,
           "required": true,
           "repeat": true
@@ -2096,6 +2099,7 @@
           "type": "users_constraint!",
           "kind": "enum",
           "doc": "one of users_pkey|users_email_key (required with another field of on_conflict)",
+          "requiredWhen": "on_conflict",
           "choices": [
             "users_pkey",
             "users_email_key"

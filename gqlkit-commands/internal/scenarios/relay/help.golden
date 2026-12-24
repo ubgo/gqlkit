@@ -2,7 +2,6 @@
 # Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
 # usage line that is only the command's name with [flags] or [command].
 # "+ --jq" is a flag whose line stands under "On many pages" at the end.
-# «B16» and «I70» stand where the help says something false: gqlkit-commands/REGRESSIONS.md, "Promises that are broken".
 
 ## relay
 The relay app
@@ -29,7 +28,7 @@ Available Commands:
 
 ## relay access-token create
 Access a token create
-  --expires-at time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (from the app when left out)
+  --expires-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (from the app when left out)
   -o, --output string  output format: json, yaml
   --title string  (required)
   + --dry-run --jq --json --select --yes
@@ -50,6 +49,7 @@ Sends any document through the app's sign-in and error mapping. It asks nothing:
 
 ## relay api-version
 Commands for api-version
+Alone it runs `relay api-version list`.
 Available Commands:
   list  List api versions
   + --dry-run --jq --json --output --yes
@@ -60,6 +60,7 @@ List api versions
 
 ## relay customer
 Customers of the shop
+Alone it runs `relay customer list`.
 Aliases:
   customer, cust, customers
 Available Commands:
@@ -78,13 +79,13 @@ Available Commands:
 
 ## relay customer create
 Customer a create
-  --city string  (required with another field of defaultAddress)
+  --city string  (required with another field of input.defaultAddress)
   --country string  (default US)
   --default-address-json json  the whole AddressInput: JSON, @file or - for stdin
   --display-name string  (required)
   --email string
-  --input-json json  the whole CustomerInput: «B16»
-  --line1 string  (required with another field of defaultAddress)
+  --input-json json  the whole CustomerInput: @file or - for stdin, since it can hold a secret
+  --line1 string  (required with another field of input.defaultAddress)
   --line2 string
   --phone string
   --phrase-stdin  (secret: read from stdin)
@@ -127,14 +128,14 @@ Customer a merge
 ## relay customer update
 Customer an update
   relay customer update INPUT_ID [flags]
-  --city string  (required with another field of defaultAddress)
+  --city string  (required with another field of input.defaultAddress)
   --country string  (default US)
   --default-address-json json  the whole AddressInput: JSON, @file or - for stdin
   --display-name string
   --email string
   --id string  (required: the word INPUT_ID or this flag)
   --input-json json  the whole CustomerUpdateInput: JSON, @file or - for stdin
-  --line1 string  (required with another field of defaultAddress)
+  --line1 string  (required with another field of input.defaultAddress)
   --line2 string
   --phone string
   + --dry-run --jq --json --no-headers --output --select --tags --yes
@@ -148,6 +149,7 @@ Describe the commands for programs and agents
 
 ## relay order
 Commands for order
+Alone it runs `relay order list`.
 Available Commands:
   cancel  Order a cancel
   close  Order a close
@@ -155,7 +157,7 @@ Available Commands:
   create  Order a create
   get  List order results
   list  Orders, newest first.
-  --created-after time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --created-after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --filter-json json  the whole OrderFilter: JSON, @file or - for stdin
   --first int  the page size (default 50)
   --min-total string
@@ -181,7 +183,7 @@ Order a close
 
 ## relay order count
 Run the orders count query
-  --created-after time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --created-after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --filter-json json  the whole OrderFilter: JSON, @file or - for stdin
   --min-total string
   --status string  of OPEN|IN_PROGRESS|CLOSED|DONE (repeat it, or split at commas)
@@ -200,7 +202,7 @@ List order results
 
 ## relay order list
 Orders, newest first.
-  --created-after time  a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  --created-after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --filter-json json  the whole OrderFilter: JSON, @file or - for stdin
   --first int  the page size (default 50)
   --min-total string
@@ -212,6 +214,7 @@ Orders, newest first.
 
 ## relay product
 Commands for product
+Alone it runs `relay product list`.
 Available Commands:
   add-media  Product a media add
   create  Product a create
@@ -238,7 +241,7 @@ Product a create
   --media json  a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)
   --metadata json  JSON, @file or - for stdin
   --price-json json  the whole MoneyInput: JSON, @file or - for stdin
-  --published-on time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --published-on time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --tags string  (repeat it; default [])
   --title string  (required)
   + --dry-run --jq --json --no-headers --output --select --vendor --yes
@@ -271,7 +274,7 @@ List media results
 Products a publish
   relay product publish IDS... [flags]
   --ids string  (required: the words IDS or this flag, repeated)
-  --on time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --on time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --dry-run --jq --json --no-headers --output --select --yes
 
 ## relay product update
@@ -283,7 +286,7 @@ Product an update
   --media json  a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)
   --metadata json  JSON, @file or - for stdin
   --price-json json  the whole MoneyInput: JSON, @file or - for stdin
-  --published-on time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --published-on time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --tags string  (repeat it; default [])
   --title string  (required)
   + --dry-run --jq --json --no-headers --output --select --vendor --yes
@@ -291,7 +294,7 @@ Product an update
 ## relay rates
 List currency rates
   --base string  one of USD|EUR|INR (default USD)
-  --on time  a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  --on time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --dry-run --jq --json --no-headers --output --select --yes
 
 ## relay search
@@ -328,6 +331,7 @@ Tags a remove
 
 ## relay webhook
 Commands for webhook
+Alone it runs `relay webhook list`.
 Available Commands:
   create  Webhook a create
   delete  Webhook a delete

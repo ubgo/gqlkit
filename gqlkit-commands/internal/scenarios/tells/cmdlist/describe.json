@@ -11,7 +11,7 @@
     {
       "key": "json",
       "flag": "json",
-      "doc": "compact JSON (-o json on one line)"
+      "doc": "compact JSON on one line"
     },
     {
       "key": "jq",
@@ -102,7 +102,7 @@
           "arg": "from",
           "type": "Date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "to",
@@ -207,7 +207,7 @@
           "arg": "a",
           "type": "Date!",
           "kind": "date",
-          "doc": "(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)",
+          "doc": "(required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)",
           "required": true
         }
       ],
@@ -538,7 +538,7 @@
           "arg": "a",
           "type": "Time!",
           "kind": "time",
-          "doc": "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)",
+          "doc": "(required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)",
           "required": true
         }
       ],

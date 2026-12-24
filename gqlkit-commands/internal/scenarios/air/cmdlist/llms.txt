@@ -47,7 +47,7 @@ Episodes of a station.
 - `--station-id` string: (from the app when left out)
 - `--filter-json` object: the whole EpisodeFilter: JSON, @file or - for stdin
 - `--q` string
-- `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--since` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--min-number` int: (default 1)
 - `--ids` string, a list: (repeat it)
 - `--page` int: start at this page (default 1)
@@ -95,7 +95,7 @@ Put an episode on air.
 - `--show-id` string, required: (required)
 - `--title` string
 - `--slot-json` object: the whole Slot: JSON, @file or - for stdin
-- `--day` date, required: (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--day` date, required: (required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--start` string, required: (required)
 - `--minutes` int: (default 30)
 - `--priority` enum: one of LOW|NORMAL|HIGH (default NORMAL)
@@ -135,9 +135,9 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 
 Sign in to a partner.
 
-- `--login-json` object: the whole Login: JSON, @file or - for stdin
+- `--login-json` object: the whole Login: @file or - for stdin, since it can hold a secret
 - `--user` string, required: (required)
-- `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--phrase-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
 - `--note` string
 
 Formats: json, table, yaml.
@@ -218,7 +218,7 @@ Shows of a network or one station.
 
 - `--station-id` string: (from the app when left out)
 - `--genre` enum: one of NEWS|JAZZ|ROCK|TALK
-- `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--since` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--first` int: the page size (default 10)
 - `--after` string: start after this cursor
 
@@ -286,6 +286,8 @@ Stations of a network.
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
+--limit: the first N items, following the pages; one page without it (default 20)
+
 Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
@@ -296,7 +298,7 @@ Mute or unmute.
 
 - `--station-id` string: (from the app when left out)
 - `--muted` bool: (default true)
-- `--until` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--until` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -307,7 +309,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 Set the stream key of a station.
 
 - `--station-id` string: (from the app when left out)
-- `--key-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--key-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
 
 Formats: json, table, yaml.
 
@@ -318,7 +320,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 Listener numbers of a station.
 
 - `--station-id` string: (from the app when left out)
-- `--day` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--day` date: a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--min-age` int: (default 18)
 - `--share` float
 - `--live` bool

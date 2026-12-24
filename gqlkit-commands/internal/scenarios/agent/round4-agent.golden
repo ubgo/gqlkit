@@ -176,7 +176,7 @@ stdout:
   | Rotate a widget's key.
   | 
   | - `--id` string, required: (required)
-  | - `--reason-stdin` string, read from stdin, a terminal asks for it
+  | - `--reason-stdin` switch, reads a string from stdin
   | 
   | Formats: json, table, yaml.
   | 
@@ -599,7 +599,7 @@ stdout:
   | Rotate a widget's key.
   | 
   | - `--id` string, required: (required)
-  | - `--reason-stdin` string, read from stdin, a terminal asks for it
+  | - `--reason-stdin` switch, reads a string from stdin
   | 
   | Formats: json, table, yaml.
   | 

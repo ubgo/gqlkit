@@ -149,8 +149,8 @@ func (g *generator) flagName(path string) string {
 	}
 	var parts []string
 	for _, p := range strings.Split(path, ".") {
-		// A name of underscores only ("_") has no words: it is itself.
-		parts = append(parts, cmp.Or(render(p), p))
+		// A name of underscores only ("_") has no words.
+		parts = append(parts, cmp.Or(render(p), "arg"))
 	}
 	return strings.Join(parts, "-")
 }

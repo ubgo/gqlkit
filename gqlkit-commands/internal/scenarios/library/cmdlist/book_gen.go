@@ -11,6 +11,7 @@ import (
 func bookGroup(app *commands.App, code Code) *cobra.Command {
 	group := bookListCommand(app, code)
 	group.Use, group.Short, group.Aliases = "book", "Books of the catalog", []string{"books", "b"}
+	group.Long = "Books of the catalog\n\nAlone it runs `lib book list`."
 	group.AddCommand(
 		bookByIdsCommand(app, code),
 		bookCardCommand(app, code),

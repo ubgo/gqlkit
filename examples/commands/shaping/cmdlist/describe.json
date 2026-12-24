@@ -260,14 +260,16 @@
           "arg": "input.size.width",
           "type": "Int!",
           "kind": "int",
-          "doc": "Width in millimetres. (required with another field of size)"
+          "doc": "Width in millimetres. (required with another field of input.size)",
+          "requiredWhen": "input.size"
         },
         {
           "flag": "height",
           "arg": "input.size.height",
           "type": "Int!",
           "kind": "int",
-          "doc": "Height in millimetres. (required with another field of size)"
+          "doc": "Height in millimetres. (required with another field of input.size)",
+          "requiredWhen": "input.size"
         }
       ],
       "runnerFlags": [

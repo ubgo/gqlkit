@@ -11,6 +11,7 @@ import (
 func frameGroup(app *commands.App, code Code) *cobra.Command {
 	group := frameListCommand(app, code)
 	group.Use, group.Short = "frame", "Commands for frame"
+	group.Long = "Commands for frame\n\nAlone it runs `obs frame list`."
 	group.AddCommand(
 		frameListCommand(app, code),
 		frameTagCommand(app, code),

@@ -201,9 +201,10 @@
           "short": "w",
           "arg": "word",
           "type": "String",
-          "kind": "string",
+          "kind": "bool",
           "doc": "",
-          "secret": true
+          "secret": true,
+          "stdin": "string"
         }
       ],
       "runnerFlags": [
