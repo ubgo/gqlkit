@@ -145,7 +145,7 @@ func (f *JSONInput) read(text string) (any, error) {
 		return nil, usage("%s %v", e.label(), err)
 	}
 	for _, path := range f.secrets {
-		r.secrets.add(textsAt(v, path)...)
+		r.secrets.add(textsOf(v, path[strings.LastIndex(path, ".")+1:])...)
 	}
 	return v, nil
 }
@@ -193,27 +193,27 @@ func eachText(v any, do func(text string)) {
 	}
 }
 
-// textsAt are the texts and numbers of the values at a path of fields, through
-// lists.
-func textsAt(v any, path string) (texts []string) {
+// textsOf are the texts and numbers of the fields of a name, at every depth, and
+// of the whole value for "".
+func textsOf(v any, name string) (texts []string) {
 	switch t := v.(type) {
 	case []any:
 		for _, x := range t {
-			texts = append(texts, textsAt(x, path)...)
+			texts = append(texts, textsOf(x, name)...)
 		}
-		return texts
 	case map[string]any:
-		if path != "" {
-			name, rest, _ := strings.Cut(path, ".")
-			return textsAt(t[name], rest)
+		for k, x := range t { // the names of its fields are no secret
+			if k == name {
+				texts = append(texts, textsOf(x, "")...)
+			} else {
+				texts = append(texts, textsOf(x, name)...)
+			}
 		}
-		for _, x := range t { // the names of its fields are no secret
-			texts = append(texts, textsAt(x, "")...)
+	case nil, bool:
+	default:
+		if name == "" {
+			texts = append(texts, output.Text(v))
 		}
-		return texts
-	}
-	if path == "" {
-		eachText(v, func(text string) { texts = append(texts, text) })
 	}
 	return texts
 }

@@ -206,16 +206,47 @@ func (g *generator) secretVars(c *commandspec.Command) []string {
 	return slices.Compact(out)
 }
 
-// secretsIn are the secret fields inside an argument given as JSON, by their
-// path in it.
+// secretsIn are the secret fields inside an argument given as JSON, by the first
+// path to each. They are the type's, whichever command marked them, so one below
+// a type that holds itself counts too: the library looks for the last name at
+// every depth.
 func (g *generator) secretsIn(c *commandspec.Command, a *commandspec.Arg) []string {
+	if added(c) || plain(a) {
+		return nil
+	}
 	var out []string
-	for _, v := range g.secretVars(c) {
-		if path, in := strings.CutPrefix(v, a.Name+"."); in {
-			out = append(out, path)
+	seen := map[string]bool{}
+	var walk func(typeName, at string)
+	walk = func(typeName, at string) {
+		in := g.inputType(typeName)
+		if in == nil || seen[typeName] {
+			return
+		}
+		seen[typeName] = true
+		for _, f := range in.Fields {
+			if g.secretTypes[in.Name+"."+f.Name] {
+				out = append(out, at+f.Name)
+			}
+			walk(f.Type.Name(), at+f.Name+".")
 		}
 	}
+	walk(g.typeOf(c, a).Name(), "")
+	slices.Sort(out)
 	return out
+}
+
+// spreadSecrets makes the flag of a field secret in every command, when one
+// command marks it so: the field has one type, and its value one rule.
+func (g *generator) spreadSecrets() {
+	g.secretTypes = g.secretTypeFields()
+	for _, c := range g.list.Commands {
+		for _, a := range c.Args {
+			over := g.objectsOver(c, a)
+			if len(over) > 0 && g.givenBy(a) == "" && g.secretTypes[over[len(over)-1].def.Name+"."+a.Field[strings.LastIndex(a.Field, ".")+1:]] {
+				a.Secret = true
+			}
+		}
+	}
 }
 
 // secretInputs are the names of every secret argument and input field.
@@ -236,11 +267,21 @@ func (g *generator) secretTypeFields() map[string]bool {
 	out := map[string]bool{}
 	for _, c := range g.list.Commands {
 		op := g.ops[c]
+		if op == nil {
+			continue
+		}
 		for _, v := range g.secretVars(c) {
 			parts := strings.Split(v, ".")
-			t := op.Field.Arguments.ForName(parts[0]).Type
+			arg := op.Field.Arguments.ForName(parts[0])
+			if arg == nil {
+				continue
+			}
+			t := arg.Type
 			for i, name := range parts[1:] {
-				in := g.schema.Types[t.Name()]
+				in := g.inputType(t.Name())
+				if in == nil || in.Fields.ForName(name) == nil {
+					break // checkSecretInputs says so
+				}
 				if i == len(parts)-2 {
 					out[in.Name+"."+name] = true
 				}

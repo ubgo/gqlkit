@@ -218,3 +218,27 @@ func TestRegressionEnumOfAVariable(t *testing.T) {
 		}
 	}
 }
+
+// J45: a secret below a type that holds itself is one at every depth.
+func TestRegressionSecretAtEveryDepth(t *testing.T) {
+	t.Parallel()
+	const held = `{"name":"a","next":{"password":"zz9-zz9","more":[{"step":{"password":["zz8-zz8"]}}]}}`
+	run := func(args string) (int, string) {
+		code, stderr, _ := one(t, args, func(app *commands.App, cmd *cobra.Command) {
+			step := commands.JSONFlag(cmd, "step", "").Secrets("password")
+			app.Run(cmd, func(*commands.Ctx, []string) error {
+				if _, err := step.Raw(); err != nil {
+					return err
+				}
+				return errors.New("the server quotes zz9-zz9 and zz8-zz8")
+			})
+		})
+		return code, stderr
+	}
+	if code, stderr := run("--step " + held); code != 2 || strings.Contains(stderr, "zz9") {
+		t.Errorf("in the command line: exit %d: %s", code, stderr)
+	}
+	if code, stderr := run("--step @" + tempFile(t, held)); code != 1 || strings.Contains(stderr, "zz9") || strings.Contains(stderr, "zz8") {
+		t.Errorf("from a file: exit %d: %s", code, stderr)
+	}
+}

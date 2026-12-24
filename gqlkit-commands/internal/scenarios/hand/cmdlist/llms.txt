@@ -377,7 +377,7 @@ Create a service
 - `--interval` string: (default 10s)
 - `--tls-json` object: the whole TLSInput: JSON, @file or - for stdin
 - `--cert` string: (required with another field of healthCheck.tls)
-- `--key` string: (required with another field of healthCheck.tls)
+- `--key-stdin` string, read from stdin, a terminal asks for it: (required with another field of healthCheck.tls)
 - `--labels` json: JSON, @file or - for stdin
 - `--cpu` float
 - `--matrix` json: the whole list as JSON, @file or - for stdin

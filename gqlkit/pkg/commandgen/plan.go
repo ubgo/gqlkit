@@ -66,7 +66,7 @@ func (g *generator) plan(m *Model) *plan {
 		}
 	}
 	p.findObjects(names)
-	p.secret = g.secretTypeFields()
+	p.secret = g.secretTypes
 	return p
 }
 

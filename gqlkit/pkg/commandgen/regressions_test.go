@@ -82,10 +82,12 @@ const regressionSDL = `
 scalar X
 enum Level { low Low HIGH }
 type Query { leveled(level: Level): T under(_: Int!): T items: [T!]! held: [Holder!]! }
-type Mutation { import(id: ID!, apply: Boolean!): T }
+type Mutation { put(i: Step): T replace(id: ID!, i: Step, steps: [Step!]): T import(id: ID!, apply: Boolean!): T }
 interface Holder { value: String! }
 type Open implements Holder { value: String! hidden: Boolean! }
 type Closed implements Holder { value: String! }
+input Step { password: String name: String next: Step more: [Extra!] }
+input Extra { note: String step: Step }
 type T { id: ID! a: String b: String }
 `
 
@@ -96,6 +98,7 @@ func TestRegressionGeneratedCode(t *testing.T) {
 		m.App.Name = "acme"
 		m.Errors.Exact = map[string]int{"STOPPED": 130}
 		m.Secrets.Fields, m.Secrets.When = []string{"Open.value", "Closed.value"}, map[string]string{"Open.value": "hidden"}
+		m.Field("put").Arg("i.password").Secret = true
 		m.Field("leveled").Arg("level").Choices = []string{"low", "HIGH"}
 		apply := m.Field("import").Arg("apply")
 		apply.Default, apply.Invert = true, &commandspec.Invert{Flag: "preview"}
@@ -112,15 +115,19 @@ func TestRegressionGeneratedCode(t *testing.T) {
 		return text
 	}
 	for name, x := range map[string]struct{ in, has, never string }{
-		"an argument named _ can be given":             {command("under"), `commands.IntFlag(cmd, "_"`, `(cmd, ""`},
+		"an argument named _ can be given":                 {command("under"), `commands.IntFlag(cmd, "_"`, `(cmd, ""`},
 		"J82: a choice another value differs from in case": {command("leveled"), `LevelLow, LevelHigh).Without(Level_Low)`, ""},
-		"I43: the enums for api graphql":               {code["mount_gen.go"], `Enums: map[string][]string{ "Level": {"low", "Low", "HIGH"}, }`, ""},
-		"the exit of an interrupt in an error map":     {code["mount_gen.go"], `return 130`, ""},
-		"the columns of a selection":                   {command("items"), `commands.Table( commands.Col("ID", ".id"), commands.Col("B", ".b"), )`, `".a"`},
-		"a secret with and without a condition":        {root, `Secrets: []commands.SecretField{ {Path: "value"}, }`, `When: "hidden"`},
-		"and by its name":                              {code["mount_gen.go"], `Secrets: map[string]string{ "value": "", }`, `"value": "hidden"`},
-		"a needed switch with a default is not needed": {command("import"), "vars.Apply = true", `Missing("--preview")`},
-		"in its texts":                                 {code["llms.txt"], "--preview", "opposite of apply (required"},
+		"J45: a secret below one of its own type":          {command("put"), `"next-json", "the whole Step: JSON, @file or - for stdin").Secrets("password")`, `for stdin")` + " "},
+		"J45: through a list of another type":              {command("put"), `it holds a secret (repeat it)").Secrets("step.password")`, ""},
+		"J45: in a command that does not mark it":          {command("replace"), `SecretFlag(cmd, "password"`, `StringFlag(cmd, "password"`},
+		"J45: in a list of the type":                       {command("replace"), `.Secrets("password")`, ""},
+		"I43: the enums for api graphql":                   {code["mount_gen.go"], `Enums: map[string][]string{ "Level": {"low", "Low", "HIGH"}, }`, ""},
+		"the exit of an interrupt in an error map":         {code["mount_gen.go"], `return 130`, ""},
+		"the columns of a selection":                       {command("items"), `commands.Table( commands.Col("ID", ".id"), commands.Col("B", ".b"), )`, `".a"`},
+		"a secret with and without a condition":            {root, `Secrets: []commands.SecretField{ {Path: "value"}, }`, `When: "hidden"`},
+		"and by its name":                                  {code["mount_gen.go"], `Secrets: map[string]string{ "value": "", }`, `"value": "hidden"`},
+		"a needed switch with a default is not needed":     {command("import"), "vars.Apply = true", `Missing("--preview")`},
+		"in its texts":                                     {code["llms.txt"], "--preview", "opposite of apply (required"},
 	} {
 		if !strings.Contains(x.in, x.has) || x.never != "" && strings.Contains(x.in, x.never) {
 			t.Errorf("%s: want %s and not %q in\n%s", name, x.has, x.never, x.in)

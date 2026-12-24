@@ -40,6 +40,8 @@ type generator struct {
 	nouns   map[string]bool
 	// documents are the app's own (Model.Document).
 	documents []*document
+	// secretTypes are the secret fields of input types, "Step.password".
+	secretTypes map[string]bool
 	// settled is the plan of the package, once everything is checked.
 	settled *plan
 	notes   []note
@@ -116,6 +118,7 @@ func (g *generator) finish() error {
 	if err := g.checkNames(); err != nil {
 		return err
 	}
+	g.spreadSecrets()
 	var errs []error
 	for _, c := range l.Commands {
 		if err := g.settleCommand(c); err != nil {

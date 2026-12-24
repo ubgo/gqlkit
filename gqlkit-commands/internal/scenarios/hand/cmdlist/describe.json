@@ -1453,7 +1453,8 @@
           "arg": "spec",
           "type": "ServiceSpec!",
           "kind": "object",
-          "doc": "the whole ServiceSpec: JSON, @file or - for stdin"
+          "doc": "the whole ServiceSpec: JSON, @file or - for stdin",
+          "secret": true
         },
         {
           "flag": "name",
@@ -1505,7 +1506,8 @@
           "arg": "spec.healthCheck",
           "type": "HealthCheck",
           "kind": "object",
-          "doc": "the whole HealthCheck: JSON, @file or - for stdin"
+          "doc": "the whole HealthCheck: JSON, @file or - for stdin",
+          "secret": true
         },
         {
           "flag": "path",
@@ -1527,7 +1529,8 @@
           "arg": "spec.healthCheck.tls",
           "type": "TLSInput",
           "kind": "object",
-          "doc": "the whole TLSInput: JSON, @file or - for stdin"
+          "doc": "the whole TLSInput: JSON, @file or - for stdin",
+          "secret": true
         },
         {
           "flag": "cert",
@@ -1537,11 +1540,12 @@
           "doc": "(required with another field of healthCheck.tls)"
         },
         {
-          "flag": "key",
+          "flag": "key-stdin",
           "arg": "spec.healthCheck.tls.key",
           "type": "String!",
           "kind": "string",
-          "doc": "(required with another field of healthCheck.tls)"
+          "doc": "(required with another field of healthCheck.tls)",
+          "secret": true
         },
         {
           "flag": "labels",

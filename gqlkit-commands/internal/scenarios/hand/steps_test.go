@@ -83,7 +83,7 @@ func handRuns() []h.Step {
 		h.Ln("ok: a condition --select leaves out", "variable list --select 'key value' -F json").Exits(0).With("AGENT").Never("h.example.com"),
 
 		h.Ln("ok: a nested object by its flags", created+" --path /up --cert c --matrix '[[1,2]]' --cpu 0.5").Exits(2).Sends(),
-		h.Ln("ok: and what sends it", created+" --path /up --matrix '[[1,2]]' --cpu 0.5 --spec-json '{\"ports\":[{\"container\":80}]}'").Exits(0).
+		h.Ln("ok: and what sends it", created+" --path /up --matrix '[[1,2]]' --cpu 0.5 --spec-json @«tmp»/spec.json").File("spec.json", `{"ports":[{"container":80}]}`).Exits(0).
 			Sends("", `"spec":{"cpu":0.5,"env":"DEV","healthCheck":{"path":"/up"},"image":"i","matrix":[[1,2]],"name":"api","ports":[{"container":80}]}`),
 		h.Ln("ok: a matrix", "health").Exits(0).Prints(`[["OK","DEGRADED"],["OK","DEGRADED"]]` + "\n"),
 		h.Ln("ok: unions", "").Exits(0).Each(h.V("project result --slug web --jq .__typename"), h.V("find x --jq 'map(.__typename)'").Prints(`["Service","Project"]`+"\n"), h.V("activity --jq 'map(.__typename)'").Prints(`["Deploy","Alert"]`+"\n")),

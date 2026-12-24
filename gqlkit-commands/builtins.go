@@ -174,7 +174,7 @@ func (in *rawInput) read(given []string, secret ownFlag, inline bool) error {
 		return err
 	}
 	// It may be an object: what is in it is hidden too, each text by itself.
-	in.c.run.secrets.add(textsAt(output.Plain(v), "")...)
+	in.c.run.secrets.add(textsOf(output.Plain(v), "")...)
 	in.vars[secret.text] = v
 	return nil
 }
