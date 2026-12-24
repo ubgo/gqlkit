@@ -21,7 +21,7 @@ A flag for one value is refused when given twice. `--select` and `--jq` change t
 
 A `--jq` with an argument that is wrong for any input (`splits(1)`, `test("(")`) is exit 2 before sending, but inside `try` or before `?`.
 
-Before a change is sent, `--jq` is tried on made-up answers of the command: one that can fit none (`.name | keys`, where the name is a text) is exit 2, since the answer would be lost after the change ran. What depends on the values, such as a name that is no number, is not known before. With `--select`, whose answer is another, this is not checked.
+Before a change is sent, `--jq` is tried on made-up answers: one that can fit none (`.name | keys`, where the name is a text) or reads a field no answer has (`.nmae`) is exit 2. Names are not checked where the program makes some (`=`, `to_entries`) or a scalar of the answer has no kind in `Config.Scalars`; under `--select` only they are.
 
 ## Rename, shorten or turn them off
 

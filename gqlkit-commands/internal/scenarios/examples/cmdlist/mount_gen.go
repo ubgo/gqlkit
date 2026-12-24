@@ -34,6 +34,7 @@ var settings = commands.Settings{
 	Enums: map[string][]string{
 		"Role": {"ADMIN", "USER", "GUEST"},
 	},
+	Inputs:   []string{"NewTodo", "PaginationInput", "TodoFilter", "UpdateTodoInput"},
 	Describe: describe,
 	Llms:     llms,
 }

@@ -57,6 +57,7 @@ var settings = commands.Settings{
 		"ImportMode": {"MERGE", "REPLACE"},
 		"Role":       {"READER", "WRITER"},
 	},
+	Inputs:   []string{"ProjectInput"},
 	Describe: describe,
 	Llms:     llms,
 }

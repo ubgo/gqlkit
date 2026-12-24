@@ -17,6 +17,7 @@ var AssignCaptainOp = &commands.Operation[AssignCaptainVars, AssignCaptainResult
 		`{"berth":{"free":false,"grid":[[0]],"id":7,"number":0},"bridgeCode":"abc","builtOn":"2026-01-31","captain":{"email":"abc","id":7,"name":"abc","pin":"abc"},"id":7,"label":"abc","lengthM":0,"state":"RETIRED","tags":["abc"],"tonnage":0,"updatedAt":"2026-01-31T12:00:00Z"}`,
 		`{"berth":null,"bridgeCode":null,"builtOn":null,"captain":null,"id":"abc","label":"abc","lengthM":null,"meta":null,"state":"AT_SEA","tags":["abc"],"tonnage":null,"updatedAt":"2026-01-31T12:00:00Z"}`,
 	},
+	AnyJSON: true,
 	Secrets: []commands.SecretField{
 		{Path: "bridgeCode"},
 		{Path: "captain.pin"},
@@ -394,6 +395,7 @@ var ScrapVesselsOp = &commands.Operation[ScrapVesselsVars, []ScrapVesselsRow]{
 		`[{"berth":{"free":false,"grid":[[0]],"id":7,"number":0},"bridgeCode":"abc","builtOn":"2026-01-31","captain":{"email":"abc","id":7,"name":"abc","pin":"abc"},"id":7,"label":"abc","lengthM":0,"state":"RETIRED","tags":["abc"],"tonnage":0,"updatedAt":"2026-01-31T12:00:00Z"}]`,
 		`[{"berth":null,"bridgeCode":null,"builtOn":null,"captain":null,"id":"abc","label":"abc","lengthM":null,"meta":null,"state":"AT_SEA","tags":["abc"],"tonnage":null,"updatedAt":"2026-01-31T12:00:00Z"}]`,
 	},
+	AnyJSON: true,
 	Secrets: []commands.SecretField{
 		{Path: "bridgeCode"},
 		{Path: "captain.pin"},

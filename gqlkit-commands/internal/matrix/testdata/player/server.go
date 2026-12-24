@@ -20,6 +20,8 @@ type Server struct {
 	// Fault goes wrong on page FaultAt, the first being 1.
 	Fault   string
 	FaultAt int
+
+	last int // where the page before began
 }
 
 type page struct {
@@ -58,7 +60,7 @@ func or(a, b *int) *int {
 }
 
 // answer is the page number n of a run.
-func (s Server) answer(q commands.Request, n int) (*commands.Response, error) {
+func (s *Server) answer(q commands.Request, n int) (*commands.Response, error) {
 	p, err := asked(q.Variables)
 	if err != nil {
 		return nil, err
@@ -81,7 +83,11 @@ func (s Server) answer(q commands.Request, n int) (*commands.Response, error) {
 		from = (number - 1) * size
 	}
 	from = min(from, s.Rows)
+	if s.Fault == "repeats" && from == s.Rows && s.Rows > 0 {
+		from = max(0, s.last) // its last page, for ever
+	}
 	to := min(from+size, s.Rows)
+	s.last = from
 	next := strconv.Itoa(to)
 	if s.EmptyEvery > 0 && n%s.EmptyEvery == 0 && to < s.Rows && (q.Operation == "relay" || q.Operation == "cursor") {
 		to = from
@@ -89,7 +95,11 @@ func (s Server) answer(q commands.Request, n int) (*commands.Response, error) {
 	}
 	rows := []string{}
 	for i := from; i < to; i++ {
-		rows = append(rows, fmt.Sprintf(`{"id":"%d","name":"row"}`, i))
+		id := strconv.Itoa(i)
+		if s.Fault == "equal" { // and nothing is wrong with it
+			id = "same"
+		}
+		rows = append(rows, fmt.Sprintf(`{"id":"%s","name":"row"}`, id))
 	}
 	if n == s.FaultAt && s.Fault == "loop" && p.cursor != nil {
 		next = *p.cursor // the page itself again
@@ -111,7 +121,7 @@ func (s Server) write(field, rows string, more bool, next string, size, n int) (
 	switch s.Fault { // on every page: a count of fewer rows than were sent
 	case "counts none":
 		total, pages = 0, 0
-	case "counts less":
+	case "counts less", "repeats":
 		sent, _ := strconv.Atoi(next)
 		total, pages = max(0, sent-1), max(0, n-1)
 	}

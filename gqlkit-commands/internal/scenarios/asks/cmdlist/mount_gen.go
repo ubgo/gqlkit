@@ -38,6 +38,7 @@ var settings = commands.Settings{
 		"Color": {"RED", "DARK_RED"},
 		"Mode":  {"MERGE", "REPLACE", "SKIP"},
 	},
+	Inputs:   []string{"I", "In", "Opt", "Scope", "Tune", "Whole"},
 	Describe: describe,
 	Llms:     llms,
 }

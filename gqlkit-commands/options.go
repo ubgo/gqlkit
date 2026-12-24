@@ -110,6 +110,8 @@ type Settings struct {
 	// Enums are the values of the schema's enums, for the variables of api
 	// graphql.
 	Enums map[string][]string
+	// Inputs are the schema's input objects: a variable of one is JSON.
+	Inputs []string
 	// RootFlags are the flags of the app's root that its Go reads with
 	// Ctx.RootFlag. One typed for a command that does not read it is exit 2.
 	RootFlags []string

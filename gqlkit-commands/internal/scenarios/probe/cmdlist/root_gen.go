@@ -252,6 +252,7 @@ var DelNullOp = &commands.Operation[DelNullVars, *DelNullResult]{
 		`{"active":false,"at":"2026-01-31T12:00:00Z","big":0,"color":"deep_blue","day":"2026-01-31","dim":{"h":0,"w":0},"id":7,"name":"abc","owner":{"id":7,"name":"abc"},"owners":[{"id":7,"name":"abc"}],"price":0,"tags":["abc"]}`,
 		`{"active":null,"at":null,"big":null,"color":null,"day":null,"dim":null,"id":"abc","meta":null,"name":null,"owner":null,"owners":null,"price":null,"tags":null}`,
 	},
+	AnyJSON: true,
 }
 
 func delNullCommand(app *commands.App, _ Code) *cobra.Command {
@@ -2049,6 +2050,7 @@ var PutOp = &commands.Operation[PutVars, *PutResult]{
 		`{"active":false,"at":"2026-01-31T12:00:00Z","big":0,"color":"deep_blue","day":"2026-01-31","dim":{"h":0,"w":0},"id":7,"name":"abc","owner":{"id":7,"name":"abc"},"owners":[{"id":7,"name":"abc"}],"price":0,"tags":["abc"]}`,
 		`{"active":null,"at":null,"big":null,"color":null,"day":null,"dim":null,"id":"abc","meta":null,"name":null,"owner":null,"owners":null,"price":null,"tags":null}`,
 	},
+	AnyJSON: true,
 }
 
 func putCommand(app *commands.App, _ Code) *cobra.Command {
@@ -2388,6 +2390,7 @@ var PutReqOp = &commands.Operation[PutReqVars, *PutReqResult]{
 		`{"active":false,"at":"2026-01-31T12:00:00Z","big":0,"color":"deep_blue","day":"2026-01-31","dim":{"h":0,"w":0},"id":7,"name":"abc","owner":{"id":7,"name":"abc"},"owners":[{"id":7,"name":"abc"}],"price":0,"tags":["abc"]}`,
 		`{"active":null,"at":null,"big":null,"color":null,"day":null,"dim":null,"id":"abc","meta":null,"name":null,"owner":null,"owners":null,"price":null,"tags":null}`,
 	},
+	AnyJSON: true,
 }
 
 func putReqCommand(app *commands.App, _ Code) *cobra.Command {

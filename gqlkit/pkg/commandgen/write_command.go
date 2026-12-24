@@ -51,7 +51,7 @@ func (p *plan) operation(f *goFile, c *commandspec.Command) {
 	if paths := g.unprinted(c); len(paths) > 0 {
 		f.p("Unprinted: []string{%s},", quotedList(paths))
 	}
-	if samples := g.samples(c); len(samples) > 0 {
+	if samples, anyJSON := g.samples(c); len(samples) > 0 {
 		for i := range samples {
 			samples[i] = quotedText(samples[i])
 		}
@@ -60,6 +60,9 @@ func (p *plan) operation(f *goFile, c *commandspec.Command) {
 			one, end = "\n"+strings.Join(samples, ",\n"), ",\n"
 		}
 		f.p("Samples: []string{%s%s},", one, end)
+		if anyJSON {
+			f.p("AnyJSON: true,")
+		}
 	}
 	secretFields(f, g.secretPaths(g.rootOf(c)))
 	var shows []string

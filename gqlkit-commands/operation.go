@@ -2,7 +2,9 @@ package commands
 
 import (
 	"context"
+	"fmt"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -39,6 +41,8 @@ type operation struct {
 	// Samples are made-up answers of a mutation, which tell a --jq that can fit
 	// none before anything is sent.
 	Samples []string
+	// AnyJSON says that Samples lack a part that may be any JSON.
+	AnyJSON bool
 	// Secrets are the secret fields Document asks for.
 	Secrets []SecretField
 	// ShowSecrets prints them unmasked (but in a table): the command is made
@@ -150,10 +154,27 @@ func (c *Ctx) runOnce(op *operation, vars map[string]any, answer reflect.Type) e
 }
 
 // Fits refuses a --jq that fits no answer of a mutation, before it is sent: its
-// result would be lost once the change ran. --select asks for another answer,
-// which is not looked at.
+// result would be lost once the change ran, and one that reads a field no answer
+// has. --select asks for another answer, of which only the names are known.
 func Fits[V, R any](c *Ctx, op *Operation[V, R]) error {
-	if !c.flags.jq.given || c.flags.sel.given {
+	if !c.flags.jq.given || len(op.Samples) == 0 {
+		return nil
+	}
+	sample, _ := output.Decode([]byte(op.Samples[0]))
+	names, _ := jqx.Run(c.run.ctx, "[..|objects|keys[]]|unique[]", output.Plain(sample))
+	if c.flags.sel.given {
+		var own []any
+		for _, m := range selectedName.FindAllStringSubmatch(c.flags.sel.text, -1) {
+			if own = append(own, m[1]); m[2] == "" && !slices.Contains(names, any(m[1])) {
+				return nil // a field of another answer, which may be any JSON
+			}
+		}
+		names = own
+	}
+	if name := jqx.Misspelt(c.flags.jq.text, names); name != "" && len(names) > 0 && !op.AnyJSON && op.SelectAt == "" {
+		return usage("--%s: there is no field %s; there are %s", c.flags.jq.name, name, strings.Trim(strings.ReplaceAll(fmt.Sprint(names), " ", ", "), "[]"))
+	}
+	if c.flags.sel.given {
 		return nil
 	}
 	ctx, stop := context.WithTimeout(c.run.ctx, time.Second) // it may never end
@@ -167,6 +188,9 @@ func Fits[V, R any](c *Ctx, op *Operation[V, R]) error {
 	}
 	return usage("--%s fits no answer of this command: %v", c.flags.jq.name, err)
 }
+
+// selectedName finds the names in a selection; one with a colon behind it is an alias.
+var selectedName = regexp.MustCompile(`([A-Za-z_]\w*)(\s*:)?`)
 
 // fits refuses an answer with a hole where the schema allows none. One that
 // came with errors says itself what it lacks, and --select has no type.

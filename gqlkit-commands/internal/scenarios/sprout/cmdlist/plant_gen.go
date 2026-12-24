@@ -59,6 +59,7 @@ var PlantCreateOp = &commands.Operation[PlantCreateVars, PlantCreateResult]{
 		`{"bed":{"id":7,"name":"abc","note":"abc"},"count":0,"harvestOn":"2026-01-31","height":0,"id":7,"labels":["abc"],"name":"abc","organic":false,"plantedAt":"2026-01-31T12:00:00Z","status":"SOLD"}`,
 		`{"bed":null,"count":7,"harvestOn":null,"height":null,"id":"abc","labels":["abc"],"meta":null,"name":"abc","organic":true,"plantedAt":null,"price":null,"status":"SEEDLING"}`,
 	},
+	AnyJSON: true,
 }
 
 func plantCreateCommand(app *commands.App, _ Code) *cobra.Command {

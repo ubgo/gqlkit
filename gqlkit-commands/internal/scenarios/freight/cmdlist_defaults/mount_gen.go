@@ -58,6 +58,7 @@ var settings = commands.Settings{
 		"Hazard":  {"NONE", "FLAMMABLE", "FRAGILE"},
 		"Status":  {"DRAFT", "IN_TRANSIT", "DELIVERED", "CANCELLED"},
 	},
+	Inputs:   []string{"AddressInput", "CustomsInput", "DimsInput", "ItemInput", "ParcelInput", "ShipmentInput"},
 	Describe: describe,
 	Llms:     llms,
 }

@@ -48,6 +48,7 @@ var settings = commands.Settings{
 		"Role":   {"VIEWER", "PACKER", "MANAGER"},
 		"SortBy": {"NEWEST", "OLDEST", "NAME"},
 	},
+	Inputs:   []string{"AlertFilter", "BinInput", "CarrierInput", "LabelInput", "ListInput", "OrderInput", "OrderLineInput", "ReturnInput", "ShelfInput", "ShipmentInput", "SupplierInput", "WidgetFilter", "WidgetInput"},
 	Describe: describe,
 	Llms:     llms,
 }

@@ -50,6 +50,7 @@ var settings = commands.Settings{
 	Enums: map[string][]string{
 		"Mode": {"replace", "merge"},
 	},
+	Inputs:   []string{"In", "NewShow", "NewShowReq"},
 	Describe: describe,
 	Llms:     llms,
 }

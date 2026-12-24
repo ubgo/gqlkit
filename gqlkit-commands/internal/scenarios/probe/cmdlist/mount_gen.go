@@ -37,6 +37,7 @@ var settings = commands.Settings{
 	Enums: map[string][]string{
 		"Color": {"RED", "GREEN", "BLUE", "deep_blue"},
 	},
+	Inputs:   []string{"Login", "PageIn", "ReqThing", "Size", "Thing"},
 	Describe: describe,
 	Llms:     llms,
 }

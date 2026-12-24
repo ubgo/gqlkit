@@ -26,6 +26,7 @@ var settings = commands.Settings{
 	ExitFor:  exitFor,
 	Mask:     "••••••",
 	RawAPI:   true,
+	Inputs:   []string{"CurIn", "CurSize", "NumSize", "OffIn", "OffReq", "OffSize"},
 	Describe: describe,
 	Llms:     llms,
 }

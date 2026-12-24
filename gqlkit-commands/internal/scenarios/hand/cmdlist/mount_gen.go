@@ -53,6 +53,7 @@ var settings = commands.Settings{
 		"Health": {"OK", "DEGRADED", "DOWN", "UNKNOWN"},
 		"Role":   {"owner", "admin", "member", "guest"},
 	},
+	Inputs:   []string{"HealthCheck", "PortInput", "ServiceSpec", "TLSInput", "UsageFilter", "VariableInput"},
 	Describe: describe,
 	Llms:     llms,
 }

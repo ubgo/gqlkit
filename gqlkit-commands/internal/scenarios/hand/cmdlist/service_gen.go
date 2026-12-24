@@ -36,6 +36,7 @@ var ServiceCreateOp = &commands.Operation[ServiceCreateVars, ServiceCreateResult
 		`{"cpu":0,"deployedAt":"2026-01-31T12:00:00Z","env":"PROD","health":"UNKNOWN","id":7,"image":"abc","matrix":[[0]],"name":"abc","ports":[0],"project":{"archived":false,"createdAt":"2026-01-31T12:00:00Z","envs":["PROD"],"id":7,"name":"abc","slug":"abc","team":{"slug":"abc","title":"abc"}},"replicas":0,"url":"abc"}`,
 		`{"cpu":null,"deployedAt":null,"env":"DEV","health":"OK","id":"abc","image":null,"matrix":null,"name":"abc","ports":null,"project":{"archived":true,"budget":null,"createdAt":"2026-01-31T12:00:00Z","envs":["DEV"],"id":"abc","labels":null,"name":"abc","slug":"abc","team":{"slug":"abc","title":"abc"}},"replicas":7,"url":null,"version":null}`,
 	},
+	AnyJSON: true,
 }
 
 func serviceCreateCommand(app *commands.App, code Code) *cobra.Command {
@@ -177,6 +178,7 @@ var ServiceDeployOp = &commands.Operation[ServiceDeployVars, ServiceDeployResult
 		`{"at":"2026-01-31T12:00:00Z","by":{"id":7,"lastSeen":"2026-01-31T12:00:00Z","login":"abc","name":"abc","role":"guest","teams":[{"slug":"abc","title":"abc"}]},"id":7,"ok":false,"service":{"cpu":0,"deployedAt":"2026-01-31T12:00:00Z","env":"PROD","health":"UNKNOWN","id":7,"image":"abc","matrix":[[0]],"name":"abc","ports":[0],"project":{"archived":false,"createdAt":"2026-01-31T12:00:00Z","envs":["PROD"],"id":7,"name":"abc","slug":"abc"},"replicas":0,"url":"abc"}}`,
 		`{"at":"2026-01-31T12:00:00Z","by":null,"id":"abc","logBytes":null,"ok":true,"service":{"cpu":null,"deployedAt":null,"env":"DEV","health":"OK","id":"abc","image":null,"matrix":null,"name":"abc","ports":null,"project":{"archived":true,"budget":null,"createdAt":"2026-01-31T12:00:00Z","envs":["DEV"],"id":"abc","labels":null,"name":"abc","slug":"abc"},"replicas":7,"url":null,"version":null},"took":null}`,
 	},
+	AnyJSON: true,
 }
 
 func serviceDeployCommand(app *commands.App, code Code) *cobra.Command {

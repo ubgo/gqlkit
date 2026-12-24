@@ -169,7 +169,13 @@ func (in *rawInput) read(given []string, secret ownFlag, inline bool) error {
 	if !secret.given {
 		return nil
 	}
-	text, err := in.c.run.stdinSecret("--" + secret.name)
+	r, def := in.c.run, in.op.VariableDefinitions.ForName(secret.text)
+	if def != nil && slices.Contains(in.c.app.set.Inputs, def.Type.Name()) {
+		if _, err := r.await(r.jsonStart); err != nil {
+			return r.inputError("--"+secret.name, err)
+		}
+	}
+	text, err := r.stdinSecret("--" + secret.name)
 	if err != nil {
 		return err
 	}

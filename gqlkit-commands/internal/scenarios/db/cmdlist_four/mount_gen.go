@@ -32,6 +32,7 @@ var settings = commands.Settings{
 		"users_constraint":    {"users_pkey", "users_email_key"},
 		"users_update_column": {"email", "name", "balance"},
 	},
+	Inputs:   []string{"Int_comparison_exp", "String_comparison_exp", "bigint_comparison_exp", "events_bool_exp", "events_insert_input", "events_order_by", "invoices_arr_rel_insert_input", "invoices_bool_exp", "invoices_inc_input", "invoices_insert_input", "invoices_order_by", "invoices_pk_columns_input", "invoices_set_input", "memberships_bool_exp", "memberships_insert_input", "memberships_pk_columns_input", "memberships_set_input", "numeric_comparison_exp", "search_users_args", "users_append_input", "users_bool_exp", "users_inc_input", "users_insert_input", "users_on_conflict", "users_order_by", "users_pk_columns_input", "users_set_input", "uuid_comparison_exp"},
 	Describe: describe,
 	Llms:     llms,
 }

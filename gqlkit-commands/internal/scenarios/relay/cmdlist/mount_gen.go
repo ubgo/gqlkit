@@ -53,6 +53,7 @@ var settings = commands.Settings{
 		"MediaKind":         {"IMAGE", "VIDEO"},
 		"OrderSortKey":      {"CREATED_AT", "TOTAL", "NUMBER"},
 	},
+	Inputs:   []string{"AddressInput", "CustomerInput", "CustomerUpdateInput", "LineItemInput", "MediaInput", "MoneyInput", "OrderFilter", "ProductInput"},
 	Describe: describe,
 	Llms:     llms,
 }

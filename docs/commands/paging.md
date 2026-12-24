@@ -207,7 +207,7 @@ a20  login by alice #20
 | Code | What happened |
 |---|---|
 | `paging_capped` | The run reached `MaxItems` and more follow. `--limit N` raises the stop. |
-| `paging_loop` | The server gave a cursor it had already given. |
+| `paging_loop` | The server gave a cursor again, or its last page again past the end by its own count. |
 | `paging_cut` | The server says that more follows and gives no way to it, or a total that shrinks. |
 
 An error beside a page's data is exit 11 too, with the server's code: the other items are printed.

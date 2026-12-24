@@ -36,6 +36,7 @@ var InvoicesDeleteOp = &commands.Operation[InvoicesDeleteVars, *InvoicesDeleteRe
 		`{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0,"user":{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":0,"name":"abc"}}`,
 		`{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7,"user":{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":7,"name":null,"settings":null}}`,
 	},
+	AnyJSON: true,
 	Secrets: []commands.SecretField{
 		{Path: "user.api_key"},
 	},
@@ -105,6 +106,7 @@ var InvoicesDeleteManyOp = &commands.Operation[InvoicesDeleteManyVars, *Invoices
 		`{"affected_rows":0,"returning":[{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0,"user":{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":0,"name":"abc"}}]}`,
 		`{"affected_rows":7,"returning":[{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7,"user":{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":7,"name":null,"settings":null}}]}`,
 	},
+	AnyJSON: true,
 	Secrets: []commands.SecretField{
 		{Path: "returning.user.api_key"},
 	},
@@ -255,6 +257,7 @@ var InvoicesInsertOp = &commands.Operation[InvoicesInsertVars, *InvoicesInsertRe
 		`{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0,"user":{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":0,"name":"abc"}}`,
 		`{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7,"user":{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":7,"name":null,"settings":null}}`,
 	},
+	AnyJSON: true,
 	Secrets: []commands.SecretField{
 		{Path: "user.api_key"},
 	},
@@ -347,6 +350,7 @@ var InvoicesInsertManyOp = &commands.Operation[InvoicesInsertManyVars, *Invoices
 		`{"affected_rows":0,"returning":[{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0,"user":{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":0,"name":"abc"}}]}`,
 		`{"affected_rows":7,"returning":[{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7,"user":{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":7,"name":null,"settings":null}}]}`,
 	},
+	AnyJSON: true,
 	Secrets: []commands.SecretField{
 		{Path: "returning.user.api_key"},
 	},
@@ -588,6 +592,7 @@ var InvoicesUpdateOp = &commands.Operation[InvoicesUpdateVars, *InvoicesUpdateRe
 		`{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0,"user":{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":0,"name":"abc"}}`,
 		`{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7,"user":{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":7,"name":null,"settings":null}}`,
 	},
+	AnyJSON: true,
 	Secrets: []commands.SecretField{
 		{Path: "user.api_key"},
 	},
@@ -712,6 +717,7 @@ var InvoicesUpdateManyOp = &commands.Operation[InvoicesUpdateManyVars, *Invoices
 		`{"affected_rows":0,"returning":[{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0,"user":{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":0,"name":"abc"}}]}`,
 		`{"affected_rows":7,"returning":[{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7,"user":{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":7,"name":null,"settings":null}}]}`,
 	},
+	AnyJSON: true,
 	Secrets: []commands.SecretField{
 		{Path: "returning.user.api_key"},
 	},

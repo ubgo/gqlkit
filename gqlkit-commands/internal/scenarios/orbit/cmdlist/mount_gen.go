@@ -63,6 +63,7 @@ var settings = commands.Settings{
 	Enums: map[string][]string{
 		"Role": {"ADMIN", "MEMBER", "VIEWER"},
 	},
+	Inputs:   []string{"AuthInput", "ConnectionInput", "HeaderInput", "TlsInput", "VariableInput"},
 	Describe: describe,
 	Llms:     llms,
 }

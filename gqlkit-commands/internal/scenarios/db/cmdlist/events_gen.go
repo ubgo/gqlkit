@@ -31,6 +31,7 @@ var EventsDeleteManyOp = &commands.Operation[EventsDeleteManyVars, *EventsDelete
 		`{"affected_rows":0,"returning":[{"at":"2026-01-31T12:00:00Z","id":0,"kind":"abc"}]}`,
 		`{"affected_rows":7,"returning":[{"at":"2026-01-31T12:00:00Z","id":7,"kind":"abc","payload":null}]}`,
 	},
+	AnyJSON: true,
 }
 
 func eventsDeleteManyCommand(app *commands.App, code Code) *cobra.Command {
@@ -137,6 +138,7 @@ var EventsInsertOp = &commands.Operation[EventsInsertVars, *EventsInsertResult]{
 		`{"at":"2026-01-31T12:00:00Z","id":0,"kind":"abc"}`,
 		`{"at":"2026-01-31T12:00:00Z","id":7,"kind":"abc","payload":null}`,
 	},
+	AnyJSON: true,
 }
 
 func eventsInsertCommand(app *commands.App, _ Code) *cobra.Command {

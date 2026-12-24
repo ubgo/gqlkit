@@ -33,6 +33,7 @@ var OrderCancelOp = &commands.Operation[OrderCancelVars, OrderCancelResult]{
 		`{"order":{"closedOn":"2026-01-31","createdAt":"2026-01-31T12:00:00Z","customer":{"createdAt":"2026-01-31T12:00:00Z","displayName":"abc","email":"abc","handle":"abc","id":7,"phone":"abc","tags":["abc"]},"id":7,"lineItems":[{"quantity":0,"sku":"abc"}],"note":"abc","number":0,"status":"DONE","total":{"currency":"INR"}},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
 		`{"order":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
 	},
+	AnyJSON: true,
 }
 
 func orderCancelCommand(app *commands.App, code Code) *cobra.Command {
@@ -105,6 +106,7 @@ var OrderCloseOp = &commands.Operation[OrderCloseVars, OrderCloseResult]{
 		`{"order":{"closedOn":"2026-01-31","createdAt":"2026-01-31T12:00:00Z","customer":{"createdAt":"2026-01-31T12:00:00Z","displayName":"abc","email":"abc","handle":"abc","id":7,"phone":"abc","tags":["abc"]},"id":7,"lineItems":[{"quantity":0,"sku":"abc"}],"note":"abc","number":0,"status":"DONE","total":{"currency":"INR"}},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
 		`{"order":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
 	},
+	AnyJSON: true,
 }
 
 func orderCloseCommand(app *commands.App, _ Code) *cobra.Command {
@@ -212,6 +214,7 @@ var OrderCreateOp = &commands.Operation[OrderCreateVars, OrderCreateResult]{
 		`{"order":{"closedOn":"2026-01-31","createdAt":"2026-01-31T12:00:00Z","customer":{"createdAt":"2026-01-31T12:00:00Z","displayName":"abc","email":"abc","handle":"abc","id":7,"phone":"abc","tags":["abc"]},"id":7,"lineItems":[{"quantity":0,"sku":"abc"}],"note":"abc","number":0,"status":"DONE","total":{"currency":"INR"}},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
 		`{"order":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
 	},
+	AnyJSON: true,
 }
 
 func orderCreateCommand(app *commands.App, code Code) *cobra.Command {

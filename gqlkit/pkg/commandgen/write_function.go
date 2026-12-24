@@ -99,7 +99,7 @@ func (p *plan) function(f *goFile, c *commandspec.Command) {
 
 // fits writes the check of --jq against the made-up answers.
 func (w *fn) fits() {
-	if len(w.g.samples(w.c)) > 0 {
+	if samples, _ := w.g.samples(w.c); len(samples) > 0 {
 		w.try(fmt.Sprintf("commands.Fits(c, %s)", w.ops[w.c]))
 	}
 }

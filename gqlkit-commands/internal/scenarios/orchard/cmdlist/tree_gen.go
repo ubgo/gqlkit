@@ -260,6 +260,7 @@ var TreePlantOp = &commands.Operation[TreePlantVars, TreePlantResult]{
 		`{"heightCm":0,"id":7,"name":"abc","note":"abc","pin":"abc","plantedAt":"2026-01-31T12:00:00Z","price":0,"sensor":{"code":0,"id":7,"key":"abc","label":"abc","online":false},"species":"CHERRY","tags":["abc"]}`,
 		`{"heightCm":null,"id":"abc","meta":null,"name":"abc","note":null,"pin":"abc","plantedAt":"2026-01-31T12:00:00Z","price":null,"sensor":null,"species":"APPLE","tags":["abc"]}`,
 	},
+	AnyJSON: true,
 	Secrets: []commands.SecretField{
 		{Path: "pin"},
 		{Path: "sensor.key"},
