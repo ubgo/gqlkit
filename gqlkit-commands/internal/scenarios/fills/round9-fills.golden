@@ -1,0 +1,434 @@
+# Scenario round9-fills: rewritten by go test -update; review every change.
+
+## generator summary
+  | not paged (fetched once, as the server answers):
+  |   list (list)
+  |   list-crew (listCrew)
+  | changes that run without asking:
+  |   at-station (atStation)
+  |   at-station-opt (atStationOpt)
+  |   clear (clear)
+  |   create-user (createUser)
+  |   del-zone (delZone)
+  |   keep (keep)
+  |   make-show (makeShow)
+  |   make-show-opt (makeShowOpt)
+  |   make-show-req (makeShowReq)
+  |   many-zone (manyZone)
+  |   mk (mk)
+  |   move-user (moveUser)
+  |   post (post)
+  |   rm (rm)
+  |   save-bare (saveBare)
+  |   save-found (saveFound)
+  |   save-next (saveNext)
+  |   save-own (saveOwn)
+  |   sign-in (signIn)
+  |   sw (sw)
+  |   zone-word (zoneWord)
+
+## probe K18: Required taken off what the API requires
+  | error: commandgen: command sign-in: argument name: Required is the schema's, String!; a hook cannot change it ⏎(no newline)
+
+## probe K4: a word that is filled
+  | error: commandgen: command zone-word: argument zone has both Fill("Zone") and Positional; use one ⏎(no newline)
+
+## probe K3: a default beside a fill
+  | error: commandgen: command at-station: argument stationId has both Fill("StationOrHD") and Default; use one ⏎(no newline)
+
+## probe ok: a fill of an argument the command has not
+  | error: commandgen: hook: Fill sign-in: no argument nope; the command has name, org ⏎(no newline)
+
+## probe ok: one function for two types
+  | error: commandgen: the function Code.OrgID has two uses that need two functions: Fill("OrgID") for org of command create-user (func(*commands.Ctx) (commands.ID, error)) and Fill("OrgID") for name of command sign-in (func(*commands.Ctx) (string, error)); give one another name ⏎(no newline)
+
+## K1: an object whose field the app fills
+$ fills 
+env: APP_station=st-app
++ make-show
+  exit 0
+  | true
+  request 1 variables: {"input":{"stationId":"st-app"}}
++ make-show-req
+  exit 0
+  | true
+  request 1 variables: {"input":{"stationId":"st-app"}}
++ make-show-opt
+  exit 0
+  | true
+  request 1 variables: {"input":{"stationId":"st-app"}}
+
+## K1: a value's flag
+$ fills 
++ make-show --station st-app
+  exit 0
+  | true
+  request 1 variables: {"input":{"stationId":"st-app"}}
++ make-show-req --station st-app
+  exit 0
+  | true
+  request 1 variables: {"input":{"stationId":"st-app"}}
++ make-show-opt --station st-app
+  exit 0
+  | true
+  request 1 variables: {"input":{"stationId":"st-app"}}
+
+## K1: in a dry run
+$ fills make-show --dry-run
++ --station st-app
+  exit 0
+  | {"operation":"makeShow","kind":"mutation","document":"mutation($input: NewShow!) { makeShow(input: $input) }","variables":{"input":{"stationId":"st-app"}}}
+
+## K1: with nothing the line names the flag
+$ fills make-show-req
+exit: 2
+stderr:
+  | {"code":"usage","message":"pass --station: not set","exit":2}
+
+## K1: and the optional object is left out
+$ fills make-show-opt
+exit: 0
+stdout:
+  | true
+request 1: mutation($input: NewShow) { makeShowOpt(input: $input) }
+  variables: null
+
+## K3: a hook's default where the value has nothing
+$ fills 
++ at-station
+  exit 0
+  | true
+  request 1 variables: {"stationId":"hd"}
++ at-station-opt
+  exit 0
+  | true
+  request 1 variables: {"stationId":"hd"}
++ at-station --station s
+  exit 0
+  | true
+  request 1 variables: {"stationId":"s"}
+
+## K3: and help says so
+$ fills at-station --help
+exit: 0
+stdout:
+  | At a station
+  | 
+  | Usage:
+  |   fills at-station [flags]
+  | 
+  | Flags:
+  |       --dry-run          print the request and send nothing
+  |   -h, --help             help for at-station
+  |       --jq string        jq expression over the answer
+  |       --json             compact JSON (-o json on one line)
+  |   -o, --output string    output format: json, table, yaml
+  |       --station string   (from the app when left out)
+  | 
+  | Global Flags:
+  |       --org string      the organization
+  |       --slug string     project slug
+  |       --target string   where to (default "main")
+  |       --team string     the team
+
+## K4: one flag for an argument and its value
+$ fills 
++ del-zone --zone z1
+  exit 0
+  | true
+  request 1 variables: {"zone":"z1"}
++ many-zone --zone z1 --ids a
+  exit 0
+  | true
+  request 1 variables: {"ids":["a"],"zone":"z1"}
++ zone-word z1
+  exit 0
+  | true
+  request 1 variables: {"zone":"z1"}
++ zone-word --zone z1
+  exit 0
+  | true
+  request 1 variables: {"zone":"z1"}
+
+## K4: beside the app's
+$ fills del-zone
+env: APP_zone=app
++ 
+  exit 0
+  | true
+  request 1 variables: {"zone":"app"}
++ --zone z1
+  exit 0
+  | true
+  request 1 variables: {"zone":"z1"}
+
+## K4: as a run does
+$ fills many-zone
+exit: 2
+stderr:
+  | {"code":"usage","message":"pass --zone: not set","exit":2}
+
+## K5: switches
+$ fills sw
++ --replace --preview
+  exit 0
+  | true
+  request 1 variables: {"apply":false,"mode":"replace"}
++ --replace=false --preview=false
+  exit 0
+  | true
+  request 1 variables: {"apply":true,"mode":"merge"}
+
+## K20, K64: with a flag of its own
+$ fills sign-in --name Al
++ 
+  exit 0
+  | "signIn-1"
+  request 1 variables: {"name":"Al"}
++ --org-id o5
+  exit 0
+  | "signIn-1"
+  request 1 variables: {"name":"Al","org":"o5"}
++ --org-id o5 --dry-run
+  exit 0
+  | {"operation":"signIn","kind":"mutation","document":"mutation($name: String!, $org: ID) { signIn(name: $name, org: $org) }","variables":{"name":"Al","org":"o5"}}
+
+## K20, K64: and nothing says it is looked up
+$ fills 
++ sign-in --help
+  exit 0
+  | Sign an in
+  | 
+  | Usage:
+  |   fills sign-in [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for sign-in
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |       --name string     (required)
+  |       --org-id string   
+  |   -o, --output string   output format: json, table, yaml
+  | 
+  | Global Flags:
+  |       --org string      the organization
+  |       --slug string     project slug
+  |       --target string   where to (default "main")
+  |       --team string     the team
++ describe --json sign-in
+  exit 0
+  | {"app":"fills","version":"v1.0.0","command":{"name":"sign-in","kind":"mutation","operation":"signIn","summary":"Sign an in","flags":[{"flag":"name","arg":"name","type":"String","kind":"string","required":true,"doc":"(required)"},{"flag":"org-id","arg":"org","type":"ID","kind":"string"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["json","table","yaml"]},"returns":"String"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]},"appFlags":[{"flag":"org","kind":"string","doc":"the organization"},{"flag":"slug","kind":"string","doc":"project slug"},{"flag":"target","kind":"string","doc":"where to"},{"flag":"team","kind":"string","doc":"the team"}]}
+
+## K20, K64: after a second Fill
+$ fills move-user --name Al
++ --org o5
+  exit 2
+  stderr:
+  | {"code":"usage","message":"move-user does not use --org","exit":2}
++ 
+  exit 0
+  | "moveUser-1"
+  request 1 variables: {"name":"Al","org":"main"}
++ --target y
+  exit 0
+  | "moveUser-1"
+  request 1 variables: {"name":"Al","org":"y"}
++ --help
+  exit 0
+  | Move a user
+  | 
+  | Usage:
+  |   fills move-user [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for move-user
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |       --name string     (required)
+  |   -o, --output string   output format: json, table, yaml
+  | 
+  | Global Flags:
+  |       --org string      the organization
+  |       --slug string     project slug
+  |       --target string   where to (default "main")
+  |       --team string     the team
+
+## K20, K64: after another Source
+$ fills 
++ save-next --name Al --org o5
+  exit 2
+  stderr:
+  | {"code":"usage","message":"save-next does not use --org","exit":2}
++ save-next --name Al
+  exit 0
+  | "saveNext-1"
+  request 1 variables: {"name":"Al","org":"main"}
++ save-found --name Al --org o5
+  exit 2
+  stderr:
+  | {"code":"usage","message":"save-found does not use --org","exit":2}
+  request 1 variables: {"slug":"main"}
++ save-found --name Al --target y
+  exit 0
+  | "saveFound-1"
+  request 1 variables: {"slug":"y"}
+  request 2 variables: {"name":"Al","org":"st-y"}
+
+## K20, K64: with a flag the hook names
+$ fills save-own --name Al
++ --org o5
+  exit 2
+  stderr:
+  | {"code":"usage","message":"save-own does not use --org","exit":2}
++ --org-id o5
+  exit 0
+  | "saveOwn-1"
+  request 1 variables: {"name":"Al","org":"o5"}
+
+## K20, K64: with the argument taken off
+$ fills save-bare --name Al
++ --org o5
+  exit 2
+  stderr:
+  | {"code":"usage","message":"save-bare does not use --org","exit":2}
++ 
+  exit 0
+  | "saveBare-1"
+  request 1 variables: {"name":"Al"}
+
+## ok: every other command's --org
+$ fills create-user --name Al
++ --org o5
+  exit 0
+  | "createUser-1"
+  request 1 variables: {"name":"Al","org":"o5"}
++ 
+  exit 0
+  | "createUser-1"
+  request 1 variables: null
+  request 2 variables: {"name":"Al","org":"o1"}
+
+## K12: a dry run lists every lookup, with its variables
+$ fills 
++ two
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: null
+  request 2 variables: {"org":"o1"}
+  request 3 variables: {"team":"t-o1"}
++ two --dry-run
+  exit 0
+  | {"lookups":[{"document":"{ me { id } }","variables":{}}],"operation":"two","kind":"query","document":"query($team: ID!) { two(team: $team) { id } }","variables":{"team":"$lookup:team"}}
++ two --org O --dry-run
+  exit 0
+  | {"lookups":[{"document":"query($org: ID!) { t: teamOf(org: $org) { id } }","variables":{"org":"O"}}],"operation":"two","kind":"query","document":"query($team: ID!) { two(team: $team) { id } }","variables":{"team":"$lookup:team"}}
++ one --slug s --dry-run
+  exit 0
+  | {"lookups":[{"document":"{ me { id } }","variables":{}}],"operation":"one","kind":"query","document":"query($project: ID!) { one(project: $project) { id } }","variables":{"project":"$lookup:project"}}
+
+## K12: a question two values share
+$ fills pair
++ 
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: null
+  request 2 variables: {"org":"o1","owner":"o1"}
++ --dry-run
+  exit 0
+  | {"lookups":[{"document":"{ me { id } }","variables":{}}],"operation":"pair","kind":"query","document":"query($org: ID, $owner: ID) { pair(org: $org, owner: $owner) { id } }","variables":{"org":"$lookup:org","owner":"$lookup:owner"}}
+
+## K13: every command asks the same
+$ fills 
++ two-crew
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: null
+  request 2 variables: {"org":"o1"}
+  request 3 variables: {"crew":"c-o1"}
++ list-crew
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: null
+  request 2 variables: {"org":"o1"}
+  request 3 variables: {"crew":"c-o1","org":"o1"}
+
+## K24: a dry run's stand-in outside a dry run
+$ fills 
+env: APP_org=offline
++ mk
+  exit 1
+  stderr:
+  | {"code":"internal","message":"org: the app says it is a dry run, and it is not","exit":1}
++ list
+  exit 1
+  stderr:
+  | {"code":"internal","message":"org: the app says it is a dry run, and it is not","exit":1}
+
+## K24: and in one
+$ fills mk --dry-run
+env: APP_org=offline
+exit: 0
+stdout:
+  | {"operation":"mk","kind":"mutation","document":"mutation($org: ID!, $n: Int) { mk(org: $org, n: $n) }","variables":{"org":"$lookup:org"}}
+
+## ok: what the app cannot answer stops the run
+$ fills 
+env: APP_org=locked
++ mk
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the store is locked","exit":1}
++ list
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the store is locked","exit":1}
++ mk --dry-run
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the store is locked","exit":1}
+
+## ok: with the exit of its own error
+$ fills mk
+env: APP_org=signed-out
+exit: 3
+stderr:
+  | {"code":"unauthenticated","message":"sign in first","exit":3}
+
+## ok: but not one that is not asked
+$ fills mk --org T
+env: APP_org=locked
+exit: 0
+stdout:
+  | true
+request 1: mutation($org: ID!, $n: Int) { mk(org: $org, n: $n) }
+  variables: {"org":"T"}
+
+## ok: an empty flag
+$ fills 
++ mk --org ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing a value of --org","exit":2}
++ one --slug ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing a value of --slug","exit":2}
++ clear --org ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing a value of --org","exit":2}
+
+## ok: a team that is not found
+$ fills clear
+server answers: {"data":{"me":{"id":"o1"}}}
+server answers: {"data":{"t":null}}
+exit: 2
+stderr:
+  | {"code":"usage","message":"pass --team: not set","exit":2}
+request 1: { me { id } }
+  variables: null
+request 2: query($org: ID!) { t: teamOf(org: $org) { id } }
+  variables: {"org":"o1"}
+

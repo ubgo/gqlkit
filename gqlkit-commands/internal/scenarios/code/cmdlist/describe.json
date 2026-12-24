@@ -1,0 +1,1308 @@
+{
+  "app": "code",
+  "summary": "What the app's own code gets",
+  "flags": [
+    {
+      "flag": "-o, --output",
+      "doc": "output format"
+    },
+    {
+      "flag": "--json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "flag": "--jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "flag": "--select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "flag": "--all",
+      "doc": "follow every page"
+    },
+    {
+      "flag": "--limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "flag": "--dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "flag": "--show-secrets",
+      "doc": "print secret fields unmasked"
+    },
+    {
+      "flag": "--no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "gadget",
+      "summary": "Commands for gadget",
+      "runs": "gadget list"
+    },
+    {
+      "name": "part",
+      "aliases": [
+        "p"
+      ],
+      "summary": "Commands for part",
+      "runs": "part list"
+    },
+    {
+      "name": "product",
+      "summary": "Commands for product"
+    },
+    {
+      "name": "row",
+      "summary": "Commands for row",
+      "runs": "row list"
+    },
+    {
+      "name": "user",
+      "summary": "Commands for user",
+      "runs": "user list"
+    },
+    {
+      "name": "widget",
+      "summary": "Commands for widget"
+    }
+  ],
+  "commands": [
+    {
+      "name": "again",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Run again",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "del",
+      "kind": "mutation",
+      "operation": "del",
+      "summary": "Run the del mutation",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "BigInt",
+          "kind": "int",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "discard",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Run discard",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "drop",
+      "kind": "mutation",
+      "operation": "drop",
+      "summary": "Run the drop mutation",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "fail",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Run fail",
+      "positional": [
+        "ERROR"
+      ],
+      "flags": [],
+      "runnerFlags": [],
+      "confirm": null
+    },
+    {
+      "name": "file",
+      "kind": "mutation",
+      "operation": "file",
+      "summary": "Run the file mutation",
+      "flags": [
+        {
+          "flag": "org",
+          "arg": "org",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "d-json",
+          "arg": "d",
+          "type": "Draft",
+          "kind": "object",
+          "doc": "the whole Draft: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "x",
+          "arg": "d.x",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "y",
+          "arg": "d.y",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "t",
+          "arg": "t",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+        },
+        {
+          "flag": "e",
+          "arg": "e",
+          "type": "State",
+          "kind": "enum",
+          "choices": [
+            "ON",
+            "OFF"
+          ],
+          "doc": "one of ON|OFF"
+        },
+        {
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]",
+          "kind": "string",
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
+        },
+        {
+          "flag": "n",
+          "arg": "n",
+          "type": "Int",
+          "kind": "int"
+        }
+      ],
+      "filled": [
+        "org",
+        "d.org"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "COLOR",
+            "path": ".color"
+          },
+          {
+            "title": "PAINTED BY",
+            "path": ".paintedBy"
+          }
+        ]
+      },
+      "returns": "Widget"
+    },
+    {
+      "name": "file-as",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Run file-as",
+      "positional": [
+        "VALUE"
+      ],
+      "flags": [
+        {
+          "flag": "org",
+          "kind": "string",
+          "doc": "organization"
+        }
+      ],
+      "runnerFlags": [],
+      "confirm": null
+    },
+    {
+      "name": "gadget list",
+      "kind": "query",
+      "operation": "gadgets",
+      "summary": "List gadgets",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "COLOR",
+            "path": ".color"
+          },
+          {
+            "title": "PAINTED BY",
+            "path": ".paintedBy"
+          }
+        ]
+      },
+      "returns": "[Widget!]!"
+    },
+    {
+      "name": "gadget show",
+      "kind": "query",
+      "operation": "gadget",
+      "summary": "Get a gadget",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "COLOR",
+            "path": ".color"
+          },
+          {
+            "title": "PAINTED BY",
+            "path": ".paintedBy"
+          }
+        ]
+      },
+      "returns": "Widget"
+    },
+    {
+      "name": "me",
+      "kind": "query",
+      "operation": "me",
+      "summary": "Show me",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "COLOR",
+            "path": ".color"
+          },
+          {
+            "title": "PAINTED BY",
+            "path": ".paintedBy"
+          }
+        ]
+      },
+      "returns": "Widget"
+    },
+    {
+      "name": "one",
+      "kind": "query",
+      "operation": "one",
+      "summary": "Get an one",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "COLOR",
+            "path": ".color"
+          },
+          {
+            "title": "PAINTED BY",
+            "path": ".paintedBy"
+          }
+        ]
+      },
+      "returns": "Widget"
+    },
+    {
+      "name": "part list",
+      "kind": "query",
+      "operation": "parts",
+      "summary": "List parts",
+      "flags": [
+        {
+          "flag": "org",
+          "arg": "org",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        },
+        {
+          "flag": "q",
+          "arg": "q",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "filled": [
+        "org"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "COLOR",
+            "path": ".color"
+          },
+          {
+            "title": "PAINTED BY",
+            "path": ".paintedBy"
+          }
+        ]
+      },
+      "paging": {
+        "style": "relay",
+        "limit": "first",
+        "cursor": "after",
+        "items": ".nodes",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "WidgetConnection!"
+    },
+    {
+      "name": "product create",
+      "kind": "mutation",
+      "operation": "createProduct",
+      "summary": "Create a product",
+      "flags": [
+        {
+          "flag": "title",
+          "arg": "title",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".product.id"
+          }
+        ]
+      },
+      "returns": "ProductPayload"
+    },
+    {
+      "name": "product delete",
+      "kind": "mutation",
+      "operation": "deleteProduct",
+      "summary": "Delete a product",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "yaml"
+        ]
+      },
+      "returns": "ProductPayload"
+    },
+    {
+      "name": "row list",
+      "kind": "query",
+      "operation": "rows",
+      "summary": "List rows",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "free",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "COLOR",
+            "path": ".color"
+          },
+          {
+            "title": "PRICE",
+            "path": ".price"
+          }
+        ]
+      },
+      "returns": "[Row!]!"
+    },
+    {
+      "name": "stats",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Run stats",
+      "flags": [
+        {
+          "flag": "org",
+          "kind": "string",
+          "doc": "organization"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "sweep",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Run sweep",
+      "flags": [
+        {
+          "flag": "org",
+          "kind": "string",
+          "doc": "organization"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "user list",
+      "kind": "query",
+      "operation": "users",
+      "summary": "List users",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start here"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "kv",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "N",
+            "path": ".n"
+          },
+          {
+            "title": "TOKEN",
+            "path": ".token"
+          },
+          {
+            "title": "AT",
+            "path": ".at"
+          },
+          {
+            "title": "DATA",
+            "path": ".data"
+          },
+          {
+            "title": "OK",
+            "path": ".ok"
+          }
+        ],
+        "secretPaths": [
+          ".[].token"
+        ],
+        "secrets": "mask"
+      },
+      "paging": {
+        "style": "offset",
+        "limit": "limit",
+        "offset": "offset",
+        "items": ".",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "[User!]"
+    },
+    {
+      "name": "widget show",
+      "kind": "query",
+      "operation": "widget",
+      "summary": "Get a widget",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "COLOR",
+            "path": ".color"
+          },
+          {
+            "title": "PAINTED BY",
+            "path": ".paintedBy"
+          }
+        ]
+      },
+      "returns": "Widget"
+    },
+    {
+      "name": "wipe",
+      "kind": "mutation",
+      "custom": {
+        "mode": "wrap"
+      },
+      "operation": "wipe",
+      "summary": "Run the wipe mutation",
+      "flags": [
+        {
+          "flag": "org",
+          "arg": "org",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]",
+          "kind": "string",
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
+        }
+      ],
+      "filled": [
+        "org"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": {
+        "message": "Wipe {org}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    }
+  ],
+  "inputs": {
+    "Draft": {
+      "x": "String",
+      "y": "Int",
+      "org": "ID"
+    }
+  },
+  "enums": {
+    "State": [
+      "ON",
+      "OFF"
+    ]
+  },
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
+}

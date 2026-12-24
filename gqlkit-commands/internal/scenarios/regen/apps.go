@@ -6,8 +6,10 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/asks"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/bits"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/clinic"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/code"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/db"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/examples"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/fills"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/freight"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/hand"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/harbor"
@@ -57,5 +59,7 @@ func apps() map[string][]harness.List {
 		"trap":     trap.Lists(),
 		"air":      air.Lists(),
 		"asks":     asks.Lists(),
+		"code":     code.Lists(),
+		"fills":    fills.Lists(),
 	}
 }

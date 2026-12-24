@@ -1,0 +1,446 @@
+# Scenario round9-code: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   part list (parts): relay
+  |   user list (users): offset
+  | not paged (fetched once, as the server answers):
+  |   gadget list (gadgets)
+  |   row list (rows)
+  | changes that run without asking:
+  |   del (del)
+  |   drop (drop)
+  |   file (file)
+  |   product create (createProduct)
+  |   product delete (deleteProduct)
+  | notes:
+  |   command file: --org would be the flag of several arguments, so d.org is --d-org
+
+## K8: a count over a list that an error cut
+$ code stats --org o
+server answers: {"data":{"parts":{"nodes":[{"id":"w1"},{"id":"w2"}],"pageInfo":{"hasNextPage":true,"endCursor":"c1"}}}}
+server answers: {"data":{"parts":{"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}},"errors":[{"message":"a shard is down","extensions":{"code":"SHARD_DOWN"}}]}
+exit: 11
+stdout:
+  | {"parts":2}
+stderr:
+  | {"code":"SHARD_DOWN","message":"a shard is down","exit":11}
+request 1: query($org: ID!, $first: Int, $after: String, $q: String) { parts(org: $org, first: $first, after: $after, q: $q) { nodes { id name color paintedBy } pageInfo { hasNextPage endCursor } } }
+  variables: {"org":"o"}
+request 2: query($org: ID!, $first: Int, $after: String, $q: String) { parts(org: $org, first: $first, after: $after, q: $q) { nodes { id name color paintedBy } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c1","org":"o"}
+
+## K8: which a handler that asked may take as it is
+$ code stats --org o
+env: BEST_EFFORT=1
+server answers: {"data":{"parts":{"nodes":[{"id":"w1"},{"id":"w2"}],"pageInfo":{"hasNextPage":true,"endCursor":"c1"}}}}
+server answers: {"data":{"parts":{"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}},"errors":[{"message":"a shard is down","extensions":{"code":"SHARD_DOWN"}}]}
+exit: 0
+stdout:
+  | {"parts":2}
+request 1: query($org: ID!, $first: Int, $after: String, $q: String) { parts(org: $org, first: $first, after: $after, q: $q) { nodes { id name color paintedBy } pageInfo { hasNextPage endCursor } } }
+  variables: {"org":"o"}
+request 2: query($org: ID!, $first: Int, $after: String, $q: String) { parts(org: $org, first: $first, after: $after, q: $q) { nodes { id name color paintedBy } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c1","org":"o"}
+
+## K8: a change the server failed
+$ code discard
+server answers: {"data":{"drop":false},"errors":[{"message":"the store is read-only","extensions":{"code":"STORE_READ_ONLY"}}]}
+exit: 11
+stderr:
+  | {"code":"STORE_READ_ONLY","message":"the store is read-only (the change had run)","exit":11}
+request 1: mutation($id: ID!) { drop(id: $id) }
+  variables: {"id":"w1"}
+
+## K15: an answer the sender keeps
+$ code one --id 1 --select id
+env: KEPT=1
+exit: 0
+stdout:
+  | {"id":"1"}
+
+## K15: is whole for the next run
+$ code one --id 1
+env: KEPT=1
+exit: 0
+stdout:
+  | {"id":"1","name":"n","color":"red","paintedBy":null}
+
+## K25: a change refused in the answer
+$ code product delete --id 1
+server answers: {"data":{"createProduct":{"product":null,"userErrors":[{"field":["title"],"message":"title is taken"}]},"deleteProduct":{"product":null,"userErrors":[{"field":["id"],"message":"no such product"}]}}}
+exit: 0
+stdout:
+  | {"product":null,"userErrors":[{"field":["id"],"message":"no such product"}]}
+request 1: mutation($id: ID!) { deleteProduct(id: $id) { product { id name color paintedBy } userErrors { field message } } }
+  variables: {"id":"1"}
+
+## K26: maps of a handler
+$ code again
+server answers: {"data":{"rows":[{"id":9007199254740993,"color":"grey","price":1.10}]}}
+server answers: {"data":{"rows":[{"id":9007199254740993,"color":"grey","price":1.10}]}}
+server answers: {"data":{"del":1}}
+exit: 0
+stdout:
+  | {"rows":[{"id":9007199254740993}]}
+request 1: { rows { id } }
+  variables: null
+request 2: query { rows { id color price } }
+  variables: null
+request 3: mutation($id: BigInt!) { del(id: $id) }
+  variables: {"id":9007199254740993}
+
+## ok: every format
+$ code row list
+server answers: {"data":{"rows":[{"id":9007199254740993,"color":"grey","price":1.10}]}}
++ -o free
+  exit 0
+  | [{"id":9007199254740993,"color":"grey","price":1.10}]
+  request 1 variables: null
++ -o yaml
+  exit 0
+  | - id: 9007199254740993
+  |   color: grey
+  |   price: 1.10
+  request 1 variables: null
++ -o table
+  exit 0
+  | ID                COLOR  PRICE
+  | 9007199254740993  grey   1.10
+  request 1 variables: null
++ --jq '.[0].id + 0'
+  exit 0
+  | 9007199254740993
+  request 1 variables: null
++ --jq '.[0].id | tostring'
+  exit 0
+  | "9007199254740993"
+  request 1 variables: null
+
+## K27: but where its author says so
+$ code gadget show --id 1 --select 'id name'
+server answers: {"data":{"gadgets":[{"id":"1","name":"Gear"}],"gadget":{"id":"1","name":"Gear"}}}
+exit: 0
+stdout:
+  | {"id":"1","name":"Gear"}
+request 1: query($id: ID!) { gadget(id: $id) { id name } }
+  variables: {"id":"1"}
+
+## ok: a wrapper that runs a change twice
+$ code wipe --yes
+server answers: {"data":{"me":{"id":"o1"}}}
+server answers: {"data":{"wipe":1}}
+exit: 1
+stdout:
+  | 1
+stderr:
+  | {"code":"internal","message":"the wrapper of wipe calls next a second time, which would send the request again (the change had run)","exit":1}
+request 1: { me { id } }
+  variables: null
+request 2: mutation($org: ID!, $ids: [ID!]) { wipe(org: $org, ids: $ids) }
+  variables: {"org":"o1"}
+
+## ok: a list, then a change over it
+$ code sweep
+server answers: {"data":{"me":{"id":"o1"}}}
+server answers: {"data":{"parts":{"nodes":[{"id":"w1"}],"pageInfo":{"hasNextPage":true,"endCursor":"c1"}}}}
+server answers: {"data":{"parts":{"nodes":[{"id":"w2"}],"pageInfo":{"hasNextPage":false,"endCursor":"c2"}}}}
+server answers: {"data":{"wipe":1}}
+exit: 0
+stdout:
+  | 1
+request 1: { me { id } }
+  variables: null
+request 2: query($org: ID!, $first: Int, $after: String, $q: String) { parts(org: $org, first: $first, after: $after, q: $q) { nodes { id name color paintedBy } pageInfo { hasNextPage endCursor } } }
+  variables: {"org":"o1"}
+request 3: query($org: ID!, $first: Int, $after: String, $q: String) { parts(org: $org, first: $first, after: $after, q: $q) { nodes { id name color paintedBy } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c1","org":"o1"}
+request 4: mutation($org: ID!, $ids: [ID!]) { wipe(org: $org, ids: $ids) }
+  variables: {"ids":["w1","w2"],"org":"o1"}
+
+## ok: and its dry run
+$ code sweep --dry-run
+exit: 0
+stdout:
+  | {"lookups":[{"document":"{ me { id } }","variables":{}}]}
+
+## ok: Go values as variables
+$ code file-as --org T
++ nothing
+  exit 0
+  request 1 variables: {"org":"T"}
++ struct
+  exit 0
+  request 1 variables: {"d":{"x":"ps","y":0},"org":"T"}
++ null-field
+  exit 0
+  request 1 variables: {"d":{"x":null},"org":"T"}
++ time
+  exit 0
+  request 1 variables: {"org":"T","t":"2026-01-02T03:04:05Z"}
++ state
+  exit 0
+  request 1 variables: {"e":"ON","org":"T"}
++ empty-list
+  exit 0
+  request 1 variables: {"ids":[],"org":"T"}
++ ids
+  exit 0
+  request 1 variables: {"ids":["1","2"],"org":"T"}
++ number
+  exit 0
+  request 1 variables: {"n":3,"org":"T"}
+
+## ok: a handler's error
+$ code fail
++ nil
+  exit 0
++ plain
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"boom","exit":1}
++ empty
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"an error without a message","exit":1}
++ missing
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"gone","exit":5}
++ wrapped
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"gone","exit":5}
++ own
+  exit 70
+  stderr:
+  | {"code":"quota","message":"no more today","exit":70}
++ zero
+  exit 1
+  stderr:
+  | {"code":"ok","message":"q","exit":1}
++ far
+  exit 1
+  stderr:
+  | {"code":"x","message":"q (exit code 300 is none a program can have)","exit":1}
++ silent
+  exit 3
++ silent-far
+  exit 1
++ child
+  exit 7
++ no-child
+  exit 0
++ canceled
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"context canceled","exit":1}
++ offline
+  exit 1
+  stderr:
+  | {"code":"internal","message":"the app says that it is a dry run, and it is not","exit":1}
+
+## ok: a group by its alias
+$ code p list --org x --jq length
+server answers: {"data":{"parts":{"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}
+exit: 0
+stdout:
+  | 2
+request 1: query($org: ID!, $first: Int, $after: String, $q: String) { parts(org: $org, first: $first, after: $after, q: $q) { nodes { id name color paintedBy } pageInfo { hasNextPage endCursor } } }
+  variables: {"org":"x"}
+
+## ok: signed out
+$ code 
+server mode: raw 401 {}
++ gadget list
+  exit 3
+  stderr:
+  | {"code":"unauthenticated","message":"the server answered HTTP 401","exit":3}
+  request 1 variables: null
++ again
+  exit 3
+  stderr:
+  | {"code":"unauthenticated","message":"the server answered HTTP 401","exit":3}
+  request 1 variables: null
++ row list
+  exit 3
+  stderr:
+  | {"code":"unauthenticated","message":"the server answered HTTP 401","exit":3}
+  request 1 variables: null
++ gadget list -o table
+  exit 3
+  stderr:
+  | {"code":"unauthenticated","message":"the server answered HTTP 401","exit":3}
+  request 1 variables: null
++ api graphql --query '{ rows { id } }'
+  exit 3
+  stderr:
+  | {"code":"unauthenticated","message":"the server answered HTTP 401","exit":3}
+  request 1 variables: null
+
+## ok: too often
+$ code 
+server mode: raw 429 {}
++ gadget list
+  exit 7
+  stderr:
+  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+  request 1 variables: null
++ again
+  exit 7
+  stderr:
+  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+  request 1 variables: null
++ row list
+  exit 7
+  stderr:
+  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+  request 1 variables: null
++ gadget list -o table
+  exit 7
+  stderr:
+  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+  request 1 variables: null
++ api graphql --query '{ rows { id } }'
+  exit 7
+  stderr:
+  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+  request 1 variables: null
+
+## ok: down
+$ code 
+server mode: raw 503 <html>
++ gadget list
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  request 1 variables: null
++ again
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  request 1 variables: null
++ row list
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  request 1 variables: null
++ gadget list -o table
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  request 1 variables: null
++ api graphql --query '{ rows { id } }'
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  request 1 variables: null
+
+## ok: cut short
+$ code 
+server mode: raw 200 {"data":
++ gadget list
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ again
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ row list
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ gadget list -o table
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ api graphql --query '{ rows { id } }'
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
+
+## ok: an answer as it is
+$ code user list --all
+server answers: {"data":{"users":[{"id":"1","name":"é/x","n":1.5,"token":"cedar-lantern","at":"2025-01-02T03:04:05Z","data":{"b":1,"a":[1,2]},"ok":true},{"id":"2","name":"<b>","n":2,"token":null,"at":null,"data":null,"ok":false}]}}
+server answers: {"data":{"users":[]}}
++ -o kv
+  exit 0
+  | {"1":"é/x","2":"<b>"}
+  request 1 variables: {"limit":100,"offset":0}
+  request 2 variables: {"limit":100,"offset":2}
++ -o table --select 'id token'
+  exit 0
+  | ID  TOKEN
+  | 1   ••••••
+  | 2
+  request 1 variables: {"limit":100,"offset":0}
+  request 2 variables: {"limit":100,"offset":2}
++ 
+  exit 0
+  | {"id":"1","name":"é/x","n":1.5,"token":"••••••","at":"2025-01-02T03:04:05Z","data":{"b":1,"a":[1,2]},"ok":true}
+  | {"id":"2","name":"<b>","n":2,"token":null,"at":null,"data":null,"ok":false}
+  request 1 variables: {"limit":100,"offset":0}
+  request 2 variables: {"limit":100,"offset":2}
+
+## ok: an answer with escapes, a double key and an escaped secret one
+$ code user list --all
+server answers: {"data":{"users":[{"id":"0","id":"1","na\u006de":"\u00e9\/x","n":1.5,"tok\u0065n":"cedar-lantern","at":"2025-01-02T03:04:05Z","data":{"b":1,"a":[1,2]},"ok":true},{"id":"2","name":"<b>","n":2,"token":null,"at":null,"data":null,"ok":false}]}}
+server answers: {"data":{"users":[]}}
++ -o kv
+  exit 0
+  | {"1":"é/x","2":"<b>"}
+  request 1 variables: {"limit":100,"offset":0}
+  request 2 variables: {"limit":100,"offset":2}
++ -o table --select 'id token'
+  exit 0
+  | ID  TOKEN
+  | 1   ••••••
+  | 2
+  request 1 variables: {"limit":100,"offset":0}
+  request 2 variables: {"limit":100,"offset":2}
++ 
+  exit 0
+  | {"id":"1","name":"é/x","n":1.5,"token":"••••••","at":"2025-01-02T03:04:05Z","data":{"b":1,"a":[1,2]},"ok":true}
+  | {"id":"2","name":"<b>","n":2,"token":null,"at":null,"data":null,"ok":false}
+  request 1 variables: {"limit":100,"offset":0}
+  request 2 variables: {"limit":100,"offset":2}
+
+## ok: an answer with spaces and in another order
+$ code user list --all
+server answers: {"data":{"users":[{ "ok" : true, "data" :{"b":1, "a":[ 1,2 ]},"at":"2025-01-02T03:04:05Z","token":"cedar-lantern","n":1.5,"name":"é/x","id":"1"},{"id":"2","name":"<b>","n":2,"token":null,"at":null,"data":null,"ok":false}]}}
+server answers: {"data":{"users":[]}}
++ -o kv
+  exit 0
+  | {"1":"é/x","2":"<b>"}
+  request 1 variables: {"limit":100,"offset":0}
+  request 2 variables: {"limit":100,"offset":2}
+
+## ok: an answer with more than was asked
+$ code user list --all
+server answers: {"data":{"users":[{"id":"1","name":"é/x","n":1.5,"token":"cedar-lantern","at":"2025-01-02T03:04:05Z","data":{"b":1,"a":[1,2]},"ok":true,"password":"p","token2":"cedar-lantern"},{"id":"2","name":"<b>","n":2,"token":null,"at":null,"data":null,"ok":false}]}}
+server answers: {"data":{"users":[]}}
++ -o kv
+  exit 0
+  | {"1":"é/x","2":"<b>"}
+  request 1 variables: {"limit":100,"offset":0}
+  request 2 variables: {"limit":100,"offset":2}
++ -o table --select 'id token'
+  exit 0
+  | ID  TOKEN
+  | 1   ••••••
+  | 2
+  request 1 variables: {"limit":100,"offset":0}
+  request 2 variables: {"limit":100,"offset":2}
++ 
+  exit 0
+  | {"id":"1","name":"é/x","n":1.5,"token":"••••••","at":"2025-01-02T03:04:05Z","data":{"b":1,"a":[1,2]},"ok":true}
+  | {"id":"2","name":"<b>","n":2,"token":null,"at":null,"data":null,"ok":false}
+  request 1 variables: {"limit":100,"offset":0}
+  request 2 variables: {"limit":100,"offset":2}
+

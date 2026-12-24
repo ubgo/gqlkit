@@ -1,0 +1,19 @@
+# Scenario round9-code-force: rewritten by go test -update; review every change.
+
+## generator summary
+
+## ok: --yes by another name
+$ code wipe --org x
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Wipe x? There is no terminal to ask: pass --force for yes.","exit":10}
++ --force
+  exit 0
+  | 1
+  request 1 variables: {"org":"x"}
++ --yes
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown flag: --yes","exit":2}
+

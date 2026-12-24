@@ -926,7 +926,9 @@ func todosInCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		filterValue.WorkspaceID = commands.OptOf(filterWorkspaceID)
-		vars.Filter = &filterValue
+		if filterObject.Given() || !filterValue.WorkspaceID.IsZero() {
+			vars.Filter = &filterValue
+		}
 
 		return commands.Run(c, out, TodosInOp, vars)
 	})

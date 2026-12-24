@@ -236,7 +236,9 @@ func rmCommand(app *commands.App, code Code) *cobra.Command {
 			}
 			iValue.Org = commands.OptOf(iOrg)
 		}
-		vars.I = &iValue
+		if iObject.Given() || !iValue.Org.IsZero() {
+			vars.I = &iValue
+		}
 
 		args := RmArgs{I: vars.I, N: vars.N, On: vars.On}
 		if commands.When(c, args.withDefaults(), code.NIsFour) {
@@ -318,7 +320,9 @@ func rmShownCommand(app *commands.App, code Code) *cobra.Command {
 			}
 			iValue.Org = commands.OptOf(iOrg)
 		}
-		vars.I = &iValue
+		if iObject.Given() || !iValue.Org.IsZero() {
+			vars.I = &iValue
+		}
 
 		if err := c.Confirm("Remove " + commands.Word(c, "id", vars.ID) + "?"); err != nil {
 			return err

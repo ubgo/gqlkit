@@ -1,0 +1,1459 @@
+{
+  "app": "fills",
+  "summary": "What fills an argument",
+  "flags": [
+    {
+      "flag": "-o, --output",
+      "doc": "output format"
+    },
+    {
+      "flag": "--json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "flag": "--jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "flag": "--select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "flag": "--all",
+      "doc": "follow every page"
+    },
+    {
+      "flag": "--limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "flag": "--dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "flag": "--no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [],
+  "commands": [
+    {
+      "name": "at-station",
+      "kind": "mutation",
+      "operation": "atStation",
+      "summary": "At a station",
+      "flags": [
+        {
+          "flag": "station",
+          "arg": "stationId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        }
+      ],
+      "filled": [
+        "stationId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "at-station-opt",
+      "kind": "mutation",
+      "operation": "atStationOpt",
+      "summary": "At a station opt",
+      "flags": [
+        {
+          "flag": "station",
+          "arg": "stationId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        }
+      ],
+      "filled": [
+        "stationId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "clear",
+      "kind": "mutation",
+      "operation": "clear",
+      "summary": "Run the clear mutation",
+      "flags": [],
+      "filled": [
+        "team"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "create-user",
+      "kind": "mutation",
+      "operation": "createUser",
+      "summary": "Create a user",
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "filled": [
+        "org"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String"
+    },
+    {
+      "name": "del-zone",
+      "kind": "mutation",
+      "operation": "delZone",
+      "summary": "Del a zone",
+      "flags": [
+        {
+          "flag": "zone",
+          "arg": "zone",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        }
+      ],
+      "filled": [
+        "zone"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "keep",
+      "kind": "mutation",
+      "operation": "keep",
+      "summary": "Run the keep mutation",
+      "flags": [
+        {
+          "flag": "n",
+          "arg": "n",
+          "type": "Int",
+          "kind": "int",
+          "default": 3,
+          "doc": "(default 3)"
+        },
+        {
+          "flag": "s",
+          "arg": "s",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "l",
+          "arg": "l",
+          "type": "[String!]",
+          "kind": "string",
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
+        },
+        {
+          "flag": "in-json",
+          "arg": "in",
+          "type": "In",
+          "kind": "object",
+          "doc": "the whole In: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "x",
+          "arg": "in.x",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "y",
+          "arg": "in.y",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "list",
+      "kind": "query",
+      "operation": "list",
+      "summary": "Rows of an org, a team and a project.",
+      "flags": [],
+      "filled": [
+        "org",
+        "team",
+        "project"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "[O!]!"
+    },
+    {
+      "name": "list-crew",
+      "kind": "query",
+      "operation": "listCrew",
+      "summary": "List a crew",
+      "flags": [],
+      "filled": [
+        "org",
+        "crew"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "[O!]!"
+    },
+    {
+      "name": "make-show",
+      "kind": "mutation",
+      "operation": "makeShow",
+      "summary": "Make a show",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "NewShow",
+          "kind": "object",
+          "doc": "the whole NewShow: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "station",
+          "arg": "input.stationId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "title",
+          "arg": "input.title",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "filled": [
+        "input.stationId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "make-show-opt",
+      "kind": "mutation",
+      "operation": "makeShowOpt",
+      "summary": "Make a show opt",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "NewShow",
+          "kind": "object",
+          "doc": "the whole NewShow: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "station",
+          "arg": "input.stationId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "title",
+          "arg": "input.title",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "filled": [
+        "input.stationId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "make-show-req",
+      "kind": "mutation",
+      "operation": "makeShowReq",
+      "summary": "Make a show req",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "NewShowReq",
+          "kind": "object",
+          "doc": "the whole NewShowReq: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "station",
+          "arg": "input.stationId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "title",
+          "arg": "input.title",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "filled": [
+        "input.stationId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "many-zone",
+      "kind": "mutation",
+      "operation": "manyZone",
+      "summary": "Many a zone",
+      "flags": [
+        {
+          "flag": "zone",
+          "arg": "zone",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]",
+          "kind": "string",
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
+        }
+      ],
+      "filled": [
+        "zone"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "mk",
+      "kind": "mutation",
+      "operation": "mk",
+      "summary": "Run the mk mutation",
+      "flags": [
+        {
+          "flag": "n",
+          "arg": "n",
+          "type": "Int",
+          "kind": "int"
+        }
+      ],
+      "filled": [
+        "org"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "move-user",
+      "kind": "mutation",
+      "operation": "moveUser",
+      "summary": "Move a user",
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        }
+      ],
+      "filled": [
+        "org"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String"
+    },
+    {
+      "name": "one",
+      "kind": "query",
+      "operation": "one",
+      "summary": "Get an one",
+      "flags": [],
+      "filled": [
+        "project"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "O"
+    },
+    {
+      "name": "pair",
+      "kind": "query",
+      "operation": "pair",
+      "summary": "Get a pair",
+      "flags": [],
+      "filled": [
+        "org",
+        "owner"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "O"
+    },
+    {
+      "name": "post",
+      "kind": "mutation",
+      "operation": "post",
+      "summary": "Run the post mutation",
+      "flags": [
+        {
+          "flag": "owner",
+          "arg": "owner",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "body",
+          "arg": "body",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "rm",
+      "kind": "mutation",
+      "operation": "rm",
+      "summary": "Run the rm mutation",
+      "flags": [],
+      "filled": [
+        "project"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "save-bare",
+      "kind": "mutation",
+      "operation": "saveBare",
+      "summary": "Save a bare",
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String"
+    },
+    {
+      "name": "save-found",
+      "kind": "mutation",
+      "operation": "saveFound",
+      "summary": "Save a found",
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "filled": [
+        "org"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String"
+    },
+    {
+      "name": "save-next",
+      "kind": "mutation",
+      "operation": "saveNext",
+      "summary": "Save a next",
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "filled": [
+        "org"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String"
+    },
+    {
+      "name": "save-own",
+      "kind": "mutation",
+      "operation": "saveOwn",
+      "summary": "Save an own",
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "org-id",
+          "arg": "org",
+          "type": "ID",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String"
+    },
+    {
+      "name": "sign-in",
+      "kind": "mutation",
+      "operation": "signIn",
+      "summary": "Sign an in",
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "org-id",
+          "arg": "org",
+          "type": "ID",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String"
+    },
+    {
+      "name": "sw",
+      "kind": "mutation",
+      "operation": "sw",
+      "summary": "Run the sw mutation",
+      "flags": [
+        {
+          "flag": "preview",
+          "arg": "apply",
+          "type": "Boolean",
+          "kind": "bool",
+          "required": true,
+          "falseForm": "--preview=false",
+          "sends": {
+            "true": false,
+            "false": true
+          },
+          "doc": "(required) sends the opposite of apply"
+        },
+        {
+          "flag": "replace",
+          "arg": "mode",
+          "type": "Mode",
+          "kind": "bool",
+          "required": true,
+          "falseForm": "--replace=false",
+          "sends": {
+            "true": "replace",
+            "false": "merge"
+          },
+          "doc": "(required) --replace is replace, --replace=false is merge"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "two",
+      "kind": "query",
+      "operation": "two",
+      "summary": "Get a two",
+      "flags": [],
+      "filled": [
+        "team"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "O"
+    },
+    {
+      "name": "two-crew",
+      "kind": "query",
+      "operation": "twoCrew",
+      "summary": "Get a two crew",
+      "flags": [],
+      "filled": [
+        "crew"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          }
+        ]
+      },
+      "returns": "O"
+    },
+    {
+      "name": "zone-word",
+      "kind": "mutation",
+      "operation": "zoneWord",
+      "summary": "Zone a word",
+      "positional": [
+        "zone"
+      ],
+      "flags": [
+        {
+          "flag": "zone",
+          "arg": "zone",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ZONE or this flag)",
+          "positional": 1
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    }
+  ],
+  "inputs": {
+    "In": {
+      "x": "String",
+      "y": "String"
+    },
+    "NewShow": {
+      "stationId": "ID",
+      "title": "String"
+    },
+    "NewShowReq": {
+      "stationId": "ID!",
+      "title": "String"
+    }
+  },
+  "enums": {
+    "Mode": [
+      "replace",
+      "merge"
+    ]
+  },
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
+}
