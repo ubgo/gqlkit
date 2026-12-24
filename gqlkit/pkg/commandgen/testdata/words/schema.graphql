@@ -1,0 +1,21 @@
+# Names that are Go keywords, builtins or names of the generated code.
+scalar any
+scalar error
+enum type { break case low LOW nil true_ iota Type type string }
+enum Code { Mount code }
+enum FuncListRow { A }
+type Query {
+  func(var: String, go: Int, range: [Int!], select: Boolean, map: input, commands: String, cobra: ID, app: ID, cmd: ID, vars: ID, c: ID, words: [String!], given: ID, err: ID, out: ID, code: Code, args: ID): interface
+  import(string: String!, int: Int!, any: any, error: error, len: ID, nil: ID, ask: ID, id: ID!, iD: ID): [type!]
+  mount(code: Code!): Code!
+  funcs(limit: Int, offset: Int, after: String): [FuncListRow!]!
+}
+type Mutation {
+  default(struct: struct!, return: [struct!], type: type = low): switch
+  package(const: input = {continue: 1}): package!
+}
+type interface { func: String return: [interface!] map: any package: package error: error Code: Code! }
+type switch { fallthrough: type! defer: [type] chan: Float! }
+type package { goto: [[Int!]!] else: Boolean! }
+input struct { if: Int! for: struct type: [type!] = [low] struct: String switch: Boolean! = true any: any withDefaults: ID }
+input input { continue: Int = 2 string: String }

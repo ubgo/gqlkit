@@ -73,7 +73,7 @@ func TestNameClashes(t *testing.T) {
 // so a generated top-level command of that word keeps its name.
 func TestAliasKeepsItsGroup(t *testing.T) {
 	t.Parallel()
-	out, err := genWith(t, `type T { id: ID! } type Query { things: [T!] ls: T }`, Config{}, Hook(func(m *Model) error {
+	m, err := front(t, `type T { id: ID! } type Query { things: [T!] ls: T }`, Config{}, Hook(func(m *Model) error {
 		c := m.Field("things")
 		c.Name, c.Aliases = "thing list", []string{"ls"}
 		return nil
@@ -81,7 +81,7 @@ func TestAliasKeepsItsGroup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := out.Model.Field("ls").Name; got != "ls" {
+	if got := m.Field("ls").Name; got != "ls" {
 		t.Errorf("the ls query is named %q, want ls", got)
 	}
 }

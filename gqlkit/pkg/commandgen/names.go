@@ -4,29 +4,24 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// commandName is the command name of an operation by Naming.Command (the
-// field in kebab case by default), and the operation's verb (a word of
-// commandspec.DefaultVerbs at either end of its name, for the hints).
-func (g *generator) commandName(op *Operation) (name, verb string) {
-	words := fieldWords(op.Name)
-	if len(words) > 1 && slices.Contains(commandspec.DefaultVerbs, words[0]) {
-		verb = words[0]
-	} else if len(words) > 1 && slices.Contains(commandspec.DefaultVerbs, words[len(words)-1]) {
-		verb = words[len(words)-1]
-	}
+// commandName is the command name of an operation by Naming.Command, the
+// field in kebab case by default.
+func (g *generator) commandName(op *Operation) string {
+	name := ""
 	if g.cfg.Naming.Command != nil {
 		name = strings.Join(strings.Fields(g.cfg.Naming.Command(op)), " ")
 	}
 	if name == "" {
-		name = strings.Join(words, "-")
+		name = strings.Join(fieldWords(op.Name), "-")
 	}
-	return name, verb
+	return name
 }
 
 // GroupVerb is a Naming.Command that names commands "noun verb": a verb of
@@ -77,7 +72,7 @@ func (g *generator) resolveNames() {
 	names := g.namesNow()
 	for _, c := range g.list.Commands {
 		if n := names[c]; n != c.Name {
-			g.notes = append(g.notes, fmt.Sprintf("command %s: %s %s would be %q, which is taken; named %q (rename it in a hook to choose)", n, c.Kind, c.Field, c.Name, n))
+			g.note(c, "%s %s would be %q, which is taken; rename it in a hook to choose", c.Kind, c.Field, c.Name)
 			c.Name = n
 		}
 	}
@@ -96,7 +91,7 @@ func (g *generator) namesNow() map[*commandspec.Command]string {
 			groups[strings.Join(w[:i], " ")] = true
 		}
 	}
-	reserved := commandspec.ReservedWords(g.list)
+	reserved := reservedWords(g.list)
 	taken := func(name string) bool {
 		w := strings.Fields(name)
 		if len(w) == 0 || slices.Contains(reserved, w[0]) || leaves[name] || groups[name] {
@@ -110,7 +105,7 @@ func (g *generator) namesNow() map[*commandspec.Command]string {
 		return false
 	}
 	byHooks := map[string]bool{} // the paths hooks set
-	auto := func(c *commandspec.Command) bool { return c.Custom == nil && g.generated[c] == c.Name }
+	auto := func(c *commandspec.Command) bool { return !added(c) && g.generated[c] == c.Name }
 	for _, c := range g.list.Commands {
 		names[c] = c.Name
 		if !auto(c) {
@@ -146,7 +141,7 @@ func (g *generator) namesNow() map[*commandspec.Command]string {
 
 // under is whether a group above the path name is in paths.
 func under(name string, paths map[string]bool) bool {
-	for p := parentPath(name); p != ""; p = parentPath(p) {
+	for p := commandspec.ParentPath(name); p != ""; p = commandspec.ParentPath(p) {
 		if paths[p] {
 			return true
 		}
@@ -154,42 +149,20 @@ func under(name string, paths map[string]bool) bool {
 	return false
 }
 
-// noteVerbless notes the name Config.Naming gave each field of two or more
-// words with no verb of commandspec.DefaultVerbs (GroupVerb makes
-// dailyReport "daily-report get"), as it notes clashes, so the names show
-// before any hook. A one-word field (user is "user get"), a hidden
-// command, a name a hook set or resolveNames changed, and the default
-// Naming's (the field in kebab case) are not noted.
-func (g *generator) noteVerbless() {
-	if g.cfg.Naming.Command == nil {
-		return
-	}
-	for _, c := range g.list.Commands {
-		if g.verbless[c] && c.Custom == nil && !c.Hidden && g.generated[c] == c.Name {
-			g.notes = append(g.notes, fmt.Sprintf("command %s: %s %s has no known verb (rename it in a hook to choose)", c.Name, c.Kind, c.Field))
-		}
-	}
-}
-
 // namePaths is every path a command answers to: its name and its aliases,
-// a one-word alias standing beside the name in its group ("ls" of "var
-// list" is "var ls").
+// each alias standing beside the name in its group ("ls" of "var list" is
+// "var ls").
 func namePaths(c *commandspec.Command) []string {
 	paths := []string{c.Name}
-	group := parentPath(c.Name)
+	group := commandspec.ParentPath(c.Name)
 	for _, a := range c.Aliases {
-		if group != "" && !strings.Contains(a, " ") {
-			a = group + " " + a
-		}
-		paths = append(paths, a)
+		paths = append(paths, strings.TrimSpace(group+" "+a))
 	}
 	return paths
 }
 
-// parentPath is the group a path is in ("" at the top level).
-func parentPath(p string) string {
-	return p[:max(strings.LastIndex(p, " "), 0)]
-}
+// commandWord is what a word of a command's name may be.
+var commandWord = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]*$`)
 
 // checkNames fails when two commands, aliases, group aliases or built-ins
 // share a path, or a command is also a group, naming both.
@@ -199,7 +172,7 @@ func (g *generator) checkNames() error {
 	var errs []string
 	bad := func(format string, args ...any) { errs = append(errs, fmt.Sprintf(format, args...)) }
 	take := func(c *commandspec.Command, path, who string) {
-		if word := commandspec.ReservedWord(g.list, c, path); word != "" {
+		if word := reservedWord(g.list, c, path); word != "" {
 			bad("command %q (%s) takes the name of the built-in %s; rename it in a hook", path, who, word)
 		} else if prev, ok := owner[path]; ok {
 			bad("command %q is given by both %s and %s; rename one in a hook", path, prev, who)
@@ -208,10 +181,15 @@ func (g *generator) checkNames() error {
 		}
 	}
 	for _, c := range g.list.Commands {
+		for _, w := range append(strings.Fields(c.Name), c.Aliases...) {
+			if !commandWord.MatchString(w) {
+				bad("command %q (%s): %q is no word to type; a name is words of letters, digits, '-', '_' and '.', and an alias one of them", c.Name, describeCmd(c), w)
+			}
+		}
 		for _, p := range namePaths(c) {
 			take(c, p, describeCmd(c))
 		}
-		for p := parentPath(c.Name); p != ""; p = parentPath(p) {
+		for p := commandspec.ParentPath(c.Name); p != ""; p = commandspec.ParentPath(p) {
 			if groups[p] == "" {
 				groups[p] = fmt.Sprintf("%q (%s)", c.Name, describeCmd(c))
 			}
@@ -223,7 +201,7 @@ func (g *generator) checkNames() error {
 			continue
 		}
 		for _, a := range g.list.Groups[group] {
-			take(nil, strings.TrimSpace(parentPath(group)+" "+a), fmt.Sprintf("Groups[%q]", group))
+			take(nil, strings.TrimSpace(commandspec.ParentPath(group)+" "+a), fmt.Sprintf("Groups[%q]", group))
 		}
 	}
 	for _, group := range slices.Sorted(maps.Keys(g.list.GroupSummaries)) {
@@ -241,4 +219,34 @@ func (g *generator) checkNames() error {
 		return errors.New(strings.Join(slices.Compact(errs), "\n"))
 	}
 	return nil
+}
+
+// The top-level words cobra owns: its completion command, and the two it
+// answers a shell with.
+const (
+	builtinCompletion = "completion"
+	shellComplete     = "__complete"
+	shellCompleteBare = "__completeNoDesc"
+)
+
+// reservedWords are the top-level words no command of the list may take.
+func reservedWords(l *commandspec.List) []string {
+	out := []string{commandspec.FlagHelp, builtinCompletion, shellComplete, shellCompleteBare}
+	if commandspec.On(l.Agents.Describe) {
+		out = append(out, commandspec.BuiltinDescribe)
+	}
+	if commandspec.On(l.Agents.RawAPI) {
+		out = append(out, commandspec.BuiltinAPI)
+	}
+	return out
+}
+
+// reservedWord is the reserved word a path takes, or "". A command the app
+// writes in Go may be its own completion: cobra then adds none.
+func reservedWord(l *commandspec.List, c *commandspec.Command, path string) string {
+	word, _, _ := strings.Cut(path, " ")
+	if !slices.Contains(reservedWords(l), word) || word == builtinCompletion && c != nil && added(c) {
+		return ""
+	}
+	return word
 }

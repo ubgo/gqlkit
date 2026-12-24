@@ -9,15 +9,13 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
-// Model is what hooks change and templates render: the command list (every
-// list-wide setting and every command, all fields open), the Go package and
-// the schema. A hook may change any field, add commands to Commands or
-// remove them; the helpers below do the changes that need the schema
-// (paging, a selection) or touch several fields at once.
+// Model is what hooks change: the command list with every field open, the Go
+// package and the schema. The helpers below do the changes that need the
+// schema (paging, a selection) or touch several fields at once.
 //
-// After the hooks the generator checks the result: names and flags unique,
-// documents valid against the schema, the closed sets of the list
-// (commandspec.ValidateList). A problem fails Generate, naming the command.
+// After the hooks the generator checks the result. Two settings that
+// disagree, or one the schema cannot carry out, fail the generation with a
+// message that names the command, the argument and both settings.
 type Model struct {
 	*commandspec.List
 	// Package is the Go package name of the generated code.
@@ -44,7 +42,7 @@ func (m *Model) Command(name string) *commandspec.Command {
 			return c
 		}
 	}
-	return m.List.Command(name) // the name Config.Naming gave, taken
+	return nil
 }
 
 // Field returns the command generated from a root field (setVariable), or
@@ -52,12 +50,7 @@ func (m *Model) Command(name string) *commandspec.Command {
 // turns that nil into an error.
 func (m *Model) Field(field string) *commandspec.Command {
 	for _, c := range m.Commands {
-		if c.Field == field && c.Custom == nil {
-			return c
-		}
-	}
-	for _, c := range m.Commands {
-		if c.Field == field {
+		if c != nil && c.Field == field {
 			return c
 		}
 	}
@@ -79,7 +72,7 @@ func (m *Model) Mutation(field string) *commandspec.Command {
 // fieldOf is the generated command of a root field of one kind.
 func (m *Model) fieldOf(field, kind string) *commandspec.Command {
 	for _, c := range m.Commands {
-		if c.Field == field && c.Custom == nil && c.Kind == kind {
+		if c.Field == field && c.Kind == kind {
 			return c
 		}
 	}
@@ -109,150 +102,137 @@ func (m *Model) Rename(field, name string) error {
 // a command a hook added.
 func (m *Model) Operation(c *commandspec.Command) *Operation { return m.g.ops[c] }
 
-// Add appends a command (a custom one: Kind commandspec.KindCustom and a
-// Custom spec, run by the app's handler).
+// Add appends a command written in Go (Custom with ModeAdd): the generated
+// Code struct gets a field for its handler. m.Copy makes a second command of
+// a root field.
 func (m *Model) Add(c *commandspec.Command) { m.Commands = append(m.Commands, c) }
+
+// Copy adds a second command of the root field a generated command calls,
+// as it was before any hook ("variables" as "variable list" and as "variable
+// export").
+func (m *Model) Copy(c *commandspec.Command, name string) (*commandspec.Command, error) {
+	if c == nil {
+		return nil, errNoCommand("Copy")
+	}
+	op := m.g.ops[c]
+	if op == nil {
+		return nil, fmt.Errorf("Copy %s: not a generated command", c.Name)
+	}
+	n := m.g.command(op)
+	n.Name = name
+	m.Add(n)
+	return n, nil
+}
 
 // Remove takes a command out of the list.
 func (m *Model) Remove(c *commandspec.Command) {
 	m.Commands = slices.DeleteFunc(m.Commands, func(x *commandspec.Command) bool { return x == c })
 }
 
-// Page pages a generated command: --limit and --all follow its pages. A
-// style alone (relay, cursor, offset; Max allowed) finds the parts by the
-// style's names in List.Paging and fails when the answer does not have
-// that shape, has more than one list that may be the items, or the command
-// more than one argument that may carry a part, in different objects of one
-// depth; naming the parts (Limit, Cursor, Offset, Page, Next,
-// HasNext, TotalPages, Items) states them all, and the page style needs
-// them. A zero PagingSpec turns paging off. The document, the item
-// selection and the default columns follow the new shape.
+// Page pages a generated query: --limit and --all follow its pages. Every
+// part is named: the arguments (Limit, and Offset, Cursor or Page) and the
+// fields of the answer (Items, Next...), as paths from the root field. A
+// zero PagingSpec turns paging off.
 func (m *Model) Page(c *commandspec.Command, p commandspec.PagingSpec) error {
 	if c == nil {
 		return errNoCommand("Page")
 	}
-	g := m.g
-	op := g.ops[c]
-	if op == nil {
+	if m.g.ops[c] == nil {
 		return fmt.Errorf("Page %s: not a generated command", c.Name)
 	}
-	f := op.Field
-	def := g.schema.Types[f.Type.Name()]
-	sh := g.plainShape(f)
-	switch {
-	case p.Style == "":
-	case !slices.Contains(commandspec.PagingStyleValues, p.Style):
-		return fmt.Errorf("Page %s: style %q is not one of %s", c.Name, p.Style, strings.Join(commandspec.PagingStyleValues, ", "))
-	case p.NamesParts() || p.Style == commandspec.PagingPage:
-		got, err := g.overrideShape(c, f, def, sh, p)
-		if err != nil {
-			return err
-		}
-		sh = got
-	default:
-		got := g.shapeOf(p.Style, c, f, def)
-		if got == nil {
-			return fmt.Errorf("Page %s: %s does not have the %s shape (%s); name its parts (Limit, Cursor, Next, HasNext, Items)", c.Name, f.Name, p.Style, g.shapeNeeds(p.Style))
-		}
-		if severalArgs(got.args) != "" {
-			return fmt.Errorf("Page %s: %s", c.Name, g.argsToName(op, c, *got))
-		}
-		if len(got.lists) > 1 {
-			return m.g.severalLists(c.Name, f, p.Style, *got)
-		}
-		got.paging.Max = p.Max
-		sh = *got
+	if p == (commandspec.PagingSpec{}) {
+		c.Paging = nil
+		return nil
 	}
-	g.applyShape(c, sh, g.selects[c])
+	c.Paging = &p
+	if err := m.g.checkPaging(c); err != nil {
+		return err
+	}
+	m.g.ask(c)
 	return nil
 }
 
-// Select sets a generated command's item selection (for a paged or
-// connection answer, the selection of one item; the page's own fields are
-// kept around it): the fields printed by default, and what --select
-// replaces. A connection that is not paged also takes a selection of the
-// whole answer ("nodes { id }", "totalCount"). "" goes back to the
-// generated default. Where Paging.Items is jq
-// that makes rows of its own ([.rows[] | {id}]), it is the whole page's
-// selection.
+// Select sets the fields a generated command asks for, of one item where it
+// is paged: the ones printed, and what --select replaces. "" goes back to
+// the default.
 func (m *Model) Select(c *commandspec.Command, selection string) error {
 	if c == nil {
 		return errNoCommand("Select")
 	}
-	g := m.g
-	if g.ops[c] == nil {
+	if m.g.ops[c] == nil {
 		return fmt.Errorf("Select %s: not a generated command", c.Name)
 	}
-	g.selects[c] = strings.TrimSpace(selection)
-	g.applyShape(c, g.shapes[c], g.selects[c])
+	m.g.selects[c] = commandspec.LineText(selection)
+	m.g.ask(c)
 	return nil
 }
 
-// argOrObject is the argument of that name: also an input object's
-// whole-object argument where it is the object's only one (Flatten 0). An
-// object whose fields are arguments of their own has several.
-func argOrObject(c *commandspec.Command, name string) *commandspec.Arg {
-	if a := c.Arg(name); a != nil {
-		return a
-	}
-	whole := c.Whole(name)
-	if whole != nil && slices.ContainsFunc(c.Args, func(a *commandspec.Arg) bool { return a.Var == whole.Var && a.Field != "" }) {
-		return nil
-	}
-	return whole
-}
-
-// Fill makes an argument filled by the app: it gets no flag (a secret one
-// keeps --<argument>-stdin, for a value given for one run), and the
-// runner asks for the named value (the app's Options.Value, then the
-// value's default and fallback in List.Values). The value is added to
-// List.Values (with no flag of its own) when it is not there.
-//
-// A flag a hook chose (Arg.Flag) stays, before Fill or after: a person's way
-// to give the value for one run. A short form with no flag, or a position
-// (m.Positional), is refused.
-//
-// Setting Arg.Source to nil afterwards takes the value away again: the
-// argument has the flag of its own back.
-func (m *Model) Fill(c *commandspec.Command, arg, value string) error {
-	return m.fill(c, arg, value, byFill)
-}
-
-// fill is Fill, called by the helper by.
-func (m *Model) fill(c *commandspec.Command, arg, value, by string) error {
+// argOf is the argument a helper names: a field or an argument, or an input
+// object by its own name.
+func argOf(helper string, c *commandspec.Command, name string) (*commandspec.Arg, error) {
 	if c == nil {
-		return errNoCommand("Fill")
+		return nil, errNoCommand(helper)
 	}
-	a := argOrObject(c, arg)
-	if a == nil {
-		return fmt.Errorf("Fill %s: %s", c.Name, c.NoArg(arg))
+	if a := c.Arg(name); a != nil {
+		return a, nil
 	}
-	if err := m.g.fillArg(c, a, value, by); err != nil {
+	if a := c.Whole(name); a != nil {
+		return a, nil
+	}
+	return nil, fmt.Errorf("%s %s: %s", helper, c.Name, noArg(c, name))
+}
+
+// noArg says that a command has no such argument, and which it has.
+func noArg(c *commandspec.Command, name string) string {
+	var names []string
+	for _, a := range c.Args {
+		if a != nil {
+			names = append(names, a.Name)
+		}
+	}
+	return "no argument " + name + "; the command has " + someNames(names)
+}
+
+// Fill gives an argument from the app's Go: code names a field of the
+// generated Code struct, func(*commands.Ctx) (T, error). The argument has no
+// flag, unless a hook sets Arg.Flag beside it: then what a person types wins
+// and the function is not called. A field of an optional object is always
+// sent, its object with it; FillWhenGiven leaves an object nobody gave.
+func (m *Model) Fill(c *commandspec.Command, arg, code string) error {
+	a, err := argOf("Fill", c, arg)
+	if err != nil {
 		return err
 	}
-	m.g.fills[c] = append(m.g.fills[c], value) // takeValues puts it in c.Values while something reads it
-	if m.Values == nil {
-		m.Values = map[string]*commandspec.Value{}
-	}
-	if m.Values[value] == nil {
-		m.Values[value] = &commandspec.Value{Flag: commandspec.Ptr("")}
-	}
-	return nil
+	return m.g.fill(c, a, commandspec.Fill{Code: code})
 }
 
-// FillAll is Fill on every command that has the argument (a workspace id
-// that every operation takes, say). An argument no command has (renamed in
-// the schema) is an error that names the ones there are. A command to be
-// filled otherwise gets its Fill after it.
-func (m *Model) FillAll(arg, value string) error {
+// FillWhenGiven is Fill for a field of an optional object that is sent only
+// when the person gives another part of the object.
+func (m *Model) FillWhenGiven(c *commandspec.Command, arg, code string) error {
+	a, err := argOf("FillWhenGiven", c, arg)
+	if err != nil {
+		return err
+	}
+	if a.Field == "" {
+		return fmt.Errorf("FillWhenGiven %s: %s is not a field of an input object; use Fill", c.Name, arg)
+	}
+	return m.g.fill(c, a, commandspec.Fill{Code: code, WhenGiven: true})
+}
+
+// FillAll is Fill on every command that has the argument. A command filled
+// otherwise gets its Fill after it.
+func (m *Model) FillAll(arg, code string) error {
 	names, found := map[string]bool{}, false
 	for _, c := range m.Commands {
+		if c == nil {
+			continue
+		}
 		for _, a := range c.Args {
 			names[a.Name] = true
 		}
-		if argOrObject(c, arg) != nil {
+		if a, err := argOf("FillAll", c, arg); err == nil {
 			found = true
-			if err := m.fill(c, arg, value, byFillAll); err != nil {
+			if err := m.g.fill(c, a, commandspec.Fill{Code: code, All: true}); err != nil {
 				return err
 			}
 		}
@@ -263,54 +243,51 @@ func (m *Model) FillAll(arg, value string) error {
 	return nil
 }
 
-// Positional makes arguments positional, in order. Each keeps its flag as
-// a second way in (`run-job abc` or `run-job --id abc`, not both), unless
-// the command, the runner or the app has another flag of that name
-// (Arg.FlagYields); set Arg.Flag to "" to take it away. A list that comes last takes every word
-// left; "..." after its name says so, and fails for anything else. A list
-// before another argument takes one word, one item. An argument m.Fill fills
-// takes no word; for one a hook gave a Source, the word is given instead.
-func (m *Model) Positional(c *commandspec.Command, names ...string) error {
-	if c == nil {
-		return errNoCommand("Positional")
+// Set gives an argument a fixed value, written into the code: a plain Go
+// value (text, a number, a bool, []any, map[string]any). It has no flag,
+// unless a hook sets Arg.Flag beside it.
+func (m *Model) Set(c *commandspec.Command, arg string, value any) error {
+	a, err := argOf("Set", c, arg)
+	if err != nil {
+		return err
 	}
+	if value == nil {
+		return fmt.Errorf("Set %s: %s is set to nil; leave the argument out with FilterArgs instead", c.Name, arg)
+	}
+	if a.Fill != nil {
+		return fmt.Errorf("Set %s: argument %s has both %s and Set; use one", c.Name, a.Name, fillText(a.Fill))
+	}
+	a.Set = value
+	m.g.dropOwnFlag(a)
+	return nil
+}
+
+// Positional makes arguments words, in order. Each keeps its flag as a
+// second way in (`job run abc` or `job run --id abc`, not both); set
+// Arg.Flag to "" to take it away. A list that comes last takes every word
+// left; "..." after its name says so, and fails for anything else.
+func (m *Model) Positional(c *commandspec.Command, names ...string) error {
 	for i, p := range names {
-		variadic := strings.HasSuffix(p, "...")
-		name := strings.TrimSuffix(p, "...")
-		a := argOrObject(c, name)
-		if a == nil {
-			return fmt.Errorf("Positional %s: %s", c.Name, c.NoArg(name))
+		name, variadic := strings.CutSuffix(p, "...")
+		a, err := argOf("Positional", c, name)
+		if err != nil {
+			return err
 		}
-		if variadic && (i != len(names)-1 || !a.List) {
-			return fmt.Errorf("Positional %s: %q... must be a list and the last positional", c.Name, name)
+		if i == len(names)-1 && a.List {
+			variadic = true
+		} else if variadic {
+			return fmt.Errorf("Positional %s: %q... must be a list and the last word", c.Name, name)
 		}
 		a.Positional, a.Variadic = i+1, variadic
 	}
 	return nil
 }
 
-// lastListTakesTheRest makes a list that is the last positional argument
-// variadic, whether or not the hook wrote "..." (m.Positional), as its flag
-// takes any number of items. A command whose own words follow
-// (CustomSpec.Positional) keeps one word for it.
-func lastListTakesTheRest(c *commandspec.Command) {
-	words := commandspec.PositionalArgs(c)
-	if len(words) == 0 || c.Custom != nil && len(c.Custom.Positional) > 0 {
-		return
-	}
-	if last := words[len(words)-1]; last.List {
-		last.Variadic = true
-	}
-}
-
-// sourceText names what fills an argument: "value widget" or "resolver
-// widgetId".
-func sourceText(s *commandspec.ArgSource) string {
-	if s.Value != "" {
-		return "value " + s.Value
-	}
-	return "resolver " + s.Resolve
-}
+// Document declares a document of the app's own, a query its Go sends with
+// commands.Lookup or commands.Do: the generated package gets <name>Op with
+// the types of its variables and its answer. It is checked against the
+// schema.
+func (m *Model) Document(name, text string) error { return m.g.addDocument(name, text) }
 
 // errNoCommand is a helper called with the nil m.Field or m.Command gives
 // for a name that has no command: an error instead of a panic.

@@ -1,0 +1,4 @@
+# Mutations with no arguments, some with no verb.
+type Stats { count: Int! }
+type Query { stats: Stats! }
+type Mutation { resetStats: Stats! flushCaches: Boolean! reindex: Boolean! logout: Boolean nuke: Int! }

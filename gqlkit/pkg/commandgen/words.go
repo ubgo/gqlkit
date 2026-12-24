@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
-	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // trailingPageWords are dropped from a paged query's noun: "todosConnection"
@@ -16,13 +15,15 @@ var trailingPageWords = []string{"connection", "page"}
 // sentence built from the operation's name and kind ("Create a todo", "List
 // todos", "Get a user", "Run the ping query"), so no command is ever listed
 // without one.
-func (g *generator) fallbackSummary(f *ast.FieldDefinition, kind string, sh shape, listLike bool) string {
+func (g *generator) fallbackSummary(op *Operation) string {
+	f, kind := op.Field, op.Kind
+	object := g.isObject(f.Type)
 	words := fieldWords(f.Name)
 	verbFirst := len(words) > 1 && (kind == commandspec.KindMutation || slices.Contains(commandspec.DefaultVerbs, words[0]))
 	switch {
 	case verbFirst:
 		return sentence(append([]string{words[0]}, withArticle(words[1:])...))
-	case kind == commandspec.KindQuery && listLike:
+	case kind == commandspec.KindQuery && op.ListLike:
 		noun := words
 		if len(noun) > 1 && slices.Contains(trailingPageWords, noun[len(noun)-1]) {
 			noun = noun[:len(noun)-1]
@@ -31,13 +32,13 @@ func (g *generator) fallbackSummary(f *ast.FieldDefinition, kind string, sh shap
 			return sentence(append(append([]string{"list"}, noun...), "results"))
 		}
 		return sentence(append([]string{"list"}, noun...))
-	case kind == commandspec.KindQuery && sh.itemType != nil && len(f.Arguments) == 0:
+	case kind == commandspec.KindQuery && object && len(f.Arguments) == 0:
 		// A query with no arguments reads one thing (me, viewer, settings).
 		if len(words) == 1 && words[0] == "me" {
 			return "Show me"
 		}
 		return sentence(append([]string{"show", "the"}, words...))
-	case kind == commandspec.KindQuery && sh.itemType != nil:
+	case kind == commandspec.KindQuery && object:
 		return sentence(append([]string{"get"}, withArticle(words)...))
 	}
 	return sentence(append(append([]string{"run", "the"}, words...), kind))

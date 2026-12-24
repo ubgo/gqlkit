@@ -35,13 +35,13 @@ func TestGroupVerbOneGroup(t *testing.T) {
 				t.Errorf("singularWord(%q) = %q, want %q", noun, got, one)
 			}
 		}
-		res, err := genWith(t, `type T { id: ID! } type Query { `+many+`: [T!]! } type Mutation { create`+title(one)+`(id: ID!): T delete`+title(many)+`(ids: [ID!]!): Int }`,
+		m, err := front(t, `type T { id: ID! } type Query { `+many+`: [T!]! } type Mutation { create`+title(one)+`(id: ID!): T delete`+title(many)+`(ids: [ID!]!): Int }`,
 			Config{Naming: Naming{Command: GroupVerb()}}, Hook(named))
 		if err != nil {
 			t.Fatal(err)
 		}
 		var got []string
-		for _, c := range res.Model.Commands {
+		for _, c := range m.Commands {
 			got = append(got, c.Name)
 		}
 		if want := []string{one + " create", one + " delete", one + " list"}; !slices.Equal(got, want) {
@@ -67,13 +67,13 @@ func TestGroupVerbSchemaWord(t *testing.T) {
 		{`type T { id: ID! } type Query { axes: [T!]! axis(id: ID!): T }`, "axis list"},
 		{`type T { id: ID! } type Query { mustaches: [T!]! mustache(id: ID!): T }`, "mustache list"},
 	} {
-		res, err := genWith(t, tc.sdl, Config{Naming: Naming{Command: GroupVerb()}}, Hook(named))
+		m, err := front(t, tc.sdl, Config{Naming: Naming{Command: GroupVerb()}}, Hook(named))
 		if err != nil {
 			t.Fatal(err)
 		}
 		found := false
 		var names []string
-		for _, c := range res.Model.Commands {
+		for _, c := range m.Commands {
 			names = append(names, c.Name)
 			found = found || c.Name == tc.want
 		}

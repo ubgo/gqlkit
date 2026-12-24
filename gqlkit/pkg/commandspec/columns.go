@@ -2,38 +2,26 @@ package commandspec
 
 import (
 	"cmp"
-	"encoding/json"
 	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
 )
 
-// Column is one table column: a title and either a jq path into each item
-// (ColumnFromPath builds one from a field name) or a Go function that
-// computes the cell from the item.
+// Column is one table column: a title and either a jq path into each row
+// (ColumnFromPath builds one from a field name) or the name of a function of
+// the app's that makes the cell.
 type Column struct {
-	Title string `json:"title"`
-	Path  string `json:"path,omitempty"`
-	// Func computes the cell from the item (the row as plain JSON values:
-	// objects are map[string]any, numbers float64). It wins over Path. It
-	// must be a top-level function of an importable package: the
-	// generator writes a reference to it into the command list.
-	Func  ColumnFunc `json:"-"`
-	Width int        `json:"width,omitempty"`
+	Title string
+	Path  string
+	// Code names the field of the generated Code struct that makes the cell
+	// from the typed row: func(WidgetListRow) string. It stands instead of
+	// Path.
+	Code string
 }
 
-// ColumnFunc computes one table cell from a row. A number in the row is a
-// float64, whatever number the server wrote, where its field is an Int or a
-// Float; of any other type, or under --select, one past 2^53 is an int or a
-// *big.Int, so no digit is lost. A secret in the row is its
-// mask, a string, also where the answer has an object or a list.
-type ColumnFunc func(row map[string]any) string
-
-// ColumnFromFunc builds a computed column.
-func ColumnFromFunc(title string, f ColumnFunc) Column {
-	return Column{Title: title, Func: f}
-}
+// ColumnFromFunc builds a column a function of Code computes.
+func ColumnFromFunc(title, code string) Column { return Column{Title: title, Code: code} }
 
 // Columns builds columns, each from a field name ("updatedAt"), jq
 // (".customer.email") or a title and one of the two ("USER=.user.name"). A
@@ -82,21 +70,6 @@ func FieldPath(text string) string {
 		path.WriteString("." + name)
 	}
 	return path.String()
-}
-
-// ColumnFromKey builds the column of one key of an object, whatever is in
-// it: "updatedAt" as ColumnFromPath does, and a key that is no plain name
-// ("north east", "p.95", "7d") as it stands, {P.95, ."p.95"}.
-func ColumnFromKey(key string) Column {
-	if IsFieldName(key) && !strings.Contains(key, ".") {
-		return ColumnFromPath(key)
-	}
-	quoted, _ := json.Marshal(key) // jq reads a JSON text as itself
-	title := strings.ToUpper(key)
-	if strings.TrimSpace(key) == "" {
-		title = string(quoted)
-	}
-	return Column{Title: title, Path: "." + string(quoted)}
 }
 
 // ColumnFromPath builds a column from a field name or jq (FieldPath): "updatedAt"

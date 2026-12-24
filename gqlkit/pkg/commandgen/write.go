@@ -1,11 +1,11 @@
 package commandgen
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"os"
 	"path/filepath"
-	"slices"
 )
 
 // outFile is one generated file as it is written: its text before, to put
@@ -20,22 +20,18 @@ type outFile struct {
 
 // write puts the files into dir, making it when it is missing: all of them,
 // or none. Each is opened before the first is changed, and put back when a
-// write fails. The Go file with the list is the last: the next run reads the
-// changes from it, so a run that is killed before it still says what may break.
-// Files are written in place, so a linked one is followed, modes stay, and a
-// folder that takes no new files is enough where they all exist.
+// write fails. Files are written in place, so a linked one is followed and
+// modes stay. Then the files of an earlier generation that are no longer
+// written go.
 func (res *Result) write(dir string) (err error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	names := sortedKeys(res.Files)
-	if i := slices.IndexFunc(names, func(name string) bool {
-		_, err := readList(res.Files[name])
-		return filepath.Ext(name) == ".go" && err == nil
-	}); i >= 0 {
-		list := names[i]
-		names = append(slices.Delete(names, i, i+1), list)
+	stale, err := staleFiles(dir, res.Files)
+	if err != nil {
+		return err
 	}
+	names := sortedKeys(res.Files)
 	var files []*outFile
 	defer func() {
 		for _, f := range files {
@@ -59,7 +55,49 @@ func (res *Result) write(dir string) (err error) {
 			return err
 		}
 	}
+	for _, name := range stale {
+		if err := os.Remove(filepath.Join(dir, name)); err != nil {
+			return err
+		}
+	}
 	return nil
+}
+
+// staleFiles are the files in dir that an earlier generation wrote and this
+// one does not: Go files that start with GeneratedHeader, and beside one of
+// those the two pages the generated code embeds. A file of the app's own
+// stays.
+func staleFiles(dir string, files map[string][]byte) ([]string, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	var stale []string
+	ours := false
+	for _, e := range entries {
+		name := e.Name()
+		if !e.Type().IsRegular() || filepath.Ext(name) != ".go" {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			return nil, err
+		}
+		if !bytes.HasPrefix(b, []byte(GeneratedHeader)) {
+			continue
+		}
+		ours = true
+		if _, now := files[name]; !now {
+			stale = append(stale, name)
+		}
+	}
+	for _, name := range []string{describeFile, llmsFile} {
+		_, now := files[name]
+		if _, err := os.Lstat(filepath.Join(dir, name)); ours && !now && err == nil {
+			stale = append(stale, name)
+		}
+	}
+	return stale, nil
 }
 
 // openOut opens a file to write data to, and reads what it holds.

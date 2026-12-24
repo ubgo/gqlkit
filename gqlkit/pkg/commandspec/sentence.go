@@ -37,7 +37,7 @@ var blankLine = regexp.MustCompile(`\r?\n[ \t]*\r?\n`)
 // "No.".
 func FirstSentence(text string) string {
 	text = blankLine.Split(strings.TrimSpace(text), 2)[0]
-	text = lineText(text)
+	text = LineText(text)
 	list := listNumber.MatchString(text)
 	for i, r := range text {
 		if !strings.ContainsRune(sentenceMarks+wideSentenceMarks, r) {
@@ -104,8 +104,21 @@ func abbreviated(text string) bool {
 	return true
 }
 
-// endsSentence reports whether a text ends with a sentence's mark.
-func endsSentence(text string) bool {
+// EndsSentence reports whether a text ends with a sentence's mark.
+func EndsSentence(text string) bool {
 	r, _ := utf8.DecodeLastRuneInString(strings.TrimRight(text, afterMark))
 	return strings.ContainsRune(sentenceMarks+wideSentenceMarks, r)
+}
+
+// StartsWithSentence reports whether doc starts with the sentence s (the
+// generator's summary is the doc's first sentence), its line breaks read as
+// blanks: "List widgets" starts "List widgets. Newest first." but not "List
+// widgets of a project.".
+func StartsWithSentence(doc, s string) bool {
+	doc = strings.Join(strings.Fields(doc), " ")
+	s = strings.Join(strings.Fields(s), " ")
+	if s == "" || !strings.HasPrefix(doc, s) {
+		return false
+	}
+	return len(doc) == len(s) || EndsSentence(s) || doc[len(s)] == '.'
 }

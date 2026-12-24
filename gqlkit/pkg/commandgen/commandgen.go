@@ -1,5 +1,6 @@
-// Package commandgen turns a GraphQL schema into Go code that builds a
-// command list for the runner (module gqlkit-commands, commands.Mount).
+// Package commandgen turns a GraphQL schema into plain Go commands for the
+// library gqlkit-commands: one function per command, which shows everything
+// that command does.
 //
 // A project calls Generate from a small program of its own (gen/main.go,
 // run with `go run ./gen`), as ent's entc.go:
@@ -12,14 +13,13 @@
 //		commandgen.Filter(func(op *commandgen.Operation) bool { return op.Name != "internalStats" }),
 //		commandgen.Hook(func(m *commandgen.Model) error {
 //			m.App.Name = "acme"
-//			return nil
+//			return m.FillAll("workspaceId", "WorkspaceID")
 //		}),
 //	)
 //
-// Nothing is switched on from names: a command is paged, confirmed, or has
-// a secret argument only when a hook says so. What the generator
-// recognises (a paging shape, a delete-like mutation, a password-like
-// argument) only shows as hints in the returned Summary.
+// Hooks change the model; two settings that disagree fail the generation
+// with a message that names both. Nothing is switched on from names: a
+// command is paged, asks, or has a secret only when a hook says so.
 package commandgen
 
 import (
@@ -49,7 +49,7 @@ type Config struct {
 	// Scalars maps a custom scalar to how its flag is parsed: one of
 	// commandspec.ScalarKinds ("DateTime": commandspec.ArgTime, sent as
 	// RFC 3339; "Date": commandspec.ArgDate, sent as YYYY-MM-DD). Any other
-	// custom scalar is a string flag (the summary hints at each one).
+	// custom scalar is a string flag, and its JSON may be anything.
 	Scalars map[string]string
 	// Naming is how operation and argument names become command and flag
 	// names; the zero value is the default.
@@ -57,15 +57,9 @@ type Config struct {
 	// InputObjects is how input-object arguments become flags; the zero
 	// value is the default.
 	InputObjects InputObjects
-	// Flags are the translation flag settings the app passes to Mount as
-	// Options.Flags (renames, short forms, Off, Everywhere). The generated
-	// llms.txt names the flags and their scope with them, so it says what
-	// `describe --llms` of the mounted app says. Keep one variable and pass
-	// it to both; nil is the defaults.
+	// Flags renames, shortens or turns off the flags every command shares
+	// (--output, --yes...), by their default names; nil is the defaults.
 	Flags map[string]commandspec.FlagSetting
-	// ClashPrefix is the app's Options.ClashPrefix, for the same reason;
-	// "" is the default (commandspec.ClashPrefix).
-	ClashPrefix string
 }
 
 // InputObjects is how an input-object argument (input: CreateTodoInput!)
@@ -73,8 +67,8 @@ type Config struct {
 // the hooks run.
 type InputObjects struct {
 	// Flatten is how many levels of the object get a flag per field; nil
-	// is DefaultFlatten (--title, but a nested object only through
-	// --input-json), 0 leaves only the whole-object flag.
+	// is DefaultFlatten (--title, and --style-json for a nested object), 0
+	// leaves only the whole object's flag.
 	Flatten *int
 	// Prefix puts the argument's name before every field's flag
 	// (--input-title). Without it a field has it only where its own flag
@@ -126,19 +120,16 @@ type Operation struct {
 	Kind string
 	// Field is the schema's field definition (arguments, type, directives).
 	Field *ast.FieldDefinition
-	// ListLike is true when the answer reads as a list: a list, a
-	// connection or a page shape the generator recognises.
+	// ListLike is true when the answer reads as a list: a list, or an
+	// object whose one list of objects are its rows (a page, a connection).
 	ListLike bool
-	// Paging is the paging style the answer looks like (relay, cursor,
-	// offset), or "": a hint only; Model.Page pages the command.
-	Paging string
 	// nouns are the last words of the schema's names, by which GroupVerb
 	// reads a plural.
 	nouns map[string]bool
 }
 
 // Option changes how Generate works: Filter, FilterArgs, FilterFields,
-// Hook, Templates.
+// Hook, RequireHelp.
 type Option func(*options)
 
 type options struct {
@@ -146,7 +137,6 @@ type options struct {
 	argFilters  []func(*Operation, *ast.ArgumentDefinition) bool
 	fieldFilter []func(*ast.Definition, *ast.FieldDefinition) bool
 	hooks       []func(*Model) error
-	templates   []string
 	requireHelp bool
 	// missing names the options that were given nil for a function.
 	missing []string
@@ -184,22 +174,11 @@ func FilterFields(f func(typ *ast.Definition, field *ast.FieldDefinition) bool) 
 	return func(o *options) { addFunc(o, "FilterFields", &o.fieldFilter, f) }
 }
 
-// Hook changes the command model before the code is written: rename,
-// regroup, make an argument positional, secret or filled by the app, page
-// a command, confirm one, set its output, add or remove commands, and
-// every list-wide setting. Hooks run in order.
+// Hook changes the command model before the code is written: names, groups,
+// arguments, paging, questions, output, commands of the app's own. Hooks run
+// in order; what two of them say of one thing must agree.
 func Hook(f func(m *Model) error) Option {
 	return func(o *options) { addFunc(o, "Hook", &o.hooks, f) }
-}
-
-// Templates adds template text, parsed after the built-in templates. A
-// {{define "name"}} of a built-in block (header, list, settings, command,
-// arg) replaces it; a define whose name is a file name ("extra_gen.go") is
-// rendered with the Model and written to Output as that file (gofmt'd when
-// it ends in .go). A define that is neither, and that no template calls,
-// fails Generate.
-func Templates(texts ...string) Option {
-	return func(o *options) { o.templates = append(o.templates, texts...) }
 }
 
 // Result is one generation: the model after the hooks, the rendered files
@@ -211,10 +190,9 @@ type Result struct {
 }
 
 // Generate reads the schema, builds the command model, runs the hooks and
-// writes the generated files to cfg.Output. It returns the summary (paged
-// commands, hints, notes, with one for each file it wrote there before and
-// no longer does, and the changes since the list it wrote there last time) for
-// the caller to print (Summary.Text). With an error nothing there is changed.
+// writes the generated files to cfg.Output, deleting the ones it wrote there
+// before and no longer does. It returns the summary for the caller to print
+// (Summary.Text). With an error nothing there is changed.
 func Generate(cfg Config, opts ...Option) (*Summary, error) {
 	if cfg.Output == "" {
 		return nil, errors.New("commandgen: Config.Output is required")
@@ -223,21 +201,14 @@ func Generate(cfg Config, opts ...Option) (*Summary, error) {
 	if err != nil {
 		return nil, err
 	}
-	changes, note := compareWithPrevious(cfg.Output, res.Files, res.Model.List, commandspec.MountInput{Flags: cfg.Flags, ClashPrefix: cfg.ClashPrefix})
-	res.Summary.Changes = changes
-	if note != "" {
-		res.Summary.Notes = append(res.Summary.Notes, note)
-	}
-	res.Summary.Notes = append(res.Summary.Notes, noteLeftovers(cfg.Output, res.Files)...)
 	if err := res.write(cfg.Output); err != nil {
 		return nil, fmt.Errorf("commandgen: %w", err)
 	}
 	return &res.Summary, nil
 }
 
-// Build is Generate without writing: the model, the files and the summary,
-// with no changes part (it compares nothing with Config.Output). Tests and
-// tools that compare the output use it.
+// Build is Generate without writing: the model, the files and the summary.
+// Tests and tools that compare the output use it.
 func Build(cfg Config, opts ...Option) (*Result, error) {
 	res, err := build(cfg, opts)
 	if err != nil {
@@ -278,10 +249,7 @@ func build(cfg Config, opts []Option) (*Result, error) {
 		return nil, err
 	}
 	if err := commandspec.CheckFlagSettings(cfg.Flags); err != nil {
-		return nil, fmt.Errorf("Config.Flags: %w", err)
-	}
-	if err := commandspec.CheckClashPrefix(cfg.ClashPrefix); err != nil {
-		return nil, fmt.Errorf("Config.%w", err)
+		return nil, err
 	}
 	schema, err := loadSchema(cfg.Schema)
 	if err != nil {
@@ -298,11 +266,11 @@ func build(cfg Config, opts []Option) (*Result, error) {
 	if !isPackageName(m.Package) {
 		return nil, fmt.Errorf("Model.Package %q is not a Go package name", m.Package)
 	}
-	files, err := render(m, o.templates, commandspec.LlmsOptions{Flags: cfg.Flags, ClashPrefix: cfg.ClashPrefix})
+	files, err := g.render(m)
 	if err != nil {
 		return nil, err
 	}
-	return &Result{Model: m, Files: files, Summary: g.summary}, nil
+	return &Result{Model: m, Files: files, Summary: g.makeSummary()}, nil
 }
 
 // isPackageName is whether Go takes name as a package's: an identifier

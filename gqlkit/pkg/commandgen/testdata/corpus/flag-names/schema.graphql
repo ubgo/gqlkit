@@ -1,0 +1,8 @@
+# Arguments named like Go keywords, cobra's flags and the runner's flags.
+type Item { id: ID! type: String func: String }
+enum Output { TEXT HTML }
+type Query {
+  items(type: String, func: String, limit: Int, all: Boolean, output: Output, help: String, version: Int, json: Boolean, jq: String, select: String, yes: Boolean, dry_run: Boolean, no_headers: Boolean, show_secrets: Boolean, h: String): [Item!]!
+  item(id: ID!, help: Boolean, version: String): Item
+}
+type Mutation { deleteItem(id: ID!, yes: Boolean!, all: Boolean): Boolean! }

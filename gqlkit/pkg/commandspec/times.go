@@ -27,23 +27,11 @@ func parseFull(s string) (t time.Time, fraction string, ok bool) {
 	return t, m[2], err == nil
 }
 
-// timeKey is one text for every way to write a point in time: any zone, and
-// a fraction with or without the zeros at its end, exact however long. A
-// text that is no full time (a day) is its own.
-func timeKey(s string) string {
-	t, fraction, ok := parseFull(s)
-	if !ok {
-		return s
-	}
-	return t.UTC().Format(time.RFC3339) + "." + strings.TrimRight(fraction, "0")
-}
-
 // ReadTime reads a time (ArgTime) or a date (ArgDate) as the text to send.
 // A time takes RFC 3339, sent as typed (its fraction and its zone may
-// matter to the server), a date or, with relative (List.Flags.Time), an
-// age: "24h", "7d", "2w" (or "-7d") mean that long before now, "+7d" that
+// matter to the server), a date or an age: "24h", "7d", "2w" (or "-7d") mean that long before now, "+7d" that
 // long after it. A date takes the same and sends the day (YYYY-MM-DD).
-func ReadTime(s, kind string, relative bool, now time.Time) (string, bool) {
+func ReadTime(s, kind string, now time.Time) (string, bool) {
 	layout := time.RFC3339
 	if kind == ArgDate {
 		layout = time.DateOnly
@@ -56,9 +44,6 @@ func ReadTime(s, kind string, relative bool, now time.Time) (string, bool) {
 	}
 	if t, err := time.Parse(time.DateOnly, s); err == nil {
 		return t.Format(layout), true
-	}
-	if !relative {
-		return "", false
 	}
 	t, ok := relativeTime(s, now)
 	return t.Format(layout), ok
