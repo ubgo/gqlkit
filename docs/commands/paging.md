@@ -31,7 +31,7 @@ In another, build the app:
 $ go build -o shop .
 ```
 
-The summary of `go run ./gen` lists the queries that answer a list and are not paged, so a forgotten one shows.
+The summary of `go run ./gen` lists the lists that are not paged.
 
 ## Step 1 — Find the style
 
@@ -155,7 +155,7 @@ func app(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=d9cb48 -->
 
-`PageSize` is what `--all` and `--limit` ask for per page, never above a command's `Max`. `MaxItems` is where a run without `--limit` stops, so that nobody reads a million rows by accident.
+`PageSize` is what `--all` and `--limit` ask for per page, never above a command's `Max`. `MaxItems` is where a run without `--limit` stops.
 
 ## What the flags do
 
@@ -191,7 +191,7 @@ r23  Week 23 sales
 ## Where a run ends
 
 - Relay ends at `hasNextPage: false`, cursors at a null or empty `Next`, page numbers at `HasNext`, `TotalPages` or an empty page, offsets at `Total` or an empty page.
-- **A short page ends nothing.** A server may give fewer items than it was asked for, because of a cap it does not tell. The next offset counts the items that came, so such a server costs requests and never items; the price is one more request at the end where there is no `Total`.
+- **A short page ends nothing.** A server may give fewer items than it was asked for, because of a cap it does not tell. The next offset counts the items that came; the price is one more request at the end where there is no `Total`.
 
 A list that cannot be read to its end prints what came and is exit 11, with a code of its own:
 
@@ -207,10 +207,12 @@ a20  login by alice #20
 | Code | What happened |
 |---|---|
 | `paging_capped` | The run reached `MaxItems` and more follow. `--limit N` raises the stop. |
-| `paging_loop` | The server gave a cursor again, or its last page again past the end by its own count. |
-| `paging_cut` | The server says that more follows and gives no way to it, or a total that shrinks. |
+| `paging_loop` | The server gave a cursor again, or a page equal to the one before, which is not printed. |
+| `paging_cut` | More follows and there is no way to it, a total shrinks, or the end mark is missing or null (a null `Next` is an end). |
 
-An error beside a page's data is exit 11 too, with the server's code: the other items are printed.
+A later page that fails, or has an error beside its data, is exit 11 too, with the server's code and reason; what came is printed in every format. A first page that fails has [an exit code of its own](agents.md#exit-codes).
+
+Equal pages are no loop where two rows inside one are equal: the fields asked for do not tell items apart then. Keep the `id` in `--select`.
 
 ## When a part is wrong
 
@@ -225,9 +227,9 @@ commandgen: hook: command customer list: Paging.Next next: CustomerPage! has no 
 
 - **A page inside an object that requires another field.** `--all` and `--limit` make the object, so they are exit 2 without that field, and name its flag.
 - **A field you dropped.** Paging still asks for a field that `FilterFields` drops, such as a total. It is not printed, `--jq` does not see it, and the summary of `go run ./gen` names it.
-- **A total that is too small.** Once more rows or pages came than it says, it is not believed, and the run goes on until an empty page.
-- **Rows added or deleted while you page.** With offsets and page numbers the server may then skip or repeat an item. Prefer a cursor where the API has one.
-- **A size the server caps without a word.** Set `Max`, so a run does not ask for more than it gets each time.
+- **A total that is too small.** Once more came than it says, the run goes on until an empty page.
+- **Rows added or deleted while you page.** With offsets and page numbers the server may skip or repeat an item; prefer a cursor.
+- **A size the server caps without a word.** Set `Max` to it.
 - **A page inside an object that has a default in the schema**, as `page: PageInput = {first: 20, dir: DESC}`, fails the generation: a page would replace that default, its order too.
 - **`m.Select` on a paged command** names the fields of one item, not of the page.
 
@@ -235,4 +237,3 @@ commandgen: hook: command customer list: Paging.Next next: CustomerPage! has no 
 
 - [Which paging style?](../choosing/commands-paging-style.md)
 - [The app's Go](runner.md#send-a-request-from-go): a command of your own that reads every page.
-- [Agents and scripts](agents.md#exit-codes): exit 11 for a caller.

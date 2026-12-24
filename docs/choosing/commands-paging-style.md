@@ -31,7 +31,7 @@ Look at the answer, not at the arguments' names.
 
 ## What it costs
 
-`--all` asks for 100 items per page, or `Max`. Offsets without a total and page numbers without an end mark cost one request more, since only an empty page ends them: a short page may only mean that the server caps the size. A run stops at 10,000 items (exit 11, `paging_capped`) unless `--limit` or `m.Paging.MaxItems` says otherwise.
+`--all` asks for 100 items per page, or `Max`. Offsets without a total and page numbers without an end mark cost one request more, since only an empty page ends them: a short page may only mean that the server caps the size. An end mark that you name must be there: a server that answers `null` for a total or `hasMore` gives exit 11, `paging_cut`, after the last item, so leave out a field that the API never fills. A run stops at 10,000 items (exit 11, `paging_capped`) unless `--limit` or `m.Paging.MaxItems` says otherwise.
 
 ## Related
 
