@@ -11,6 +11,7 @@ import (
 func productGroup(app *commands.App, code Code) *cobra.Command {
 	group := productListCommand(app, code)
 	group.Use, group.Short = "product", "Commands for product"
+	group.Long = "Commands for product\n\nAlone it runs `relay product list`."
 	group.AddCommand(
 		productAddMediaCommand(app, code),
 		productCreateCommand(app, code),
@@ -106,7 +107,7 @@ func productCreateCommand(app *commands.App, code Code) *cobra.Command {
 	amountFlag := commands.StringFlag(cmd, "amount", "(required)")
 	currencyFlag := commands.EnumFlag(cmd, "currency", "one of USD|EUR|INR (default USD)", CurrencyCodeUsd, CurrencyCodeEur, CurrencyCodeInr)
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it; default [])"))
-	publishedOnFlag := commands.DateFlag(cmd, "published-on", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	publishedOnFlag := commands.DateFlag(cmd, "published-on", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	metadataFlag := commands.JSONFlag(cmd, "metadata", "JSON, @file or - for stdin")
 	mediaFlag := commands.JSONListFlag(cmd, "media", "a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)")
 	app.Asks(cmd)
@@ -420,7 +421,7 @@ var ProductPublishOp = &commands.Operation[ProductPublishVars, ProductPublishRes
 func productPublishCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "publish IDS...", Short: "Products a publish", Args: commands.AnyWords()}
 	idsFlag := commands.Repeat(commands.IDFlag(cmd, "ids", "(required: the words IDS or this flag, repeated)"))
-	onFlag := commands.DateFlag(cmd, "on", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	onFlag := commands.DateFlag(cmd, "on", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{
@@ -476,7 +477,7 @@ func productUpdateCommand(app *commands.App, _ Code) *cobra.Command {
 	amountFlag := commands.StringFlag(cmd, "amount", "(required)")
 	currencyFlag := commands.EnumFlag(cmd, "currency", "one of USD|EUR|INR (default USD)", CurrencyCodeUsd, CurrencyCodeEur, CurrencyCodeInr)
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it; default [])"))
-	publishedOnFlag := commands.DateFlag(cmd, "published-on", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	publishedOnFlag := commands.DateFlag(cmd, "published-on", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	metadataFlag := commands.JSONFlag(cmd, "metadata", "JSON, @file or - for stdin")
 	mediaFlag := commands.JSONListFlag(cmd, "media", "a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{

@@ -11,6 +11,7 @@ import (
 func carrierGroup(app *commands.App, code Code) *cobra.Command {
 	group := carrierListCommand(app, code)
 	group.Use, group.Short = "carrier", "Commands for carrier"
+	group.Long = "Commands for carrier\n\nAlone it runs `freight carrier list`."
 	group.AddCommand(
 		carrierListCommand(app, code),
 	)

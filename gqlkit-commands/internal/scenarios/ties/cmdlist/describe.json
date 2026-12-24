@@ -538,10 +538,11 @@
           "flag": "pin-stdin",
           "arg": "pin",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         }
       ],
       "runnerFlags": [
@@ -578,10 +579,11 @@
           "flag": "pin-stdin",
           "arg": "pin",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         }
       ],
       "runnerFlags": [

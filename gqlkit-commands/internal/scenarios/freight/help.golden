@@ -1,0 +1,408 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+
+## freight
+The freight app
+Available Commands:
+  api  Call the API directly
+  archive  Run the archive mutation
+  big-number  Commands for big-number
+  broker-pin  Commands for broker-pin
+  carrier  Commands for carrier
+  describe  Describe the commands for programs and agents
+  me  Commands for me
+  node  Commands for node
+  options  Run the options query
+  party  Commands for party
+  purge-warehouse  Purge a warehouse
+  relabel  Run the relabel mutation
+  rotate-carrier-key Rotate a carrier key
+  search  Commands for search
+  shipment  Shipments
+  warehouse  Warehouses
+  + --assume-yes
+
+## freight api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+  + --assume-yes
+
+## freight api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --assume-yes --bare --filter --out --preview --reveal
+
+## freight archive
+Run the archive mutation
+  --before time  (required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --older-than-days int  (default 30)
+  + --assume-yes --filter --out --preview
+
+## freight big-number
+Commands for big-number
+Available Commands:
+  get  Run the big number query
+  + --assume-yes
+
+## freight big-number get
+Run the big number query
+  --min int
+  + --assume-yes --filter --out --preview
+
+## freight broker-pin
+Commands for broker-pin
+Available Commands:
+  set  Set a broker pin
+  + --assume-yes
+
+## freight broker-pin set
+Set a broker pin
+  --id string  (required)
+  --pin-stdin  (required) (secret: read from stdin)
+  + --assume-yes --filter --out --preview
+
+## freight carrier
+Commands for carrier
+Alone it runs `freight carrier list`.
+Available Commands:
+  list  List carriers
+  + --assume-yes --filter --out --preview
+
+## freight carrier list
+List carriers
+  + --assume-yes --filter --out --preview
+
+## freight describe
+Describe the commands for programs and agents
+  freight describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+  + --assume-yes
+
+## freight me
+Commands for me
+Available Commands:
+  get  Show me
+  show  Who am I (a raw query)
+  + --assume-yes
+
+## freight me get
+Show me
+  + --assume-yes --bare --fields --filter --out --preview --reveal
+
+## freight me show
+Who am I (a raw query)
+  + --assume-yes --bare --filter --out --preview
+
+## freight node
+Commands for node
+Available Commands:
+  get  Get a node
+  + --assume-yes
+
+## freight node get
+Get a node
+  freight node get ID [flags]
+  + --assume-yes --bare --fields --filter --id --out --preview --reveal
+
+## freight options
+Run the options query
+  --all
+  --cli-filter string  jq expression over the answer
+  -n, --cli-preview  print the request and send nothing
+  --confirm string
+  --dry-run
+  --filter string
+  --jq string
+  --json
+  --limit int
+  --max int
+  --no-headers
+  --output string
+  --preview
+  --reveal
+  --select string
+  --show-secrets
+  --yes
+  + --assume-yes --out
+
+## freight party
+Commands for party
+Available Commands:
+  get  Get a party
+  + --assume-yes
+
+## freight party get
+Get a party
+  freight party get ID [flags]
+  + --assume-yes --bare --fields --filter --id --out --preview --reveal
+
+## freight purge-warehouse
+Purge a warehouse
+  freight purge-warehouse ID [flags]
+  --keep-days int
+  + --assume-yes --filter --id --out --preview
+
+## freight relabel
+Run the relabel mutation
+  freight relabel CARRIER IDS... [flags]
+  --carrier string  (required: the word CARRIER or this flag) one of FASTCO|SLOWCO|AIRCO|SEACO
+  --force
+  --ids string  (required: the words IDS or this flag, repeated)
+  + --assume-yes --bare --fields --filter --out --preview --reveal
+
+## freight rotate-carrier-key
+Rotate a carrier key
+  --carrier string  (required) one of FASTCO|SLOWCO|AIRCO|SEACO
+  --key-stdin  (required) (secret: read from stdin)
+  + --assume-yes --filter --out --preview
+
+## freight search
+Commands for search
+Alone it runs `freight search list`.
+Available Commands:
+  list  List search results
+  + --assume-yes --bare --fields --filter --out --preview --reveal --term
+
+## freight search list
+List search results
+  + --assume-yes --bare --fields --filter --out --preview --reveal --term
+
+## freight shipment
+Shipments
+Alone it runs `freight shipment list`.
+Aliases:
+  shipment, s, ship
+Available Commands:
+  cancel  Cancel a shipment
+  create  Create a shipment
+  export-all  Every shipment, one per line
+  get  Get a shipment
+  list  List shipments
+  + --after --assume-yes --bare --every --fields --filter --first --max --out --preview --reveal --status
+
+## freight shipment cancel
+Cancel a shipment
+  freight shipment cancel ID [flags]
+  + --assume-yes --bare --fields --filter --id --out --preview --reveal
+
+## freight shipment create
+Create a shipment
+  --input-api-key-stdin  (secret: read from stdin)
+  --input-carriers string  of FASTCO|SLOWCO|AIRCO|SEACO (repeat it, or split at commas)
+  --input-from-city string  (required)
+  --input-from-country string  (required)
+  --input-from-json json  the whole AddressInput: JSON, @file or - for stdin
+  --input-from-line1 string  (required)
+  --input-from-name string  (required)
+  --input-grid json  the whole list as JSON, @file or - for stdin
+  --input-hazards string  of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)
+  --input-json json  the whole ShipmentInput: @file or - for stdin, since it can hold a secret
+  --input-notes json  JSON, @file or - for stdin
+  --input-parcels json  (required) a ParcelInput or a list of them (must hold label, items): JSON, @file or - for stdin (repeat it)
+  --input-reference string  (required)
+  --input-serials json  the whole list as JSON, @file or - for stdin
+  --input-to-city string  (required)
+  --input-to-country string  (required)
+  --input-to-json json  the whole AddressInput: JSON, @file or - for stdin
+  --input-to-line1 string  (required)
+  --input-to-name string  (required)
+  + --assume-yes --bare --fields --filter --out --preview --reveal
+
+## freight shipment export-all
+Every shipment, one per line
+  --status string  only this status. one of DRAFT|IN_TRANSIT|DELIVERED|CANCELLED
+  + --assume-yes --bare --filter --out --preview
+
+## freight shipment get
+Get a shipment
+  freight shipment get ID [flags]
+  + --assume-yes --bare --fields --filter --id --out --preview --reveal
+
+## freight shipment list
+List shipments
+Aliases:
+  list, ls
+  + --after --assume-yes --bare --every --fields --filter --first --max --out --preview --reveal --status
+
+## freight warehouse
+Warehouses
+Alone it runs `freight warehouse list`.
+Available Commands:
+  list  List warehouses
+  --limit int  the page size
+  -O, --out string  output format: env, json, md, table, tpl, yaml
+  + --as --assume-yes --bare --every --fields --filter --max --offset --preview --reveal
+
+## freight warehouse list
+List warehouses
+  --limit int  the page size
+  -O, --out string  output format: env, json, md, table, tpl, yaml
+  + --as --assume-yes --bare --every --fields --filter --max --offset --preview --reveal
+
+# cmdlist_defaults: what differs from cmdlist
+
+## freight
+-  + --assume-yes
+
+## freight api
+-  + --assume-yes
+
+## freight api graphql
+-  + --assume-yes --bare --filter --out --preview --reveal
++  + --dry-run --jq --json --no-headers --output --show-secrets
+
+## freight archive
+-  + --assume-yes --filter --out --preview
++  + --dry-run --jq --json --output --yes
+
+## freight big-number
+-  + --assume-yes
+
+## freight big-number get
+-  + --assume-yes --filter --out --preview
++  + --dry-run --jq --json --output
+
+## freight broker-pin
+-  + --assume-yes
+
+## freight broker-pin set
+-  + --assume-yes --filter --out --preview
++  + --dry-run --jq --json --output
+
+## freight carrier
+-  + --assume-yes --filter --out --preview
++  + --dry-run --jq --json --output
+
+## freight carrier list
+-  + --assume-yes --filter --out --preview
++  + --dry-run --jq --json --output
+
+## freight describe
+-  + --assume-yes
+
+## freight me
+-  + --assume-yes
+
+## freight me get
+-  + --assume-yes --bare --fields --filter --out --preview --reveal
++  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## freight me show
+-  + --assume-yes --bare --filter --out --preview
++  + --dry-run --jq --json --no-headers --output
+
+## freight node
+-  + --assume-yes
+
+## freight node get
+-  + --assume-yes --bare --fields --filter --id --out --preview --reveal
++  + --dry-run --id --jq --json --no-headers --output --select --show-secrets
+
+## freight options
+-  --cli-filter string  jq expression over the answer
+-  -n, --cli-preview  print the request and send nothing
+-  + --assume-yes --out
++  --cli-dry-run  print the request and send nothing
++  --cli-jq string  jq expression over the answer
++  --cli-json  compact JSON (-o json on one line)
++  -o, --cli-output string  output format: json, table, yaml
+
+## freight party
+-  + --assume-yes
+
+## freight party get
+-  + --assume-yes --bare --fields --filter --id --out --preview --reveal
++  + --dry-run --id --jq --json --no-headers --output --select --show-secrets
+
+## freight purge-warehouse
+-  + --assume-yes --filter --id --out --preview
++  + --dry-run --id --jq --json --output --yes
+
+## freight relabel
+-  + --assume-yes --bare --fields --filter --out --preview --reveal
++  + --dry-run --jq --json --no-headers --output --select --show-secrets --yes
+
+## freight rotate-carrier-key
+-  + --assume-yes --filter --out --preview
++  + --dry-run --jq --json --output
+
+## freight search
+-  + --assume-yes --bare --fields --filter --out --preview --reveal --term
++  + --dry-run --jq --json --no-headers --output --select --show-secrets --term
+
+## freight search list
+-  + --assume-yes --bare --fields --filter --out --preview --reveal --term
++  + --dry-run --jq --json --no-headers --output --select --show-secrets --term
+
+## freight shipment
+-  + --after --assume-yes --bare --every --fields --filter --first --max --out --preview --reveal --status
++  + --after --all --dry-run --first --jq --json --limit --no-headers --output --select --show-secrets --status
+
+## freight shipment cancel
+-  + --assume-yes --bare --fields --filter --id --out --preview --reveal
++  + --dry-run --id --jq --json --no-headers --output --select --show-secrets --yes
+
+## freight shipment create
+-  + --assume-yes --bare --fields --filter --out --preview --reveal
++  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## freight shipment export-all
+-  + --assume-yes --bare --filter --out --preview
++  + --dry-run --jq --json --no-headers --output
+
+## freight shipment get
+-  + --assume-yes --bare --fields --filter --id --out --preview --reveal
++  + --dry-run --id --jq --json --no-headers --output --select --show-secrets
+
+## freight shipment list
+-  + --after --assume-yes --bare --every --fields --filter --first --max --out --preview --reveal --status
++  + --after --all --dry-run --first --jq --json --limit --no-headers --output --select --show-secrets --status
+
+## freight warehouse
+-  --limit int  the page size
+-  -O, --out string  output format: env, json, md, table, tpl, yaml
+-  + --as --assume-yes --bare --every --fields --filter --max --offset --preview --reveal
++  -o, --output string  output format: env, json, md, table, tpl, yaml
++  + --all --as --dry-run --jq --json --limit --no-headers --offset --select --show-secrets
+
+## freight warehouse list
+-  --limit int  the page size
+-  -O, --out string  output format: env, json, md, table, tpl, yaml
+-  + --as --assume-yes --bare --every --fields --filter --max --offset --preview --reveal
++  -o, --output string  output format: env, json, md, table, tpl, yaml
++  + --all --as --dry-run --jq --json --limit --no-headers --offset --select --show-secrets
+
+# On many pages
+  --after string  start after this cursor
+  --all  follow every page
+  --bare  tables without a header row
+  --dry-run  print the request and send nothing
+  --every  follow every page
+  --fields string  GraphQL selection that replaces the default
+  --filter string  jq expression over the answer
+  --first int  the page size
+  --id string  (required: the word ID or this flag)
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --limit int  the first N items, following the pages
+  --max int  the first N items, following the pages
+  --no-headers  tables without a header row
+  --offset int  start here
+  --reveal  print secret fields unmasked
+  --select string  GraphQL selection that replaces the default
+  --show-secrets  print secret fields unmasked
+  --status string  one of DRAFT|IN_TRANSIT|DELIVERED|CANCELLED
+  --term string  (required)
+  -O, --out string  output format: json, table, yaml
+  -Y, --assume-yes  answer yes to confirmations
+  -a, --as string  output format: env, json, md, table, tpl, yaml
+  -n, --preview  print the request and send nothing
+  -o, --output string  output format: json, table, yaml
+  -y, --yes  answer yes to confirmations

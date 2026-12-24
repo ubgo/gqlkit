@@ -81,6 +81,8 @@ func output(m *commandgen.Model) error {
 		},
 	}
 	m.Field("resetCounters").Hidden = true
+	// A group whose list is hidden runs nothing by itself.
+	m.Field("teams").Hidden = true
 	return errors.Join(
 		hooks.Define(m, "names", hooks.Template("{{range .}}{{.name}}\n{{end}}"), "services"), hooks.Define(m, "names", hooks.Template("{{.name}}\n"), "user"),
 		m.Page(m.Field("logs"), commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: "limit", Cursor: "after", Next: "next", Items: "lines"}),

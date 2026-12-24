@@ -97,7 +97,7 @@ var NetworkLinkOp = &commands.Operation[NetworkLinkVars, *bool]{
 
 func networkLinkCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "link", Short: "Sign in to a partner.", Args: commands.Words(0)}
-	loginJSONFlag := commands.JSONFlag(cmd, "login-json", "the whole Login: JSON, @file or - for stdin").Secrets("phrase")
+	loginJSONFlag := commands.JSONFlag(cmd, "login-json", "the whole Login: @file or - for stdin, since it can hold a secret").Secrets("phrase")
 	userFlag := commands.StringFlag(cmd, "user", "(required)")
 	phraseFlag := commands.SecretFlag(cmd, "phrase", "(required)")
 	noteFlag := commands.StringFlag(cmd, "note", "")

@@ -11,6 +11,7 @@ import (
 func accountGroup(app *commands.App, code Code) *cobra.Command {
 	group := accountListCommand(app, code)
 	group.Use, group.Short = "account", "Accounts"
+	group.Long = "Accounts\n\nAlone it runs `acme account list`."
 	group.AddCommand(
 		accountListCommand(app, code),
 	)

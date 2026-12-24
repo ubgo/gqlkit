@@ -11,6 +11,7 @@ import (
 func apiVersionGroup(app *commands.App, code Code) *cobra.Command {
 	group := apiVersionListCommand(app, code)
 	group.Use, group.Short = "api-version", "Commands for api-version"
+	group.Long = "Commands for api-version\n\nAlone it runs `relay api-version list`."
 	group.AddCommand(
 		apiVersionListCommand(app, code),
 	)

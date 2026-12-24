@@ -98,7 +98,7 @@ func (g *generator) checkArg(c *commandspec.Command, a *commandspec.Arg) []error
 		errs = append(errs, fmt.Errorf("argument "+a.Name+": "+format, args...))
 	}
 	for _, s := range []setting{fill, set, def} {
-		if whole := a.Var + "." + parentOf(a); s.on && strings.Contains(a.Field, ".") {
+		if whole := parentOf(a.Name); s.on && strings.Contains(a.Field, ".") {
 			bad("%s is for a field one object deep at most: further down, null and an object left out could not be told from one the app gives. Give the object from the app's Go, m.Fill(c, %q, ...), with no flags for its fields, or write a command of your own (ModeAdd)", s.name, whole)
 		}
 	}

@@ -37,7 +37,12 @@ func TestScenario(t *testing.T) {
 // wholeProbes are a generator run for every Flatten and WholeFlag: the flag of
 // the whole object is the one the settings name.
 func wholeProbes() []h.Probe {
-	var out []h.Probe
+	out := []h.Probe{{
+		Note:   "F66: a fill of the whole object where Flatten is 0",
+		Change: func(c *commandgen.Config) { c.InputObjects.Flatten = commandspec.Ptr(0) },
+		Opts:   []commandgen.Option{commandgen.Hook(func(m *commandgen.Model) error { return m.Fill(m.Field("w"), "p", "P") })},
+		Builds: true,
+	}}
 	for _, flag := range []string{"", "<arg>-obj"} {
 		want := "p-json"
 		if flag != "" {

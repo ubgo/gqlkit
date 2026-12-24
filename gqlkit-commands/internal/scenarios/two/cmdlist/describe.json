@@ -357,7 +357,7 @@
           "arg": "before",
           "type": "String",
           "kind": "string",
-          "doc": "start after this cursor"
+          "doc": "start before this cursor"
         }
       ],
       "runnerFlags": [

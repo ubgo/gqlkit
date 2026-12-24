@@ -28,6 +28,8 @@ List rows
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
+--limit: the first N items, following the pages; one page without it (default 2)
+
 Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.

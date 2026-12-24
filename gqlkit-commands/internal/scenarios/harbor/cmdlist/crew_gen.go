@@ -11,6 +11,7 @@ import (
 func crewGroup(app *commands.App, code Code) *cobra.Command {
 	group := crewListCommand(app, code)
 	group.Use, group.Short = "crew", "Commands for crew"
+	group.Long = "Commands for crew\n\nAlone it runs `harbor crew list`."
 	group.AddCommand(
 		crewListCommand(app, code),
 	)

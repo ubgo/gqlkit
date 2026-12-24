@@ -11,6 +11,7 @@ import (
 func shipmentGroup(app *commands.App, code Code) *cobra.Command {
 	group := shipmentListCommand(app, code)
 	group.Use, group.Short, group.Aliases = "shipment", "Shipments", []string{"s", "ship"}
+	group.Long = "Shipments\n\nAlone it runs `freight shipment list`."
 	group.AddCommand(
 		shipmentCancelCommand(app, code),
 		shipmentCreateCommand(app, code),
@@ -102,7 +103,7 @@ var ShipmentCreateOp = &commands.Operation[ShipmentCreateVars, ShipmentCreateRes
 
 func shipmentCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "create", Short: "Create a shipment", Args: commands.Words(0)}
-	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole ShipmentInput: JSON, @file or - for stdin").Secrets("apiKey")
+	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole ShipmentInput: @file or - for stdin, since it can hold a secret").Secrets("apiKey")
 	inputReferenceFlag := commands.StringFlag(cmd, "input-reference", "(required)")
 	inputFromJSONFlag := commands.JSONFlag(cmd, "input-from-json", "the whole AddressInput: JSON, @file or - for stdin")
 	inputFromNameFlag := commands.StringFlag(cmd, "input-from-name", "(required)")

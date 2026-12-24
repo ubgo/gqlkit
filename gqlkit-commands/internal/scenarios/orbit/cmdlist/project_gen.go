@@ -11,6 +11,7 @@ import (
 func projectGroup(app *commands.App, code Code) *cobra.Command {
 	group := projectListCommand(app, code)
 	group.Use, group.Short = "project", "Commands for project"
+	group.Long = "Commands for project\n\nAlone it runs `orbit project list`."
 	group.AddCommand(
 		projectDeleteCommand(app, code),
 		projectGetCommand(app, code),

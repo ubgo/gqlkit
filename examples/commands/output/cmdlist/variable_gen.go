@@ -11,6 +11,7 @@ import (
 func variableGroup(app *commands.App, code Code) *cobra.Command {
 	group := variableListCommand(app, code)
 	group.Use, group.Short = "variable", "Commands for variable"
+	group.Long = "Commands for variable\n\nAlone it runs `acme-env variable list`."
 	group.AddCommand(
 		variableExportCommand(app, code),
 		variableGetCommand(app, code),

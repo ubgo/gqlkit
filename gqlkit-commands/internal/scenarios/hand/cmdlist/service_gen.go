@@ -13,6 +13,7 @@ import (
 func serviceGroup(app *commands.App, code Code) *cobra.Command {
 	group := serviceListCommand(app, code)
 	group.Use, group.Short = "service", "Commands for service"
+	group.Long = "Commands for service\n\nAlone it runs `hand service list`."
 	group.AddCommand(
 		serviceCreateCommand(app, code),
 		serviceDeployCommand(app, code),
@@ -40,18 +41,18 @@ var ServiceCreateOp = &commands.Operation[ServiceCreateVars, ServiceCreateResult
 func serviceCreateCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "create", Short: "Create a service", Args: commands.Words(0)}
 	projectIDFlag := commands.IDFlag(cmd, "project-id", "(from the app when left out)")
-	specJSONFlag := commands.JSONFlag(cmd, "spec-json", "the whole ServiceSpec: JSON, @file or - for stdin").Secrets("healthCheck.tls.key")
+	specJSONFlag := commands.JSONFlag(cmd, "spec-json", "the whole ServiceSpec: @file or - for stdin, since it can hold a secret").Secrets("healthCheck.tls.key")
 	nameFlag := commands.StringFlag(cmd, "name", "(required)")
 	envFlag := commands.EnumFlag(cmd, "env", "(required) one of DEV|STAG|PROD", EnvDev, EnvStag, EnvProd)
 	imageFlag := commands.StringFlag(cmd, "image", "(required)")
 	replicasFlag := commands.IntFlag(cmd, "replicas", "(default 1)")
 	portsFlag := commands.JSONListFlag(cmd, "ports", "a PortInput or a list of them (must hold container): JSON, @file or - for stdin (repeat it)")
-	healthCheckJSONFlag := commands.JSONFlag(cmd, "health-check-json", "the whole HealthCheck: JSON, @file or - for stdin").Secrets("tls.key")
-	pathFlag := commands.StringFlag(cmd, "path", "(required with another field of healthCheck)")
+	healthCheckJSONFlag := commands.JSONFlag(cmd, "health-check-json", "the whole HealthCheck: @file or - for stdin, since it can hold a secret").Secrets("tls.key")
+	pathFlag := commands.StringFlag(cmd, "path", "(required with another field of spec.healthCheck)")
 	intervalFlag := commands.StringFlag(cmd, "interval", "(default 10s)")
-	tlsJSONFlag := commands.JSONFlag(cmd, "tls-json", "the whole TLSInput: JSON, @file or - for stdin").Secrets("key")
-	certFlag := commands.StringFlag(cmd, "cert", "(required with another field of healthCheck.tls)")
-	keyFlag := commands.SecretFlag(cmd, "key", "(required with another field of healthCheck.tls)")
+	tlsJSONFlag := commands.JSONFlag(cmd, "tls-json", "the whole TLSInput: @file or - for stdin, since it can hold a secret").Secrets("key")
+	certFlag := commands.StringFlag(cmd, "cert", "(required with another field of spec.healthCheck.tls)")
+	keyFlag := commands.SecretFlag(cmd, "key", "(required with another field of spec.healthCheck.tls)")
 	labelsFlag := commands.JSONFlag(cmd, "labels", "JSON, @file or - for stdin")
 	cpuFlag := commands.FloatFlag(cmd, "cpu", "")
 	matrixFlag := commands.JSONFlag(cmd, "matrix", "the whole list as JSON, @file or - for stdin")

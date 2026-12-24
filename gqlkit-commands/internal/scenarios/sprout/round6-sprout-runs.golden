@@ -747,7 +747,7 @@ stdout:
   | > Plants and devices of a greenhouse
   | 
   | Sign-in, the server address and the app's own flags are described by `sprout --help`; this page cannot know them.
-  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | Piped, a command prints JSON, but the format its section names for "without a flag", or what its own code prints where the section names no formats; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
   | Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
   | 
   | ## Runner flags
@@ -813,7 +813,7 @@ stdout:
   | Pair a device.
   | 
   | - `--name` string, required: (required)
-  | - `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | - `--phrase-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
   | 
   | Formats: json, table, yaml.
   | 
@@ -838,8 +838,8 @@ stdout:
   | - `--height` float
   | - `--price` string
   | - `--count` int
-  | - `--planted-at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  | - `--harvest-on` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--planted-at` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  | - `--harvest-on` date: a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | - `--labels` string, a list: (repeat it)
   | - `--meta` json: JSON, @file or - for stdin
   | - `--bed-id` string
@@ -908,9 +908,9 @@ stdout:
   | Read a device's temperatures.
   | 
   | - `DEVICE_ID` or `--device-id` string: (required: the word DEVICE_ID or this flag)
-  | - `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  | - `--until` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  | - `--on` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--since` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  | - `--until` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  | - `--on` date: a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | - `--min` float
   | 
   | Formats: json, table, yaml.
@@ -943,7 +943,7 @@ stdout:
   | 
   | - `--house` string, required: (required)
   | - `KEY` or `--key` string: (required: the word KEY or this flag)
-  | - `--value-stdin` string, required, read from stdin, a terminal asks for it: (required)
+  | - `--value-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
   | 
   | Formats: json, table, yaml.
   | 
@@ -962,7 +962,7 @@ stdout:
   | 
   | ## Output
   | 
-  | - Piped, or with --json: compact JSON of the answer.
+  | - Piped without a default format, or with --json: compact JSON of the answer.
   | - --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
   | - With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
   | 

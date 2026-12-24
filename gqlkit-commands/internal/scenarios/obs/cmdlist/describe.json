@@ -201,7 +201,7 @@
           "arg": "expiresAt",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -416,7 +416,8 @@
         "style": "cursor",
         "items": "items",
         "pageSize": 10,
-        "maxItems": 40
+        "maxItems": 40,
+        "limit": "the first N items, following the pages; one page without it (default 10)"
       },
       "returns": "FramePage!"
     },
@@ -508,7 +509,8 @@
       "paging": {
         "style": "offset",
         "pageSize": 10,
-        "maxItems": 40
+        "maxItems": 40,
+        "limit": "the first N items, following the pages; one page without it (default 10)"
       },
       "returns": "[String!]!"
     },
@@ -523,7 +525,7 @@
           "arg": "input",
           "type": "LoginInput!",
           "kind": "object",
-          "doc": "the whole LoginInput: JSON, @file or - for stdin",
+          "doc": "the whole LoginInput: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -538,10 +540,11 @@
           "flag": "pin-stdin",
           "arg": "input.pin",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         }
       ],
       "runnerFlags": [
@@ -703,7 +706,7 @@
           "arg": "filter.since",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "limit",
@@ -770,7 +773,7 @@
           "arg": "at",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -1067,7 +1070,7 @@
           "arg": "from",
           "type": "Date!",
           "kind": "time",
-          "doc": "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)",
+          "doc": "(required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)",
           "required": true
         },
         {
@@ -1075,7 +1078,7 @@
           "arg": "to",
           "type": "Date",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "filled": [
@@ -1275,10 +1278,11 @@
           "flag": "value-stdin",
           "arg": "value",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         }
       ],
       "filled": [

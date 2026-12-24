@@ -1,0 +1,402 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+
+## db
+The db app
+Available Commands:
+  api  Call the API directly
+  describe  Describe the commands for programs and agents
+  events  Commands for events
+  invoices  Commands for invoices
+  memberships  Commands for memberships
+  move-invoice  Move an invoice
+  rebuild-search-index Rebuild a search index
+  search-users  List search users
+  users  Commands for users
+
+## db api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## db api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output --show-secrets
+
+## db describe
+Describe the commands for programs and agents
+  db describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## db events
+Commands for events
+Alone it runs `db events list`.
+Available Commands:
+  delete-many Delete events
+  get  Get an events by pk
+  insert  Insert an events one
+  list  List events
+  --limit int  the first N items, following the pages; one page without it (default 20)
+  + --all --dry-run --jq --json --no-headers --offset --order-by --output --select --where-id-json --where-json --where-kind-json
+
+## db events delete-many
+Delete events
+  + --dry-run --jq --json --no-headers --output --select --where-id-json --where-json --where-kind-json --yes
+
+## db events get
+Get an events by pk
+  db events get ID [flags]
+  --id int  (required: the word ID or this flag)
+  + --dry-run --jq --json --no-headers --output --select
+
+## db events insert
+Insert an events one
+  --object-json json  the whole events_insert_input: JSON, @file or - for stdin
+  --object-kind string
+  --object-payload json  JSON, @file or - for stdin
+  + --dry-run --jq --json --no-headers --output --select
+
+## db events list
+List events
+  --limit int  the first N items, following the pages; one page without it (default 20)
+  + --all --dry-run --jq --json --no-headers --offset --order-by --output --select --where-id-json --where-json --where-kind-json
+
+## db invoices
+Commands for invoices
+Alone it runs `db invoices list`.
+Available Commands:
+  delete  Delete an invoices by pk
+  delete-many Delete invoices
+  get  Get an invoices by pk
+  insert  Insert an invoices one
+  insert-many Insert invoices
+  list  List invoices
+  stats  Get an invoices aggregate
+  update  Update an invoices by pk
+  update-many Update invoices
+  --order-by json  an invoices_order_by or a list of them: JSON, @file or - for stdin (repeat it)
+  --where-and json  an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+  --where-json json  the whole invoices_bool_exp: JSON, @file or - for stdin
+  --where-or json  an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+  + --all --dry-run --jq --json --limit --no-headers --offset --output --select --show-secrets --where-memo-json --where-not-json --where-number-json --where-tenant-id-json --where-total-json --where-user-id-json
+
+## db invoices delete
+Delete an invoices by pk
+  db invoices delete NUMBER [flags]
+  --number int  (required: the word NUMBER or this flag)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --tenant --yes
+
+## db invoices delete-many
+Delete invoices
+  --where-and json  an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+  --where-json json  the whole invoices_bool_exp: JSON, @file or - for stdin
+  --where-or json  an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --where-memo-json --where-not-json --where-number-json --where-tenant-id-json --where-total-json --where-user-id-json --yes
+
+## db invoices get
+Get an invoices by pk
+  db invoices get NUMBER [flags]
+  --number int  (required: the word NUMBER or this flag)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --tenant
+
+## db invoices insert
+Insert an invoices one
+  --object-due time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --object-json json  the whole invoices_insert_input: JSON, @file or - for stdin
+  --object-lines json  JSON, @file or - for stdin
+  --object-memo string
+  --object-number int
+  --object-status string  one of draft|open|paid|void
+  --object-tenant-id int
+  --object-total number
+  --object-user-id string
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## db invoices insert-many
+Insert invoices
+  --objects json  (required) an invoices_insert_input or a list of them: JSON, @file or - for stdin (repeat it)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## db invoices list
+List invoices
+  --order-by json  an invoices_order_by or a list of them: JSON, @file or - for stdin (repeat it)
+  --where-and json  an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+  --where-json json  the whole invoices_bool_exp: JSON, @file or - for stdin
+  --where-or json  an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+  + --all --dry-run --jq --json --limit --no-headers --offset --output --select --show-secrets --where-memo-json --where-not-json --where-number-json --where-tenant-id-json --where-total-json --where-user-id-json
+
+## db invoices stats
+Get an invoices aggregate
+  --where-and json  an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+  --where-json json  the whole invoices_bool_exp: JSON, @file or - for stdin
+  --where-or json  an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --where-memo-json --where-not-json --where-number-json --where-tenant-id-json --where-total-json --where-user-id-json
+
+## db invoices update
+Update an invoices by pk
+  db invoices update PK_COLUMNS_NUMBER [flags]
+  --inc-json json  the whole invoices_inc_input: JSON, @file or - for stdin
+  --inc-total number
+  --pk-columns-json json  the whole invoices_pk_columns_input: JSON, @file or - for stdin
+  --pk-columns-number int  (required: the word PK_COLUMNS_NUMBER or this flag)
+  --set-due time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --set-json json  the whole invoices_set_input: JSON, @file or - for stdin
+  --set-memo string
+  --set-status string  one of draft|open|paid|void
+  --set-total number
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --tenant
+
+## db invoices update-many
+Update invoices
+  --inc-json json  the whole invoices_inc_input: JSON, @file or - for stdin
+  --inc-total number
+  --set-due time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --set-json json  the whole invoices_set_input: JSON, @file or - for stdin
+  --set-memo string
+  --set-status string  one of draft|open|paid|void
+  --set-total number
+  --where-and json  an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+  --where-json json  the whole invoices_bool_exp: JSON, @file or - for stdin
+  --where-or json  an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --where-memo-json --where-not-json --where-number-json --where-tenant-id-json --where-total-json --where-user-id-json
+
+## db memberships
+Commands for memberships
+Alone it runs `db memberships list`.
+Available Commands:
+  delete  Delete a memberships by pk
+  delete-many Delete memberships
+  get  Get a memberships by pk
+  insert  Insert a memberships one
+  list  List memberships
+  update  Update a memberships by pk
+  --where-and json  a memberships_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+  --where-json json  the whole memberships_bool_exp: JSON, @file or - for stdin
+  --where-role-json json  the whole String_comparison_exp: JSON, @file or - for stdin
+  + --all --dry-run --jq --json --limit --no-headers --offset --output --select --show-secrets --where-tenant-id-json --where-user-id-json
+
+## db memberships delete
+Delete a memberships by pk
+  db memberships delete USER_ID [flags]
+  --user-id string  (required: the word USER_ID or this flag)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --tenant --yes
+
+## db memberships delete-many
+Delete memberships
+  --where-and json  a memberships_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+  --where-json json  the whole memberships_bool_exp: JSON, @file or - for stdin
+  --where-role-json json  the whole String_comparison_exp: JSON, @file or - for stdin
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --where-tenant-id-json --where-user-id-json --yes
+
+## db memberships get
+Get a memberships by pk
+  db memberships get USER_ID [flags]
+  --user-id string  (required: the word USER_ID or this flag)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --tenant
+
+## db memberships insert
+Insert a memberships one
+  --object-json json  the whole memberships_insert_input: JSON, @file or - for stdin
+  --object-role string
+  --object-tenant-id int
+  --object-user-id string
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## db memberships list
+List memberships
+  --where-and json  a memberships_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+  --where-json json  the whole memberships_bool_exp: JSON, @file or - for stdin
+  --where-role-json json  the whole String_comparison_exp: JSON, @file or - for stdin
+  + --all --dry-run --jq --json --limit --no-headers --offset --output --select --show-secrets --where-tenant-id-json --where-user-id-json
+
+## db memberships update
+Update a memberships by pk
+  db memberships update PK_COLUMNS_USER_ID [flags]
+  --pk-columns-json json  the whole memberships_pk_columns_input: JSON, @file or - for stdin
+  --pk-columns-tenant-id int  (required)
+  --pk-columns-user-id string  (required: the word PK_COLUMNS_USER_ID or this flag)
+  --set-json json  the whole memberships_set_input: JSON, @file or - for stdin
+  --set-role string
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## db move-invoice
+Move an invoice
+  --number int  (required)
+  --to int  (required)
+  + --dry-run --jq --json --output --tenant
+
+## db rebuild-search-index
+Rebuild a search index
+  --tables string  (repeat it; default ["users"])
+  + --dry-run --jq --json --output
+
+## db search-users
+List search users
+  --args-json json  the whole search_users_args: JSON, @file or - for stdin
+  --args-min-balance number
+  --args-term string  (default "")
+  --limit int
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## db users
+Commands for users
+Alone it runs `db users list`.
+Available Commands:
+  delete  Delete a users by pk
+  delete-many Delete users
+  get  Get a users by pk
+  insert  Insert a users one
+  insert-many Insert users
+  list  fetch data from the table: users
+  stats  Get a users aggregate
+  update  Update a users by pk
+  update-many Update users
+  --distinct-on string  of email|name|balance (repeat it, or split at commas)
+  --order-by json  a users_order_by or a list of them: JSON, @file or - for stdin (repeat it)
+  --where-id-json json  the whole uuid_comparison_exp: JSON, @file or - for stdin
+  --where-json json  the whole users_bool_exp: JSON, @file or - for stdin
+  --where-not-json json  the whole users_bool_exp: JSON, @file or - for stdin
+  + --all --dry-run --jq --json --limit --no-headers --offset --output --select --show-secrets --where-and --where-balance-json --where-email-json --where-invoices-json --where-login-count-json --where-name-json --where-or
+
+## db users delete
+Delete a users by pk
+  db users delete ID [flags]
+  --id string  (required: the word ID or this flag)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --yes
+
+## db users delete-many
+Delete users
+  --where-id-json json  the whole uuid_comparison_exp: JSON, @file or - for stdin
+  --where-json json  the whole users_bool_exp: JSON, @file or - for stdin
+  --where-not-json json  the whole users_bool_exp: JSON, @file or - for stdin
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --where-and --where-balance-json --where-email-json --where-invoices-json --where-login-count-json --where-name-json --where-or --yes
+
+## db users get
+Get a users by pk
+  db users get ID [flags]
+  --id string  (required: the word ID or this flag)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## db users insert
+Insert a users one
+  --object-api-key-stdin  (secret: read from stdin)
+  --object-balance number
+  --object-email string
+  --object-id string
+  --object-invoices-json json  the whole invoices_arr_rel_insert_input (must hold data): JSON, @file or - for stdin
+  --object-json json  the whole users_insert_input: @file or - for stdin, since it can hold a secret
+  --object-login-count int
+  --object-name string
+  --object-settings json  JSON, @file or - for stdin
+  --on-conflict-constraint string  one of users_pkey|users_email_key (required with another field of on_conflict)
+  --on-conflict-json json  the whole users_on_conflict: JSON, @file or - for stdin
+  --on-conflict-update-columns string  of email|name|balance (repeat it, or split at commas; default [])
+  --on-conflict-where-json json  the whole users_bool_exp: JSON, @file or - for stdin
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## db users insert-many
+Insert users
+  --objects json  (required) a users_insert_input or a list of them: @file or - for stdin, since it can hold a secret (repeat it)
+  --on-conflict-constraint string  one of users_pkey|users_email_key (required with another field of on_conflict)
+  --on-conflict-json json  the whole users_on_conflict: JSON, @file or - for stdin
+  --on-conflict-update-columns string  of email|name|balance (repeat it, or split at commas; default [])
+  --on-conflict-where-json json  the whole users_bool_exp: JSON, @file or - for stdin
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## db users list
+fetch data from the table: users
+  --distinct-on string  of email|name|balance (repeat it, or split at commas)
+  --order-by json  a users_order_by or a list of them: JSON, @file or - for stdin (repeat it)
+  --where-id-json json  the whole uuid_comparison_exp: JSON, @file or - for stdin
+  --where-json json  the whole users_bool_exp: JSON, @file or - for stdin
+  --where-not-json json  the whole users_bool_exp: JSON, @file or - for stdin
+  + --all --dry-run --jq --json --limit --no-headers --offset --output --select --show-secrets --where-and --where-balance-json --where-email-json --where-invoices-json --where-login-count-json --where-name-json --where-or
+
+## db users stats
+Get a users aggregate
+  --limit int
+  --offset int
+  --order-by json  a users_order_by or a list of them: JSON, @file or - for stdin (repeat it)
+  --where-id-json json  the whole uuid_comparison_exp: JSON, @file or - for stdin
+  --where-json json  the whole users_bool_exp: JSON, @file or - for stdin
+  --where-not-json json  the whole users_bool_exp: JSON, @file or - for stdin
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --where-and --where-balance-json --where-email-json --where-invoices-json --where-login-count-json --where-name-json --where-or
+
+## db users update
+Update a users by pk
+  db users update PK_COLUMNS_ID [flags]
+  --append-json json  the whole users_append_input: JSON, @file or - for stdin
+  --append-settings json  JSON, @file or - for stdin
+  --inc-balance number
+  --inc-json json  the whole users_inc_input: JSON, @file or - for stdin
+  --inc-login-count int
+  --pk-columns-id string  (required: the word PK_COLUMNS_ID or this flag)
+  --pk-columns-json json  the whole users_pk_columns_input: JSON, @file or - for stdin
+  --set-api-key string
+  --set-balance number
+  --set-email string
+  --set-json json  the whole users_set_input: JSON, @file or - for stdin
+  --set-name string
+  --set-settings json  JSON, @file or - for stdin
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --yes
+
+## db users update-many
+Update users
+  --inc-balance number
+  --inc-json json  the whole users_inc_input: JSON, @file or - for stdin
+  --inc-login-count int
+  --set-api-key string
+  --set-balance number
+  --set-email string
+  --set-json json  the whole users_set_input: JSON, @file or - for stdin
+  --set-name string
+  --set-settings json  JSON, @file or - for stdin
+  --where-id-json json  the whole uuid_comparison_exp: JSON, @file or - for stdin
+  --where-json json  the whole users_bool_exp: JSON, @file or - for stdin
+  --where-not-json json  the whole users_bool_exp: JSON, @file or - for stdin
+  + --dry-run --jq --json --no-headers --output --select --show-secrets --where-and --where-balance-json --where-email-json --where-invoices-json --where-login-count-json --where-name-json --where-or
+
+# cmdlist_four: what differs from cmdlist
+# not there: db events delete-many, db events get, db events insert, db invoices, db invoices delete, db invoices delete-many, db invoices get, db invoices insert, db invoices insert-many, db invoices list, db invoices stats, db invoices update, db invoices update-many, db memberships, db memberships delete, db memberships delete-many, db memberships get, db memberships insert, db memberships list, db memberships update, db move-invoice, db rebuild-search-index, db search-users, db users, db users delete, db users delete-many, db users get, db users insert, db users insert-many, db users list, db users stats, db users update, db users update-many
+
+## db api graphql
+-  + --dry-run --jq --json --no-headers --output --show-secrets
++  + --dry-run --jq --json --no-headers --output
+
+# On many pages
+  --all  follow every page
+  --dry-run  print the request and send nothing
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --limit int  the first N items, following the pages
+  --no-headers  tables without a header row
+  --offset int  start here
+  --order-by json  an events_order_by or a list of them: JSON, @file or - for stdin (repeat it; default [{"id":"desc"}])
+  --select string  GraphQL selection that replaces the default
+  --show-secrets  print secret fields unmasked
+  --where-and json  a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+  --where-balance-json json  the whole numeric_comparison_exp: JSON, @file or - for stdin
+  --where-email-json json  the whole String_comparison_exp: JSON, @file or - for stdin
+  --where-id-json json  the whole bigint_comparison_exp: JSON, @file or - for stdin
+  --where-invoices-json json  the whole invoices_bool_exp: JSON, @file or - for stdin
+  --where-json json  the whole events_bool_exp: JSON, @file or - for stdin
+  --where-kind-json json  the whole String_comparison_exp: JSON, @file or - for stdin
+  --where-login-count-json json  the whole bigint_comparison_exp: JSON, @file or - for stdin
+  --where-memo-json json  the whole String_comparison_exp: JSON, @file or - for stdin
+  --where-name-json json  the whole String_comparison_exp: JSON, @file or - for stdin
+  --where-not-json json  the whole invoices_bool_exp: JSON, @file or - for stdin
+  --where-number-json json  the whole Int_comparison_exp: JSON, @file or - for stdin
+  --where-or json  a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
+  --where-tenant-id-json json  the whole Int_comparison_exp: JSON, @file or - for stdin
+  --where-total-json json  the whole numeric_comparison_exp: JSON, @file or - for stdin
+  --where-user-id-json json  the whole uuid_comparison_exp: JSON, @file or - for stdin
+  -o, --output string  output format: json, table, yaml
+  -t, --tenant int  tenant number (from the app when left out)
+  -y, --yes  answer yes to confirmations

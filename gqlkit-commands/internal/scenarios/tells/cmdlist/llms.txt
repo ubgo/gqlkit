@@ -11,7 +11,7 @@ Nothing prompts without a terminal or with JSON output: pass --yes for commands 
 Each command's section names the ones it takes.
 
 - `-o, --output`: output format
-- `--json`: compact JSON (-o json on one line)
+- `--json`: compact JSON on one line
 - `--jq`: jq expression over the answer
 - `--select`: GraphQL selection that replaces the default
 - `--all`: follow every page
@@ -36,7 +36,7 @@ Runner flags: `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
 
 Run the between query
 
-- `--from` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--from` date: a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--to` enum: one of ON|OFF
 
 Formats: json, table, yaml.
@@ -67,7 +67,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 Run the day query
 
-- `--a` date, required: (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--a` date, required: (required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -170,7 +170,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 Run the time query
 
-- `--a` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--a` time, required: (required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 

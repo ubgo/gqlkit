@@ -11,6 +11,7 @@ import (
 func rowGroup(app *commands.App, code Code) *cobra.Command {
 	group := rowListCommand(app, code)
 	group.Use, group.Short = "row", "Commands for row"
+	group.Long = "Commands for row\n\nAlone it runs `code row list`."
 	group.AddCommand(
 		rowListCommand(app, code),
 	)

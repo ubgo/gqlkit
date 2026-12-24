@@ -11,6 +11,7 @@ import (
 func jobGroup(app *commands.App, code Code) *cobra.Command {
 	group := jobListCommand(app, code)
 	group.Use, group.Short = "job", "Background jobs"
+	group.Long = "Background jobs\n\nAlone it runs `acme job list`."
 	group.AddCommand(
 		jobListCommand(app, code),
 	)

@@ -17,7 +17,7 @@ func (w *sweeper) judge(a typed, others []typed) string {
 		if slices.ContainsFunc(o.log, func(q Request) bool { return strings.HasPrefix(strings.TrimSpace(q.Document), "mutation") }) {
 			return "exit 2 after a change was sent: " + o.r.Stderr
 		}
-		if len(others) == 0 && !strings.Contains(o.r.Stderr, " does not use "+a.name+`"`) { // a flag of the app's root
+		if len(others) == 0 && !slices.Contains(unused.FindStringSubmatch(o.r.Stderr), a.name) { // a flag of the app's root
 			if strings.Contains(o.r.Stderr, "both read stdin") {
 				return excuse("stdin")
 			}

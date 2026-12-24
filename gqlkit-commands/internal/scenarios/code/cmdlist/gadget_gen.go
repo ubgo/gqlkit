@@ -11,6 +11,7 @@ import (
 func gadgetGroup(app *commands.App, code Code) *cobra.Command {
 	group := gadgetListCommand(app, code)
 	group.Use, group.Short = "gadget", "Commands for gadget"
+	group.Long = "Commands for gadget\n\nAlone it runs `code gadget list`."
 	group.AddCommand(
 		gadgetListCommand(app, code),
 		gadgetShowCommand(app, code),

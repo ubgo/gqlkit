@@ -496,7 +496,8 @@
           "arg": "pg.size",
           "type": "Int!",
           "kind": "int",
-          "doc": "the page size (required with another field of pg)"
+          "doc": "the page size (required with another field of pg)",
+          "requiredWhen": "pg"
         }
       ],
       "runnerFlags": [
@@ -940,7 +941,8 @@
       "paging": {
         "style": "offset",
         "pageSize": 2,
-        "maxItems": 12
+        "maxItems": 12,
+        "limit": "the first N items, following the pages; one page without it (default 4)"
       },
       "returns": "[Row!]!"
     },

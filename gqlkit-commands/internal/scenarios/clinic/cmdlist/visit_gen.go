@@ -11,6 +11,7 @@ import (
 func visitGroup(app *commands.App, code Code) *cobra.Command {
 	group := visitListCommand(app, code)
 	group.Use, group.Short, group.Aliases = "visit", "Commands for visit", []string{"v"}
+	group.Long = "Commands for visit\n\nAlone it runs `clinic visit list`."
 	group.AddCommand(
 		visitCancelCommand(app, code),
 		visitDosesCommand(app, code),
@@ -293,8 +294,8 @@ func visitListCommand(app *commands.App, code Code) *cobra.Command {
 	}
 	clinicFlag := commands.IDFlag(cmd, "clinic,c", "clinic id (from the app when left out)")
 	stateFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "state", "of PLANNED|DONE|CANCELLED|NO_SHOW (repeat it, or split at commas)", VisitStatePlanned, VisitStateDone, VisitStateCancelled, VisitStateNoShow))
-	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
-	untilFlag := commands.TimeFlag(cmd, "until", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
+	untilFlag := commands.TimeFlag(cmd, "until", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	orderFlag := commands.EnumFlag(cmd, "order", "one of NEWEST|OLDEST (default NEWEST)", SortOrderNewest, SortOrderOldest)
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages; one page without it (default 25)")
 	allFlag := commands.AllFlag(cmd, app)
@@ -371,7 +372,7 @@ func visitPlanCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "plan", Short: "Plan a visit.", Args: commands.Words(0)}
 	clinicFlag := commands.IDFlag(cmd, "clinic,c", "clinic id (from the app when left out)")
 	petIDFlag := commands.IDFlag(cmd, "pet-id", "(required)")
-	atFlag := commands.TimeFlag(cmd, "at", "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	atFlag := commands.TimeFlag(cmd, "at", "(required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	notesFlag := commands.StringFlag(cmd, "notes", "")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
@@ -434,7 +435,7 @@ var VisitPurgeOp = &commands.Operation[VisitPurgeVars, int]{
 func visitPurgeCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "purge", Short: "Remove every visit older than a time.", Args: commands.Words(0)}
 	clinicFlag := commands.IDFlag(cmd, "clinic,c", "clinic id (from the app when left out)")
-	beforeFlag := commands.TimeFlag(cmd, "before", "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	beforeFlag := commands.TimeFlag(cmd, "before", "(required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	reallyFlag := commands.InvertFlag(cmd, "really", "sends the opposite of dryRun (default false)")
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{

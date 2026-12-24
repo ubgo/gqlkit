@@ -56,7 +56,7 @@ var BetweenOp = &commands.Operation[BetweenVars, *int]{
 
 func betweenCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "between", Short: "Run the between query", Args: commands.Words(0)}
-	fromFlag := commands.DateFlag(cmd, "from", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	fromFlag := commands.DateFlag(cmd, "from", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	toFlag := commands.EnumFlag(cmd, "to", "one of ON|OFF", PowerOn, PowerOff)
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -156,7 +156,7 @@ var DayOp = &commands.Operation[DayVars, *int]{
 
 func dayCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "day", Short: "Run the day query", Args: commands.Words(0)}
-	aFlag := commands.DateFlag(cmd, "a", "(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	aFlag := commands.DateFlag(cmd, "a", "(required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -538,7 +538,7 @@ var TimeOp = &commands.Operation[TimeVars, *int]{
 
 func timeCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "time", Short: "Run the time query", Args: commands.Words(0)}
-	aFlag := commands.TimeFlag(cmd, "a", "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	aFlag := commands.TimeFlag(cmd, "a", "(required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

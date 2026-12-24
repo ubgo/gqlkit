@@ -3,6 +3,7 @@ package commandgen
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -21,7 +22,7 @@ func (a *about) llms() string {
 		p("> %s\n", a.Summary)
 	}
 	p("Sign-in, the server address and the app's own flags are described by `%s --help`; this page cannot know them.", a.App)
-	p("Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.")
+	p("%s; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.", a.whatAPipeGets())
 	pass := "secrets through their --<flag>-stdin switch"
 	if yes, on := runner[commandspec.FlagYes]; on {
 		pass = "--" + yes.Flag + " for commands that ask and " + pass
@@ -69,6 +70,13 @@ func (a *about) llms() string {
 	return b.String()
 }
 
+func (a *about) whatAPipeGets() string {
+	if slices.ContainsFunc(a.Commands, func(c aboutCommand) bool { return c.Output == nil || c.Output.Default != "" }) {
+		return "Piped, a command prints JSON, but the format its section names for \"without a flag\", or what its own code prints where the section names no formats"
+	}
+	return "Every command below prints JSON when piped"
+}
+
 const llmsRaw = "### `%s api graphql`\n" + `
 Send a GraphQL document; prints the data object
 
@@ -85,11 +93,14 @@ func (a *about) llmsOutput(p func(string, ...any), runner map[string]aboutRunner
 	flag := func(key string) string { return "--" + runner[key].Flag }
 	on := func(key string) bool { return runner[key].Flag != "" }
 	p("## Output\n")
-	if on(commandspec.FlagJSON) {
-		p("- Piped, or with %s: compact JSON of the answer.", flag(commandspec.FlagJSON))
-	} else {
-		p("- Piped: compact JSON of the answer.")
+	piped := "Piped"
+	if slices.ContainsFunc(a.Commands, func(c aboutCommand) bool { return c.Output != nil && c.Output.Default != "" }) {
+		piped = "Piped without a default format"
 	}
+	if on(commandspec.FlagJSON) {
+		piped += ", or with " + flag(commandspec.FlagJSON)
+	}
+	p("- %s: compact JSON of the answer.", piped)
 	var say []string
 	if on(commandspec.FlagJQ) {
 		say = append(say, fmt.Sprintf("%s EXPR runs once over the answer (with --%s or --%s over the list of items), before the format",
@@ -128,6 +139,9 @@ func (c *aboutCommand) llms(p func(string, ...any), runner map[string]aboutRunne
 	if c.Paging != nil {
 		p("Paged: --%s follows every page, --%s N gives the first N items. Without them the output is the one page the server sent.\n",
 			orKey(runner, commandspec.FlagAll), orKey(runner, commandspec.FlagLimit))
+		if c.Paging.Limit != "" {
+			p("--%s: %s\n", orKey(runner, commandspec.FlagLimit), c.Paging.Limit)
+		}
 	}
 	if c.Confirm != nil {
 		asks := "Asks"
@@ -206,8 +220,11 @@ func (f *aboutFlag) line() string {
 	if f.Required {
 		text += ", required"
 	}
-	if f.stdin {
-		text += ", read from stdin, a terminal asks for it"
+	if f.Stdin != "" {
+		text = name + " switch, reads " + article(f.Stdin) + " " + f.Stdin + " from stdin"
+	}
+	if f.RequiredWithoutTerminal {
+		text += ", required but on a terminal, which asks for it"
 	}
 	if f.Doc != "" {
 		text += ": " + f.Doc

@@ -34,7 +34,7 @@ server answers: {"data":{"rm":true}}
 + --n 4
   exit 10
   stderr:
-  | {"code":"confirmation_required","message":"Remove o1? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Remove o1? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
   request 1 variables: {"slug":"s"}
   request 2 variables: null
 + --n 4 --yes
@@ -66,8 +66,8 @@ server answers: {"data":{"rm":true}}
 + 
   exit 10
   stderr:
-  | Remove o1? [y/N] asks: Remove o1? The answer was no.
-  | {"code":"confirmation_required","message":"Remove o1? The answer was no.","exit":10}
+  | Remove o1? [y/N] asks: Remove o1? The answer was no. (only lookups were sent)
+  | {"code":"confirmation_required","message":"Remove o1? The answer was no. (only lookups were sent)","exit":10}
   request 1 variables: {"slug":"s"}
   request 2 variables: null
 

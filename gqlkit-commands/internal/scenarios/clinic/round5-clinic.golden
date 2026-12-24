@@ -83,7 +83,7 @@ stderr:
 $ clinic describe --json visit purge
 exit: 0
 stdout:
-  | {"app":"clinic","summary":"Visits, pets and owners of a vet clinic","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"owner","summary":"Commands for owner"},{"name":"pet","summary":"Commands for pet","runs":"pet list"},{"name":"visit","aliases":["v"],"summary":"Commands for visit","runs":"visit list"}],"commands":[{"name":"visit purge","kind":"mutation","operation":"purgeVisits","summary":"Remove every visit older than a time.","flags":[{"flag":"clinic","short":"c","arg":"clinicId","type":"ID!","kind":"string","doc":"clinic id (from the app when left out)"},{"flag":"before","arg":"before","type":"Time!","kind":"time","doc":"(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)","required":true},{"flag":"really","arg":"dryRun","type":"Boolean","kind":"bool","doc":"sends the opposite of dryRun (default false)","sends":{"true":false,"false":true},"default":false}],"filled":["clinicId"],"runnerFlags":["output","json","jq","yes","dry-run"],"confirm":{"message":"Remove visits before {before}?","asks":"sometimes"},"output":{"formats":["json","table","yaml"]},"returns":"Int!"}],"inputs":{"DoseInput":{"drug":"String!","mg":"Float!","times":"[Time!] (time)"},"InsuranceInput":{"company":"String!","policy":"String!","pin":"String"},"PetInput":{"name":"String!","species":"String! = \"dog\"","weightKg":"Float","tags":"[String!]","insurance":"InsuranceInput"}},"enums":{"SortOrder":["NEWEST","OLDEST"],"VisitState":["PLANNED","DONE","CANCELLED","NO_SHOW"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":71,"name":"clinic_closed"},{"exit":129,"name":"interrupted"},{"exit":130,"name":"interrupted"},{"exit":143,"name":"interrupted"}],"version":"v1.0.0"}
+  | {"app":"clinic","summary":"Visits, pets and owners of a vet clinic","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"owner","summary":"Commands for owner"},{"name":"pet","summary":"Commands for pet","runs":"pet list"},{"name":"visit","aliases":["v"],"summary":"Commands for visit","runs":"visit list"}],"commands":[{"name":"visit purge","kind":"mutation","operation":"purgeVisits","summary":"Remove every visit older than a time.","flags":[{"flag":"clinic","short":"c","arg":"clinicId","type":"ID!","kind":"string","doc":"clinic id (from the app when left out)"},{"flag":"before","arg":"before","type":"Time!","kind":"time","doc":"(required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)","required":true},{"flag":"really","arg":"dryRun","type":"Boolean","kind":"bool","doc":"sends the opposite of dryRun (default false)","sends":{"true":false,"false":true},"default":false}],"filled":["clinicId"],"runnerFlags":["output","json","jq","yes","dry-run"],"confirm":{"message":"Remove visits before {before}?","asks":"sometimes"},"output":{"formats":["json","table","yaml"]},"returns":"Int!"}],"inputs":{"DoseInput":{"drug":"String!","mg":"Float!","times":"[Time!] (time)"},"InsuranceInput":{"company":"String!","policy":"String!","pin":"String"},"PetInput":{"name":"String!","species":"String! = \"dog\"","weightKg":"Float","tags":"[String!]","insurance":"InsuranceInput"}},"enums":{"SortOrder":["NEWEST","OLDEST"],"VisitState":["PLANNED","DONE","CANCELLED","NO_SHOW"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":71,"name":"clinic_closed"},{"exit":129,"name":"interrupted"},{"exit":130,"name":"interrupted"},{"exit":143,"name":"interrupted"}],"version":"v1.0.0"}
 
 ## F9: another
 $ clinic describe --json visit cancel
@@ -101,7 +101,7 @@ stdout:
   |   clinic visit purge [flags]
   | 
   | Flags:
-  |       --before time     (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  |       --before time     (required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   |   -c, --clinic string   clinic id (from the app when left out)
   |       --dry-run         print the request and send nothing
   |   -h, --help            help for purge
@@ -145,7 +145,7 @@ request 2: mutation($clinicId: ID!, $ids: [ID!]!, $notify: Boolean, $reason: Str
 $ clinic visit cancel v1 v2 v3
 exit: 10
 stderr:
-  | {"code":"confirmation_required","message":"Cancel [\"v1\",\"v2\",\"v3\"]? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Cancel [\"v1\",\"v2\",\"v3\"]? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
 request 1: { whoami { id } }
   variables: null
 
@@ -159,7 +159,7 @@ stdout:
 $ clinic visit purge --before 365d --really
 exit: 10
 stderr:
-  | {"code":"confirmation_required","message":"Remove visits before 2025-12-23T12:00:00Z? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Remove visits before 2025-12-23T12:00:00Z? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
 request 1: { whoami { id } }
   variables: null
 
@@ -172,7 +172,7 @@ stdout:
   | > Visits, pets and owners of a vet clinic
   | 
   | Sign-in, the server address and the app's own flags are described by `clinic --help`; this page cannot know them.
-  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | Piped, a command prints JSON, but the format its section names for "without a flag", or what its own code prints where the section names no formats; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
   | Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
   | 
   | ## Runner flags
@@ -204,7 +204,7 @@ stdout:
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
   | - `OWNER_ID` or `--owner-id` string: (required: the word OWNER_ID or this flag)
-  | - `--phrase-stdin` string, read from stdin, a terminal asks for it
+  | - `--phrase-stdin` switch, reads a string from stdin
   | 
   | Formats: json, table, yaml.
   | 
@@ -215,15 +215,15 @@ stdout:
   | Register a pet.
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
-  | - `--input-json` object: the whole PetInput: JSON, @file or - for stdin
+  | - `--input-json` object: the whole PetInput: @file or - for stdin, since it can hold a secret
   | - `--name` string, required: (required)
   | - `--species` string: (default dog)
   | - `--weight-kg` float
   | - `--tags` string, a list: (repeat it)
-  | - `--insurance-json` object: the whole InsuranceInput: JSON, @file or - for stdin
-  | - `--company` string: (required with another field of insurance)
-  | - `--policy` string: (required with another field of insurance)
-  | - `--pin-stdin` string, read from stdin, a terminal asks for it
+  | - `--insurance-json` object: the whole InsuranceInput: @file or - for stdin, since it can hold a secret
+  | - `--company` string: (required with another field of input.insurance)
+  | - `--policy` string: (required with another field of input.insurance)
+  | - `--pin-stdin` switch, reads a string from stdin
   | 
   | Formats: json, table, yaml.
   | 
@@ -262,8 +262,8 @@ stdout:
   | Money and visits between two times.
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
-  | - `--from` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  | - `--to` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--from` time, required: (required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  | - `--to` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | 
   | Formats: json, table, yaml; yaml without a flag.
   | 
@@ -325,12 +325,14 @@ stdout:
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
   | - `--state` enum, a list: of PLANNED|DONE|CANCELLED|NO_SHOW (repeat it, or split at commas)
-  | - `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  | - `--until` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--since` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  | - `--until` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | - `--order` enum: one of NEWEST|OLDEST (default NEWEST)
   | - `--cursor` string: start after this cursor
   | 
   | Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+  | 
+  | --limit: the first N items, following the pages; one page without it (default 25)
   | 
   | Formats: json, table, yaml.
   | 
@@ -347,7 +349,7 @@ stdout:
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
   | - `--pet-id` string, required: (required)
-  | - `--at` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--at` time, required: (required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | - `--notes` string
   | 
   | Formats: json, table, yaml.
@@ -359,7 +361,7 @@ stdout:
   | Remove every visit older than a time.
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
-  | - `--before` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--before` time, required: (required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | - `--really` bool: sends the opposite of dryRun (default false)
   | 
   | May ask before it runs; pass --yes without a terminal (else exit 10).
@@ -389,7 +391,7 @@ stdout:
   | 
   | ## Output
   | 
-  | - Piped, or with --json: compact JSON of the answer.
+  | - Piped without a default format, or with --json: compact JSON of the answer.
   | - --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
   | - With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
   | 
@@ -488,18 +490,18 @@ stdout:
   | 
   | Flags:
   |   -c, --clinic string         clinic id (from the app when left out)
-  |       --company string        (required with another field of insurance)
+  |       --company string        (required with another field of input.insurance)
   |       --dry-run               print the request and send nothing
   |   -h, --help                  help for create
-  |       --input-json json       the whole PetInput: JSON, @file or - for stdin
-  |       --insurance-json json   the whole InsuranceInput: JSON, @file or - for stdin
+  |       --input-json json       the whole PetInput: @file or - for stdin, since it can hold a secret
+  |       --insurance-json json   the whole InsuranceInput: @file or - for stdin, since it can hold a secret
   |       --jq string             jq expression over the answer
   |       --json                  compact JSON (-o json on one line)
   |       --name string           (required)
   |       --no-headers            tables without a header row
   |   -o, --output string         output format: json, table, yaml
   |       --pin-stdin             (secret: read from stdin)
-  |       --policy string         (required with another field of insurance)
+  |       --policy string         (required with another field of input.insurance)
   |       --select string         GraphQL selection that replaces the default
   |       --show-secrets          print secret fields unmasked
   |       --species string        (default dog)
@@ -553,18 +555,18 @@ stdout:
   | 
   | Flags:
   |   -c, --clinic string         clinic id (from the app when left out)
-  |       --company string        (required with another field of insurance)
+  |       --company string        (required with another field of input.insurance)
   |       --dry-run               print the request and send nothing
   |   -h, --help                  help for create
-  |       --input-json json       the whole PetInput: JSON, @file or - for stdin
-  |       --insurance-json json   the whole InsuranceInput: JSON, @file or - for stdin
+  |       --input-json json       the whole PetInput: @file or - for stdin, since it can hold a secret
+  |       --insurance-json json   the whole InsuranceInput: @file or - for stdin, since it can hold a secret
   |       --jq string             jq expression over the answer
   |       --json                  compact JSON (-o json on one line)
   |       --name string           (required)
   |       --no-headers            tables without a header row
   |   -o, --output string         output format: json, table, yaml
   |       --pin-stdin             (secret: read from stdin)
-  |       --policy string         (required with another field of insurance)
+  |       --policy string         (required with another field of input.insurance)
   |       --select string         GraphQL selection that replaces the default
   |       --show-secrets          print secret fields unmasked
   |       --species string        (default dog)
@@ -601,9 +603,9 @@ stdout:
   |   -o, --output string   output format: json, table, yaml
   |       --select string   GraphQL selection that replaces the default
   |       --show-secrets    print secret fields unmasked
-  |       --since time      a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  |       --since time      a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   |       --state string    of PLANNED|DONE|CANCELLED|NO_SHOW (repeat it, or split at commas)
-  |       --until time      a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  |       --until time      a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 
 ## F16: in the page
 $ clinic describe --llms
@@ -614,7 +616,7 @@ stdout:
   | > Visits, pets and owners of a vet clinic
   | 
   | Sign-in, the server address and the app's own flags are described by `clinic --help`; this page cannot know them.
-  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | Piped, a command prints JSON, but the format its section names for "without a flag", or what its own code prints where the section names no formats; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
   | Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
   | 
   | ## Runner flags
@@ -646,7 +648,7 @@ stdout:
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
   | - `OWNER_ID` or `--owner-id` string: (required: the word OWNER_ID or this flag)
-  | - `--phrase-stdin` string, read from stdin, a terminal asks for it
+  | - `--phrase-stdin` switch, reads a string from stdin
   | 
   | Formats: json, table, yaml.
   | 
@@ -657,15 +659,15 @@ stdout:
   | Register a pet.
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
-  | - `--input-json` object: the whole PetInput: JSON, @file or - for stdin
+  | - `--input-json` object: the whole PetInput: @file or - for stdin, since it can hold a secret
   | - `--name` string, required: (required)
   | - `--species` string: (default dog)
   | - `--weight-kg` float
   | - `--tags` string, a list: (repeat it)
-  | - `--insurance-json` object: the whole InsuranceInput: JSON, @file or - for stdin
-  | - `--company` string: (required with another field of insurance)
-  | - `--policy` string: (required with another field of insurance)
-  | - `--pin-stdin` string, read from stdin, a terminal asks for it
+  | - `--insurance-json` object: the whole InsuranceInput: @file or - for stdin, since it can hold a secret
+  | - `--company` string: (required with another field of input.insurance)
+  | - `--policy` string: (required with another field of input.insurance)
+  | - `--pin-stdin` switch, reads a string from stdin
   | 
   | Formats: json, table, yaml.
   | 
@@ -704,8 +706,8 @@ stdout:
   | Money and visits between two times.
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
-  | - `--from` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  | - `--to` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--from` time, required: (required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  | - `--to` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | 
   | Formats: json, table, yaml; yaml without a flag.
   | 
@@ -767,12 +769,14 @@ stdout:
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
   | - `--state` enum, a list: of PLANNED|DONE|CANCELLED|NO_SHOW (repeat it, or split at commas)
-  | - `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-  | - `--until` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--since` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  | - `--until` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | - `--order` enum: one of NEWEST|OLDEST (default NEWEST)
   | - `--cursor` string: start after this cursor
   | 
   | Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+  | 
+  | --limit: the first N items, following the pages; one page without it (default 25)
   | 
   | Formats: json, table, yaml.
   | 
@@ -789,7 +793,7 @@ stdout:
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
   | - `--pet-id` string, required: (required)
-  | - `--at` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--at` time, required: (required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | - `--notes` string
   | 
   | Formats: json, table, yaml.
@@ -801,7 +805,7 @@ stdout:
   | Remove every visit older than a time.
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
-  | - `--before` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--before` time, required: (required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   | - `--really` bool: sends the opposite of dryRun (default false)
   | 
   | May ask before it runs; pass --yes without a terminal (else exit 10).
@@ -831,7 +835,7 @@ stdout:
   | 
   | ## Output
   | 
-  | - Piped, or with --json: compact JSON of the answer.
+  | - Piped without a default format, or with --json: compact JSON of the answer.
   | - --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
   | - With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
   | 

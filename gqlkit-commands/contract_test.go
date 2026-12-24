@@ -147,6 +147,15 @@ func TestMountRefuses(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
+	taken := root()
+	taken.PersistentFlags().String("query", "", "")
+	app, err := commands.New(taken, commands.Settings{RawAPI: true}, commands.Options{Send: send})
+	if err == nil {
+		err = app.Add()
+	}
+	if err == nil || !strings.Contains(err.Error(), "api graphql: --query") {
+		t.Errorf("a root flag --query beside api graphql: %v", err)
+	}
 	type code struct{ A, B func() }
 	if err := commands.CheckCode(code{A: func() {}}); err == nil || !strings.Contains(err.Error(), "lacks B") {
 		t.Errorf("CheckCode: %v", err)
@@ -356,7 +365,7 @@ func TestALookupInPart(t *testing.T) {
 			return `{"data":{"workspace":{"id":"ws1","name":"W"}},"errors":[` + x.errs + `]}`
 		}}
 		code := s.run("widget", "delete", "draft-1", "-y")
-		if e := s.failure(); code != x.exit || e.Code != x.code || len(s.sent()) != 0 || !strings.Contains(e.Message, "slow replica (the lookup WorkspaceInfo failed)") {
+		if e := s.failure(); code != x.exit || e.Code != x.code || len(s.sent()) != 0 || !strings.Contains(e.Message, "slow replica (the lookup WorkspaceInfo failed) (only lookups were sent)") {
 			t.Errorf("%s: exit %d, %d requests: %s", name, code, len(s.sent()), s.stderr.String())
 		}
 	}

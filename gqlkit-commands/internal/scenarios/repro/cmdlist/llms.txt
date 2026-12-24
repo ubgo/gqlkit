@@ -3,7 +3,7 @@
 > One command per finding
 
 Sign-in, the server address and the app's own flags are described by `repro --help`; this page cannot know them.
-Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Piped, a command prints JSON, but the format its section names for "without a flag", or what its own code prints where the section names no formats; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
 Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 
 ## Runner flags
@@ -241,6 +241,8 @@ List lines
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
+--limit: the first N items, following the pages; one page without it (default 2)
+
 Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
@@ -249,10 +251,10 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--d
 
 Run the log query
 
-- `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--since` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--n` int
 - `--in-json` object: the whole Entry: JSON, @file or - for stdin
-- `--v` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--v` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--in-n` int
 
 Formats: json, table, yaml.
@@ -430,6 +432,8 @@ List rows
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
+--limit: the first N items, following the pages; one page without it (default 2)
+
 Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
@@ -520,10 +524,10 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 Run the store mutation
 
-- `--in-json` object: the whole Creds: JSON, @file or - for stdin
+- `--in-json` object: the whole Creds: @file or - for stdin, since it can hold a secret
 - `--title` string
-- `--in-pin-stdin` string, read from stdin, a terminal asks for it
-- `--pin-stdin` string, read from stdin, a terminal asks for it
+- `--in-pin-stdin` switch, reads a string from stdin
+- `--pin-stdin` switch, reads a string from stdin
 - `--creds` json: JSON, @file or - for stdin
 
 Formats: json, table, yaml.

@@ -119,10 +119,11 @@
           "flag": "phrase-stdin",
           "arg": "phrase",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         },
         {
           "flag": "body",
@@ -145,7 +146,7 @@
           "arg": "in",
           "type": "In",
           "kind": "object",
-          "doc": "the whole In: JSON, @file or - for stdin",
+          "doc": "the whole In: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -166,9 +167,10 @@
           "flag": "pin-stdin",
           "arg": "in.pin",
           "type": "String",
-          "kind": "string",
+          "kind": "bool",
           "doc": "",
-          "secret": true
+          "secret": true,
+          "stdin": "string"
         },
         {
           "flag": "n",
@@ -758,11 +760,11 @@
           "arg": "in.scope.wide",
           "type": "Boolean",
           "kind": "bool",
-          "doc": "(default false, or true once another field of scope is given)",
+          "doc": "(default false, or true once another field of in.scope is given)",
           "default": false,
           "defaultWhen": [
             {
-              "when": "scope",
+              "when": "in.scope",
               "default": true
             }
           ]

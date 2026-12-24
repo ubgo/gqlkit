@@ -11,6 +11,7 @@ import (
 func incidentGroup(app *commands.App, code Code) *cobra.Command {
 	group := incidentListCommand(app, code)
 	group.Use, group.Short = "incident", "Commands for incident"
+	group.Long = "Commands for incident\n\nAlone it runs `hand incident list`."
 	group.AddCommand(
 		incidentListCommand(app, code),
 	)

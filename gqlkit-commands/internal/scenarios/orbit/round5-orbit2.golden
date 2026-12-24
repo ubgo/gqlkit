@@ -114,7 +114,7 @@ $ orbit2 check-pin
 env: SENDERR=1
 exit: 8
 stderr:
-  | {"code":"unavailable","message":"sender: {}","exit":8}
+  | {"code":"unavailable","message":"sender: {} (only lookups were sent)","exit":8}
 
 ## ok: its help
 $ orbit2 check-pin --help

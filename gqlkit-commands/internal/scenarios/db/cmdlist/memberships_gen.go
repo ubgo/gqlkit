@@ -11,6 +11,7 @@ import (
 func membershipsGroup(app *commands.App, code Code) *cobra.Command {
 	group := membershipsListCommand(app, code)
 	group.Use, group.Short = "memberships", "Commands for memberships"
+	group.Long = "Commands for memberships\n\nAlone it runs `db memberships list`."
 	group.AddCommand(
 		membershipsDeleteCommand(app, code),
 		membershipsDeleteManyCommand(app, code),

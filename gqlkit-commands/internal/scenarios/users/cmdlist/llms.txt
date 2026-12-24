@@ -35,7 +35,7 @@ Each command's section names the ones it takes.
 Invite a user until a time.
 
 - `--email` string, required: (required) Where the invitation goes.
-- `--expires-at` time, required: (required) When the invitation ends. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--expires-at` time, required: (required) When the invitation ends. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -45,7 +45,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 The report of one day.
 
-- `--day` date, required: (required) The day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--day` date, required: (required) The day. a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -75,10 +75,10 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--bare`.
 
 Create a user.
 
-- `--input-json` object: the whole CreateUserInput: JSON, @file or - for stdin
+- `--input-json` object: the whole CreateUserInput: @file or - for stdin, since it can hold a secret
 - `--name` string, required: (required) The user's name.
 - `--email` string: Where mail goes.
-- `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required) The first phrase.
+- `--phrase-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required) The first phrase.
 - `--role` enum: The role. one of ADMIN|MEMBER|VIEWER
 - `--address-json` object: The postal address. the whole AddressInput (must hold street, city): JSON, @file or - for stdin
 - `--phones` object, a list, required: (required) the phones. a PhoneInput or a list of them (must hold number): JSON, @file or - for stdin (repeat it)
@@ -115,9 +115,11 @@ List users, a page at a time.
 
 - `--offset` int: Skip this many users.
 - `--role` enum: Only this role. one of ADMIN|MEMBER|VIEWER
-- `--since` time: Only users created after this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--since` time: Only users created after this time. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+--limit: the first N items, following the pages; one page without it (default 20). The API's own limit: Most users per page.
 
 Formats: apikeys, env, json, keys, table, yaml.
 
@@ -128,7 +130,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--d
 Set a user's API key.
 
 - `--id` string, required: (required) The user's id.
-- `--key-stdin` string, required, read from stdin, a terminal asks for it: (required) The new key.
+- `--key-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required) The new key.
 
 Formats: json, table, yaml.
 

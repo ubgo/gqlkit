@@ -106,8 +106,7 @@
     },
     {
       "name": "team",
-      "summary": "Commands for team",
-      "runs": "team list"
+      "summary": "Commands for team"
     },
     {
       "name": "user",
@@ -367,7 +366,7 @@
           "arg": "tls",
           "type": "TLSInput!",
           "kind": "object",
-          "doc": "the whole TLSInput: JSON, @file or - for stdin",
+          "doc": "the whole TLSInput: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -383,10 +382,11 @@
           "flag": "key-stdin",
           "arg": "tls.key",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         }
       ],
       "filled": [
@@ -426,7 +426,7 @@
           "arg": "at",
           "type": "Time",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -519,7 +519,7 @@
           "arg": "since",
           "type": "Time",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (from the app when left out)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (from the app when left out)"
         },
         {
           "flag": "limit",
@@ -884,7 +884,8 @@
         "style": "cursor",
         "items": "lines",
         "pageSize": 100,
-        "maxItems": 10000
+        "maxItems": 10000,
+        "limit": "the first N items, following the pages; one page without it (default 100)"
       },
       "returns": "LogPage!"
     },
@@ -1453,7 +1454,7 @@
           "arg": "spec",
           "type": "ServiceSpec!",
           "kind": "object",
-          "doc": "the whole ServiceSpec: JSON, @file or - for stdin",
+          "doc": "the whole ServiceSpec: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -1506,7 +1507,7 @@
           "arg": "spec.healthCheck",
           "type": "HealthCheck",
           "kind": "object",
-          "doc": "the whole HealthCheck: JSON, @file or - for stdin",
+          "doc": "the whole HealthCheck: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -1514,7 +1515,8 @@
           "arg": "spec.healthCheck.path",
           "type": "String!",
           "kind": "string",
-          "doc": "(required with another field of healthCheck)"
+          "doc": "(required with another field of spec.healthCheck)",
+          "requiredWhen": "spec.healthCheck"
         },
         {
           "flag": "interval",
@@ -1529,7 +1531,7 @@
           "arg": "spec.healthCheck.tls",
           "type": "TLSInput",
           "kind": "object",
-          "doc": "the whole TLSInput: JSON, @file or - for stdin",
+          "doc": "the whole TLSInput: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -1537,15 +1539,18 @@
           "arg": "spec.healthCheck.tls.cert",
           "type": "String!",
           "kind": "string",
-          "doc": "(required with another field of healthCheck.tls)"
+          "doc": "(required with another field of spec.healthCheck.tls)",
+          "requiredWhen": "spec.healthCheck.tls"
         },
         {
           "flag": "key-stdin",
           "arg": "spec.healthCheck.tls.key",
           "type": "String!",
-          "kind": "string",
-          "doc": "(required with another field of healthCheck.tls)",
-          "secret": true
+          "kind": "bool",
+          "doc": "(required with another field of spec.healthCheck.tls)",
+          "secret": true,
+          "requiredWhen": "spec.healthCheck.tls",
+          "stdin": "string"
         },
         {
           "flag": "labels",
@@ -2119,34 +2124,6 @@
       "returns": "Team"
     },
     {
-      "name": "team list",
-      "kind": "query",
-      "operation": "teams",
-      "summary": "List teams",
-      "flags": [],
-      "runnerFlags": [
-        "output",
-        "json",
-        "jq",
-        "select",
-        "dry-run",
-        "no-headers"
-      ],
-      "output": {
-        "formats": [
-          "json",
-          "table",
-          "yaml"
-        ],
-        "terminal": "table",
-        "columns": [
-          "SLUG",
-          "TITLE"
-        ]
-      },
-      "returns": "[Team!]!"
-    },
-    {
       "name": "unset-variables",
       "kind": "mutation",
       "operation": "unsetVariables",
@@ -2227,7 +2204,7 @@
           "arg": "filter.from",
           "type": "Day!",
           "kind": "date",
-          "doc": "(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)",
+          "doc": "(required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)",
           "required": true
         },
         {
@@ -2235,7 +2212,7 @@
           "arg": "filter.to",
           "type": "Day",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "of-project",

@@ -11,6 +11,7 @@ import (
 func tokenGroup(app *commands.App, code Code) *cobra.Command {
 	group := tokenListCommand(app, code)
 	group.Use, group.Short = "token", "Commands for token"
+	group.Long = "Commands for token\n\nAlone it runs `acme-env token list`."
 	group.AddCommand(
 		tokenCreateCommand(app, code),
 		tokenListCommand(app, code),

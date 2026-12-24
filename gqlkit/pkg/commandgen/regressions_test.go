@@ -214,10 +214,10 @@ func TestRegressionGeneratedCode(t *testing.T) {
 		return text
 	}
 	for name, x := range map[string]struct{ in, has, never string }{
-		"an argument named _ can be given":                 {command("under"), `commands.IntFlag(cmd, "_"`, `(cmd, ""`},
+		"an argument named _ can be given":                 {command("under"), `commands.IntFlag(cmd, "arg"`, `(cmd, ""`},
 		"J82: a choice another value differs from in case": {command("leveled"), `LevelLow, LevelHigh).Without(Level_Low)`, ""},
-		"J45: a secret below one of its own type":          {command("put"), `"next-json", "the whole Step: JSON, @file or - for stdin").Secrets("password")`, `for stdin")` + " "},
-		"J45: through a list of another type":              {command("put"), `it holds a secret (repeat it)").Secrets("step.password")`, ""},
+		"J45: a secret below one of its own type":          {command("put"), `"next-json", "the whole Step: @file or - for stdin, since it can hold a secret").Secrets("password")`, `a secret")` + " "},
+		"J45: through a list of another type":              {command("put"), `it can hold a secret (repeat it)").Secrets("step.password")`, ""},
 		"J45: in a command that does not mark it":          {command("replace"), `SecretFlag(cmd, "password"`, `StringFlag(cmd, "password"`},
 		"J45: in a list of the type":                       {command("replace"), `.Secrets("password")`, ""},
 		"I43: the enums for api graphql":                   {code["mount_gen.go"], `Enums: map[string][]string{ "Level": {"low", "Low", "HIGH"}, }`, ""},

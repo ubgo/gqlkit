@@ -31,7 +31,7 @@ Each command's section names the ones it takes.
 
 Run the echo query
 
-- `--message-stdin` string, required, read from stdin, a terminal asks for it: (required) the message, read from stdin
+- `--message-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required) the message, read from stdin
 
 Formats: json, table, yaml.
 
@@ -158,6 +158,8 @@ List todos
 - `--offset` int: start here (default 0)
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+--limit: the first N items, following the pages; one page without it (default 10)
 
 Formats: json, table, yaml.
 

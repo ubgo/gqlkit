@@ -103,10 +103,11 @@
           "flag": "pin-stdin",
           "arg": "pin",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         },
         {
           "flag": "person",
@@ -172,10 +173,11 @@
           "flag": "pin-stdin",
           "arg": "pin",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         }
       ],
       "runnerFlags": [
@@ -266,7 +268,7 @@
           "arg": "input",
           "type": "ConnectionInput!",
           "kind": "object",
-          "doc": "the whole ConnectionInput: JSON, @file or - for stdin",
+          "doc": "the whole ConnectionInput: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -290,7 +292,7 @@
           "arg": "input.auth",
           "type": "AuthInput!",
           "kind": "object",
-          "doc": "the whole AuthInput: JSON, @file or - for stdin",
+          "doc": "the whole AuthInput: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -305,34 +307,38 @@
           "flag": "pin-stdin",
           "arg": "input.auth.pin",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         },
         {
           "flag": "tls-json",
           "arg": "input.auth.tls",
           "type": "TlsInput",
           "kind": "object",
-          "doc": "the whole TlsInput: JSON, @file or - for stdin",
+          "doc": "the whole TlsInput: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
           "flag": "private-key-stdin",
           "arg": "input.auth.tls.privateKey",
           "type": "String!",
-          "kind": "string",
-          "doc": "Private key of the client certificate. (required with another field of auth.tls)",
-          "secret": true
+          "kind": "bool",
+          "doc": "Private key of the client certificate. (required with another field of input.auth.tls)",
+          "secret": true,
+          "requiredWhen": "input.auth.tls",
+          "stdin": "string"
         },
         {
           "flag": "phrase-stdin",
           "arg": "input.auth.tls.phrase",
           "type": "String",
-          "kind": "string",
+          "kind": "bool",
           "doc": "",
-          "secret": true
+          "secret": true,
+          "stdin": "string"
         },
         {
           "flag": "server-name",
@@ -383,7 +389,7 @@
           "arg": "input",
           "type": "ConnectionInput!",
           "kind": "object",
-          "doc": "the whole ConnectionInput: JSON, @file or - for stdin",
+          "doc": "the whole ConnectionInput: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -407,7 +413,7 @@
           "arg": "input.auth",
           "type": "AuthInput!",
           "kind": "object",
-          "doc": "the whole AuthInput: JSON, @file or - for stdin",
+          "doc": "the whole AuthInput: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -422,34 +428,38 @@
           "flag": "pin-stdin",
           "arg": "input.auth.pin",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         },
         {
           "flag": "tls-json",
           "arg": "input.auth.tls",
           "type": "TlsInput",
           "kind": "object",
-          "doc": "the whole TlsInput: JSON, @file or - for stdin",
+          "doc": "the whole TlsInput: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
           "flag": "private-key-stdin",
           "arg": "input.auth.tls.privateKey",
           "type": "String!",
-          "kind": "string",
-          "doc": "Private key of the client certificate. (required with another field of auth.tls)",
-          "secret": true
+          "kind": "bool",
+          "doc": "Private key of the client certificate. (required with another field of input.auth.tls)",
+          "secret": true,
+          "requiredWhen": "input.auth.tls",
+          "stdin": "string"
         },
         {
           "flag": "phrase-stdin",
           "arg": "input.auth.tls.phrase",
           "type": "String",
-          "kind": "string",
+          "kind": "bool",
           "doc": "",
-          "secret": true
+          "secret": true,
+          "stdin": "string"
         },
         {
           "flag": "server-name",
@@ -662,10 +672,11 @@
           "flag": "deploy-key-stdin",
           "arg": "deployKey",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         },
         {
           "flag": "limit",
@@ -956,10 +967,11 @@
           "flag": "pin-stdin",
           "arg": "pin",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         }
       ],
       "runnerFlags": [
@@ -1361,7 +1373,7 @@
           "arg": "input",
           "type": "VariableInput!",
           "kind": "object",
-          "doc": "the whole VariableInput: JSON, @file or - for stdin",
+          "doc": "the whole VariableInput: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -1376,10 +1388,11 @@
           "flag": "value-stdin",
           "arg": "input.value",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         },
         {
           "flag": "note",

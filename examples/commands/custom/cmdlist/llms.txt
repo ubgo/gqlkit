@@ -3,7 +3,7 @@
 > Widgets of a workspace
 
 Sign-in, the server address and the app's own flags are described by `widgets --help`; this page cannot know them.
-Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Piped, a command prints JSON, but the format its section names for "without a flag", or what its own code prints where the section names no formats; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
 Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 
 ## Runner flags
@@ -26,7 +26,7 @@ Each command's section names the ones it takes.
 
 ## Commands
 
-### `widgets exec ID -- COMMAND...`
+### `widgets exec ID [flags] -- COMMAND...`
 
 Run a program with a widget's key in WIDGET_KEY
 
@@ -148,7 +148,7 @@ Runner flags: `--output`, `--jq`, `--yes`, `--dry-run`, `--no-headers`.
 Set the key a widget signs its reports with.
 
 - `ID` or `--id` string: (required: the word ID or this flag)
-- `--key-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--key-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
 
 Formats: json, table, yaml.
 

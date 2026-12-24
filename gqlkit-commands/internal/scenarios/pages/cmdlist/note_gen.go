@@ -11,6 +11,7 @@ import (
 func noteGroup(app *commands.App, code Code) *cobra.Command {
 	group := noteListCommand(app, code)
 	group.Use, group.Short = "note", "Commands for note"
+	group.Long = "Commands for note\n\nAlone it runs `pages note list`."
 	group.AddCommand(
 		noteListCommand(app, code),
 	)
@@ -27,11 +28,11 @@ var NoteListOp = &commands.Operation[NoteListVars, NoteListResult]{
 func noteListCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "List notes", Args: commands.Words(0)}
 	fromJSONFlag := commands.JSONFlag(cmd, "from-json", "the whole EventFilter: JSON, @file or - for stdin")
-	fromAfterFlag := commands.TimeFlag(cmd, "from-after", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
-	fromBeforeFlag := commands.TimeFlag(cmd, "from-before", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	fromAfterFlag := commands.TimeFlag(cmd, "from-after", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
+	fromBeforeFlag := commands.TimeFlag(cmd, "from-before", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	toJSONFlag := commands.JSONFlag(cmd, "to-json", "the whole EventFilter: JSON, @file or - for stdin")
-	toAfterFlag := commands.TimeFlag(cmd, "to-after", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
-	toBeforeFlag := commands.TimeFlag(cmd, "to-before", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	toAfterFlag := commands.TimeFlag(cmd, "to-after", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
+	toBeforeFlag := commands.TimeFlag(cmd, "to-before", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	firstFlag := commands.IntFlag(cmd, "first", "")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,

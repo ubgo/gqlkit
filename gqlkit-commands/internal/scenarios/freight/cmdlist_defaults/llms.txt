@@ -39,7 +39,7 @@ Each command's section names the ones it takes.
 
 Run the archive mutation
 
-- `--before` date, required: (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--before` date, required: (required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--older-than-days` int: (default 30)
 
 May ask before it runs; pass --yes without a terminal (else exit 10).
@@ -63,7 +63,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 Set a broker pin
 
 - `--id` string, required: (required)
-- `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--pin-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
 
 Formats: json, table, yaml.
 
@@ -169,7 +169,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 Rotate a carrier key
 
 - `--carrier` enum, required: (required) one of FASTCO|SLOWCO|AIRCO|SEACO
-- `--key-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--key-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
 
 Formats: json, table, yaml.
 
@@ -201,7 +201,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 Create a shipment
 
-- `--input-json` object: the whole ShipmentInput: JSON, @file or - for stdin
+- `--input-json` object: the whole ShipmentInput: @file or - for stdin, since it can hold a secret
 - `--input-reference` string, required: (required)
 - `--input-from-json` object: the whole AddressInput: JSON, @file or - for stdin
 - `--input-from-name` string, required: (required)
@@ -218,7 +218,7 @@ Create a shipment
 - `--input-hazards` enum, a list: of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)
 - `--input-grid` json: the whole list as JSON, @file or - for stdin
 - `--input-serials` json: the whole list as JSON, @file or - for stdin
-- `--input-api-key-stdin` string, read from stdin, a terminal asks for it
+- `--input-api-key-stdin` switch, reads a string from stdin
 - `--input-notes` json: JSON, @file or - for stdin
 
 Formats: json, table, yaml.

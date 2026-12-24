@@ -286,7 +286,7 @@
           "arg": "input",
           "type": "BranchInput!",
           "kind": "object",
-          "doc": "The branch. the whole BranchInput: JSON, @file or - for stdin",
+          "doc": "The branch. the whole BranchInput: @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
@@ -308,10 +308,11 @@
           "flag": "admin-token-stdin",
           "arg": "input.adminToken",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required) The admin token (secret).",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         },
         {
           "flag": "shelves",
@@ -539,7 +540,7 @@
           "arg": "since",
           "type": "DateTime",
           "kind": "time",
-          "doc": "Only loans since this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "Only loans since this time. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -571,7 +572,8 @@
         "style": "offset",
         "items": "items",
         "pageSize": 100,
-        "maxItems": 10000
+        "maxItems": 10000,
+        "limit": "the first N items, following the pages. The API's own limit: Page size."
       },
       "returns": "LoanPage!"
     },
@@ -602,7 +604,7 @@
           "arg": "until",
           "type": "Date!",
           "kind": "date",
-          "doc": "(required) The new due day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)",
+          "doc": "(required) The new due day. a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)",
           "required": true
         }
       ],
@@ -788,10 +790,11 @@
           "flag": "phrase-stdin",
           "arg": "phrase",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required) The first phrase.",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         },
         {
           "flag": "role",

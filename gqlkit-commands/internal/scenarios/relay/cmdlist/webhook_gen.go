@@ -11,6 +11,7 @@ import (
 func webhookGroup(app *commands.App, code Code) *cobra.Command {
 	group := webhookListCommand(app, code)
 	group.Use, group.Short = "webhook", "Commands for webhook"
+	group.Long = "Commands for webhook\n\nAlone it runs `relay webhook list`."
 	group.AddCommand(
 		webhookCreateCommand(app, code),
 		webhookDeleteCommand(app, code),

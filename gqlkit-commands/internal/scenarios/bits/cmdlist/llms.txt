@@ -29,7 +29,7 @@ Run the act mutation
 - `--id` string
 - `--n` int: (default 5)
 - `--level` enum: one of LOW|HIGH (default HIGH)
-- `--at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--at` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--tags` string, a list: (repeat it)
 - `--loose` string
 
@@ -46,7 +46,7 @@ Run the act mutation
 - `--id` string
 - `--n` int: (default 5)
 - `--level` enum: one of LOW|HIGH (default HIGH)
-- `--at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--at` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--tags` string, a list: (repeat it)
 - `--loose` string
 
@@ -85,13 +85,13 @@ Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
 Run the echo query
 
 - `--mode` string: one of Merge|replace
-- `--at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
-- `--on` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--at` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+- `--on` date: a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--kind` enum: one of BIG|small|Small
 - `--kinds` enum, a list: of BIG|small|Small (repeat it, or split at commas)
 - `--tags` string, a list: (repeat it)
 - `--ns` int, a list: (repeat it)
-- `--times` time, a list: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+- `--times` time, a list: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
 - `--n` int
 - `--price` float
 
@@ -218,6 +218,27 @@ List shops
 - `--zips` string, a list: (repeat it)
 - `--place-json` object: the whole Place: JSON, @file or - for stdin
 - `--place-zip` string
+- `--note` string
+- `--loose` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `bits sound`
+
+Show the sound
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `bits under`
+
+Run the under query
+
+- `--arg-json` object: the whole Place: JSON, @file or - for stdin
+- `--zip` string
 - `--note` string
 - `--loose` string
 

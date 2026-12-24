@@ -11,6 +11,7 @@ import (
 func reviewGroup(app *commands.App, code Code) *cobra.Command {
 	group := reviewListCommand(app, code)
 	group.Use, group.Short = "review", "Commands for review"
+	group.Long = "Commands for review\n\nAlone it runs `shop review list`."
 	group.AddCommand(
 		reviewListCommand(app, code),
 	)

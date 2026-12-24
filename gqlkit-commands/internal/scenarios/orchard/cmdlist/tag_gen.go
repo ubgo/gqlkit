@@ -11,6 +11,7 @@ import (
 func tagGroup(app *commands.App, code Code) *cobra.Command {
 	group := tagListCommand(app, code)
 	group.Use, group.Short = "tag", "Commands for tag"
+	group.Long = "Commands for tag\n\nAlone it runs `orchard tag list`."
 	group.AddCommand(
 		tagListCommand(app, code),
 	)

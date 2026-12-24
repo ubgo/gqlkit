@@ -11,6 +11,7 @@ import (
 func credentialGroup(app *commands.App, code Code) *cobra.Command {
 	group := credentialListCommand(app, code)
 	group.Use, group.Short = "credential", "Commands for credential"
+	group.Long = "Commands for credential\n\nAlone it runs `obs credential list`."
 	group.AddCommand(
 		credentialCreateCommand(app, code),
 		credentialListCommand(app, code),
@@ -39,7 +40,7 @@ var CredentialCreateOp = &commands.Operation[CredentialCreateVars, CredentialCre
 func credentialCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "create LABEL", Short: "Create a credential.", Args: commands.Words(1)}
 	labelFlag := commands.StringFlag(cmd, "label", "(required: the word LABEL or this flag)")
-	expiresAtFlag := commands.TimeFlag(cmd, "expires-at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	expiresAtFlag := commands.TimeFlag(cmd, "expires-at", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{

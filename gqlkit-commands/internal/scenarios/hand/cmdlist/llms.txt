@@ -34,7 +34,7 @@ Each command's section names the ones it takes.
 - `hand port`: Commands for port
 - `hand project`: Commands for project
 - `hand service`: Commands for service; alone it runs `hand service list`
-- `hand team`: Commands for team; alone it runs `hand team list`
+- `hand team`: Commands for team
 - `hand user`: Commands for user; alone it runs `hand user list`
 - `hand variable`: Commands for variable; alone it runs `hand variable list`
 
@@ -98,9 +98,9 @@ Runner flags: `--output`, `--json`, `--jq`, `--cli-dry-run`.
 Set a certificate
 
 - `--project-id` string: (from the app when left out)
-- `--tls-json` object: the whole TLSInput: JSON, @file or - for stdin
+- `--tls-json` object: the whole TLSInput: @file or - for stdin, since it can hold a secret
 - `--cert` string, required: (required) a file, or - for stdin
-- `--key-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--key-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
 
 Formats: json, table, yaml.
 
@@ -111,7 +111,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 Close an incident
 
 - `--id` string, required: (required)
-- `--at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--at` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -135,7 +135,7 @@ List deploys
 
 - `--project-id` string: (from the app when left out)
 - `--service` string
-- `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (from the app when left out)
+- `--since` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (from the app when left out)
 - `--limit` int: (default 5)
 
 Formats: json, table, yaml.
@@ -216,6 +216,8 @@ List logs
 - `--grep` string
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+--limit: the first N items, following the pages; one page without it (default 100)
 
 Formats: json, table, yaml.
 
@@ -366,18 +368,18 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 Create a service
 
 - `--project-id` string: (from the app when left out)
-- `--spec-json` object: the whole ServiceSpec: JSON, @file or - for stdin
+- `--spec-json` object: the whole ServiceSpec: @file or - for stdin, since it can hold a secret
 - `--name` string, required: (required)
 - `--env` enum, required: (required) one of DEV|STAG|PROD
 - `--image` string, required: (required)
 - `--replicas` int: (default 1)
 - `--ports` object, a list: a PortInput or a list of them (must hold container): JSON, @file or - for stdin (repeat it)
-- `--health-check-json` object: the whole HealthCheck: JSON, @file or - for stdin
-- `--path` string: (required with another field of healthCheck)
+- `--health-check-json` object: the whole HealthCheck: @file or - for stdin, since it can hold a secret
+- `--path` string: (required with another field of spec.healthCheck)
 - `--interval` string: (default 10s)
-- `--tls-json` object: the whole TLSInput: JSON, @file or - for stdin
-- `--cert` string: (required with another field of healthCheck.tls)
-- `--key-stdin` string, read from stdin, a terminal asks for it: (required with another field of healthCheck.tls)
+- `--tls-json` object: the whole TLSInput: @file or - for stdin, since it can hold a secret
+- `--cert` string: (required with another field of spec.healthCheck.tls)
+- `--key-stdin` switch, reads a string from stdin: (required with another field of spec.healthCheck.tls)
 - `--labels` json: JSON, @file or - for stdin
 - `--cpu` float
 - `--matrix` json: the whole list as JSON, @file or - for stdin
@@ -493,14 +495,6 @@ Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
 
-### `hand team list`
-
-List teams
-
-Formats: json, table, yaml.
-
-Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
-
 ### `hand unset-variables KEYS...`
 
 Unset variables
@@ -518,8 +512,8 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 List usage results
 
 - `--filter-json` object: the whole UsageFilter: JSON, @file or - for stdin
-- `--from` date, required: (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
-- `--to` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--from` date, required: (required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+- `--to` date: a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 - `--of-project` string
 - `--page` int: start at this page (default 1)
 - `--per-page` int: the page size (default 50)

@@ -1,0 +1,204 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+
+## acme
+The acme app
+Available Commands:
+  api  Call the API directly
+  describe  Describe the commands for programs and agents
+  echo  Run the echo query
+  fail  Always fails: resolves to null and adds a GraphQL error carrying extensions.code.
+  ping  Run the ping query
+  request-header Echoes the named HTTP request header (case-insensitive), or null when the request did not send it.
+  search  List search results
+  server-info  Run the server info query
+  sum  Run the sum query
+  todo  Commands for todo
+  user  Commands for user
+  --host string  server URL
+
+## acme api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## acme api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output
+
+## acme describe
+Describe the commands for programs and agents
+  acme describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## acme echo
+Run the echo query
+  --message-stdin  (required) the message, read from stdin (secret: read from stdin)
+  + --dry-run --jq --json --output
+
+## acme fail
+Always fails: resolves to null and adds a GraphQL error carrying
+extensions.code. Batch it beside a good field to see partial data.
+Defaults: message "fail called", code "MOCK_FAILURE".
+  --code string
+  --message string
+  + --dry-run --jq --json --output
+
+## acme ping
+Run the ping query
+  + --dry-run --jq --json --output
+
+## acme request-header
+Echoes the named HTTP request header (case-insensitive), or null when the
+request did not send it. requestHeader(name: "Authorization") shows the
+auth header a client sent.
+  acme request-header NAME [flags]
+  --name string  (required: the word NAME or this flag)
+  + --dry-run --jq --json --output
+
+## acme search
+List search results
+  acme search TERM [flags]
+  --term string  (required: the word TERM or this flag)
+  + --dry-run --jq --json --no-headers --output --select
+
+## acme server-info
+Run the server info query
+  + --dry-run --jq --json --output
+
+## acme sum
+Run the sum query
+  acme sum A B [flags]
+  --a int  (required: the word A or this flag)
+  --b int  (required: the word B or this flag)
+  + --dry-run --jq --json --output
+
+## acme todo
+Commands for todo
+Alone it runs `acme todo list`.
+Available Commands:
+  complete-all Complete all todos
+  create  Create a todo
+  delete  Delete a todo
+  get  Get a todo
+  list  List todos
+  page  List todos
+  stats  Count open and done todos
+  update  Update a todo
+  --all  follow every page
+  --filter-json json  the whole TodoFilter: JSON, @file or - for stdin
+  --has-tag string
+  --limit int  the first N items, following the pages; one page without it (default 10)
+  --min-priority int
+  --offset int  start here (default 0)
+  --open  only todos not done. sends the opposite of filter.done
+  --pagination-json json  the whole PaginationInput: JSON, @file or - for stdin
+  --text-contains string
+  + --dry-run --jq --json --no-headers --output --select
+
+## acme todo complete-all
+Complete all todos
+  -y, --yes  answer yes to confirmations
+  + --dry-run --jq --json --output
+
+## acme todo create
+Create a todo
+  --input-json json  the whole NewTodo: JSON, @file or - for stdin
+  --priority int
+  --tags string  (repeat it, or split at commas)
+  --text string  (required)
+  --user-id string  (required)
+  + --dry-run --jq --json --no-headers --output --select
+
+## acme todo delete
+Delete a todo
+  acme todo delete ID [flags]
+  -y, --yes  answer yes to confirmations
+  + --dry-run --id --jq --json --output
+
+## acme todo get
+Get a todo
+  acme todo get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select
+
+## acme todo list
+List todos
+  --all  follow every page
+  --filter-json json  the whole TodoFilter: JSON, @file or - for stdin
+  --has-tag string
+  --limit int  the first N items, following the pages; one page without it (default 10)
+  --min-priority int
+  --offset int  start here (default 0)
+  --open  only todos not done. sends the opposite of filter.done
+  --pagination-json json  the whole PaginationInput: JSON, @file or - for stdin
+  --text-contains string
+  + --dry-run --jq --json --no-headers --output --select
+
+## acme todo page
+List todos
+  --done
+  --filter-json json  the whole TodoFilter: JSON, @file or - for stdin
+  --has-tag string
+  --limit int  (default 10)
+  --min-priority int
+  --offset int  (default 0)
+  --pagination-json json  the whole PaginationInput: JSON, @file or - for stdin
+  --text-contains string
+  + --dry-run --jq --json --no-headers --output --select
+
+## acme todo stats
+Count open and done todos
+  --by-user  count per user
+  + --dry-run --jq --json --no-headers --output
+
+## acme todo update
+Update a todo
+  acme todo update ID [flags]
+  --done
+  --input-json json  the whole UpdateTodoInput: JSON, @file or - for stdin
+  --priority int
+  --tags string  (repeat it, or split at commas)
+  --text-file file  the new text, read from a file. a file, or - for stdin
+  + --dry-run --id --jq --json --no-headers --output --select
+
+## acme user
+Commands for user
+Alone it runs `acme user list`.
+Available Commands:
+  get  Get a user
+  list  List users
+  upsert  Upsert a user
+  + --dry-run --jq --json --no-headers --output --select
+
+## acme user get
+Get a user
+  acme user get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select
+
+## acme user list
+List users
+  + --dry-run --jq --json --no-headers --output --select
+
+## acme user upsert
+Upsert a user
+  --email string
+  --id string
+  -n, --name string  (required)
+  --role string  one of ADMIN|USER|GUEST (default GUEST)
+  + --dry-run --jq --json --no-headers --output --select
+
+# On many pages
+  --dry-run  print the request and send nothing
+  --id string  (required: the word ID or this flag)
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  -o, --output string  output format: json, table, yaml

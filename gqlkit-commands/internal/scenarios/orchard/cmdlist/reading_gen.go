@@ -11,6 +11,7 @@ import (
 func readingGroup(app *commands.App, code Code) *cobra.Command {
 	group := readingListCommand(app, code)
 	group.Use, group.Short = "reading", "Commands for reading"
+	group.Long = "Commands for reading\n\nAlone it runs `orchard reading list`."
 	group.AddCommand(
 		readingListCommand(app, code),
 	)

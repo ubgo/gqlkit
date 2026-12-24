@@ -16,7 +16,7 @@ type ExecInput struct {
 }
 
 func execCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "exec ID -- COMMAND...", Short: "Run a program with a widget's key in WIDGET_KEY", Args: commands.WordsThenCommand(1)}
+	cmd := &cobra.Command{Use: "exec ID [flags] -- COMMAND...", Short: "Run a program with a widget's key in WIDGET_KEY", Args: commands.WordsThenCommand(1)}
 	idFlag := commands.StringFlag(nil, "ID", "")
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {
 		var in ExecInput

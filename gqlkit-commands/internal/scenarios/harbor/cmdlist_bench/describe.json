@@ -381,7 +381,8 @@
       "paging": {
         "style": "offset",
         "pageSize": 100,
-        "maxItems": 2
+        "maxItems": 2,
+        "limit": "the first N items, following the pages; one page without it (default 20)"
       },
       "returns": "[Berth!]!"
     },
@@ -404,7 +405,7 @@
           "arg": "expiresAt",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -598,7 +599,7 @@
           "arg": "until",
           "type": "Date!",
           "kind": "date",
-          "doc": "(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)",
+          "doc": "(required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)",
           "required": true
         }
       ],
@@ -1325,10 +1326,11 @@
           "flag": "pin-stdin",
           "arg": "pin",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         }
       ],
       "runnerFlags": [
@@ -1911,14 +1913,14 @@
           "arg": "since",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "day",
           "arg": "day",
           "type": "Date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -2040,7 +2042,7 @@
           "arg": "input.builtOn",
           "type": "Date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "tags",
@@ -2301,7 +2303,7 @@
           "arg": "at",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (from the app when left out)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (from the app when left out)"
         }
       ],
       "filled": [
@@ -2505,7 +2507,7 @@
           "arg": "filter.after",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "state",
@@ -2596,14 +2598,14 @@
           "arg": "at",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "days",
           "arg": "days",
           "type": "[Date!]",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)",
+          "doc": "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)",
           "repeat": true
         }
       ],

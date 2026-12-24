@@ -1,5 +1,6 @@
 // Package shipped sweeps the examples of the repository as a person gets them:
-// each is built, and its flags are typed in a process of its own.
+// each is built, its help is compared with the kept one, and its flags are typed
+// in a process of its own.
 package shipped
 
 import (
@@ -63,6 +64,17 @@ func TestSweep(t *testing.T) {
 				t.Fatal(bad)
 			}
 			program := x.build(t, dir)
+			if x.name != "acme" { // its own test keeps its help
+				t.Run("help", func(t *testing.T) {
+					harness.CompareHelp(t, x.name+".help.golden", x.name, func(args ...string) harness.Result {
+						out, err := exec.Command(program, args...).Output()
+						if err != nil {
+							t.Fatalf("%v: %v", args, err)
+						}
+						return harness.Result{Stdout: string(out)}
+					})
+				})
+			}
 			(&harness.Sweep{
 				Schema: schema, Kinds: x.kinds, RootFlags: x.rootFlags, Allowed: x.allowed, Unswept: x.unswept,
 				Resolvers: []func(c *harness.Call) any{harness.MadeUp(schema, x.kinds)},

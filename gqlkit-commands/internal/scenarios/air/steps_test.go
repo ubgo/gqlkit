@@ -16,9 +16,9 @@ func airFindings() []h.Step {
 	)
 	return []h.Step{
 		// 11 would tell a caller that the change ran and its data was printed.
-		h.Ln("K7: a lookup answered with data and an error stops the change", "station mute -s north -w net1").Answer(station).Exits(1).Sends(`"station":"north"`).Prints("").Says(`"code":"api_error"`, "slow replica", "(the lookup FindStation failed)"),
-		h.Ln("K7: with the exit of the error's code", "station mute -s north -w net1").Answer(coded).Exits(4).Sends(`"station":"north"`).Prints("").Says("(the lookup FindStation failed)"),
-		h.Ln("K7: a fallback too", "show delete sh1 --yes").Answer(`{"data":{"currentNetwork":{"id":"net1"}},`+slow+`}`).Exits(1).Sends("null").Prints("").Says(`"code":"api_error"`, "(the lookup KeyNetwork failed)"),
+		h.Ln("K7: a lookup answered with data and an error stops the change", "station mute -s north -w net1").Answer(station).Exits(1).Sends(`"station":"north"`).Prints("").Says(`"code":"api_error"`, "slow replica", "(the lookup FindStation failed) (only lookups were sent)"),
+		h.Ln("K7: with the exit of the error's code", "station mute -s north -w net1").Answer(coded).Exits(4).Sends(`"station":"north"`).Prints("").Says("(the lookup FindStation failed) (only lookups were sent)"),
+		h.Ln("K7: a fallback too", "show delete sh1 --yes").Answer(`{"data":{"currentNetwork":{"id":"net1"}},`+slow+`}`).Exits(1).Sends("null").Prints("").Says(`"code":"api_error"`, "(the lookup KeyNetwork failed) (only lookups were sent)"),
 		h.Ln("K7: beside the change's own answer it is partial", "station mute --station-id st_9").Answer(`{"data":{"setMuted":true},`+slow+`}`).Exits(11).Sends(`"stationId":"st_9"`).Prints("true\n").Says(`"code":"partial"`, "(the change had run)").Never(missing),
 		h.Ln("K9: an age is shown as it is typed", "").Exits(2).Sends().Says("7d (a week ago)", "+2h (in two hours)").Never("7d ago", "+7d ahead").Each(
 			h.V(`show list --since "7d ago"`), h.V(`episode schedule -s north --show-id s --day "+7d ahead" --start 20:00`), h.V("station mute -s south --until soon")),

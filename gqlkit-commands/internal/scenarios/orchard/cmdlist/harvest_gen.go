@@ -11,6 +11,7 @@ import (
 func harvestGroup(app *commands.App, code Code) *cobra.Command {
 	group := harvestListCommand(app, code)
 	group.Use, group.Short = "harvest", "Commands for harvest"
+	group.Long = "Commands for harvest\n\nAlone it runs `orchard harvest list`."
 	group.AddCommand(
 		harvestDeleteCommand(app, code),
 		harvestListCommand(app, code),

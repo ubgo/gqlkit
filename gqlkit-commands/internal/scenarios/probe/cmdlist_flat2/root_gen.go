@@ -156,7 +156,7 @@ func defCommand(app *commands.App, _ Code) *cobra.Command {
 	bFlag := commands.BoolFlag(cmd, "b", "(default true)")
 	eFlag := commands.EnumFlag(cmd, "e", "one of RED|GREEN|BLUE|deep_blue (default RED)", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue)
 	ssFlag := commands.Repeat(commands.StringFlag(cmd, "ss", "(repeat it; default [\"a\",\"b\"])"))
-	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (default 2026-01-01T00:00:00Z)")
+	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (default 2026-01-01T00:00:00Z)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -308,8 +308,8 @@ func findCommand(app *commands.App, _ Code) *cobra.Command {
 	filterFFlag := commands.FloatFlag(cmd, "filter-f", "")
 	filterBFlag := commands.BoolFlag(cmd, "filter-b", "")
 	filterEFlag := commands.EnumFlag(cmd, "filter-e", "one of RED|GREEN|BLUE|deep_blue", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue)
-	filterTFlag := commands.TimeFlag(cmd, "filter-t", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
-	filterDFlag := commands.DateFlag(cmd, "filter-d", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	filterTFlag := commands.TimeFlag(cmd, "filter-t", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
+	filterDFlag := commands.DateFlag(cmd, "filter-d", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	filterBigFlag := commands.WholeFlag(cmd, "filter-big", "")
 	filterDecFlag := commands.FloatFlag(cmd, "filter-dec", "")
 	filterJFlag := commands.JSONFlag(cmd, "filter-j", "JSON, @file or - for stdin")
@@ -321,18 +321,18 @@ func findCommand(app *commands.App, _ Code) *cobra.Command {
 	filterBbFlag := commands.Repeat(commands.BoolFlag(cmd, "filter-bb", "(repeat it)"))
 	filterEeFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "filter-ee", "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue))
 	filterIdsFlag := commands.Repeat(commands.IDFlag(cmd, "filter-ids", "(repeat it)"))
-	filterTtFlag := commands.Repeat(commands.TimeFlag(cmd, "filter-tt", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"))
-	filterDdFlag := commands.Repeat(commands.DateFlag(cmd, "filter-dd", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"))
+	filterTtFlag := commands.Repeat(commands.TimeFlag(cmd, "filter-tt", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)"))
+	filterDdFlag := commands.Repeat(commands.DateFlag(cmd, "filter-dd", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)"))
 	filterBigsFlag := commands.Repeat(commands.WholeFlag(cmd, "filter-bigs", "(repeat it)"))
 	filterJjFlag := commands.JSONFlag(cmd, "filter-jj", "the whole list as JSON, @file or - for stdin")
 	filterGridFlag := commands.JSONFlag(cmd, "filter-grid", "the whole list as JSON, @file or - for stdin")
 	filterSgridFlag := commands.JSONFlag(cmd, "filter-sgrid", "the whole list as JSON, @file or - for stdin")
 	filterEgridFlag := commands.JSONFlag(cmd, "filter-egrid", "the whole list as JSON, @file or - for stdin")
 	filterSizeJSONFlag := commands.JSONFlag(cmd, "filter-size-json", "the whole Size: JSON, @file or - for stdin")
-	filterSizeWFlag := commands.IntFlag(cmd, "filter-size-w", "(required with another field of size)")
+	filterSizeWFlag := commands.IntFlag(cmd, "filter-size-w", "(required with another field of filter.size)")
 	filterSizeHFlag := commands.IntFlag(cmd, "filter-size-h", "")
 	filterSizeUnitFlag := commands.StringFlag(cmd, "filter-size-unit", "(default cm)")
-	filterSizeAtFlag := commands.TimeFlag(cmd, "filter-size-at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	filterSizeAtFlag := commands.TimeFlag(cmd, "filter-size-at", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	filterSizesFlag := commands.JSONListFlag(cmd, "filter-sizes", "a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)")
 	filterNextJSONFlag := commands.JSONFlag(cmd, "filter-next-json", "the whole Thing: JSON, @file or - for stdin")
 	filterNextSFlag := commands.StringFlag(cmd, "filter-next-s", "")
@@ -342,8 +342,8 @@ func findCommand(app *commands.App, _ Code) *cobra.Command {
 	filterNextFFlag := commands.FloatFlag(cmd, "filter-next-f", "")
 	filterNextBFlag := commands.BoolFlag(cmd, "filter-next-b", "")
 	filterNextEFlag := commands.EnumFlag(cmd, "filter-next-e", "one of RED|GREEN|BLUE|deep_blue", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue)
-	filterNextTFlag := commands.TimeFlag(cmd, "filter-next-t", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
-	filterNextDFlag := commands.DateFlag(cmd, "filter-next-d", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	filterNextTFlag := commands.TimeFlag(cmd, "filter-next-t", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
+	filterNextDFlag := commands.DateFlag(cmd, "filter-next-d", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	filterNextBigFlag := commands.WholeFlag(cmd, "filter-next-big", "")
 	filterNextDecFlag := commands.FloatFlag(cmd, "filter-next-dec", "")
 	filterNextJFlag := commands.JSONFlag(cmd, "filter-next-j", "JSON, @file or - for stdin")
@@ -355,8 +355,8 @@ func findCommand(app *commands.App, _ Code) *cobra.Command {
 	filterNextBbFlag := commands.Repeat(commands.BoolFlag(cmd, "filter-next-bb", "(repeat it)"))
 	filterNextEeFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "filter-next-ee", "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue))
 	filterNextIdsFlag := commands.Repeat(commands.IDFlag(cmd, "filter-next-ids", "(repeat it)"))
-	filterNextTtFlag := commands.Repeat(commands.TimeFlag(cmd, "filter-next-tt", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"))
-	filterNextDdFlag := commands.Repeat(commands.DateFlag(cmd, "filter-next-dd", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"))
+	filterNextTtFlag := commands.Repeat(commands.TimeFlag(cmd, "filter-next-tt", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)"))
+	filterNextDdFlag := commands.Repeat(commands.DateFlag(cmd, "filter-next-dd", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)"))
 	filterNextBigsFlag := commands.Repeat(commands.WholeFlag(cmd, "filter-next-bigs", "(repeat it)"))
 	filterNextJjFlag := commands.JSONFlag(cmd, "filter-next-jj", "the whole list as JSON, @file or - for stdin")
 	filterNextGridFlag := commands.JSONFlag(cmd, "filter-next-grid", "the whole list as JSON, @file or - for stdin")
@@ -632,7 +632,7 @@ func hdefCommand(app *commands.App, _ Code) *cobra.Command {
 	iFlag := commands.IntFlag(cmd, "i", "(default 42)")
 	bFlag := commands.BoolFlag(cmd, "b", "(default true)")
 	ssFlag := commands.Repeat(commands.StringFlag(cmd, "ss", "(repeat it; default [\"p\",\"q\"])"))
-	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (default 2026-02-02T00:00:00Z)")
+	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (default 2026-02-02T00:00:00Z)")
 	eFlag := commands.EnumFlag(cmd, "e", "one of RED|GREEN|BLUE|deep_blue (default BLUE)", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue)
 	fFlag := commands.FloatFlag(cmd, "f", "(default 2.5)")
 	jFlag := commands.JSONFlag(cmd, "j", "JSON, @file or - for stdin (default {\"k\":1})")
@@ -932,7 +932,7 @@ var LoginOp = &commands.Operation[LoginVars, *bool]{
 
 func loginCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "login", Short: "Run the login mutation", Args: commands.Words(0)}
-	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole Login: JSON, @file or - for stdin").Secrets("phrase")
+	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole Login: @file or - for stdin, since it can hold a secret").Secrets("phrase")
 	inputUserFlag := commands.StringFlag(cmd, "input-user", "(required)")
 	inputPhraseFlag := commands.SecretFlag(cmd, "input-phrase", "(required)")
 	pinFlag := commands.SecretFlag(cmd, "pin", "")
@@ -1432,8 +1432,8 @@ func optCommand(app *commands.App, _ Code) *cobra.Command {
 	fFlag := commands.FloatFlag(cmd, "f", "")
 	bFlag := commands.BoolFlag(cmd, "b", "")
 	eFlag := commands.EnumFlag(cmd, "e", "one of RED|GREEN|BLUE|deep_blue", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue)
-	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
-	dFlag := commands.DateFlag(cmd, "d", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
+	dFlag := commands.DateFlag(cmd, "d", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	bigFlag := commands.WholeFlag(cmd, "big", "")
 	decFlag := commands.FloatFlag(cmd, "dec", "")
 	jFlag := commands.JSONFlag(cmd, "j", "JSON, @file or - for stdin")
@@ -1445,8 +1445,8 @@ func optCommand(app *commands.App, _ Code) *cobra.Command {
 	bbFlag := commands.Repeat(commands.BoolFlag(cmd, "bb", "(repeat it)"))
 	eeFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "ee", "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue))
 	idsFlag := commands.Repeat(commands.IDFlag(cmd, "ids", "(repeat it)"))
-	ttFlag := commands.Repeat(commands.TimeFlag(cmd, "tt", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"))
-	ddFlag := commands.Repeat(commands.DateFlag(cmd, "dd", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"))
+	ttFlag := commands.Repeat(commands.TimeFlag(cmd, "tt", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)"))
+	ddFlag := commands.Repeat(commands.DateFlag(cmd, "dd", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)"))
 	bigsFlag := commands.Repeat(commands.WholeFlag(cmd, "bigs", "(repeat it)"))
 	jjFlag := commands.JSONFlag(cmd, "jj", "the whole list as JSON, @file or - for stdin")
 	gridFlag := commands.JSONFlag(cmd, "grid", "the whole list as JSON, @file or - for stdin")
@@ -1659,7 +1659,7 @@ var PosDateOp = &commands.Operation[PosDateVars, *bool]{
 
 func posDateCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "pos-date D", Short: "Run the pos date query", Args: commands.Words(1)}
-	dFlag := commands.DateFlag(cmd, "d", "(required: the word D or this flag) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	dFlag := commands.DateFlag(cmd, "d", "(required: the word D or this flag) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -1829,7 +1829,7 @@ func posInCommand(app *commands.App, _ Code) *cobra.Command {
 	inputWFlag := commands.IntFlag(cmd, "input-w", "(required)")
 	inputHFlag := commands.IntFlag(cmd, "input-h", "")
 	inputUnitFlag := commands.StringFlag(cmd, "input-unit", "(default cm)")
-	inputAtFlag := commands.TimeFlag(cmd, "input-at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	inputAtFlag := commands.TimeFlag(cmd, "input-at", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -2095,7 +2095,7 @@ var PosTimeOp = &commands.Operation[PosTimeVars, *bool]{
 
 func posTimeCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "pos-time T", Short: "Run the pos time query", Args: commands.Words(1)}
-	tFlag := commands.TimeFlag(cmd, "t", "(required: the word T or this flag) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	tFlag := commands.TimeFlag(cmd, "t", "(required: the word T or this flag) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -2143,8 +2143,8 @@ func putCommand(app *commands.App, _ Code) *cobra.Command {
 	inputFFlag := commands.FloatFlag(cmd, "input-f", "")
 	inputBFlag := commands.BoolFlag(cmd, "input-b", "")
 	inputEFlag := commands.EnumFlag(cmd, "input-e", "one of RED|GREEN|BLUE|deep_blue", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue)
-	inputTFlag := commands.TimeFlag(cmd, "input-t", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
-	inputDFlag := commands.DateFlag(cmd, "input-d", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	inputTFlag := commands.TimeFlag(cmd, "input-t", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
+	inputDFlag := commands.DateFlag(cmd, "input-d", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	inputBigFlag := commands.WholeFlag(cmd, "input-big", "")
 	inputDecFlag := commands.FloatFlag(cmd, "input-dec", "")
 	inputJFlag := commands.JSONFlag(cmd, "input-j", "JSON, @file or - for stdin")
@@ -2156,18 +2156,18 @@ func putCommand(app *commands.App, _ Code) *cobra.Command {
 	inputBbFlag := commands.Repeat(commands.BoolFlag(cmd, "input-bb", "(repeat it)"))
 	inputEeFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "input-ee", "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue))
 	inputIdsFlag := commands.Repeat(commands.IDFlag(cmd, "input-ids", "(repeat it)"))
-	inputTtFlag := commands.Repeat(commands.TimeFlag(cmd, "input-tt", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"))
-	inputDdFlag := commands.Repeat(commands.DateFlag(cmd, "input-dd", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"))
+	inputTtFlag := commands.Repeat(commands.TimeFlag(cmd, "input-tt", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)"))
+	inputDdFlag := commands.Repeat(commands.DateFlag(cmd, "input-dd", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)"))
 	inputBigsFlag := commands.Repeat(commands.WholeFlag(cmd, "input-bigs", "(repeat it)"))
 	inputJjFlag := commands.JSONFlag(cmd, "input-jj", "the whole list as JSON, @file or - for stdin")
 	inputGridFlag := commands.JSONFlag(cmd, "input-grid", "the whole list as JSON, @file or - for stdin")
 	inputSgridFlag := commands.JSONFlag(cmd, "input-sgrid", "the whole list as JSON, @file or - for stdin")
 	inputEgridFlag := commands.JSONFlag(cmd, "input-egrid", "the whole list as JSON, @file or - for stdin")
 	inputSizeJSONFlag := commands.JSONFlag(cmd, "input-size-json", "the whole Size: JSON, @file or - for stdin")
-	inputSizeWFlag := commands.IntFlag(cmd, "input-size-w", "(required with another field of size)")
+	inputSizeWFlag := commands.IntFlag(cmd, "input-size-w", "(required with another field of input.size)")
 	inputSizeHFlag := commands.IntFlag(cmd, "input-size-h", "")
 	inputSizeUnitFlag := commands.StringFlag(cmd, "input-size-unit", "(default cm)")
-	inputSizeAtFlag := commands.TimeFlag(cmd, "input-size-at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	inputSizeAtFlag := commands.TimeFlag(cmd, "input-size-at", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	inputSizesFlag := commands.JSONListFlag(cmd, "input-sizes", "a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)")
 	inputNextJSONFlag := commands.JSONFlag(cmd, "input-next-json", "the whole Thing: JSON, @file or - for stdin")
 	inputNextSFlag := commands.StringFlag(cmd, "input-next-s", "")
@@ -2177,8 +2177,8 @@ func putCommand(app *commands.App, _ Code) *cobra.Command {
 	inputNextFFlag := commands.FloatFlag(cmd, "input-next-f", "")
 	inputNextBFlag := commands.BoolFlag(cmd, "input-next-b", "")
 	inputNextEFlag := commands.EnumFlag(cmd, "input-next-e", "one of RED|GREEN|BLUE|deep_blue", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue)
-	inputNextTFlag := commands.TimeFlag(cmd, "input-next-t", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
-	inputNextDFlag := commands.DateFlag(cmd, "input-next-d", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	inputNextTFlag := commands.TimeFlag(cmd, "input-next-t", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
+	inputNextDFlag := commands.DateFlag(cmd, "input-next-d", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	inputNextBigFlag := commands.WholeFlag(cmd, "input-next-big", "")
 	inputNextDecFlag := commands.FloatFlag(cmd, "input-next-dec", "")
 	inputNextJFlag := commands.JSONFlag(cmd, "input-next-j", "JSON, @file or - for stdin")
@@ -2190,8 +2190,8 @@ func putCommand(app *commands.App, _ Code) *cobra.Command {
 	inputNextBbFlag := commands.Repeat(commands.BoolFlag(cmd, "input-next-bb", "(repeat it)"))
 	inputNextEeFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "input-next-ee", "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue))
 	inputNextIdsFlag := commands.Repeat(commands.IDFlag(cmd, "input-next-ids", "(repeat it)"))
-	inputNextTtFlag := commands.Repeat(commands.TimeFlag(cmd, "input-next-tt", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"))
-	inputNextDdFlag := commands.Repeat(commands.DateFlag(cmd, "input-next-dd", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"))
+	inputNextTtFlag := commands.Repeat(commands.TimeFlag(cmd, "input-next-tt", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)"))
+	inputNextDdFlag := commands.Repeat(commands.DateFlag(cmd, "input-next-dd", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)"))
 	inputNextBigsFlag := commands.Repeat(commands.WholeFlag(cmd, "input-next-bigs", "(repeat it)"))
 	inputNextJjFlag := commands.JSONFlag(cmd, "input-next-jj", "the whole list as JSON, @file or - for stdin")
 	inputNextGridFlag := commands.JSONFlag(cmd, "input-next-grid", "the whole list as JSON, @file or - for stdin")
@@ -2536,7 +2536,7 @@ func putOptCommand(app *commands.App, _ Code) *cobra.Command {
 	inputWFlag := commands.IntFlag(cmd, "input-w", "(required with another field of input)")
 	inputHFlag := commands.IntFlag(cmd, "input-h", "")
 	inputUnitFlag := commands.StringFlag(cmd, "input-unit", "(default cm)")
-	inputAtFlag := commands.TimeFlag(cmd, "input-at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	inputAtFlag := commands.TimeFlag(cmd, "input-at", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	inputsFlag := commands.JSONListFlag(cmd, "inputs", "a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -2622,7 +2622,7 @@ func putReqCommand(app *commands.App, _ Code) *cobra.Command {
 	inputSizeWFlag := commands.IntFlag(cmd, "input-size-w", "(required)")
 	inputSizeHFlag := commands.IntFlag(cmd, "input-size-h", "")
 	inputSizeUnitFlag := commands.StringFlag(cmd, "input-size-unit", "(default cm)")
-	inputSizeAtFlag := commands.TimeFlag(cmd, "input-size-at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	inputSizeAtFlag := commands.TimeFlag(cmd, "input-size-at", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	inputTagsFlag := commands.Repeat(commands.StringFlag(cmd, "input-tags", "(required) (repeat it)"))
 	inputNoteFlag := commands.StringFlag(cmd, "input-note", "(default none)")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -2839,7 +2839,7 @@ func reqCommand(app *commands.App, _ Code) *cobra.Command {
 	fFlag := commands.FloatFlag(cmd, "f", "(required)")
 	bFlag := commands.BoolFlag(cmd, "b", "(required)")
 	eFlag := commands.EnumFlag(cmd, "e", "(required) one of RED|GREEN|BLUE|deep_blue", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue)
-	tFlag := commands.TimeFlag(cmd, "t", "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	tFlag := commands.TimeFlag(cmd, "t", "(required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	ssFlag := commands.Repeat(commands.StringFlag(cmd, "ss", "(required) (repeat it)"))
 	iiFlag := commands.Repeat(commands.IntFlag(cmd, "ii", "(required) (repeat it)"))
 	out := app.Output(cmd, commands.OutputSpec{

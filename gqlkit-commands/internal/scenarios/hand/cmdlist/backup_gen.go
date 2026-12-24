@@ -11,6 +11,7 @@ import (
 func backupGroup(app *commands.App, code Code) *cobra.Command {
 	group := backupListCommand(app, code)
 	group.Use, group.Short = "backup", "Commands for backup"
+	group.Long = "Commands for backup\n\nAlone it runs `hand backup list`."
 	group.AddCommand(
 		backupListCommand(app, code),
 		backupRestoreCommand(app, code),

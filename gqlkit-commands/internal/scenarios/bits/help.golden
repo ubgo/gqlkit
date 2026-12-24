@@ -1,0 +1,202 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+
+## bits
+The bits app
+Available Commands:
+  act  Run the act mutation
+  act-on  Run the act mutation
+  api  Call the API directly
+  blobs  List blobs
+  delete-user Delete a user
+  describe  Describe the commands for programs and agents
+  echo  Run the echo query
+  item  Get an item
+  items  List items
+  need  Run the need query
+  ordered  List ordered results
+  paint  Run the paint query
+  places  Run the places query
+  purge  Run the purge mutation
+  run-jobs  Run jobs
+  sheep  Run the sheep query
+  sheet  Run the sheet query
+  shops  List shops
+  sound  Show the sound
+  under  Run the under query
+  wipe  Run the wipe mutation
+
+## bits act
+Run the act mutation
+  --id string
+  --level string  one of LOW|HIGH (default HIGH)
+  --n int  (default 5)
+  --tags string  (repeat it)
+  + --at --dry-run --jq --json --loose --output --yes
+
+## bits act-on
+Run the act mutation
+  --id string
+  --level string  one of LOW|HIGH (default HIGH)
+  --n int  (default 5)
+  --tags string  (repeat it)
+  + --at --dry-run --jq --json --loose --output --yes
+
+## bits api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## bits api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output
+
+## bits blobs
+List blobs
+  + --dry-run --jq --json --output
+
+## bits delete-user
+Delete a user
+  --id string  (required)
+  --role string  one of LOW|HIGH (default LOW)
+  --ticket-id string
+  --ticket-json json  the whole Ticket: JSON, @file or - for stdin
+  + --dry-run --jq --json --note --output --yes
+
+## bits describe
+Describe the commands for programs and agents
+  bits describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## bits echo
+Run the echo query
+  --kind string  one of BIG|small|Small
+  --kinds string  of BIG|small|Small (repeat it, or split at commas)
+  --mode string  one of Merge|replace
+  --n int
+  --ns int  (repeat it)
+  --on time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --price number
+  --tags string  (repeat it)
+  --times time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
+  + --at --dry-run --jq --json --output
+
+## bits item
+Get an item
+  --id string  (required)
+  + --dry-run --jq --json --no-headers --output --select
+
+## bits items
+List items
+  --levels string  of LOW|HIGH (repeat it, or split at commas)
+  --name string  (default all)
+  --o string  one of LOW|HIGH
+  --x string  one of LOW|HIGH
+  + --dry-run --jq --json --no-headers --output --select
+
+## bits need
+Run the need query
+  --place-json json  the whole Place: JSON, @file or - for stdin
+  --zip string
+  + --dry-run --jq --json --loose --note --output
+
+## bits ordered
+List ordered results
+  --by-json json  the whole Order: JSON, @file or - for stdin (default {"down":false,"field":"HIGH"}, which any field flag replaces)
+  --down  (default false, or true once another field of by is given)
+  --field string  one of LOW|HIGH (default HIGH, or LOW once another field of by is given)
+  + --dry-run --jq --json --no-headers --output --select
+
+## bits paint
+Run the paint query
+  --cells json  the whole list as JSON, @file or - for stdin
+  --fine json  the whole list as JSON, @file or - for stdin
+  --grid-json json  the whole Grid: JSON, @file or - for stdin
+  --sizes json  the whole list as JSON, @file or - for stdin
+  --tones json  the whole list as JSON, @file or - for stdin
+  + --dry-run --jq --json --output
+
+## bits places
+Run the places query
+  --places json  a Place or a list of them: JSON, @file or - for stdin (repeat it)
+  + --dry-run --jq --json --output
+
+## bits purge
+Run the purge mutation
+  --levels string  of LOW|HIGH (repeat it, or split at commas)
+  + --dry-run --jq --json --output
+
+## bits run-jobs
+Run jobs
+  + --dry-run --jq --json --output
+
+## bits sheep
+Run the sheep query
+  -o, --cli-output string  output format: json, table, yaml
+  --output string
+  + --dry-run --jq --json
+
+## bits sheet
+Run the sheet query
+  bits sheet ID OUTPUT [flags]
+  -o, --cli-output string  output format: json, table, yaml
+  --id string  (required: the word ID or this flag)
+  --output string  (required: the word OUTPUT or this flag)
+  + --dry-run --jq --json
+
+## bits shops
+List shops
+  --place-json json  the whole Place: JSON, @file or - for stdin
+  --place-zip string
+  --zip string
+  --zips string  (repeat it)
+  + --dry-run --jq --json --loose --note --output
+
+## bits sound
+Show the sound
+  + --dry-run --jq --json --no-headers --output --select
+
+## bits under
+Run the under query
+  --arg-json json  the whole Place: JSON, @file or - for stdin
+  --zip string
+  + --dry-run --jq --json --loose --note --output
+
+## bits wipe
+Run the wipe mutation
+  --days int  (default 0, or 30 once another field of opts is given)
+  --force  (default true, or false once another field of opts is given)
+  --opts-json json  the whole Opts: JSON, @file or - for stdin (default {"days":0,"force":true}, which any field flag replaces)
+  + --dry-run --jq --json --output --yes
+
+# cmdlist_comma: what differs from cmdlist
+# not there: bits act, bits act-on, bits blobs, bits delete-user, bits item, bits items, bits need, bits ordered, bits paint, bits places, bits purge, bits run-jobs, bits sheep, bits sheet, bits shops, bits sound, bits under, bits wipe
+
+## bits echo
+-  --mode string  one of Merge|replace
+-  --ns int  (repeat it)
+-  --tags string  (repeat it)
+-  --times time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
++  --mode string
++  --ns int  (repeat it, or split at commas)
++  --tags string  (repeat it, or split at commas)
++  --times time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
+
+# On many pages
+  --at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --dry-run  print the request and send nothing
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --loose string
+  --no-headers  tables without a header row
+  --note string
+  --select string  GraphQL selection that replaces the default
+  -o, --output string  output format: json, table, yaml
+  -y, --yes  answer yes to confirmations

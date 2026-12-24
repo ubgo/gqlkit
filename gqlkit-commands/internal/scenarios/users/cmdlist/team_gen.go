@@ -11,6 +11,7 @@ import (
 func teamGroup(app *commands.App, code Code) *cobra.Command {
 	group := teamListCommand(app, code)
 	group.Use, group.Short = "team", "Read and delete teams"
+	group.Long = "Read and delete teams\n\nAlone it runs `acme team list`."
 	group.AddCommand(
 		teamDeleteCommand(app, code),
 		teamListCommand(app, code),

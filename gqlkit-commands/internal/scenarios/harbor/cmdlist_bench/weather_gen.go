@@ -25,8 +25,8 @@ var WeatherGetOp = &commands.Operation[WeatherGetVars, WeatherGetResult]{
 
 func weatherGetCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "get", Short: "Get a weather", Args: commands.Words(0)}
-	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
-	daysFlag := commands.RepeatOrCommas(commands.DateFlag(cmd, "days", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)"))
+	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
+	daysFlag := commands.RepeatOrCommas(commands.DateFlag(cmd, "days", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)"))
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{

@@ -11,6 +11,7 @@ import (
 func warehouseGroup(app *commands.App, code Code) *cobra.Command {
 	group := warehouseListCommand(app, code)
 	group.Use, group.Short = "warehouse", "Warehouses"
+	group.Long = "Warehouses\n\nAlone it runs `freight warehouse list`."
 	group.AddCommand(
 		warehouseListCommand(app, code),
 	)

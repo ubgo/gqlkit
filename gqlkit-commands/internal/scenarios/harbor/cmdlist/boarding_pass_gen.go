@@ -11,6 +11,7 @@ import (
 func boardingPassGroup(app *commands.App, code Code) *cobra.Command {
 	group := boardingPassListCommand(app, code)
 	group.Use, group.Short = "boarding-pass", "Commands for boarding-pass"
+	group.Long = "Commands for boarding-pass\n\nAlone it runs `harbor boarding-pass list`."
 	group.AddCommand(
 		boardingPassCreateCommand(app, code),
 		boardingPassListCommand(app, code),
@@ -37,7 +38,7 @@ var BoardingPassCreateOp = &commands.Operation[BoardingPassCreateVars, BoardingP
 func boardingPassCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "create", Short: "Create a boarding pass", Args: commands.Words(0)}
 	nameFlag := commands.StringFlag(cmd, "name", "(required)")
-	expiresAtFlag := commands.TimeFlag(cmd, "expires-at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	expiresAtFlag := commands.TimeFlag(cmd, "expires-at", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{

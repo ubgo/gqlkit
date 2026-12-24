@@ -11,6 +11,7 @@ import (
 func serviceGroup(app *commands.App, code Code) *cobra.Command {
 	group := serviceListCommand(app, code)
 	group.Use, group.Short = "service", "Commands for service"
+	group.Long = "Commands for service\n\nAlone it runs `repro service list`."
 	group.AddCommand(
 		serviceListCommand(app, code),
 	)

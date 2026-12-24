@@ -11,6 +11,7 @@ import (
 func eventGroup(app *commands.App, code Code) *cobra.Command {
 	group := eventListCommand(app, code)
 	group.Use, group.Short = "event", "Commands for event"
+	group.Long = "Commands for event\n\nAlone it runs `pages event list`."
 	group.AddCommand(
 		eventListCommand(app, code),
 	)
@@ -30,8 +31,8 @@ var EventListOp = &commands.Operation[EventListVars, EventListResult]{
 func eventListCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "List events", Args: commands.Words(0)}
 	filterJSONFlag := commands.JSONFlag(cmd, "filter-json", "the whole EventFilter: JSON, @file or - for stdin")
-	filterAfterFlag := commands.TimeFlag(cmd, "filter-after", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
-	beforeFlag := commands.TimeFlag(cmd, "before", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	filterAfterFlag := commands.TimeFlag(cmd, "filter-after", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
+	beforeFlag := commands.TimeFlag(cmd, "before", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	firstFlag := commands.IntFlag(cmd, "first", "the page size")
 	afterFlag := commands.StringFlag(cmd, "after", "start after this cursor")
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")

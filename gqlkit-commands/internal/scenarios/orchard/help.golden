@@ -1,0 +1,384 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+
+## orchard
+The orchard app
+Available Commands:
+  access-key  Commands for access-key
+  api  Call the API directly
+  contract  Commands for contract
+  describe  Describe the commands for programs and agents
+  exec  Run exec
+  grid  The planting grid.
+  harvest  Commands for harvest
+  probe  Run probe
+  reading  Commands for reading
+  report  Run report
+  search  Search everything.
+  sensor  Commands for sensor
+  setting  Commands for setting
+  stats  Statistics of a time span.
+  tag  Commands for tag
+  tree  Commands for tree
+  vault-key  Commands for vault-key
+  whereami  Run whereami
+  worker  Commands for worker
+  --target string  target orchard slug (default "north")
+
+## orchard access-key
+Commands for access-key
+Alone it runs `orchard access-key list`.
+Available Commands:
+  create  Create an access key.
+  list  List the access keys.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## orchard access-key create
+Create an access key. Its token is shown once.
+  --name string  (required)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## orchard access-key list
+List the access keys.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## orchard api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## orchard api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output --show-secrets
+
+## orchard contract
+Commands for contract
+Alone it runs `orchard contract list`.
+Available Commands:
+  get  Get a contract.
+  list  List the contracts.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## orchard contract get
+Get a contract.
+  orchard contract get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --show-secrets
+
+## orchard contract list
+List the contracts.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## orchard describe
+Describe the commands for programs and agents
+  orchard describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## orchard exec
+Run exec
+  orchard exec [flags] -- COMMAND...
+  --orchard-id string  orchard id
+  + --jq --json --no-headers --output
+
+## orchard grid
+The planting grid.
+  + --dry-run --jq --json --orchard-id --output
+
+## orchard harvest
+Commands for harvest
+Alone it runs `orchard harvest list`.
+Available Commands:
+  delete  Delete a harvest.
+  list  List the harvests.
+  move  Move a harvest to another orchard.
+  -o, --output string  output format: count, dump, ids, json, table, tmpl, yaml
+  + --after --all --dry-run --jq --json --limit --no-headers --orchard-id --select
+
+## orchard harvest delete
+Delete a harvest.
+  orchard harvest delete ID [flags]
+  + --dry-run --id --jq --json --output --yes
+
+## orchard harvest list
+List the harvests.
+  -o, --output string  output format: count, dump, ids, json, table, tmpl, yaml
+  + --after --all --dry-run --jq --json --limit --no-headers --orchard-id --select
+
+## orchard harvest move
+Move a harvest to another orchard.
+  orchard harvest move ID [flags]
+  --to-orchard-id string  (from the app when left out)
+  + --dry-run --id --jq --json --no-headers --output --select
+
+## orchard probe
+Run probe
+  orchard probe CASE [HOW] [flags]
+  --key-stdin  read a key from stdin
+  + --dry-run --jq --json --no-headers --output
+
+## orchard reading
+Commands for reading
+Alone it runs `orchard reading list`.
+Available Commands:
+  list  List the readings.
+  -o, --output string  output format: count, dump, ids, json, table, tmpl, yaml
+  --page int  start at this page
+  --per-page int  the page size
+  + --all --dry-run --jq --json --limit --no-headers --orchard-id --select --show-secrets
+
+## orchard reading list
+List the readings.
+  -o, --output string  output format: count, dump, ids, json, table, tmpl, yaml
+  --page int  start at this page
+  --per-page int  the page size
+  + --all --dry-run --jq --json --limit --no-headers --orchard-id --select --show-secrets
+
+## orchard report
+Run report
+  --mode string  what. one of FAST|SLOW
+  --n int  how many
+  --orchard-id string  orchard id
+  + --dry-run --jq --json --no-headers --output --yes
+
+## orchard search
+Search everything.
+  orchard search TEXT [flags]
+  --text string  (required: the word TEXT or this flag)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## orchard sensor
+Commands for sensor
+Alone it runs `orchard sensor list`.
+Available Commands:
+  list  List the sensors.
+  rotate  Set a sensor's key.
+  --offset int  start here
+  -o, --output string  output format: count, dump, ids, json, table, tmpl, yaml
+  + --all --dry-run --jq --json --limit --no-headers --orchard-id --select --show-secrets
+
+## orchard sensor list
+List the sensors.
+  --offset int  start here
+  -o, --output string  output format: count, dump, ids, json, table, tmpl, yaml
+  + --all --dry-run --jq --json --limit --no-headers --orchard-id --select --show-secrets
+
+## orchard sensor rotate
+Set a sensor's key.
+  orchard sensor rotate ID [flags]
+  --key-stdin  (required) (secret: read from stdin)
+  + --dry-run --id --jq --json --no-headers --output --select --show-secrets --yes
+
+## orchard setting
+Commands for setting
+Alone it runs `orchard setting list`.
+Available Commands:
+  export  Export the settings with their values.
+  list  List the settings.
+  set  Set a setting.
+  -o, --output string  output format: dotenv, json, kvjson, kvyaml, plain, shell, table, yaml
+  + --dry-run --jq --json --no-headers --orchard-id --select --show-secrets
+
+## orchard setting export
+Export the settings with their values.
+  -f, --format string  output format: dotenv, json, kvjson, kvyaml, plain, shell, table, yaml
+  -o, --output string  output format: dotenv, json, kvjson, kvyaml, plain, shell, table, yaml
+  + --dry-run --jq --json --no-headers --orchard-id --select --show-secrets
+
+## orchard setting list
+List the settings.
+  -o, --output string  output format: dotenv, json, kvjson, kvyaml, plain, shell, table, yaml
+  + --dry-run --jq --json --no-headers --orchard-id --select --show-secrets
+
+## orchard setting set
+Set a setting.
+  orchard setting set KEY [flags]
+  --key string  (required: the word KEY or this flag)
+  --value-stdin  (required) (secret: read from stdin)
+  + --dry-run --jq --json --no-headers --orchard-id --output --select --show-secrets
+
+## orchard stats
+Statistics of a time span.
+  --from time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --to time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --jq --json --no-headers --orchard-id --output --select
+
+## orchard tag
+Commands for tag
+Alone it runs `orchard tag list`.
+Available Commands:
+  list  List the tags.
+  + --dry-run --jq --json --orchard-id --output
+
+## orchard tag list
+List the tags.
+  + --dry-run --jq --json --orchard-id --output
+
+## orchard tree
+Commands for tree
+Alone it runs `orchard tree list`.
+Available Commands:
+  card  Show a tree with its web address.
+  count  Count the trees.
+  get  Get a tree.
+  list  List the trees.
+  plant  Plant a tree.
+  prune  Prune old trees.
+  remove  Remove a tree.
+  --first int  the page size
+  -o, --output string  output format: count, dump, ids, json, table, tmpl, yaml
+  + --after --all --dry-run --jq --json --limit --no-headers --orchard-id --select --show-secrets --species
+
+## orchard tree card
+Show a tree with its web address.
+  orchard tree card ID [flags]
+  + --dry-run --id --jq --json --no-headers --orchard-id --output
+
+## orchard tree count
+Count the trees.
+  + --dry-run --jq --json --orchard-id --output
+
+## orchard tree get
+Get a tree.
+  orchard tree get ID [flags]
+  + --dry-run --id --jq --json --no-headers --orchard-id --output --select --show-secrets
+
+## orchard tree list
+List the trees.
+  --first int  the page size
+  -o, --output string  output format: count, dump, ids, json, table, tmpl, yaml
+  + --after --all --dry-run --jq --json --limit --no-headers --orchard-id --select --show-secrets --species
+
+## orchard tree plant
+Plant a tree.
+  --address-json json  the whole AddressInput (must hold street): JSON, @file or - for stdin
+  --height-cm int  (default 100)
+  --input-json json  the whole PlantInput: JSON, @file or - for stdin
+  --name string  (required)
+  --orchard-id string  (required)
+  -o, --output string  output format: dump, json, table, yaml
+  --planted-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --price number
+  --species string  (required) one of APPLE|PEAR|PLUM|CHERRY
+  --tags string  (repeat it)
+  + --dry-run --jq --json --no-headers --select --show-secrets
+
+## orchard tree prune
+Prune old trees.
+  --older-than-days int  (default 30)
+  + --dry-run --jq --json --orchard-id --output --species --yes
+
+## orchard tree remove
+Remove a tree.
+  orchard tree remove ID [flags]
+  + --dry-run --id --jq --json --orchard-id --output --yes
+
+## orchard vault-key
+Commands for vault-key
+Alone it runs `orchard vault-key list`.
+Available Commands:
+  get  Get a vault key.
+  list  List the vault keys.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## orchard vault-key get
+Get a vault key.
+  orchard vault-key get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --show-secrets
+
+## orchard vault-key list
+List the vault keys.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## orchard whereami
+Run whereami
+  --orchard-id string  orchard id
+  + --jq --json --no-headers --output
+
+## orchard worker
+Commands for worker
+Available Commands:
+  register  Register a worker.
+
+## orchard worker register
+Register a worker.
+  --address-json json  the whole AddressInput (must hold street): JSON, @file or - for stdin
+  --email string  (required)
+  --input-json json  the whole WorkerInput: JSON, @file or - for stdin
+  --roles string  (repeat it)
+  + --dry-run --jq --json --no-headers --output --select
+
+# cmdlist_renamed: what differs from cmdlist
+# not there: orchard access-key create, orchard contract, orchard contract get, orchard contract list, orchard exec, orchard harvest, orchard harvest delete, orchard harvest list, orchard harvest move, orchard probe, orchard reading, orchard reading list, orchard report, orchard search, orchard sensor, orchard sensor list, orchard sensor rotate, orchard setting, orchard setting export, orchard setting list, orchard setting set, orchard stats, orchard tag, orchard tag list, orchard tree card, orchard tree count, orchard tree get, orchard tree plant, orchard tree prune, orchard tree remove, orchard vault-key, orchard vault-key get, orchard vault-key list, orchard whereami, orchard worker, orchard worker register
+
+## orchard
+-  --target string  target orchard slug (default "north")
++  grid  Commands for grid
+
+## orchard access-key
+-  + --dry-run --jq --json --no-headers --output --select --show-secrets
++  + --dry-run --format --jq --js --no-headers --select --show-secrets
+
+## orchard access-key list
+-  + --dry-run --jq --json --no-headers --output --select --show-secrets
++  + --dry-run --format --jq --js --no-headers --select --show-secrets
+
+## orchard api graphql
+-  + --dry-run --jq --json --no-headers --output --show-secrets
++  + --dry-run --format --jq --js --no-headers --show-secrets
+
+## orchard grid
+-The planting grid.
+-  + --dry-run --jq --json --orchard-id --output
++Commands for grid
++Alone it runs `orchard grid list`.
++Available Commands:
++  list  The planting grid.
++  --orchard-id string  (required)
++  + --dry-run --format --jq --js
+
+## orchard grid list
+The planting grid.
+  --orchard-id string  (required)
+  + --dry-run --format --jq --js
+
+## orchard tree
+-  --first int  the page size
+-  -o, --output string  output format: count, dump, ids, json, table, tmpl, yaml
+-  + --after --all --dry-run --jq --json --limit --no-headers --orchard-id --select --show-secrets --species
++  --after string
++  --first int
++  --orchard-id string  (required)
++  + --dry-run --format --jq --js --no-headers --select --species
+
+## orchard tree list
+-  --first int  the page size
+-  -o, --output string  output format: count, dump, ids, json, table, tmpl, yaml
+-  + --after --all --dry-run --jq --json --limit --no-headers --orchard-id --select --show-secrets --species
++  --after string
++  --first int
++  --orchard-id string  (required)
++  + --dry-run --format --jq --js --no-headers --select --species
+
+# On many pages
+  --after string  start after this cursor
+  --all  follow every page
+  --dry-run  print the request and send nothing
+  --id string  (required: the word ID or this flag)
+  --jq string  jq expression over the answer
+  --js  compact JSON (-F json on one line)
+  --json  compact JSON (-o json on one line)
+  --limit int  the first N items, following the pages
+  --no-headers  tables without a header row
+  --orchard-id string  orchard id (from the app when left out)
+  --select string  GraphQL selection that replaces the default
+  --show-secrets  print secret fields unmasked
+  --species string  one of APPLE|PEAR|PLUM|CHERRY
+  -F, --format string  output format: json, table, yaml
+  -o, --output string  output format: json, table, yaml
+  -y, --yes  answer yes to confirmations

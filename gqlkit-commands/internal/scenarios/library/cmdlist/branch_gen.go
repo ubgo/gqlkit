@@ -11,6 +11,7 @@ import (
 func branchGroup(app *commands.App, code Code) *cobra.Command {
 	group := branchListCommand(app, code)
 	group.Use, group.Short = "branch", "Library branches"
+	group.Long = "Library branches\n\nAlone it runs `lib branch list`."
 	group.AddCommand(
 		branchCreateCommand(app, code),
 		branchDeleteCommand(app, code),
@@ -32,7 +33,7 @@ var BranchCreateOp = &commands.Operation[BranchCreateVars, BranchCreateResult]{
 
 func branchCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "create", Short: "Create a branch.", Args: commands.Words(0)}
-	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "The branch. the whole BranchInput: JSON, @file or - for stdin").Secrets("adminToken")
+	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "The branch. the whole BranchInput: @file or - for stdin, since it can hold a secret").Secrets("adminToken")
 	nameFlag := commands.StringFlag(cmd, "name", "(required) The branch's name.")
 	opensFlag := commands.StringFlag(cmd, "opens", "Opening time of day (HH:MM).")
 	adminTokenFlag := commands.SecretFlag(cmd, "admin-token", "(required) The admin token (secret).")

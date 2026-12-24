@@ -11,6 +11,7 @@ import (
 func plantGroup(app *commands.App, code Code) *cobra.Command {
 	group := plantListCommand(app, code)
 	group.Use, group.Short = "plant", "Commands for plant"
+	group.Long = "Commands for plant\n\nAlone it runs `sprout plant list`."
 	group.AddCommand(
 		plantCountCommand(app, code),
 		plantCreateCommand(app, code),
@@ -69,8 +70,8 @@ func plantCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	heightFlag := commands.FloatFlag(cmd, "height", "")
 	priceFlag := commands.StringFlag(cmd, "price", "")
 	countFlag := commands.WholeFlag(cmd, "count", "")
-	plantedAtFlag := commands.TimeFlag(cmd, "planted-at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
-	harvestOnFlag := commands.DateFlag(cmd, "harvest-on", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	plantedAtFlag := commands.TimeFlag(cmd, "planted-at", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
+	harvestOnFlag := commands.DateFlag(cmd, "harvest-on", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	labelsFlag := commands.Repeat(commands.StringFlag(cmd, "labels", "(repeat it)"))
 	metaFlag := commands.JSONFlag(cmd, "meta", "JSON, @file or - for stdin")
 	bedIDFlag := commands.IDFlag(cmd, "bed-id", "")

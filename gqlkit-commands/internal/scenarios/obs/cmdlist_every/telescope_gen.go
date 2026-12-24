@@ -11,6 +11,7 @@ import (
 func telescopeGroup(app *commands.App, code Code) *cobra.Command {
 	group := telescopeListCommand(app, code)
 	group.Use, group.Short = "telescope", "Commands for telescope"
+	group.Long = "Commands for telescope\n\nAlone it runs `obs telescope list`."
 	group.AddCommand(
 		telescopeListCommand(app, code),
 	)

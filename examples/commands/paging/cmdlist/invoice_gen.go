@@ -11,6 +11,7 @@ import (
 func invoiceGroup(app *commands.App, code Code) *cobra.Command {
 	group := invoiceListCommand(app, code)
 	group.Use, group.Short = "invoice", "Commands for invoice"
+	group.Long = "Commands for invoice\n\nAlone it runs `shop invoice list`."
 	group.AddCommand(
 		invoiceListCommand(app, code),
 	)

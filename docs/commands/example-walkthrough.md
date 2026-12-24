@@ -32,6 +32,8 @@ The outputs below are those of a pipe; on a terminal a list is a table and an ob
 $ acme todo --help | head -n 18
 Commands for todo
 
+Alone it runs `acme todo list`.
+
 Usage:
   acme todo [flags]
   acme todo [command]
@@ -46,8 +48,6 @@ Available Commands:
   stats        Count open and done todos
   update       Update a todo
 
-Flags:
-      --all                    follow every page
 ```
 
 ```console

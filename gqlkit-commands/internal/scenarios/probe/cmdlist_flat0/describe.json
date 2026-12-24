@@ -255,7 +255,7 @@
           "arg": "t",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (default 2026-01-01T00:00:00Z)",
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (default 2026-01-01T00:00:00Z)",
           "default": "2026-01-01T00:00:00Z"
         }
       ],
@@ -469,7 +469,7 @@
           "arg": "t",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (default 2026-02-02T00:00:00Z)",
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (default 2026-02-02T00:00:00Z)",
           "default": "2026-02-02T00:00:00Z"
         },
         {
@@ -733,16 +733,17 @@
           "arg": "input",
           "type": "Login!",
           "kind": "object",
-          "doc": "the whole Login (must hold user, phrase): JSON, @file or - for stdin",
+          "doc": "the whole Login (must hold user, phrase): @file or - for stdin, since it can hold a secret",
           "secret": true
         },
         {
           "flag": "pin-stdin",
           "arg": "pin",
           "type": "String",
-          "kind": "string",
+          "kind": "bool",
           "doc": "",
-          "secret": true
+          "secret": true,
+          "stdin": "string"
         }
       ],
       "runnerFlags": [
@@ -1253,14 +1254,14 @@
           "arg": "t",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "d",
           "arg": "d",
           "type": "Date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "big",
@@ -1357,7 +1358,7 @@
           "arg": "tt",
           "type": "[DateTime!]",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)",
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)",
           "repeat": true
         },
         {
@@ -1365,7 +1366,7 @@
           "arg": "dd",
           "type": "[Date!]",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)",
+          "doc": "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)",
           "repeat": true
         },
         {
@@ -1508,7 +1509,7 @@
           "arg": "d",
           "type": "Date!",
           "kind": "date",
-          "doc": "(required: the word D or this flag) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "(required: the word D or this flag) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -1989,7 +1990,7 @@
           "arg": "t",
           "type": "DateTime!",
           "kind": "time",
-          "doc": "(required: the word T or this flag) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "(required: the word T or this flag) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -2382,7 +2383,7 @@
           "arg": "t",
           "type": "DateTime!",
           "kind": "time",
-          "doc": "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)",
+          "doc": "(required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)",
           "required": true
         },
         {

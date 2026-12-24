@@ -51,6 +51,31 @@
 ## probe I41: a default in an object that needs another field
   | error: commandgen: command save: argument input.size: Default always sends the optional object input, which also requires input.title; leave that field out of the hook ⏎(no newline)
 
+## probe a field the schema has no more
+  | error: commandgen: hook: probes_test.go:28 ({Note: "a field the schema has no more", Opts: hook(func(m *commandgen.Model) error { m.Field("gone").Hidden = true; return nil }), Fails: "uses something that is nil"},) uses something that is nil: m.Field, m.Command, c.Arg and c.Whole give nil for a name the schema or the command does not have; m.Edit, m.Fill and m.Set name it ⏎(no newline)
+
+## probe and given to a helper
+  | error: commandgen: hook: Page: no such command (m.Field or m.Command found none; m.Edit names the missing field) ⏎(no newline)
+
+## probe a nil hook and a nil filter
+  | error: commandgen: Hook 4 is given nil, not a function
+  | Filter 1 is given nil, not a function ⏎(no newline)
+
+## probe H15: Mode add on a generated command
+  | error: commandgen: command save: Custom.Mode add and Args do not go together; use Custom.Positional and Custom.Flags ⏎(no newline)
+
+## probe H19: a blank alias
+  | error: commandgen: command "save" (mutation save): " " is no word to type; a name is words of letters, digits, '-', '_' and '.', and an alias one of them ⏎(no newline)
+
+## probe H19: an alias the shell reads
+  | error: commandgen: command "save" (mutation save): "a$b" is no word to type; a name is words of letters, digits, '-', '_' and '.', and an alias one of them ⏎(no newline)
+
+## probe H19: a format of two words
+  | error: commandgen: command thing: Output.Define: "a b" is no word to type ⏎(no newline)
+
+## probe H26: a package named as a word of Go
+  | error: commandgen: Config.Package "func" is not a Go package name; set it ⏎(no newline)
+
 ## probe I31: a command named completion
   | error: commandgen: command "completion" (query thing) takes the name of the built-in completion; rename it in a hook ⏎(no newline)
 
@@ -357,6 +382,8 @@ $ repro
 + service --help
   exit 0
   | Commands for service
+  | 
+  | Alone it runs `repro service list`.
   | 
   | Usage:
   |   repro service [flags]

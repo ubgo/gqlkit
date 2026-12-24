@@ -207,8 +207,8 @@ var StatsOp = &commands.Operation[StatsVars, StatsResult]{
 func statsCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "stats", Short: "Statistics of a time span.", Args: commands.Words(0)}
 	orchardIDFlag := commands.IDFlag(cmd, "orchard-id", "orchard id (from the app when left out)")
-	fromFlag := commands.TimeFlag(cmd, "from", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
-	toFlag := commands.DateFlag(cmd, "to", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	fromFlag := commands.TimeFlag(cmd, "from", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
+	toFlag := commands.DateFlag(cmd, "to", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{

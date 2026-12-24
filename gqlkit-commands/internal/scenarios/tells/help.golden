@@ -1,0 +1,154 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+
+## tells
+The tells app
+Available Commands:
+  all  List all results
+  api  Call the API directly
+  between  Run the between query
+  body  Run the body query
+  color  Run the color query
+  day  Run the day query
+  describe  Describe the commands for programs and agents
+  drop  Run the drop mutation
+  json  Run the json query
+  labels  Run the labels query
+  login  Run the login query
+  make-site  Make a site
+  parts  Run the parts query
+  power  Run the power query
+  powers  Run the powers query
+  texts  Run the texts query
+  time  Run the time query
+  whole  Run the whole query
+  widget  Get a widget
+  yes  Run the yes query
+
+## tells all
+List all results
+  --json  compact JSON
+  --no-headers  tables without a header row
+  -o, --org string  (from the app when left out)
+  --select string  GraphQL selection that replaces the default
+  + --dry-run --jq
+
+## tells api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## tells api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --no-headers  tables without a header row
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --output
+
+## tells between
+Run the between query
+  --from time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --to string  one of ON|OFF
+  + --dry-run --jq --json --output
+
+## tells body
+Run the body query
+  --a file  (required) a file, or - for stdin
+  + --dry-run --jq --json --output
+
+## tells color
+Run the color query
+  --a string  (required) one of red|blue
+  + --dry-run --jq --json --output
+
+## tells day
+Run the day query
+  --a time  (required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --jq --json --output
+
+## tells describe
+Describe the commands for programs and agents
+  tells describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## tells drop
+Run the drop mutation
+  --id string  (required)
+  --json  compact JSON
+  -o, --org string  (from the app when left out)
+  + --dry-run --jq
+
+## tells json
+Run the json query
+  --a json  (required) JSON, @file or - for stdin
+  + --dry-run --jq --json --output
+
+## tells labels
+Run the labels query
+  --json string
+  + --dry-run --jq --output
+
+## tells login
+Run the login query
+  --auth-json json  the whole Auth (must hold user): JSON, @file or - for stdin
+  --o-json json  the whole Opts: JSON, @file or - for stdin
+  --tls string
+  + --dry-run --jq --json --output
+
+## tells make-site
+Make a site
+  --input-json json  the whole Site (must hold name): JSON, @file or - for stdin
+  + --dry-run --jq --json --output
+
+## tells parts
+Run the parts query
+  --a json  (required) a Part or a list of them: JSON, @file or - for stdin (repeat it)
+  + --dry-run --jq --json --output
+
+## tells power
+Run the power query
+  --a string  (required) one of ON|OFF
+  + --dry-run --jq --json --output
+
+## tells powers
+Run the powers query
+  --a string  (required) of ON|OFF (repeat it, or split at commas)
+  + --dry-run --jq --json --output
+
+## tells texts
+Run the texts query
+  --a string  (required) (repeat it)
+  + --dry-run --jq --json --output
+
+## tells time
+Run the time query
+  --a time  (required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --jq --json --output
+
+## tells whole
+Run the whole query
+  --a int  (required)
+  + --dry-run --jq --json --output
+
+## tells widget
+Get a widget
+  --id string  (required)
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  + --dry-run --jq --json --output
+
+## tells yes
+Run the yes query
+  --a  (required)
+  + --dry-run --jq --json --output
+
+# On many pages
+  --dry-run  print the request and send nothing
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  -o, --output string  output format: json, table, yaml

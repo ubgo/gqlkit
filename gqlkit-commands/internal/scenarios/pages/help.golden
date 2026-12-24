@@ -1,0 +1,213 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+
+## pages
+The pages app
+Available Commands:
+  api  Call the API directly
+  crate  Commands for crate
+  describe  Describe the commands for programs and agents
+  event  Commands for event
+  every-user  Print every user
+  feed  List feed results
+  item  Commands for item
+  medium  Commands for medium
+  note  Commands for note
+  order  Commands for order
+  user  Commands for user
+  widget  Commands for widget
+
+## pages api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## pages api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output --show-secrets
+
+## pages crate
+Commands for crate
+Alone it runs `pages crate list`.
+Available Commands:
+  create  Create a crate
+  list  List crates
+  --page-no int  start at this page
+  --page-size int  the page size
+  + --all --dry-run --jq --json --limit --no-headers --output --select --show-secrets
+
+## pages crate create
+Create a crate
+  --name string  (required)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## pages crate list
+List crates
+  --page-no int  start at this page
+  --page-size int  the page size
+  + --all --dry-run --jq --json --limit --no-headers --output --select --show-secrets
+
+## pages describe
+Describe the commands for programs and agents
+  pages describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## pages event
+Commands for event
+Alone it runs `pages event list`.
+Available Commands:
+  list  List events
+  --before time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --filter-after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --filter-json json  the whole EventFilter: JSON, @file or - for stdin
+  --first int  the page size
+  + --after --all --dry-run --jq --json --limit --no-headers --output --select --show-secrets
+
+## pages event list
+List events
+  --before time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --filter-after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --filter-json json  the whole EventFilter: JSON, @file or - for stdin
+  --first int  the page size
+  + --after --all --dry-run --jq --json --limit --no-headers --output --select --show-secrets
+
+## pages every-user
+Print every user
+  + --jq --json --no-headers --output
+
+## pages feed
+List feed results
+  --after string
+  --archived  (default false, or true once another field of page is given)
+  --dir string  one of ASC|DESC (default DESC, or ASC once another field of page is given)
+  --first int  (default 2, or 7 once another field of page is given)
+  -o, --output string  output format: json, yaml
+  --page-json json  the whole PageInput: JSON, @file or - for stdin (default {"archived":false,"dir":"DESC","first":2}, which any field flag replaces)
+  + --dry-run --jq --json --select --show-secrets
+
+## pages item
+Commands for item
+Alone it runs `pages item list`.
+Available Commands:
+  list  Get items
+  --limit int
+  -o, --output string  output format: json, yaml
+  + --dry-run --jq --json --select
+
+## pages item list
+Get items
+  --limit int
+  -o, --output string  output format: json, yaml
+  + --dry-run --jq --json --select
+
+## pages medium
+Commands for medium
+Alone it runs `pages medium list`.
+Available Commands:
+  list  List media results
+  --limit int
+  + --dry-run --jq --json --no-headers --output --select
+
+## pages medium list
+List media results
+  --limit int
+  + --dry-run --jq --json --no-headers --output --select
+
+## pages note
+Commands for note
+Alone it runs `pages note list`.
+Available Commands:
+  list  List notes
+  --first int
+  --from-after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --from-before time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --from-json json  the whole EventFilter: JSON, @file or - for stdin
+  -o, --output string  output format: json, yaml
+  --to-after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --to-before time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --to-json json  the whole EventFilter: JSON, @file or - for stdin
+  + --dry-run --jq --json --select --show-secrets
+
+## pages note list
+List notes
+  --first int
+  --from-after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --from-before time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --from-json json  the whole EventFilter: JSON, @file or - for stdin
+  -o, --output string  output format: json, yaml
+  --to-after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --to-before time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --to-json json  the whole EventFilter: JSON, @file or - for stdin
+  + --dry-run --jq --json --select --show-secrets
+
+## pages order
+Commands for order
+Alone it runs `pages order list`.
+Available Commands:
+  list  List orders
+  + --after --all --dry-run --jq --json --limit --no-headers --output --select --show-secrets
+
+## pages order list
+List orders
+  + --after --all --dry-run --jq --json --limit --no-headers --output --select --show-secrets
+
+## pages user
+Commands for user
+Alone it runs `pages user list`.
+Available Commands:
+  list  List users
+  --filter-json json  the whole UserFilter: JSON, @file or - for stdin
+  --filter-limit int
+  --name string
+  --offset int  start here
+  + --all --dry-run --jq --json --limit --no-headers --output --select --show-secrets
+
+## pages user list
+List users
+  --filter-json json  the whole UserFilter: JSON, @file or - for stdin
+  --filter-limit int
+  --name string
+  --offset int  start here
+  + --all --dry-run --jq --json --limit --no-headers --output --select --show-secrets
+
+## pages widget
+Commands for widget
+Alone it runs `pages widget list`.
+Available Commands:
+  create  Create a widget
+  get  Show the widget
+  list  List widgets
+  + --dry-run --jq --json --no-headers --output --select
+
+## pages widget create
+Create a widget
+  --name string  (required)
+  -o, --output string  output format: env, json, table, yaml
+  + --dry-run --jq --json --no-headers --select
+
+## pages widget get
+Show the widget
+  + --dry-run --jq --json --no-headers --output --select
+
+## pages widget list
+List widgets
+  + --dry-run --jq --json --no-headers --output --select
+
+# On many pages
+  --after string  start after this cursor
+  --all  follow every page
+  --dry-run  print the request and send nothing
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --limit int  the first N items, following the pages
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  --show-secrets  print secret fields unmasked
+  -o, --output string  output format: json, table, yaml

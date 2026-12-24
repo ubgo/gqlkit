@@ -1,0 +1,227 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+
+## kinds
+The kinds app
+Available Commands:
+  api  Call the API directly
+  crate  Commands for crate
+  describe  Describe the commands for programs and agents
+  find  Run the find query
+  look  What a lookup and a fallback find.
+  set-any  Set an any
+  set-any-by  Set an any by
+  set-cells-by  Set a cells by
+  set-grid  Set a grid
+  set-grid-by  Set a grid by
+  set-json  Set a json
+  set-json-by  Set a json by
+  set-json-fell  Set a json fell
+  set-json-found Set a json found
+  set-long  Set a long
+  set-on  Set an on
+  set-rate  Set a rate
+  set-rate-found Set a rate found
+  set-rates  Set rates
+  set-shades  Set shades
+  set-shades-by  Set a shades by
+  set-word-by  Set a word by
+  user  Commands for user
+  widget  Commands for widget
+
+## kinds api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## kinds api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output
+
+## kinds crate
+Commands for crate
+Alone it runs `kinds crate list`.
+Available Commands:
+  create  Create a crate
+  list  List crates
+  --archived string
+  + --dry-run --jq --json --no-headers --output --select
+
+## kinds crate create
+Create a crate
+  --archived
+  --color string
+  + --dry-run --jq --json --no-headers --output --select
+
+## kinds crate list
+List crates
+  --archived string
+  + --dry-run --jq --json --no-headers --output --select
+
+## kinds describe
+Describe the commands for programs and agents
+  kinds describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## kinds find
+Run the find query
+  --at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --day time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --days time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (repeat it)
+  + --dry-run --jq --json --output
+
+## kinds look
+What a lookup and a fallback find.
+  + --dry-run --jq --json --output
+
+## kinds set-any
+Set an any
+  + --dry-run --f --jq --json --output
+
+## kinds set-any-by
+Set an any by
+  + --dry-run --f --jq --json --output
+
+## kinds set-cells-by
+Set a cells by
+  + --dry-run --f --jq --json --output
+
+## kinds set-grid
+Set a grid
+  + --dry-run --f --jq --json --output
+
+## kinds set-grid-by
+Set a grid by
+  + --dry-run --f --jq --json --output
+
+## kinds set-json
+Set a json
+  --f json  (required) JSON, @file or - for stdin
+  + --dry-run --jq --json --output
+
+## kinds set-json-by
+Set a json by
+  --f json  (required) JSON, @file or - for stdin
+  + --dry-run --jq --json --output
+
+## kinds set-json-fell
+Set a json fell
+  --f json  (required) JSON, @file or - for stdin
+  + --dry-run --jq --json --output
+
+## kinds set-json-found
+Set a json found
+  --f json  (required) JSON, @file or - for stdin
+  + --dry-run --jq --json --output
+
+## kinds set-long
+Set a long
+  --f int
+  + --dry-run --jq --json --output
+
+## kinds set-on
+Set an on
+  --f
+  + --dry-run --jq --json --output
+
+## kinds set-rate
+Set a rate
+  --f number  (default 9007199254740993)
+  + --dry-run --jq --json --output
+
+## kinds set-rate-found
+Set a rate found
+  --f number
+  + --dry-run --jq --json --output
+
+## kinds set-rates
+Set rates
+  --f json  the whole list as JSON, @file or - for stdin (default [[9007199254740993,0.1000000000000000055511]])
+  + --dry-run --jq --json --output
+
+## kinds set-shades
+Set shades
+  + --dry-run --f --jq --json --output
+
+## kinds set-shades-by
+Set a shades by
+  + --dry-run --f --jq --json --output
+
+## kinds set-word-by
+Set a word by
+  + --dry-run --jq --json --output
+
+## kinds user
+Commands for user
+Alone it runs `kinds user list`.
+Available Commands:
+  import  Import a user
+  list  List users
+  --state string
+  + --dry-run --jq --json --no-headers --output --select
+
+## kinds user import
+Import a user
+  --cli-json  compact JSON (-o json on one line)
+  --json string
+  + --dry-run --jq --no-headers --output --select
+
+## kinds user list
+List users
+  --state string
+  + --dry-run --jq --json --no-headers --output --select
+
+## kinds widget
+Commands for widget
+Alone it runs `kinds widget list`.
+Available Commands:
+  delete  Delete a widget
+  get  Get a widget
+  list  List widgets
+  --color string  one of RED|BLUE
+  --filter-json json  the whole Filter: JSON, @file or - for stdin
+  --first int  (default 10)
+  --n int
+  --name string
+  --on
+  --order string  of RED|BLUE (repeat it, or split at commas)
+  + --dry-run --jq --json --no-headers --output --select
+
+## kinds widget delete
+Delete a widget
+  kinds widget delete ID [flags]
+  --id string  (required: the word ID or this flag)
+  -y, --yes  answer yes to confirmations
+  + --dry-run --jq --json --output
+
+## kinds widget get
+Get a widget
+  --id string  (required)
+  + --dry-run --jq --json --no-headers --output --select
+
+## kinds widget list
+List widgets
+  --color string  one of RED|BLUE
+  --filter-json json  the whole Filter: JSON, @file or - for stdin
+  --first int  (default 10)
+  --n int
+  --name string
+  --on
+  --order string  of RED|BLUE (repeat it, or split at commas)
+  + --dry-run --jq --json --no-headers --output --select
+
+# On many pages
+  --dry-run  print the request and send nothing
+  --f json  (required) the whole list as JSON, @file or - for stdin
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  -o, --output string  output format: json, table, yaml

@@ -23,7 +23,8 @@ func hook(m *commandgen.Model) error {
 		Exits: map[string]string{"70": "over"},
 	}
 	m.Secrets.Fields = []string{"Sess.token", "Sess.speed"}
-	m.Field("keep").Arg("word").Secret = true
+	word := m.Field("keep").Arg("word")
+	word.Secret, word.Short = true, "w"
 	for name, spec := range map[string]commandspec.CustomSpec{
 		"ask":  {Asks: true, Flags: map[string]*commandspec.CustomFlag{"key-stdin": {Type: commandspec.CustomFlagBool, Doc: "key from stdin"}}},
 		"pass": {}, "show": {}, "quit": {Positional: []string{"WAY"}},

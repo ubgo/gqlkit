@@ -11,6 +11,7 @@ import (
 func vesselGroup(app *commands.App, code Code) *cobra.Command {
 	group := vesselListCommand(app, code)
 	group.Use, group.Short = "vessel", "Commands for vessel"
+	group.Long = "Commands for vessel\n\nAlone it runs `harbor vessel list`."
 	group.AddCommand(
 		vesselCreateCommand(app, code),
 		vesselDeleteCommand(app, code),
@@ -44,7 +45,7 @@ func vesselCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	labelFlag := commands.StringFlag(cmd, "label", "(required) Der Name. Bitte kurz.")
 	stateFlag := commands.EnumFlag(cmd, "state", "one of AT_SEA|MOORED|DRY_DOCK|RETIRED (default MOORED)", VesselStateAtSea, VesselStateMoored, VesselStateDryDock, VesselStateRetired)
 	lengthMFlag := commands.FloatFlag(cmd, "length-m", "")
-	builtOnFlag := commands.DateFlag(cmd, "built-on", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	builtOnFlag := commands.DateFlag(cmd, "built-on", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	tagsFlag := commands.RepeatOrCommas(commands.StringFlag(cmd, "tags", "(repeat it, or split at commas)"))
 	homeJSONFlag := commands.JSONFlag(cmd, "home-json", "the whole GeoInput (must hold lat, lng): JSON, @file or - for stdin")
 	contactJSONFlag := commands.JSONFlag(cmd, "contact-json", "the whole ContactInput (must hold name): JSON, @file or - for stdin")
@@ -303,7 +304,7 @@ func vesselMoveCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "move", Short: "Move a vessel to a berth.", Args: commands.Words(0)}
 	vesselIDFlag := commands.IDFlag(cmd, "vessel-id", "(required)")
 	berthIDFlag := commands.IDFlag(cmd, "berth-id", "(required)")
-	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (from the app when left out)")
+	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (from the app when left out)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{

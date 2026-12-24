@@ -11,6 +11,7 @@ import (
 func proposalGroup(app *commands.App, code Code) *cobra.Command {
 	group := proposalListCommand(app, code)
 	group.Use, group.Short = "proposal", "Commands for proposal"
+	group.Long = "Commands for proposal\n\nAlone it runs `obs proposal list`."
 	group.AddCommand(
 		proposalApproveCommand(app, code),
 		proposalListCommand(app, code),

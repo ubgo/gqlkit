@@ -1,0 +1,495 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+
+## hand
+The hand app
+Available Commands:
+  activity  List activity results
+  alert  Commands for alert
+  api  Call the API directly
+  archive-project Archive a project
+  backup  Commands for backup
+  certificate  Commands for certificate
+  close-incident  Close an incident
+  config  Commands for config
+  deploy  Commands for deploy
+  describe  Describe the commands for programs and agents
+  find  List find results
+  health  List health matrix results
+  incident  Commands for incident
+  invite  Run the invite mutation
+  latest  Get a latest
+  log  Commands for log
+  logout  Run the logout mutation
+  note  Commands for note
+  now  Run the now query
+  port  Commands for port
+  project  Commands for project
+  quota  Run the quota query
+  rename-project  Rename a project
+  service  Commands for service
+  set-variables  Set variables
+  tags  List tags
+  team  Commands for team
+  unset-variables Unset variables
+  usage  List usage results
+  user  Commands for user
+  variable  Commands for variable
+  version  Run the version query
+  whoami  Show me
+  -p, --project string  project slug (default "web")
+
+## hand activity
+List activity results
+  --last int  (default 10)
+  + --dry-run --jq --json --no-headers --output --project-id --select
+
+## hand alert
+Commands for alert
+Available Commands:
+  ack  Ack alerts
+
+## hand alert ack
+Ack alerts
+  hand alert ack IDS... [flags]
+  --ids string  (required: the words IDS or this flag, repeated)
+  + --dry-run --jq --json --no-headers --output --select
+
+## hand api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## hand api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output --show-secrets
+
+## hand archive-project
+Archive a project
+  hand archive-project ID [flags]
+  --restore  sends the opposite of archived (default false)
+  + --dry-run --id --jq --json --output
+
+## hand backup
+Commands for backup
+Alone it runs `hand backup list`.
+Available Commands:
+  list  List backups
+  restore  Restore a backup
+  + --dry-run --jq --json --no-headers --output --project-id --select
+
+## hand backup list
+List backups
+  + --dry-run --jq --json --no-headers --output --project-id --select
+
+## hand backup restore
+Restore a backup
+  hand backup restore ID [flags]
+  --cli-dry-run  print the request and send nothing
+  --dry-run  (default false)
+  + --id --jq --json --output
+
+## hand certificate
+Commands for certificate
+Available Commands:
+  set  Set a certificate
+
+## hand certificate set
+Set a certificate
+  --cert file  (required) a file, or - for stdin
+  --key-stdin  (required) (secret: read from stdin)
+  --tls-json json  the whole TLSInput: @file or - for stdin, since it can hold a secret
+  + --dry-run --jq --json --output --project-id
+
+## hand close-incident
+Close an incident
+  --at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --id string  (required)
+  + --dry-run --jq --json --output
+
+## hand config
+Commands for config
+Available Commands:
+  upload  Upload a config
+
+## hand config upload
+Upload a config
+  -f, --file file  (required) a file, or - for stdin
+  --path string  (required)
+  + --dry-run --jq --json --output --project-id
+
+## hand deploy
+Commands for deploy
+Alone it runs `hand deploy list`.
+Available Commands:
+  list  List deploys
+  rollback  Run the rollback mutation
+  --limit int  (default 5)
+  --service string
+  --since time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (from the app when left out)
+  + --dry-run --jq --json --no-headers --output --project-id --select
+
+## hand deploy list
+List deploys
+  --limit int  (default 5)
+  --service string
+  --since time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (from the app when left out)
+  + --dry-run --jq --json --no-headers --output --project-id --select
+
+## hand deploy rollback
+Run the rollback mutation
+  hand deploy rollback DEPLOY_ID [flags]
+  --deploy-id string  (required: the word DEPLOY_ID or this flag)
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## hand describe
+Describe the commands for programs and agents
+  hand describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## hand find
+List find results
+  hand find TEXT [flags]
+  --text string  (required: the word TEXT or this flag)
+  + --dry-run --jq --json --no-headers --output --select
+
+## hand health
+List health matrix results
+  + --dry-run --jq --json --output --project-id
+
+## hand incident
+Commands for incident
+Alone it runs `hand incident list`.
+Available Commands:
+  list  List incidents
+  --open
+  + --dry-run --jq --json --no-headers --output --select
+
+## hand incident list
+List incidents
+  --open
+  + --dry-run --jq --json --no-headers --output --select
+
+## hand invite
+Run the invite mutation
+  --login string  (required)
+  --role string  one of owner|admin|member|guest (default guest)
+  --team string
+  + --dry-run --jq --json --output
+
+## hand latest
+Get a latest
+  + --dry-run --jq --json --no-headers --output --project-id --select
+
+## hand log
+Commands for log
+Available Commands:
+  list  List logs
+
+## hand log list
+List logs
+  hand log list SERVICE [flags]
+  --after string  start after this cursor
+  --all  follow every page
+  --grep string
+  --limit int  the first N items, following the pages; one page without it (default 100)
+  --service string  (required: the word SERVICE or this flag)
+  + --dry-run --jq --json --no-headers --output --project-id --select
+
+## hand logout
+Run the logout mutation
+  + --dry-run --jq --json --output
+
+## hand note
+Commands for note
+Available Commands:
+  add  Add a note
+
+## hand note add
+Add a note
+  --body string  (required)
+  --incident-id string  (required)
+  + --dry-run --jq --json --no-headers --output --select
+
+## hand now
+Run the now query
+  + --dry-run --jq --json --output
+
+## hand port
+Commands for port
+Available Commands:
+  set  Set ports
+
+## hand port set
+Set ports
+  --ports json  (required) a PortInput or a list of them (must hold container): JSON, @file or - for stdin (repeat it)
+  --service string  (required)
+  + --dry-run --jq --json --output --yes
+
+## hand project
+Commands for project
+Available Commands:
+  create  Create a project
+  delete  Delete a project
+  find  Get a project by slug
+  free  Run the is free query
+  get  Get a project
+  list  List projects
+  result  Get a project result
+
+## hand project create
+Create a project
+  --budget string
+  --labels json  JSON, @file or - for stdin
+  --name string
+  --team string  (required)
+  + --dry-run --jq --json --no-headers --output --select --slug
+
+## hand project delete
+Delete a project
+  hand project delete ID [flags]
+  --keep-backups-days int  (default 7)
+  --purge  (default false)
+  + --dry-run --id --jq --json --output --yes
+
+## hand project find
+Get a project by slug
+  hand project find SLUG [flags]
+  --slug string  (required: the word SLUG or this flag)
+  + --dry-run --jq --json --no-headers --output --select
+
+## hand project free
+Run the is free query
+  + --dry-run --jq --json --output --slug
+
+## hand project get
+Get a project
+  hand project get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select
+
+## hand project list
+List projects
+  hand project list [TEAM_SLUG] [flags]
+  --archived  (default false)
+  --team-slug string  (the word TEAM_SLUG or this flag)
+  + --dry-run --jq --json --no-headers --output --select
+
+## hand project result
+Get a project result
+  + --dry-run --jq --json --no-headers --output --select --slug
+
+## hand quota
+Run the quota query
+  + --dry-run --jq --json --output --project-id
+
+## hand rename-project
+Rename a project
+  --id string  (required)
+  + --dry-run --jq --json --output --slug
+
+## hand service
+Commands for service
+Alone it runs `hand service list`.
+Available Commands:
+  create  Create a service
+  deploy  Run the deploy mutation
+  get  Get a service
+  list  List services
+  restart  Run the restart mutation
+  scale  Run the scale mutation
+  top  Show the busiest services
+  --env string  one of DEV|STAG|PROD
+  --health string  of OK|DEGRADED|DOWN|UNKNOWN (repeat it, or split at commas)
+  -o, --output string  output format: json, names, table, yaml
+  + --dry-run --jq --json --no-headers --project-id --select
+
+## hand service create
+Create a service
+  --cert string  (required with another field of spec.healthCheck.tls)
+  --cpu number
+  --env string  (required) one of DEV|STAG|PROD
+  --health-check-json json  the whole HealthCheck: @file or - for stdin, since it can hold a secret
+  --image string  (required)
+  --interval string  (default 10s)
+  --key-stdin  (required with another field of spec.healthCheck.tls) (secret: read from stdin)
+  --labels json  JSON, @file or - for stdin
+  --matrix json  the whole list as JSON, @file or - for stdin
+  --name string  (required)
+  --path string  (required with another field of spec.healthCheck)
+  --ports json  a PortInput or a list of them (must hold container): JSON, @file or - for stdin (repeat it)
+  --replicas int  (default 1)
+  --spec-json json  the whole ServiceSpec: @file or - for stdin, since it can hold a secret
+  --tls-json json  the whole TLSInput: @file or - for stdin, since it can hold a secret
+  --wait  (default true)
+  + --dry-run --jq --json --no-headers --output --project-id --select
+
+## hand service deploy
+Run the deploy mutation
+  hand service deploy SERVICE VERSION [flags]
+  --service string  (required: the word SERVICE or this flag)
+  --strategy string  (default rolling)
+  --version string  (required: the word VERSION or this flag)
+  + --dry-run --env --jq --json --no-headers --output --project-id --select
+
+## hand service get
+Get a service
+  --name string  (required)
+  + --dry-run --env --jq --json --no-headers --output --project-id --select
+
+## hand service list
+List services
+  --env string  one of DEV|STAG|PROD
+  --health string  of OK|DEGRADED|DOWN|UNKNOWN (repeat it, or split at commas)
+  -o, --output string  output format: json, names, table, yaml
+  + --dry-run --jq --json --no-headers --project-id --select
+
+## hand service restart
+Run the restart mutation
+  hand service restart SERVICES... [flags]
+  --services string  (required: the words SERVICES or this flag, repeated)
+  + --dry-run --jq --json --output --project-id
+
+## hand service scale
+Run the scale mutation
+  hand service scale SERVICE REPLICAS [flags]
+  --replicas int  (required: the word REPLICAS or this flag)
+  --service string  (required: the word SERVICE or this flag)
+  + --dry-run --jq --json --output --project-id
+
+## hand service top
+Show the busiest services
+  hand service top SORT [flags]
+  -e, --every duration  refresh time. a length of time: 90m, 1h30m, 7d or 2w
+  --kind string  what to show. one of cpu|ram (repeat it, or split at commas)
+  --n int  (required) how many
+  + --jq --json --no-headers --output
+
+## hand set-variables
+Set variables
+  --replace  --replace is replace, --replace=false is merge (default merge)
+  --variables json  (required) a VariableInput or a list of them (must hold key, value): JSON, @file or - for stdin (repeat it)
+  + --dry-run --jq --json --output --project-id --yes
+
+## hand tags
+List tags
+  + --dry-run --jq --json --output
+
+## hand team
+Commands for team
+Available Commands:
+  get  Get a team
+
+## hand team get
+Get a team
+  hand team get SLUG [flags]
+  --slug string  (required: the word SLUG or this flag)
+  + --dry-run --jq --json --no-headers --output --select
+
+## hand unset-variables
+Unset variables
+  hand unset-variables KEYS... [flags]
+  --keys string  (required: the words KEYS or this flag, repeated)
+  + --dry-run --env --jq --json --output --project-id
+
+## hand usage
+List usage results
+  --all  follow every page
+  --filter-json json  the whole UsageFilter: JSON, @file or - for stdin
+  --from time  (required) a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --limit int  the first N items, following the pages
+  --of-project string
+  --page int  start at this page (default 1)
+  --per-page int  the page size (default 50)
+  --to time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --jq --json --no-headers --output --select
+
+## hand user
+Commands for user
+Alone it runs `hand user list`.
+Available Commands:
+  get  Get a user
+  list  List users
+  roles  Set roles
+  --active
+  --role string  one of owner|admin|member|guest
+  + --dry-run --jq --json --no-headers --output --select
+
+## hand user get
+Get a user
+  hand user get LOGIN [flags]
+  --login string  (required: the word LOGIN or this flag)
+  -o, --output string  output format: json, names, table, yaml
+  + --dry-run --jq --json --no-headers --select
+
+## hand user list
+List users
+  --active
+  --role string  one of owner|admin|member|guest
+  + --dry-run --jq --json --no-headers --output --select
+
+## hand user roles
+Set roles
+  hand user roles LOGIN ROLES... [flags]
+  --login string  (required: the word LOGIN or this flag)
+  --roles string  (required: the words ROLES or this flag, repeated) of owner|admin|member|guest
+  + --dry-run --jq --json --output --yes
+
+## hand variable
+Commands for variable
+Alone it runs `hand variable list`.
+Available Commands:
+  get  Get a variable
+  list  List variables
+  set  Set a variable
+  -F, --format string  output format: dotenv, json, shell, table
+  -o, --output string  output format: dotenv, json, shell, table
+  + --dry-run --env --jq --json --no-headers --project-id --select --show-secrets
+
+## hand variable get
+Get a variable
+  hand variable get KEY [flags]
+  --key string  (required: the word KEY or this flag)
+  + --dry-run --env --jq --json --no-headers --output --project-id --select --show-secrets
+
+## hand variable list
+List variables
+  -F, --format string  output format: dotenv, json, shell, table
+  -o, --output string  output format: dotenv, json, shell, table
+  + --dry-run --env --jq --json --no-headers --project-id --select --show-secrets
+
+## hand variable set
+Set a variable
+  hand variable set KEY VALUE [flags]
+  --key string  (required: the word KEY or this flag)
+  --secret  (default false)
+  --value string  (required: the word VALUE or this flag)
+  + --dry-run --env --jq --json --output --project-id
+
+## hand version
+Run the version query
+  + --dry-run --jq --json --output
+
+## hand whoami
+Show me
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+# On many pages
+  --dry-run  print the request and send nothing
+  --env string  one of DEV|STAG|PROD (default PROD)
+  --id string  (required: the word ID or this flag)
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --no-headers  tables without a header row
+  --project-id string  (from the app when left out)
+  --select string  GraphQL selection that replaces the default
+  --show-secrets  print secret fields unmasked
+  --slug string  (required)
+  -o, --output string  output format: json, table, yaml
+  -y, --yes  answer yes to confirmations

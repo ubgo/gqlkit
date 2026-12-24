@@ -1,0 +1,109 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+
+## wholes
+The wholes app
+Available Commands:
+  api  Call the API directly
+  describe  Describe the commands for programs and agents
+  drop  Run the drop mutation
+  feed  List feed results
+  me  Show me
+  move  Run the move mutation
+  move-go  Move a go
+  move-needed Move a needed
+  move-set  Move a set
+  move-value  Move a value
+  purge  Run the purge mutation
+
+## wholes api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## wholes api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --no-headers  tables without a header row
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --output
+
+## wholes describe
+Describe the commands for programs and agents
+  wholes describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## wholes drop
+Run the drop mutation
+  --days int
+  --id string
+  + --dry-run --jq --json --output
+
+## wholes feed
+List feed results
+  --after string  start after this cursor
+  --all  follow every page
+  --first int  the page size (default 7)
+  --limit int  the first N items, following the pages
+  --no-headers  tables without a header row
+  --page-json json  the whole PageInput: JSON, @file or - for stdin
+  --select string  GraphQL selection that replaces the default
+  + --dry-run --jq --json --output
+
+## wholes me
+Show me
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  + --dry-run --jq --json --output
+
+## wholes move
+Run the move mutation
+  --x string  (default X)
+  --y string  (default W)
+  + --d-json --dry-run --jq --json --output --z
+
+## wholes move-go
+Move a go
+  --x string
+  --y string
+  + --d-json --dry-run --jq --json --output --z
+
+## wholes move-needed
+Move a needed
+  --x string  (default X)
+  --y string  (default W)
+  + --d-json --dry-run --jq --json --output --z
+
+## wholes move-set
+Move a set
+  --d-json json  the whole In: JSON, @file or - for stdin (default {"x":"S"}, which any field flag replaces)
+  --x string  (default S, or none once another field of d is given)
+  --y string
+  + --dry-run --jq --json --output --z
+
+## wholes move-value
+Move a value
+  --x string
+  --y string
+  + --d-json --dry-run --jq --json --output --z
+
+## wholes purge
+Run the purge mutation
+  --force
+  --opts-json json  the whole Opts: JSON, @file or - for stdin (default {"preview":true}, which any field flag replaces)
+  --preview  (default true, or false once another field of opts is given)
+  -y, --yes  answer yes to confirmations
+  + --dry-run --jq --json --output
+
+# On many pages
+  --d-json json  the whole In: JSON, @file or - for stdin
+  --dry-run  print the request and send nothing
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --z int  (default 2)
+  -o, --output string  output format: json, table, yaml

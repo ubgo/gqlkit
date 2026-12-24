@@ -1,0 +1,196 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+
+## sprout
+The sprout app
+Available Commands:
+  api  Call the API directly
+  bed  Commands for bed
+  describe  Describe the commands for programs and agents
+  device  Commands for device
+  plant  Commands for plant
+  reading  Commands for reading
+  setting  Commands for setting
+
+## sprout api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## sprout api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output --show-secrets
+
+## sprout bed
+Commands for bed
+Alone it runs `sprout bed list`.
+Available Commands:
+  empty  Empty a bed.
+  list  List beds.
+  --offset int  start here
+  + --all --dry-run --jq --json --limit --no-headers --output --select
+
+## sprout bed empty
+Empty a bed.
+  sprout bed empty ID [flags]
+  --hard  (default false)
+  --id string  (required: the word ID or this flag)
+  -y, --yes  answer yes to confirmations
+  + --dry-run --jq --json --output
+
+## sprout bed list
+List beds.
+  --offset int  start here
+  + --all --dry-run --jq --json --limit --no-headers --output --select
+
+## sprout describe
+Describe the commands for programs and agents
+  sprout describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## sprout device
+Commands for device
+Alone it runs `sprout device list`.
+Available Commands:
+  list  List devices.
+  pair  Pair a device.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## sprout device list
+List devices.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## sprout device pair
+Pair a device.
+  --name string  (required)
+  --phrase-stdin  (required) (secret: read from stdin)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## sprout plant
+Commands for plant
+Alone it runs `sprout plant list`.
+Available Commands:
+  count  How many plants there are.
+  create  Add a plant.
+  delete  Remove a plant.
+  get  Get one plant.
+  list  List plants.
+  move  Move plants to a bed.
+  names  The names of every plant.
+  --after string  start after this cursor
+  --labels string  (repeat it)
+  -o, --output string  output format: ids, json, table, yaml
+  --status string  one of SEEDLING|GROWING|READY|SOLD
+  + --all --dry-run --jq --json --limit --no-headers --select
+
+## sprout plant count
+How many plants there are.
+  + --dry-run --jq --json --output
+
+## sprout plant create
+Add a plant.
+  --bed-id string
+  --count int
+  --harvest-on time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --height number
+  --input-json json  the whole NewPlant: JSON, @file or - for stdin
+  --labels string  (repeat it)
+  --meta json  JSON, @file or - for stdin
+  --name string  (required)
+  --organic
+  --planted-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --price string
+  --status string  one of SEEDLING|GROWING|READY|SOLD (default SEEDLING)
+  + --dry-run --jq --json --no-headers --output --select
+
+## sprout plant delete
+Remove a plant.
+  sprout plant delete ID [flags]
+  --id string  (required: the word ID or this flag)
+  -y, --yes  answer yes to confirmations
+  + --dry-run --jq --json --output
+
+## sprout plant get
+Get one plant.
+  sprout plant get ID [flags]
+  --id string  (required: the word ID or this flag)
+  + --dry-run --jq --json --no-headers --output --select
+
+## sprout plant list
+List plants.
+  --after string  start after this cursor
+  --labels string  (repeat it)
+  -o, --output string  output format: ids, json, table, yaml
+  --status string  one of SEEDLING|GROWING|READY|SOLD
+  + --all --dry-run --jq --json --limit --no-headers --select
+
+## sprout plant move
+Move plants to a bed.
+  sprout plant move BED_ID IDS... [flags]
+  --bed-id string  (required: the word BED_ID or this flag)
+  --ids string  (required: the words IDS or this flag, repeated)
+  + --dry-run --jq --json --output
+
+## sprout plant names
+The names of every plant.
+  + --dry-run --jq --json --output
+
+## sprout reading
+Commands for reading
+Available Commands:
+  list  Read a device's temperatures.
+
+## sprout reading list
+Read a device's temperatures.
+  sprout reading list DEVICE_ID [flags]
+  --device-id string  (required: the word DEVICE_ID or this flag)
+  --min number
+  --on time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --since time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --until time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --jq --json --no-headers --output --select
+
+## sprout setting
+Commands for setting
+Alone it runs `sprout setting list`.
+Available Commands:
+  export  Export settings with their values.
+  list  List settings.
+  set  Set a setting.
+  + --dry-run --house --jq --json --no-headers --output --select --show-secrets
+
+## sprout setting export
+Export settings with their values.
+  -f, --format string  output format: dotenv, json, plain, shell, yaml
+  -o, --output string  output format: dotenv, json, plain, shell, yaml
+  + --dry-run --house --jq --json
+
+## sprout setting list
+List settings.
+  + --dry-run --house --jq --json --no-headers --output --select --show-secrets
+
+## sprout setting set
+Set a setting.
+  sprout setting set KEY [flags]
+  --key string  (required: the word KEY or this flag)
+  --value-stdin  (required) (secret: read from stdin)
+  + --dry-run --house --jq --json --no-headers --output --select --show-secrets
+
+# On many pages
+  --all  follow every page
+  --dry-run  print the request and send nothing
+  --house string  (required)
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --limit int  the first N items, following the pages
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  --show-secrets  print secret fields unmasked
+  -o, --output string  output format: json, table, yaml

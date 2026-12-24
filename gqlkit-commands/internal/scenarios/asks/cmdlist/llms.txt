@@ -43,13 +43,13 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 Run the keep mutation
 
 - `--id` string, required: (required)
-- `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--phrase-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
 - `--body` string: a file, or - for stdin
 - `--tags` string, a list: (repeat it)
-- `--in-json` object: the whole In: JSON, @file or - for stdin
+- `--in-json` object: the whole In: @file or - for stdin, since it can hold a secret
 - `--title` string
 - `--note` string
-- `--pin-stdin` string, read from stdin, a terminal asks for it
+- `--pin-stdin` switch, reads a string from stdin
 - `--n` int: (default 7)
 - `--on` bool
 - `--ref` string
@@ -179,7 +179,7 @@ Run the tune mutation
 - `--name` string: (default d, or none once another field of in is given)
 - `--scope-json` object: the whole Scope: JSON, @file or - for stdin (default {"wide":false}, which any field flag replaces)
 - `--org` string
-- `--wide` bool: (default false, or true once another field of scope is given)
+- `--wide` bool: (default false, or true once another field of in.scope is given)
 - `--n` int: (default 5, or 1 once another field of in is given)
 
 Asks before it runs; pass --yes without a terminal (else exit 10).

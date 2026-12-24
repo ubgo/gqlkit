@@ -531,10 +531,11 @@
           "flag": "key-stdin",
           "arg": "key",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required)",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         }
       ],
       "filled": [

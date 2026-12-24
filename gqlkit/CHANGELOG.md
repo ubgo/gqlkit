@@ -41,6 +41,9 @@ Why: an author of hooks finds a mistake when the code is generated, not when som
 
 ### Fixed
 
+- Help, `describe` and `llms.txt` say what a command does: `@file` or `-` alone for JSON that can hold a secret, `-o json` only where that flag is, what a pipe gets where a command has a default format, UTC and full times for days, the API's own text of a page limit, the whole path in "another field of input.style", and that a bare group runs its list.
+- `describe --json` gives a `--<name>-stdin` flag as the switch it is, with `stdin` and `requiredWithoutTerminal`, and `requiredWhen` for a field its object needs.
+- The usage line of a command that runs a program has `[flags]` before `--`. An argument called `_` has the flag `--arg`, or `--arg-json` for an object.
 - A schema in several files is read in the order of the file names. The order was another in each run, so fields that two files add to one type changed places in generated code, and a check that the code is up to date failed now and then. Who hits it: anyone whose files `extend` the same type.
 - `GroupVerb` makes a plural the singular people use: `movies` is `movie` and no longer `movy`.
 - `Positional` with `Default` on a required argument is a word that may be left out; the code did not compile. An optional word before a required one is refused.

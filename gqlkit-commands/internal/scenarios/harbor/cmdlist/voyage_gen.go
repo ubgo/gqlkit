@@ -11,6 +11,7 @@ import (
 func voyageGroup(app *commands.App, code Code) *cobra.Command {
 	group := voyageListCommand(app, code)
 	group.Use, group.Short = "voyage", "Commands for voyage"
+	group.Long = "Commands for voyage\n\nAlone it runs `harbor voyage list`."
 	group.AddCommand(
 		voyageGetCommand(app, code),
 		voyageListCommand(app, code),
@@ -80,7 +81,7 @@ func voyageListCommand(app *commands.App, _ Code) *cobra.Command {
 	filterJSONFlag := commands.JSONFlag(cmd, "filter-json", "the whole VoyageFilter: JSON, @file or - for stdin")
 	fromFlag := commands.StringFlag(cmd, "from", "")
 	toFlag := commands.StringFlag(cmd, "to", "")
-	afterFlag := commands.TimeFlag(cmd, "after", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	afterFlag := commands.TimeFlag(cmd, "after", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	stateFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "state", "of AT_SEA|MOORED|DRY_DOCK|RETIRED (repeat it, or split at commas)", VesselStateAtSea, VesselStateMoored, VesselStateDryDock, VesselStateRetired))
 	filterLimitFlag := commands.IntFlag(cmd, "filter-limit", "")
 	andFlag := commands.JSONListFlag(cmd, "and", "a VoyageFilter or a list of them: JSON, @file or - for stdin (repeat it)")

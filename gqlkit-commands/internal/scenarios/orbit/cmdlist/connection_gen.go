@@ -30,14 +30,14 @@ var ConnectionCreateOp = &commands.Operation[ConnectionCreateVars, ConnectionCre
 
 func connectionCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "create", Short: "Create a connection.", Args: commands.Words(0)}
-	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole ConnectionInput: JSON, @file or - for stdin").Secrets("auth.pin", "auth.tls.phrase", "auth.tls.privateKey")
+	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole ConnectionInput: @file or - for stdin, since it can hold a secret").Secrets("auth.pin", "auth.tls.phrase", "auth.tls.privateKey")
 	nameFlag := commands.StringFlag(cmd, "name", "(required)")
 	urlFlag := commands.StringFlag(cmd, "url", "(required)")
-	authJSONFlag := commands.JSONFlag(cmd, "auth-json", "the whole AuthInput: JSON, @file or - for stdin").Secrets("pin", "tls.phrase", "tls.privateKey")
+	authJSONFlag := commands.JSONFlag(cmd, "auth-json", "the whole AuthInput: @file or - for stdin, since it can hold a secret").Secrets("pin", "tls.phrase", "tls.privateKey")
 	userFlag := commands.StringFlag(cmd, "user", "(required)")
 	pinFlag := commands.SecretFlag(cmd, "pin", "(required)")
-	tlsJSONFlag := commands.JSONFlag(cmd, "tls-json", "the whole TlsInput: JSON, @file or - for stdin").Secrets("phrase", "privateKey")
-	privateKeyFlag := commands.SecretFlag(cmd, "private-key", "Private key of the client certificate. (required with another field of auth.tls)")
+	tlsJSONFlag := commands.JSONFlag(cmd, "tls-json", "the whole TlsInput: @file or - for stdin, since it can hold a secret").Secrets("phrase", "privateKey")
+	privateKeyFlag := commands.SecretFlag(cmd, "private-key", "Private key of the client certificate. (required with another field of input.auth.tls)")
 	phraseFlag := commands.SecretFlag(cmd, "phrase", "")
 	serverNameFlag := commands.StringFlag(cmd, "server-name", "")
 	headersFlag := commands.JSONListFlag(cmd, "headers", "a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)")
@@ -131,14 +131,14 @@ var ConnectionImportOp = &commands.Operation[ConnectionImportVars, ConnectionImp
 
 func connectionImportCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "import", Short: "Import a connection as one object.", Args: commands.Words(0)}
-	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole ConnectionInput: JSON, @file or - for stdin").Secrets("auth.pin", "auth.tls.phrase", "auth.tls.privateKey")
+	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole ConnectionInput: @file or - for stdin, since it can hold a secret").Secrets("auth.pin", "auth.tls.phrase", "auth.tls.privateKey")
 	nameFlag := commands.StringFlag(cmd, "name", "(required)")
 	urlFlag := commands.StringFlag(cmd, "url", "(required)")
-	authJSONFlag := commands.JSONFlag(cmd, "auth-json", "the whole AuthInput: JSON, @file or - for stdin").Secrets("pin", "tls.phrase", "tls.privateKey")
+	authJSONFlag := commands.JSONFlag(cmd, "auth-json", "the whole AuthInput: @file or - for stdin, since it can hold a secret").Secrets("pin", "tls.phrase", "tls.privateKey")
 	userFlag := commands.StringFlag(cmd, "user", "(required)")
 	pinFlag := commands.SecretFlag(cmd, "pin", "(required)")
-	tlsJSONFlag := commands.JSONFlag(cmd, "tls-json", "the whole TlsInput: JSON, @file or - for stdin").Secrets("phrase", "privateKey")
-	privateKeyFlag := commands.SecretFlag(cmd, "private-key", "Private key of the client certificate. (required with another field of auth.tls)")
+	tlsJSONFlag := commands.JSONFlag(cmd, "tls-json", "the whole TlsInput: @file or - for stdin, since it can hold a secret").Secrets("phrase", "privateKey")
+	privateKeyFlag := commands.SecretFlag(cmd, "private-key", "Private key of the client certificate. (required with another field of input.auth.tls)")
 	phraseFlag := commands.SecretFlag(cmd, "phrase", "")
 	serverNameFlag := commands.StringFlag(cmd, "server-name", "")
 	headersFlag := commands.JSONListFlag(cmd, "headers", "a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)")

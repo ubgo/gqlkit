@@ -37,7 +37,7 @@ func clinicSteps() []h.Step {
 		h.Ln("F11: an unknown field", doses+`'{"name":"x","mg":1}'`).Exits(2).NotSent("recordDoses").Says("drug, mg, times"),
 		h.Ln("F11: right items", doses+`'{"drug":"x","mg":2}' --doses '{"drug":"y","mg":1.5}'`).Exits(0).Sends("", `"doses":[{"drug":"x","mg":2},{"drug":"y","mg":1.5}]`),
 
-		h.Ln("F13: optional objects in the page's list of needs", "pet create --help").Exits(0).Shows("--policy string", "required with another field of insurance"),
+		h.Ln("F13: optional objects in the page's list of needs", "pet create --help").Exits(0).Shows("--policy string", "required with another field of input.insurance"),
 		h.Ln("F13: without insurance", "pet create --name Tom").Exits(0).Sends("", `"input":{"name":"Tom"}`),
 
 		h.Ln("F15: a secret that is not UTF-8", "owner reset-phrase o1 --phrase-stdin").Input("«latin»").Exits(2).NotSent("resetPortalPhrase").Says("UTF-8"),

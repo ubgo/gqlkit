@@ -26,8 +26,8 @@ var ReportUsageOp = &commands.Operation[ReportUsageVars, ReportUsageResult]{
 func reportUsageCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "usage", Short: "Hours per band.", Args: commands.Words(0)}
 	siteFlag := commands.IDFlag(cmd, "site,s", "site id (from the app when left out)")
-	fromFlag := commands.TimeFlag(cmd, "from", "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
-	toFlag := commands.TimeFlag(cmd, "to", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	fromFlag := commands.TimeFlag(cmd, "from", "(required) a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
+	toFlag := commands.TimeFlag(cmd, "to", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{

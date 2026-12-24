@@ -11,6 +11,7 @@ import (
 func variableGroup(app *commands.App, code Code) *cobra.Command {
 	group := variableListCommand(app, code)
 	group.Use, group.Short, group.Aliases = "variable", "Variables of a project", []string{"variables", "var"}
+	group.Long = "Variables of a project\n\nAlone it runs `acme variable list`."
 	group.AddCommand(
 		variableExportCommand(app, code),
 		variableImportCommand(app, code),
@@ -79,7 +80,7 @@ var VariableImportOp = &commands.Operation[VariableImportVars, []VariableImportR
 
 func variableImportCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "import", Short: "Set many variables", Args: commands.Words(0)}
-	itemsFlag := commands.JSONListFlag(cmd, "items", "(required) a VariableInput or a list of them (must hold key, value): @file or - for stdin, it holds a secret (repeat it)").Secrets("value")
+	itemsFlag := commands.JSONListFlag(cmd, "items", "(required) a VariableInput or a list of them (must hold key, value): @file or - for stdin, since it can hold a secret (repeat it)").Secrets("value")
 	modeFlag := commands.EnumFlag(cmd, "mode", "one of MERGE|REPLACE (default MERGE)", ImportModeMerge, ImportModeReplace)
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{

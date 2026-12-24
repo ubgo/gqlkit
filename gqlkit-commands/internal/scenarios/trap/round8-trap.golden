@@ -152,6 +152,14 @@ stderr:
 request 1: mutation($id: ID!, $word: String) { keep(id: $id, word: $word) }
   variables: {"id":"1","word":"«typed»"}
 
+## J23: a wrong pattern is not the answer's fault
+$ trap item --id 1 --jq '.name | test("(")'
+exit: 12
+stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: invalid regular expression","exit":12}
+request 1: query($id: ID!) { item(id: $id) { id name } }
+  variables: {"id":"1"}
+
 ## J69: and jq that works for some answer sends it
 $ trap rename --id 1 --name x --jq
 + '.name | length'
@@ -318,7 +326,7 @@ stdout:
   | > What goes wrong
   | 
   | Sign-in, the server address and the app's own flags are described by `trap --help`; this page cannot know them.
-  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | Piped, a command prints JSON, but the format its section names for "without a flag", or what its own code prints where the section names no formats; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
   | Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
   | 
   | ## Runner flags
@@ -381,7 +389,7 @@ stdout:
   | Keep a word
   | 
   | - `--id` string, required: (required)
-  | - `--word-stdin` string, read from stdin, a terminal asks for it
+  | - `-w, --word-stdin` switch, reads a string from stdin
   | 
   | Formats: json, table, yaml.
   | 

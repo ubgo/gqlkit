@@ -268,7 +268,7 @@ $ fills
 + save-found --name Al --org o5
   exit 2
   stderr:
-  | {"code":"usage","message":"save-found does not use --org","exit":2}
+  | {"code":"usage","message":"save-found does not use --org (only lookups were sent)","exit":2}
   request 1 variables: {"slug":"main"}
 + save-found --name Al --target y
   exit 0
@@ -426,7 +426,7 @@ server answers: {"data":{"me":{"id":"o1"}}}
 server answers: {"data":{"t":null}}
 exit: 2
 stderr:
-  | {"code":"usage","message":"pass --team: not set","exit":2}
+  | {"code":"usage","message":"pass --team: not set (only lookups were sent)","exit":2}
 request 1: { me { id } }
   variables: null
 request 2: query($org: ID!) { t: teamOf(org: $org) { id } }

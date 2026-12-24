@@ -11,6 +11,7 @@ import (
 func credentialGroup(app *commands.App, code Code) *cobra.Command {
 	group := credentialListCommand(app, code)
 	group.Use, group.Short = "credential", "Commands for credential"
+	group.Long = "Commands for credential\n\nAlone it runs `orbit credential list`."
 	group.AddCommand(
 		credentialGetCommand(app, code),
 		credentialImportCommand(app, code),

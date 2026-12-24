@@ -26,7 +26,7 @@
 $ orchard tree remove t1
 exit: 10
 stderr:
-  | {"code":"confirmation_required","message":"Remove tree t1? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Remove tree t1? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
 request 1: query { currentOrchard { id } }
   variables: null
 

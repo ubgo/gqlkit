@@ -11,6 +11,7 @@ import (
 func customerGroup(app *commands.App, code Code) *cobra.Command {
 	group := customerListCommand(app, code)
 	group.Use, group.Short, group.Aliases = "customer", "Customers of the shop", []string{"cust", "customers"}
+	group.Long = "Customers of the shop\n\nAlone it runs `relay customer list`."
 	group.AddCommand(
 		customerCreateCommand(app, code),
 		customerDeleteCommand(app, code),
@@ -37,15 +38,15 @@ var CustomerCreateOp = &commands.Operation[CustomerCreateVars, CustomerCreateRes
 
 func customerCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "create", Short: "Customer a create", Args: commands.Words(0)}
-	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole CustomerInput: JSON, @file or - for stdin").Secrets("phrase")
+	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole CustomerInput: @file or - for stdin, since it can hold a secret").Secrets("phrase")
 	displayNameFlag := commands.StringFlag(cmd, "display-name", "(required)")
 	emailFlag := commands.StringFlag(cmd, "email", "")
 	phoneFlag := commands.StringFlag(cmd, "phone", "")
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it)"))
 	defaultAddressJSONFlag := commands.JSONFlag(cmd, "default-address-json", "the whole AddressInput: JSON, @file or - for stdin")
-	line1Flag := commands.StringFlag(cmd, "line1", "(required with another field of defaultAddress)")
+	line1Flag := commands.StringFlag(cmd, "line1", "(required with another field of input.defaultAddress)")
 	line2Flag := commands.StringFlag(cmd, "line2", "")
-	cityFlag := commands.StringFlag(cmd, "city", "(required with another field of defaultAddress)")
+	cityFlag := commands.StringFlag(cmd, "city", "(required with another field of input.defaultAddress)")
 	countryFlag := commands.StringFlag(cmd, "country", "(default US)")
 	phraseFlag := commands.SecretFlag(cmd, "phrase", "")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -409,9 +410,9 @@ func customerUpdateCommand(app *commands.App, _ Code) *cobra.Command {
 	phoneFlag := commands.StringFlag(cmd, "phone", "")
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it)"))
 	defaultAddressJSONFlag := commands.JSONFlag(cmd, "default-address-json", "the whole AddressInput: JSON, @file or - for stdin")
-	line1Flag := commands.StringFlag(cmd, "line1", "(required with another field of defaultAddress)")
+	line1Flag := commands.StringFlag(cmd, "line1", "(required with another field of input.defaultAddress)")
 	line2Flag := commands.StringFlag(cmd, "line2", "")
-	cityFlag := commands.StringFlag(cmd, "city", "(required with another field of defaultAddress)")
+	cityFlag := commands.StringFlag(cmd, "city", "(required with another field of input.defaultAddress)")
 	countryFlag := commands.StringFlag(cmd, "country", "(default US)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,

@@ -230,6 +230,22 @@ type ShopsVars struct {
 	Place *Place   `json:"place,omitzero"`
 }
 
+// SoundVars are the variables of `bits sound`.
+type SoundVars struct{}
+
+// SoundResult is the answer of `bits sound`.
+type SoundResult struct {
+	Typename string       `json:"__typename"`
+	ID       *commands.ID `json:"id,omitzero"`
+	Size     *int         `json:"size,omitzero"`
+	SoftSize *string      `json:"Soft_size,omitzero"`
+}
+
+// UnderVars are the variables of `bits under`.
+type UnderVars struct {
+	X *Place `json:"_,omitzero"`
+}
+
 // WipeVars are the variables of `bits wipe`.
 type WipeVars struct {
 	Opts *Opts `json:"opts,omitzero"`
