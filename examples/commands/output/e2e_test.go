@@ -4,11 +4,14 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -18,6 +21,7 @@ import (
 	"tryit"
 
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // The end-to-end test builds the acme-env binary and runs every command
@@ -119,6 +123,19 @@ func TestExitCodes(t *testing.T) {
 	}
 }
 
+// TestValueWithAnError: a script that reads an empty value is told that the
+// answer was not whole, though the handler looks at the value alone.
+func TestValueWithAnError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"data":{"variable":{"key":"LOG_LEVEL","value":null,"secret":false}},"errors":[{"message":"the store is down","extensions":{"code":"STORE_DOWN"}}]}`)
+	}))
+	t.Cleanup(srv.Close)
+	out, code := run(t, srv.URL, nil, "variable", "value", "LOG_LEVEL", "--project", fakeapi.Project)
+	if want := "\n" + `{"code":"STORE_DOWN","message":"the store is down","exit":11}` + "\n"; code != commandspec.ExitPartial || out != want {
+		t.Errorf("exit %d, %q, want 11, %q", code, out, want)
+	}
+}
+
 // TestCheck is the start-up check: the custom command and the Go format
 // the list declares are registered, every jq path and template parses.
 func TestCheck(t *testing.T) {
@@ -134,6 +151,27 @@ func TestMarkdownNeedsVariables(t *testing.T) {
 	var b strings.Builder
 	if err := markdown(&b, map[string]any{"id": "t1"}); err == nil {
 		t.Fatalf("no error; printed %q", b.String())
+	}
+}
+
+// TestMarkdownNeedsItsFields: a field the Go format reads and the answer
+// lacks printed as empty, a secret variable as no secret.
+func TestMarkdownNeedsItsFields(t *testing.T) {
+	srv := httptest.NewServer(fakeapi.New(nil))
+	t.Cleanup(srv.Close)
+	list := []string{"variable", "list", "--project", fakeapi.Project, "-o", "markdown"}
+	for _, tc := range []struct {
+		args []string
+		code int
+	}{
+		{[]string{"--select", "key secret environments { name }"}, 0},
+		{[]string{"--select", "key"}, commandspec.ExitUsage},
+		{[]string{"--select", "key secret environments { id }"}, commandspec.ExitUsage},
+		{[]string{"--jq", "map({key})"}, commandspec.ExitOutputFailed},
+	} {
+		if out, code := run(t, srv.URL, nil, append(slices.Clone(list), tc.args...)...); code != tc.code {
+			t.Errorf("%v: exit %d, want %d: %s", tc.args, code, tc.code, out)
+		}
 	}
 }
 

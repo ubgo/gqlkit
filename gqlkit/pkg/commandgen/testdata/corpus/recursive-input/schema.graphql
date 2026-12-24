@@ -1,0 +1,6 @@
+# An input that contains itself (filters with and/or/not).
+input WidgetFilter { and: [WidgetFilter!] or: [WidgetFilter!] not: WidgetFilter name: String size: Int }
+input Tree { label: String! children: [Tree!] }
+type Widget { id: ID! name: String! }
+type Query { widgets(filter: WidgetFilter): [Widget!]! }
+type Mutation { plantTree(tree: Tree!): Boolean! }

@@ -112,7 +112,8 @@ type counts struct {
 // generated commands.
 func todoStats(c *commands.Ctx) error {
 	// CallAll follows every page through the command's own paging (Call
-	// would send one request and get only the first page).
+	// would send one request and get only the first page). A list that is
+	// not whole still counts what came: the run then ends with exit 11.
 	res, err := c.CallAll("todo list", nil)
 	if err != nil || res == nil { // res is nil on --dry-run
 		return err

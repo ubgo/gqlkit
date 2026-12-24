@@ -1,0 +1,983 @@
+# Scenario round9-air: rewritten by go test -run TestScenarios/round9-air -update; review every change.
+
+## generator summary
+  | paged:
+  |   episode get (episodes): page
+  |   show list (shows): relay
+  |   station list (stations): offset
+  | not paged (fetched once, as the server answers):
+  |   show search (searchShows)
+  |   station stats (listenerStats)
+  | notes:
+  |   command show search: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+
+## K7: a lookup answered with data and an error stops the change
+$ air station mute -s north -w net1
+server answers: {"data":{"stationBySlug":{"id":"st_9"}},"errors":[{"message":"slow replica"}]}
+exit: 1
+stderr:
+  | {"code":"api_error","message":"slow replica (the lookup of stationId failed; only lookups were sent)","exit":1}
+request 1: query($network: ID!, $station: String!) { stationBySlug(networkId: $network, slug: $station) { id } }
+  variables: {"network":"net1","station":"north"}
+
+## K7: with the exit of the error's code
+$ air station mute -s north -w net1
+server answers: {"data":{"stationBySlug":{"id":"st_9"}},"errors":[{"message":"not you","extensions":{"code":"AUTH_ROLE"}}]}
+exit: 4
+stderr:
+  | {"code":"AUTH_ROLE","message":"not you (the lookup of stationId failed; only lookups were sent)","exit":4}
+request 1: query($network: ID!, $station: String!) { stationBySlug(networkId: $network, slug: $station) { id } }
+  variables: {"network":"net1","station":"north"}
+
+## K7: a fallback too
+$ air show delete sh1 --yes
+server answers: {"data":{"currentNetwork":{"id":"net1"}},"errors":[{"message":"slow replica"}]}
+exit: 1
+stderr:
+  | {"code":"api_error","message":"slow replica (the lookup of network failed; only lookups were sent)","exit":1}
+request 1: { currentNetwork { id } }
+  variables: null
+
+## K7: beside the change's own answer it is partial
+$ air station mute --station-id st_9
+server answers: {"data":{"setMuted":true},"errors":[{"message":"slow replica"}]}
+exit: 11
+stdout:
+  | true
+stderr:
+  | {"code":"partial","message":"slow replica (the change had run)","exit":11}
+request 1: mutation($stationId: ID!, $muted: Boolean = true, $until: DateTime) { setMuted(stationId: $stationId, muted: $muted, until: $until) }
+  variables: {"stationId":"st_9"}
+
+## K9: an age is shown as it is typed
+$ air 
++ show list --since "7d ago"
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--since takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
++ episode schedule -s north --show-id s --day "+7d ahead" --start 20:00
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--day takes a date (YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
++ station mute -s south --until soon
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--until takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
+
+## K9: in help and describe
+$ air 
++ episode schedule --help
+  exit 0
+  | Put an episode on air.
+  | 
+  | Usage:
+  |   air episode schedule [flags]
+  | 
+  | Flags:
+  |       --day string          (required; YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)
+  |       --dry-run             print the request and send nothing
+  |   -h, --help                help for schedule
+  |       --input-json string   The whole ScheduleInput; field flags override its fields (JSON, @file or -)
+  |       --jq string           jq expression over the answer
+  |       --json                compact JSON (-o json on one line)
+  |       --minutes int         (default 30)
+  |   -w, --network string      network id (default: the API key's) (looked up when left out)
+  |       --no-headers          tables without a header row
+  |   -o, --output string       output format: json, table, yaml
+  |       --priority string     (one of LOW|NORMAL|HIGH; default NORMAL)
+  |       --select string       GraphQL selection that replaces the default
+  |       --show-id string      (required)
+  |       --start string        (required)
+  |   -s, --station string      station slug
+  |       --tags stringArray    (repeat the flag)
+  |       --title string
++ show list --help
+  exit 0
+  | Shows of a network or one station.
+  | 
+  | Usage:
+  |   air show list [flags]
+  | 
+  | Flags:
+  |       --after string     
+  |       --all              follow every page
+  |       --dry-run          print the request and send nothing
+  |       --first int        (default 10)
+  |       --genre string     (one of NEWS|JAZZ|ROCK|TALK)
+  |   -h, --help             help for list
+  |       --jq string        jq expression over the answer
+  |       --json             compact JSON (-o json on one line)
+  |       --limit int        give the first N items, following the pages
+  |   -w, --network string   network id (default: the API key's) (looked up when left out)
+  |       --no-headers       tables without a header row
+  |   -o, --output string    output format: json, table, yaml
+  |       --select string    GraphQL selection that replaces the default
+  |       --show-secrets     print secret fields unmasked
+  |       --since string     (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)
+  |   -s, --station string   station slug
++ describe --json episode schedule
+  exit 0
+  | {"app":"air","version":"v1.0.0","command":{"name":"episode schedule","kind":"mutation","operation":"scheduleEpisode","summary":"Put an episode on air.","doc":"Put an episode on air.","flags":[{"flag":"station-id","arg":"stationId","type":"ID","kind":"string","hidden":true,"source":{"resolve":"stationId"}},{"flag":"show-id","arg":"input.showId","type":"ID","kind":"string","required":true},{"flag":"title","arg":"input.title","type":"String","kind":"string"},{"flag":"day","arg":"input.slot.day","type":"Date","kind":"date","required":true,"forms":"YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w"},{"flag":"start","arg":"input.slot.start","type":"String","kind":"string","required":true},{"flag":"minutes","arg":"input.slot.minutes","type":"Int","kind":"int","default":30},{"flag":"priority","arg":"input.priority","type":"Priority","kind":"enum","choices":["LOW","NORMAL","HIGH"],"default":"NORMAL"},{"flag":"tags","arg":"input.tags","type":"[String!]","kind":"string","list":true,"listForm":"repeat the flag"},{"flag":"input-json","arg":"input","type":"ScheduleInput","kind":"object","doc":"The whole ScheduleInput; field flags override its fields"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"values":[{"name":"network","flag":"network","short":"w","app":true,"fallback":true,"doc":"network id (default: the API key's)","type":"ID","kind":"string"},{"name":"station","flag":"station","short":"s","app":true,"doc":"station slug","type":"String","kind":"string"}],"confirm":null,"output":{"formats":["json","table","yaml"]},"returns":"ScheduleResult"},"inputs":{"ScheduleInput":{"showId":"ID!","title":"String","slot":"Slot!","priority":"Priority = \"NORMAL\"","tags":"[String!]"},"Slot":{"day":"Date! (date)","start":"String!","minutes":"Int = 30"}},"enums":{"Priority":["LOW","NORMAL","HIGH"]},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"key_expired","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## K9, K10: in llms.txt
+$ air describe --llms
+exit: 0
+stdout:
+  | # air
+  | 
+  | > Radio networks, stations and shows.
+  | 
+  | Sign-in, the server address and the app's own flags are described by `air --help`.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `air describe` and the app's own commands take none of them, but a flag whose note says every command.
+  | 
+  | - `-o, --output`: output format
+  | - `--json`: compact JSON (-o json on one line)
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
+  |   - not on `air show copy`
+  | - `--all`: follow every page (paged commands)
+  | - `--limit`: give the first N items, following the pages (paged commands)
+  | - `-y, --yes`: answer yes to confirmations (commands that confirm)
+  | - `--dry-run`: print the request, send nothing
+  | - `--show-secrets`: print secret fields unmasked (commands with secret fields)
+  | - `--no-headers`: tables without a header row (commands with tables)
+  | 
+  | ## Values
+  | 
+  | Shared settings, filled from (first wins): flag, the app's own settings, default, lookup. What a flag takes, where it is more than plain text, is said here, or by a command where that differs.
+  | 
+  | - `me`: the signed-in user (only from the app's own settings)
+  | - `network`: network id (default: the API key's) (--network (-w), a lookup)
+  | - `season`: season (--season, default "2026")
+  | - `station`: station slug (--station (-s))
+  | 
+  | ## Groups
+  | 
+  | - `air episode`: Commands for episode
+  | - `air network`: Commands for network
+  | - `air show`: Commands for show
+  | - `air station`: Commands for station
+  | 
+  | ## Commands
+  | 
+  | ### `air call COMMAND VARS`
+  | 
+  | Call a generated command with JSON variables
+  | 
+  | - `COMMAND` (position 1)
+  | - `VARS` (position 2)
+  | - `--every` (bool): every page
+  | - `--network` value network, looked up when left out
+  | - `--station` value station
+  | 
+  | Scoped runner flags here: `--yes`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `air episode get`
+  | 
+  | Episodes of a station.
+  | 
+  | - `--q` string
+  | - `--since` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
+  | - `--min-number` int, default 1
+  | - `--ids` list of string, repeat the flag
+  | - `--filter-json` JSON, @file or -: The whole EpisodeFilter; field flags override its fields
+  | - `--page` int, default 1
+  | - `--per-page` int, default 5
+  | - `--network` value network, looked up when left out
+  | - `--station` value station
+  | 
+  | Paged: --all follows every page, --limit N gives the first N items, following the pages.
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `air episode last`
+  | 
+  | The last episode, if any.
+  | 
+  | - `--network` value network, looked up when left out
+  | - `--station` value station
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `air episode prioritize IDS...`
+  | 
+  | Set priorities of many episodes.
+  | 
+  | - `IDS` (position 1, or `--ids`) list of string, required: the words IDS... or this flag, repeat the flag
+  | - `--priority` enum, one of LOW|NORMAL|HIGH, default NORMAL
+  | - `--reason` string
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `air episode purge`
+  | 
+  | Purge old episodes.
+  | 
+  | - `--days` int, default 0, or 30 once another field of opts is given
+  | - `--dry` bool, default false
+  | - `--opts-json` default {"days":0}, which any field flag replaces, JSON, @file or -: The whole PurgeOpts; field flags override its fields
+  | - `--network` value network, looked up when left out
+  | - `--station` value station
+  | 
+  | May ask before running (only when the jq expression `.opts.days < 7` is true of the variables, defaults included); pass --yes without a terminal (else exit 10). When it does not ask, it runs at once. --dry-run shows the question, if it asks, and sends nothing.
+  | 
+  | ### `air episode schedule`
+  | 
+  | Put an episode on air.
+  | 
+  | - `--show-id` string, required
+  | - `--title` string
+  | - `--day` date, required, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
+  | - `--start` string, required
+  | - `--minutes` int, default 30
+  | - `--priority` enum, one of LOW|NORMAL|HIGH, default NORMAL
+  | - `--tags` list of string, repeat the flag
+  | - `--input-json` JSON, @file or -: The whole ScheduleInput; field flags override its fields
+  | - `--network` value network, looked up when left out
+  | - `--station` value station
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `air me`
+  | 
+  | The signed-in user.
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `air network current`
+  | 
+  | The network of the API key.
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `air network get ID`
+  | 
+  | A network by id.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `air network link`
+  | 
+  | Sign in to a partner.
+  | 
+  | - `--user` string, required
+  | - `--password-stdin` no value: pipe the text on stdin, required without a terminal, a terminal asks for it, secret
+  | - `--note` string
+  | - `--login-json` JSON, @file or -, inline JSON may not hold password: give it with - or a file: The whole Login; field flags override its fields
+  | - `--network` value network, looked up when left out
+  | 
+  | ### `air network quota`
+  | 
+  | Airtime left in a season.
+  | 
+  | - `--network` value network, looked up when left out
+  | - `--season` value season, default 2026
+  | 
+  | ### `air show copy ID`
+  | 
+  | Copy a show from one station to another.
+  | 
+  | - `--from-station-id` string, required
+  | - `--to-station-id` string, required
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag
+  | 
+  | Scoped runner flags here: `--show-secrets`, `--no-headers`.
+  | 
+  | ### `air show create`
+  | 
+  | Create a show.
+  | 
+  | - `--station-id` string
+  | - `--title` string
+  | - `--genre` enum, one of NEWS|JAZZ|ROCK|TALK, default TALK
+  | - `--minutes` int, default 60
+  | - `--input-json` JSON, @file or -: The whole NewShow; field flags override its fields
+  | - `--network` value network, looked up when left out
+  | - `--station` value station
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `air show delete ID`
+  | 
+  | Delete a show.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag
+  | - `--reason` string
+  | - `--network` value network, looked up when left out
+  | 
+  | Asks before running; pass --yes without a terminal (else exit 10).
+  | 
+  | ### `air show get ID`
+  | 
+  | One show.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag
+  | - `--network` value network, looked up when left out
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `air show host ID`
+  | 
+  | Make me the host.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag
+  | - `--network` value network, looked up when left out
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `air show list`
+  | 
+  | Shows of a network or one station.
+  | 
+  | - `--genre` enum, one of NEWS|JAZZ|ROCK|TALK
+  | - `--since` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
+  | - `--first` int, default 10
+  | - `--after` string
+  | - `--network` value network, looked up when left out
+  | - `--station` value station
+  | 
+  | Paged: --all follows every page, --limit N gives the first N items, following the pages.
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `air show search TEXT`
+  | 
+  | Search shows by text; limit is a price cap.
+  | 
+  | - `TEXT` (position 1, or `--text`) string, required: the word TEXT or this flag
+  | - `--limit` int
+  | 
+  | `--limit` is the API's argument.
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `air show update ID`
+  | 
+  | Change a show.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag
+  | - `--title` string
+  | - `--genre` enum, one of NEWS|JAZZ|ROCK|TALK
+  | - `--minutes` int
+  | - `--host-id` string
+  | - `--end` enum, one of keep|drop
+  | - `--patch-json` required: this flag or its field flags, JSON, @file or -: The whole ShowPatch; field flags override its fields
+  | - `--network` value network, looked up when left out
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `air station get SLUG`
+  | 
+  | A station by its slug.
+  | 
+  | - `SLUG` (position 1, or `--slug`) string, required: the word SLUG or this flag
+  | - `--network` value network, looked up when left out
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `air station import`
+  | 
+  | Send a playlist file.
+  | 
+  | - `--data` string, required, a file path, or - for stdin
+  | - `--options` JSON, @file or -
+  | - `--network` value network, looked up when left out
+  | - `--station` value station
+  | 
+  | ### `air station list`
+  | 
+  | Stations of a network.
+  | 
+  | - `--city` string
+  | - `--limit` int, page size and stop: API argument limit, default 20
+  | - `--offset` int, default 0
+  | - `--network` value network, looked up when left out
+  | 
+  | Paged: --all follows every page, --limit N is the page size and gives the first N items.
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `air station mute`
+  | 
+  | Mute or unmute.
+  | 
+  | - `--muted` bool, --muted=false for false, default true
+  | - `--until` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
+  | - `--network` value network, looked up when left out
+  | - `--station` value station, required unless the app's settings or the flag of what it fills give it
+  | 
+  | ### `air station set-key`
+  | 
+  | Set the stream key of a station.
+  | 
+  | - `--key-stdin` no value: pipe the text on stdin, required without a terminal, a terminal asks for it, secret
+  | - `--network` value network, looked up when left out
+  | - `--station` value station, required unless the app's settings or the flag of what it fills give it
+  | 
+  | ### `air station stats`
+  | 
+  | Listener numbers of a station.
+  | 
+  | - `--day` date, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
+  | - `--min-age` int, default 18
+  | - `--share` float
+  | - `--live` bool, --live=false for false
+  | - `--genres` list of enum, one of NEWS|JAZZ|ROCK|TALK, repeat the flag, or separate with commas
+  | - `--tags` list of string, repeat the flag
+  | - `--ids` list of string, repeat the flag
+  | - `--network` value network, looked up when left out
+  | - `--station` value station, required unless the app's settings or the flag of what it fills give it
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `air whereami`
+  | 
+  | Print the network, station and season and where each came from
+  | 
+  | - `--network` value network, looked up when left out
+  | - `--season` value season, default 2026
+  | - `--station` value station
+  | 
+  | Scoped runner flags here: `--yes`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `air api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--file` (string): file holding the document, or - for stdin
+  | - `--query` (string): GraphQL document
+  | - `--var` (strings): variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument
+  | - `--var-stdin` (string): variable NAME whose value is read from stdin (a secret argument's)
+  | 
+  | Scoped runner flags here: `--show-secrets`, `--no-headers`.
+  | 
+  | ## Output
+  | 
+  | - Piped (or --json): compact JSON of the answer.
+  | - --output FORMAT: json, table, yaml.
+  | - --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+  | - A paged command prints the one page the server sent (in JSON and YAML, the page object); with --all or --limit N, the items: in a pipe, with or without --json, one JSON item per line (NDJSON); on a terminal, or with --jq, JSON is one array. A run reads at most 10000 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 10000 items mean at least 10000; --limit N above 10000 reads N.
+  | - Secret fields are masked (••••••) unless --show-secrets is given.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one (exit 11 too), else a name below.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 70: key_expired
+  | - 130: interrupted
+
+## K9: and so it runs
+$ air 
++ show list -w net1 --since 7d --jq '.totalCount'
+  exit 0
+  | 25
+  request 1 variables: {"networkId":"net1","since":"2026-12-16T12:00:00Z"}
++ episode schedule --station-id st_1 --show-id s --day +7d --start 20:00
+  exit 0
+  | {"ok":true,"episode":{"id":"ep14","number":14,"title":null},"problems":null}
+  request 1 variables: {"input":{"showId":"s","slot":{"day":"2026-12-30","start":"20:00"}},"stationId":"st_1"}
+
+## K10: how a list is given
+$ air 
++ station stats --help
+  exit 0
+  | Listener numbers of a station.
+  | 
+  | Usage:
+  |   air station stats [flags]
+  | 
+  | Flags:
+  |       --day string           (YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)
+  |       --dry-run              print the request and send nothing
+  |       --genres stringArray   (one of NEWS|JAZZ|ROCK|TALK; repeat the flag, or separate with commas)
+  |   -h, --help                 help for stats
+  |       --ids stringArray      (repeat the flag)
+  |       --jq string            jq expression over the answer
+  |       --json                 compact JSON (-o json on one line)
+  |       --live                 (--live=false for false)
+  |       --min-age int          (default 18)
+  |   -w, --network string       network id (default: the API key's) (looked up when left out)
+  |       --no-headers           tables without a header row
+  |   -o, --output string        output format: json, table, yaml
+  |       --select string        GraphQL selection that replaces the default
+  |       --share float          
+  |   -s, --station string       station slug (required unless the app's settings or the flag of what it fills give it)
+  |       --tags stringArray     (repeat the flag)
++ describe --json station stats
+  exit 0
+  | {"app":"air","version":"v1.0.0","command":{"name":"station stats","kind":"query","operation":"listenerStats","summary":"Listener numbers of a station.","doc":"Listener numbers of a station.","flags":[{"flag":"station-id","arg":"stationId","type":"ID","kind":"string","hidden":true,"source":{"resolve":"stationId"}},{"flag":"day","arg":"day","type":"Date","kind":"date","forms":"YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w"},{"flag":"min-age","arg":"minAge","type":"Int","kind":"int","default":18},{"flag":"share","arg":"share","type":"Float","kind":"float"},{"flag":"live","arg":"live","type":"Boolean","kind":"bool","falseForm":"--live=false"},{"flag":"genres","arg":"genres","type":"[Genre!]","kind":"enum","list":true,"choices":["NEWS","JAZZ","ROCK","TALK"],"listForm":"repeat the flag, or separate with commas"},{"flag":"tags","arg":"tags","type":"[String!]","kind":"string","list":true,"listForm":"repeat the flag"},{"flag":"ids","arg":"ids","type":"[ID!]","kind":"string","list":true,"listForm":"repeat the flag"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"values":[{"name":"network","flag":"network","short":"w","app":true,"fallback":true,"doc":"network id (default: the API key's)","type":"ID","kind":"string"},{"name":"station","flag":"station","short":"s","app":true,"doc":"station slug","type":"String","kind":"string","required":true,"orFlags":["station-id"]}],"confirm":null,"output":{"formats":["json","table","yaml"]},"returns":"Stats"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"key_expired","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## K10: which flags split at commas
+$ air station stats --station-id x
++ --tags a,b --genres jazz,rock --ids 1,2
+  exit 0
+  | {"total":5,"peak":1.5,"byGenre":[]}
+  request 1 variables: {"genres":["JAZZ","ROCK"],"ids":["1,2"],"stationId":"x","tags":["a,b"]}
++ --tags a --tags b --ids 1 --ids 2
+  exit 0
+  | {"total":5,"peak":1.5,"byGenre":[]}
+  request 1 variables: {"ids":["1","2"],"stationId":"x","tags":["a","b"]}
++ --help
+  exit 0
+  | Listener numbers of a station.
+  | 
+  | Usage:
+  |   air station stats [flags]
+  | 
+  | Flags:
+  |       --day string           (YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)
+  |       --dry-run              print the request and send nothing
+  |       --genres stringArray   (one of NEWS|JAZZ|ROCK|TALK; repeat the flag, or separate with commas)
+  |   -h, --help                 help for stats
+  |       --ids stringArray      (repeat the flag)
+  |       --jq string            jq expression over the answer
+  |       --json                 compact JSON (-o json on one line)
+  |       --live                 (--live=false for false)
+  |       --min-age int          (default 18)
+  |   -w, --network string       network id (default: the API key's) (looked up when left out)
+  |       --no-headers           tables without a header row
+  |   -o, --output string        output format: json, table, yaml
+  |       --select string        GraphQL selection that replaces the default
+  |       --share float          
+  |   -s, --station string       station slug (required unless the app's settings or the flag of what it fills give it)
+  |       --tags stringArray     (repeat the flag)
+
+## K10: a JSON list as one ID
+$ air episode prioritize
++ --ids '["ep1","ep2"]' --priority low
+  exit 2
+  stderr:
+  | {"code":"usage","message":"IDS (or --ids) takes one ID at a time, not a JSON list of them; give each on its own","exit":2}
++ '["ep1","ep2"]' --priority low
+  exit 2
+  stderr:
+  | {"code":"usage","message":"IDS (or --ids) takes one ID at a time, not a JSON list of them; give each on its own","exit":2}
+
+## K12: a dry run lists what the run sends
+$ air show create -s south --title x
++ --dry-run
+  exit 0
+  | {"lookups":[{"document":"{ currentNetwork { id } }","fallback":"network"},{"document":"query($network: ID!, $station: String!) { stationBySlug(networkId: $network, slug: $station) { id } }","resolve":"stationId","variables":{"network":"$fallback:network","station":"south"}}],"operation":"createShow","kind":"mutation","document":"mutation($networkId: ID!, $input: NewShow) { createShow(networkId: $networkId, input: $input) { id title genre host { id name email } airsAt minutes streamKey } }","variables":{"input":{"minutes":60,"stationId":"$resolved:stationId","title":"x"},"networkId":"$fallback:network"}}
++ 
+  exit 0
+  | {"id":"sh26","title":"Show 26","genre":"ROCK","host":null,"airsAt":"2026-12-01T10:00:00Z","minutes":56,"streamKey":"••••••"}
+  request 1 variables: null
+  request 2 variables: {"network":"net1","station":"south"}
+  request 3 variables: {"input":{"minutes":60,"stationId":"st_south","title":"x"},"networkId":"net1"}
+
+## ok: the first jazz show of a station, by length
+$ air show list -s north -w net1 --genre JAZZ --all --jq 'map(select(.minutes>40))|.[0].id'
+exit: 0
+stdout:
+  | null
+request 1: query($network: ID!, $station: String!) { stationBySlug(networkId: $network, slug: $station) { id } }
+  variables: {"network":"net1","station":"north"}
+request 2: query($networkId: ID!, $stationId: ID, $genre: Genre, $since: DateTime, $first: Int = 10, $after: String) { shows(networkId: $networkId, stationId: $stationId, genre: $genre, since: $since, first: $first, after: $after) { nodes { id title genre host { id name email } airsAt minutes streamKey } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":100,"genre":"JAZZ","networkId":"net1","stationId":"st_north"}
+
+## ok: its host is the signed-in user
+$ air show host sh2
+exit: 0
+stdout:
+  | {"id":"sh2","title":"Show 1","genre":"JAZZ","host":{"id":"u7","name":"Dana","email":null},"airsAt":"2026-12-01T10:00:00Z","minutes":31,"streamKey":"••••••"}
+request 1: { me { id } }
+  variables: null
+request 2: { currentNetwork { id } }
+  variables: null
+request 3: mutation($networkId: ID!, $id: ID!, $hostId: ID!) { hostShow(networkId: $networkId, id: $id, hostId: $hostId) { id title genre host { id name email } airsAt minutes streamKey } }
+  variables: {"hostId":"u7","id":"sh2","networkId":"net1"}
+
+## ok: an enum of lower-case values
+$ air show update sh26 --minutes 45 --end DROP -w net1
+exit: 0
+stdout:
+  | {"id":"sh26","title":"Show 1","genre":"JAZZ","host":null,"airsAt":"2026-12-01T10:00:00Z","minutes":31,"streamKey":"••••••"}
+request 1: mutation($networkId: ID!, $id: ID!, $patch: ShowPatch!) { updateShow(networkId: $networkId, id: $id, patch: $patch) { id title genre host { id name email } airsAt minutes streamKey } }
+  variables: {"id":"sh26","networkId":"net1","patch":{"end":"drop","minutes":45}}
+
+## ok: a deletion asks
+$ air show delete sh26 -w net1
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"show delete changes data; pass --yes to run it without a terminal.","exit":10}
++ --yes
+  exit 0
+  | true
+  request 1 variables: {"id":"sh26","networkId":"net1"}
+
+## ok: a show that is not there
+$ air show get sh99 -w net1
+exit: 5
+stderr:
+  | {"code":"not_found","message":"show get found nothing","exit":5}
+request 1: query($networkId: ID!, $id: ID!) { show(networkId: $networkId, id: $id) { id title genre host { id name email } airsAt minutes streamKey } }
+  variables: {"id":"sh99","networkId":"net1"}
+
+## ok: a day ahead, and a title with a comma
+$ air episode schedule --station-id st_1 --show-id s --day +1d --start 20:00 --title "One, two" --tags a,b --tags c
+exit: 0
+stdout:
+  | {"ok":true,"episode":{"id":"ep14","number":14,"title":null},"problems":null}
+request 1: mutation($stationId: ID, $input: ScheduleInput!) { scheduleEpisode(stationId: $stationId, input: $input) { ok episode { id number title } problems { field message } } }
+  variables: {"input":{"showId":"s","slot":{"day":"2026-12-24","start":"20:00"},"tags":["a,b","c"],"title":"One, two"},"stationId":"st_1"}
+
+## ok: a password from stdin
+$ air network link -w net1
+stdin: "«typed»\n"
++ --user dana --password-stdin
+  exit 0
+  | true
+  request 1 variables: {"login":{"password":"«typed»","user":"dana"},"networkId":"net1"}
++ --user d
+  exit 2
+  stderr:
+  | {"code":"usage","message":"no terminal to ask for the password; pass it with --password-stdin","exit":2}
+
+## ok: inside the whole object, from stdin only
+$ air network link -w net1 --login-json
++ - stdin "{\"user\":\"d\",\"password\":\"«typed»\"}"
+  exit 0
+  | true
+  request 1 variables: {"login":{"password":"«typed»","user":"d"},"networkId":"net1"}
++ '{"user":"d","password":"typed-in-clear"}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--login-json holds the secret login.password and cannot be given inline on the command line; use --login-json - (stdin) or a file, or --password-stdin for the field.","exit":2}
+
+## ok: shows counted by genre
+$ air show list --all -w net1 --jq 'group_by(.genre)|map({(.[0].genre):length})|add'
+exit: 0
+stdout:
+  | {"JAZZ":7,"NEWS":6,"ROCK":6,"TALK":6}
+request 1: query($networkId: ID!, $stationId: ID, $genre: Genre, $since: DateTime, $first: Int = 10, $after: String) { shows(networkId: $networkId, stationId: $stationId, genre: $genre, since: $since, first: $first, after: $after) { nodes { id title genre host { id name email } airsAt minutes streamKey } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":100,"networkId":"net1"}
+
+## ok: a stream key is dots
+$ air show get sh1 -w net1 --jq .streamKey
+exit: 0
+stdout:
+  | "••••••"
+request 1: query($networkId: ID!, $id: ID!) { show(networkId: $networkId, id: $id) { id title genre host { id name email } airsAt minutes streamKey } }
+  variables: {"id":"sh1","networkId":"net1"}
+
+## ok: and shown when asked for
+$ air show get sh1 -w net1 --show-secrets --jq .streamKey
+exit: 0
+stdout:
+  | "«stream»"
+request 1: query($networkId: ID!, $id: ID!) { show(networkId: $networkId, id: $id) { id title genre host { id name email } airsAt minutes streamKey } }
+  variables: {"id":"sh1","networkId":"net1"}
+
+## ok: a key from stdin
+$ air station set-key -s north -w net1 --key-stdin
+stdin: "«typed»\n"
+exit: 0
+stdout:
+  | true
+request 1: query($network: ID!, $station: String!) { stationBySlug(networkId: $network, slug: $station) { id } }
+  variables: {"network":"net1","station":"north"}
+request 2: mutation($stationId: ID!, $key: String!) { setStreamKey(stationId: $stationId, key: $key) }
+  variables: {"key":"«typed»","stationId":"st_north"}
+
+## ok: one show, two stations
+$ air show copy sh2
++ --from-station-id a --to-station-id b
+  exit 0
+  | {"id":"sh2","title":"Show 1","genre":"JAZZ","host":null,"airsAt":"2026-12-01T10:00:00Z","minutes":31,"streamKey":"••••••"}
+  request 1 variables: {"fromStationId":"a","id":"sh2","toStationId":"b"}
++ -s north
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown shorthand flag: -s","exit":2}
+
+## ok: a season's default, the app's and one typed
+$ air network quota -w net1
++ 
+  exit 0
+  | 40
+  request 1 variables: {"networkId":"net1","season":"2026"}
++ --season 2025
+  exit 0
+  | 40
+  request 1 variables: {"networkId":"net1","season":"2025"}
+
+## ok: the app's before the default
+$ air network quota -w net1
+env: AIR_season=2024
+exit: 0
+stdout:
+  | 40
+request 1: query($networkId: ID, $season: String) { quota(networkId: $networkId, season: $season) }
+  variables: {"networkId":"net1","season":"2024"}
+
+## ok: words as ids
+$ air episode prioritize ep1 ep2 --priority high
+exit: 0
+stdout:
+  | [{"id":"ep1","number":1,"title":null},{"id":"ep2","number":2,"title":null}]
+request 1: mutation($ids: [ID!]!, $priority: Priority! = NORMAL, $reason: String) { setPriorities(ids: $ids, priority: $priority, reason: $reason) { id number title } }
+  variables: {"ids":["ep1","ep2"],"priority":"HIGH"}
+
+## ok: a file and options
+$ air station import -s north -w net1
++ --data «tmp»/list.txt --options @«tmp»/opt.json
+  exit 0
+  | 3
+  request 1 variables: {"network":"net1","station":"north"}
+  request 2 variables: {"data":"a\nb","options":{"min":31},"stationId":"st_north"}
++ --data - --options '{"a":1}' stdin "x"
+  exit 0
+  | 3
+  request 1 variables: {"network":"net1","station":"north"}
+  request 2 variables: {"data":"x","options":{"a":1},"stationId":"st_north"}
++ --data nofile.txt
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--data: cannot read the file","exit":2}
+
+## ok: a purge asks below a week
+$ air episode purge -s north -w net1
++ --days 3 --dry-run
+  exit 0
+  | {"lookups":[{"document":"query($network: ID!, $station: String!) { stationBySlug(networkId: $network, slug: $station) { id } }","resolve":"stationId","variables":{"network":"net1","station":"north"}}],"operation":"purgeEpisodes","kind":"mutation","document":"mutation($stationId: ID, $opts: PurgeOpts = {days:0}) { purgeEpisodes(stationId: $stationId, opts: $opts) }","variables":{"opts":{"days":3},"stationId":"$resolved:stationId"},"confirm":"Purge episodes older than 3 days of north?"}
++ --days 3
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"episode purge changes data; pass --yes to run it without a terminal.","exit":10}
+  request 1 variables: {"network":"net1","station":"north"}
++ --days 3 --yes
+  exit 0
+  | 3
+  request 1 variables: {"network":"net1","station":"north"}
+  request 2 variables: {"opts":{"days":3},"stationId":"st_north"}
++ --days 90
+  exit 0
+  | 90
+  request 1 variables: {"network":"net1","station":"north"}
+  request 2 variables: {"opts":{"days":90},"stationId":"st_north"}
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"episode purge changes data; pass --yes to run it without a terminal.","exit":10}
+  request 1 variables: {"network":"net1","station":"north"}
+
+## ok: muted for two hours
+$ air station mute -s south -w net1
++ --until +2h
+  exit 0
+  | true
+  request 1 variables: {"network":"net1","station":"south"}
+  request 2 variables: {"stationId":"st_south","until":"2026-12-23T14:00:00Z"}
++ --muted=false
+  exit 0
+  | true
+  request 1 variables: {"network":"net1","station":"south"}
+  request 2 variables: {"muted":false,"stationId":"st_south"}
++ --muted false
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--muted takes no word after it: give --muted=false, or put the word after -- if it is one of its own","exit":2}
+
+## ok: no station at all
+$ air station mute
+exit: 2
+stderr:
+  | {"code":"usage","message":"station is not set; give it with --station, or the app's settings","exit":2}
+
+## ok: a document of one's own
+$ air api graphql
++ --query 'query($id: ID!) { a: show(networkId: "net1", id: $id) { title streamKey } }' --var id=1
+  exit 0
+  | {"a":{"title":"Show 1","streamKey":"••••••"}}
+  request 1 variables: {"id":"1"}
++ --query 'query($n: Int) { stations(limit: $n) { id } }' --var n=2
+  exit 0
+  | {"stations":[{"id":"st0"},{"id":"st1"}]}
+  request 1 variables: {"n":2}
+
+## ok: a secret in a document of one's own
+$ air api graphql --query 'mutation($p: String!) { linkPartner(networkId: "net1", login: {user: "u", password: $p}) }' --var-stdin p
+stdin: "«typed»"
+exit: 0
+stdout:
+  | {"linkPartner":true}
+request 1: mutation($p: String!) { linkPartner(networkId: "net1", login: {user: "u", password: $p}) }
+  variables: {"p":"«typed»"}
+
+## ok: where each value came from
+$ air whereami
++ 
+  exit 0
+  | {"network":["net1","fallback"],"season":["2026","default"],"station":["",""]}
+  request 1 variables: null
++ -s north --season 2020
+  exit 0
+  | {"network":["net1","fallback"],"season":["2020","flag"],"station":["north","flag"]}
+  request 1 variables: null
+
+## ok: a call from Go is as the command
+$ air call
++ "show list" '{"first":2}' --jq '.nodes|map(.id)'
+  exit 0
+  | ["sh1","sh2"]
+  request 1 variables: null
+  request 2 variables: {"first":2,"networkId":"net1"}
++ "show list" '{"genre":"jazz"}' --every --jq length
+  exit 0
+  | 7
+  request 1 variables: null
+  request 2 variables: {"first":100,"genre":"JAZZ","networkId":"net1"}
++ "station mute" '{}' -s south
+  exit 0
+  | true
+  request 1 variables: null
+  request 2 variables: {"network":"net1","station":"south"}
+  request 3 variables: {"stationId":"st_south"}
+
+## ok: but never asks: the handler does
+$ air call
++ "show delete" '{"id":"sh9"}'
+  exit 0
+  | true
+  request 1 variables: null
+  request 2 variables: {"id":"sh9","networkId":"net1"}
++ "episode purge" '{"opts":{"days":1}}' -s north
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"network":"net1","station":"north"}
+  request 3 variables: {"opts":{"days":1},"stationId":"st_north"}
+
+## ok: stations in pages
+$ air station list
++ --limit 5 --offset 10 -w net1 --jq 'map(.id)'
+  exit 0
+  | ["st10","st11"]
+  request 1 variables: {"limit":5,"networkId":"net1","offset":10}
++ --all -w net1 --jq length
+  exit 0
+  | 12
+  request 1 variables: {"limit":100,"networkId":"net1","offset":0}
++ --city Oslo --all -w net1 --jq length
+  exit 0
+  | 12
+  request 1 variables: {"city":"Oslo","limit":100,"networkId":"net1","offset":0}
+
+## ok: shows by cursor
+$ air show list -w net1
++ --limit 3 --select 'id title host { name }' --jq 'map(.id)'
+  exit 0
+  | ["sh1","sh2","sh3"]
+  request 1 variables: {"first":3,"networkId":"net1"}
++ --after c20 --all --jq length
+  exit 0
+  | 5
+  request 1 variables: {"after":"c20","first":100,"networkId":"net1"}
++ --first 3 --jq '.pageInfo.endCursor'
+  exit 0
+  | "c3"
+  request 1 variables: {"first":3,"networkId":"net1"}
+
+## ok: episodes by page
+$ air episode get --station-id st_1 --all --jq 'map(.number)|add'
+exit: 0
+stdout:
+  | 91
+request 1: query($stationId: ID, $filter: EpisodeFilter, $page: Int = 1, $perPage: Int = 5) { episodes(stationId: $stationId, filter: $filter, page: $page, perPage: $perPage) { items { id number title } total totalPages warnings } }
+  variables: {"page":1,"perPage":100,"stationId":"st_1"}
+
+## ok: a group alone is its list
+$ air show -w net1 --first 2 --jq '.nodes|map(.id)'
+exit: 0
+stdout:
+  | ["sh1","sh2"]
+request 1: query($networkId: ID!, $stationId: ID, $genre: Genre, $since: DateTime, $first: Int = 10, $after: String) { shows(networkId: $networkId, stationId: $stationId, genre: $genre, since: $since, first: $first, after: $after) { nodes { id title genre host { id name email } airsAt minutes streamKey } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":2,"networkId":"net1"}
+
+## ok: flags before the command's name
+$ air 
++ -w net2 network quota
+  exit 0
+  | 40
+  request 1 variables: {"networkId":"net2","season":"2026"}
++ --json show get sh1 -w n2
+  exit 0
+  | {"id":"sh1","title":"Show 1","genre":"JAZZ","host":null,"airsAt":"2026-12-01T10:00:00Z","minutes":31,"streamKey":"••••••"}
+  request 1 variables: {"id":"sh1","networkId":"n2"}
+
+## ok: the error map
+$ air me
++ (server mode raw 200 {"errors":[{"message":"no","extensions":{"code":"SHOW_LOCKED"}}]})
+  exit 6
+  stderr:
+  | {"code":"SHOW_LOCKED","message":"the show is locked: no","exit":6}
+  request 1 variables: null
++ (server mode raw 200 {"errors":[{"message":"no","extensions":{"code":"KEY_EXPIRED"}}]})
+  exit 70
+  stderr:
+  | {"code":"KEY_EXPIRED","message":"sign in again","exit":70}
+  request 1 variables: null
++ (server mode raw 200 {"errors":[{"message":"no","extensions":{"code":"show.NOT_FOUND"}}]})
+  exit 5
+  stderr:
+  | {"code":"show.NOT_FOUND","message":"no","exit":5}
+  request 1 variables: null
++ (server mode raw 200 {"errors":[{"message":"no","extensions":{"code":"AUTH_ROLE_X"}}]})
+  exit 4
+  stderr:
+  | {"code":"AUTH_ROLE_X","message":"no","exit":4}
+  request 1 variables: null
++ (server mode raw 200 {"errors":[{"message":"no","extensions":{"code":"AUTH_X"}}]})
+  exit 3
+  stderr:
+  | {"code":"AUTH_X","message":"no","exit":3}
+  request 1 variables: null
++ (server mode raw 200 {"errors":[{"message":"no","extensions":{"code":"LIMIT.DAY"}}]})
+  exit 7
+  stderr:
+  | {"code":"LIMIT.DAY","message":"no","exit":7}
+  request 1 variables: null
++ (server mode raw 200 {"errors":[{"message":"no","extensions":{"code":42}}]})
+  exit 6
+  stderr:
+  | {"code":"42","message":"no","exit":6}
+  request 1 variables: null
++ (server mode raw 502 <html>)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
+  request 1 variables: null
++ (server mode raw 429 {})
+  exit 7
+  stderr:
+  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+  request 1 variables: null
++ (server mode raw 200 {})
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
+

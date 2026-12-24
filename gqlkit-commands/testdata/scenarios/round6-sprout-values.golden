@@ -641,23 +641,23 @@ $ sprout plant create --name a
 + --planted-at 2026-13-01
   exit 2
   stderr:
-  | {"code":"usage","message":"--planted-at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--planted-at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 + --planted-at yesterday
   exit 2
   stderr:
-  | {"code":"usage","message":"--planted-at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--planted-at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 + --planted-at 1y
   exit 2
   stderr:
-  | {"code":"usage","message":"--planted-at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--planted-at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 + --planted-at ''
   exit 2
   stderr:
-  | {"code":"usage","message":"--planted-at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--planted-at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 + --planted-at 1700000000
   exit 2
   stderr:
-  | {"code":"usage","message":"--planted-at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--planted-at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 
 ## ok: --harvest-on
 $ sprout plant create --name a
@@ -680,15 +680,15 @@ $ sprout plant create --name a
 + --harvest-on 2026-02-30
   exit 2
   stderr:
-  | {"code":"usage","message":"--harvest-on takes a date (YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--harvest-on takes a date (YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 + --harvest-on 02/01/2026
   exit 2
   stderr:
-  | {"code":"usage","message":"--harvest-on takes a date (YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--harvest-on takes a date (YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 + --harvest-on today
   exit 2
   stderr:
-  | {"code":"usage","message":"--harvest-on takes a date (YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+  | {"code":"usage","message":"--harvest-on takes a date (YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w)","exit":2}
 
 ## ok: --count
 $ sprout plant create --name a

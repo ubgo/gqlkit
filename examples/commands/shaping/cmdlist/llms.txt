@@ -62,11 +62,11 @@ Create a widget.
 
 - `--name` string, required: The widget's display name.
 - `--color` enum, one of RED|GREEN|BLUE: The widget's color.
-- `--tags` list of string: Labels to find the widget by.
+- `--tags` list of string, repeat the flag: Labels to find the widget by.
 - `--price_cents` int, required: Price in cents.
 - `--width` int, required when input.size is given: Width in millimetres.
 - `--height` int, required when input.size is given: Height in millimetres.
-- `--input_json` must hold size.height, size.width when size is given, JSON, @file or -: The whole WidgetInput; field flags override its fields
+- `--input_json` JSON, @file or -: The whole WidgetInput; field flags override its fields
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
@@ -101,7 +101,7 @@ Scoped runner flags here: `--select`, `--no-headers`.
 Add a tag to widgets.
 
 - `TAG` (position 1, or `--tag`) string, required: the word TAG or this flag: The tag to add.
-- `IDS` (position 2, or `--ids`) list of string, required: the words IDS... or this flag: The widgets' ids.
+- `IDS` (position 2, or `--ids`) list of string, required: the words IDS... or this flag, repeat the flag: The widgets' ids.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 

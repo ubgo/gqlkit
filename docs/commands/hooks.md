@@ -89,7 +89,7 @@ Read the notes first. `help` is cobra's, so the `help` query fell back to its fi
 
 ## Step 2 — Drop arguments and fields
 
-`traceId` is filled by the shop's proxy; nobody should type it. `internalCostCents` is for staff and should not be in the default output. Filters run before the hooks:
+`traceId` is filled by the shop's proxy, `internalCostCents` is staff-only and not default output. Filters run before the hooks:
 
 <!-- ds:block id=shaping-dropproxyargs-dunbngwb -->
 **dropProxyArgs** · [`examples/commands/shaping/shape/shape.go:78-80`](../../examples/commands/shaping/shape/shape.go#L78-L80)
@@ -208,7 +208,7 @@ $ ./shop widget tag sale w1 w2 --jq 'map({id, tags})'
 
 ## Step 5 — Ask before data is lost
 
-`Command.Confirm` asks a question before the request is sent. Both ask only when it loses data: `When` is jq over the variables, `If` the same in Go (it wins). Both see what the server acts on: what is left out, at any depth, as its default (`olderThanDays` 30). `When` asks if any result is neither false nor null (`.roles[] == "owner"`: one owner is enough). A `{name}` in `Message` (an argument, else an input field with a flag, or a value; one that fits two fails generation: `{ticket.id}` says which) shows its value (escape codes as `\x1b`), default or `(none)`:
+`Command.Confirm` asks before the request is sent. Both ask only when it loses data: `When` is jq over the variables, `If` the same in Go (it wins). Both see what the server acts on: what is left out, at any depth, as its default (`olderThanDays` 30). `When` asks if any result is neither false nor null (`.roles[] == "owner"`: one is enough). A `{name}` in `Message` (an argument, else an input field with a flag, or a value; one that fits two fails generation: `{ticket.id}` says which) shows its value (escape codes as `\x1b`), default or `(none)`:
 
 <!-- ds:block id=shaping-safety-stpyuqf6 -->
 **Safety** · [`examples/commands/shaping/shape/hooks.go:62-73`](../../examples/commands/shaping/shape/hooks.go#L62-L73)
@@ -240,7 +240,7 @@ func ForcedDelete(vars map[string]any) bool {
 ```
 <!-- /ds:block hash=e16691 -->
 
-`Match: "id"` asks for the id (or its default) typed back, read as its flag, which `--yes` does not skip; without a terminal [`--confirm`](flags.md) gives it, and another value is always exit 10:
+`Match: "id"` asks for the id (or its default) typed back, read as its flag, which `--yes` does not skip; without a terminal [`--confirm`](flags.md) gives it, and another value is always exit 10. With no such value, a run that asks is exit 2:
 
 ```console
 $ ./shop widget delete w2
@@ -259,7 +259,7 @@ $ ./shop widget archive --color BLUE --older_than_days 0 --dry-run
 
 ## Step 6 — Hide, remove and trim
 
-Hide a command, remove it, or drop a needless flag:
+Hide or remove a command, drop a flag:
 
 <!-- ds:block id=shaping-trim-s8f9bu74 -->
 **Trim** · [`examples/commands/shaping/shape/hooks.go:88-108`](../../examples/commands/shaping/shape/hooks.go#L88-L108)
@@ -507,12 +507,12 @@ func badNoFlag(m *commandgen.Model) error {
 ## Pitfalls
 
 - **A hook's own document must keep the selection text.** `--select` replaces `{ <SelectPlaceholder> }` in the document as written. A hook that writes another selection (`{ id name }`) fails generation, and `Mount` refuses such a list. Use `c.SelectPlaceholder` ([step 7](#step-7--send-your-own-document)) or `m.Select`.
-- **`m.Field` returns nil** when the schema renames a field, and using it panics. Use `m.Edit` and `m.Rename`, which fail naming the field.
+- **`m.Field` returns nil** when the schema renames a field, and using it panics. `m.Edit` and `m.Rename` fail naming it.
 - **Names from `Naming` fall back; names from a hook fail.** A taken generated name falls back, with a note. A hook's name that clashes fails generation, as does a `Groups` entry for a group no command is in.
 - **`Naming.Flag` does not touch the runner's flags**, and the default whole-object flag is `<arg>-json` whatever the style: set `WholeFlag` too.
 - **`FilterArgs` cannot drop a required argument with no default**, and **`FilterFields` is not access control**: `--select` still reaches the field.
 - **`Confirm.If` must be an exported top-level function of an importable package**: a closure, a method or a function in `gen`'s `main` package fails generation.
-- **A question is skipped without a terminal only with `--yes`**; otherwise the command exits 10, not run. `--dry-run` shows the question.
+- **A question is skipped without a terminal only with `--yes`**; otherwise the command exits 10, not run. `--dry-run` shows the question, or [cannot tell](agents.md#preview-with---dry-run).
 - **`Hidden` is not secret.** A hidden command runs and is listed by `describe --json`.
 - **Collect before `m.Remove`**: removing while ranging over `m.Commands` skips the next command.
 - **Settings of one argument mean the same in any order.** Two that cannot both hold (a position and `m.Fill`) fail generation, naming both. A `...` name must be the last position; a secret cannot be positional.

@@ -1,0 +1,221 @@
+package commands
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"reflect"
+	"strings"
+	"time"
+
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
+	"golang.org/x/term"
+)
+
+// App is a generated command list on an app's root command.
+type App struct {
+	root *cobra.Command
+	set  Settings
+	opts Options
+	// flags are the runner's flags of each command.
+	flags map[*cobra.Command]*runnerFlags
+	run   *run
+}
+
+// New starts an app; the generated Mount calls it.
+func New(root *cobra.Command, set Settings, opts Options) (*App, error) {
+	if opts.Send == nil {
+		return nil, errors.New("commands: Options.Send is missing")
+	}
+	if opts.Stdin == nil {
+		opts.Stdin = os.Stdin
+	}
+	if opts.Stdout == nil {
+		opts.Stdout = os.Stdout
+	}
+	if opts.Stderr == nil {
+		opts.Stderr = os.Stderr
+	}
+	if opts.Now == nil {
+		opts.Now = time.Now
+	}
+	for _, name := range set.RootFlags {
+		if root.PersistentFlags().Lookup(name) == nil {
+			return nil, fmt.Errorf("commands: RootFlags names --%s, and the root has no such persistent flag", name)
+		}
+	}
+	root.SilenceErrors, root.SilenceUsage = true, true
+	root.SetFlagErrorFunc(flagError)
+	return &App{root: root, set: set, opts: opts, flags: map[*cobra.Command]*runnerFlags{}}, nil
+}
+
+// CheckCode refuses a generated Code struct with a nil function, naming it.
+func CheckCode[C any](code C) error {
+	v := reflect.ValueOf(code)
+	var missing []string
+	for i := range v.NumField() {
+		if v.Field(i).IsNil() {
+			missing = append(missing, v.Type().Field(i).Name)
+		}
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("cmdlist.Code lacks %s", strings.Join(missing, ", "))
+	}
+	return nil
+}
+
+// Add puts the generated commands, describe and api on the root, and refuses
+// a flag or a command that the app already has.
+func (a *App) Add(cmds ...*cobra.Command) error {
+	if a.set.Describe != nil {
+		cmds = append(cmds, a.describeCommand())
+	}
+	if a.set.RawAPI {
+		cmds = append(cmds, a.apiCommand())
+	}
+	var faults []error
+	taken := map[string]bool{}
+	for _, c := range a.root.Commands() {
+		for _, name := range append(c.Aliases, c.Name()) {
+			taken[name] = true
+		}
+	}
+	for _, c := range cmds {
+		for _, name := range append(c.Aliases, c.Name()) {
+			if taken[name] {
+				faults = append(faults, fmt.Errorf("commands: the app has a command %s of its own; rename one", name))
+			}
+		}
+		each(c, func(c *cobra.Command) { faults = append(faults, a.clashes(c)...) })
+	}
+	if len(faults) > 0 {
+		return errors.Join(faults...)
+	}
+	a.root.AddCommand(cmds...)
+	return nil
+}
+
+// clashes are the flags of c that a flag of the app's root would hide.
+func (a *App) clashes(c *cobra.Command) (faults []error) {
+	of := a.root.PersistentFlags()
+	c.LocalFlags().VisitAll(func(f *pflag.Flag) {
+		if of.Lookup(f.Name) != nil || f.Shorthand != "" && of.ShorthandLookup(f.Shorthand) != nil {
+			faults = append(faults, fmt.Errorf("commands: %s: --%s clashes with a flag of the app; rename one, the command's in a generator hook", c.CommandPath(), f.Name))
+		}
+	})
+	return faults
+}
+
+// each calls do for a command and every one under it.
+func each(c *cobra.Command, do func(*cobra.Command)) {
+	do(c)
+	for _, sub := range c.Commands() {
+		each(sub, do)
+	}
+}
+
+// Group is a command that only holds others.
+func (a *App) Group(name, summary string, aliases ...string) *cobra.Command {
+	return &cobra.Command{
+		Use: name, Short: summary, Aliases: aliases,
+		// Without these cobra prints the help and exits 0 for a mistyped name.
+		Args: Words(0),
+		RunE: func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
+	}
+}
+
+// Run makes run what cmd does. words are the words after the command's name,
+// also those after "--".
+func (a *App) Run(cmd *cobra.Command, run func(c *Ctx, words []string) error) {
+	cmd.RunE = func(cmd *cobra.Command, words []string) error {
+		c := a.run.newCtx(cmd)
+		if err := c.typedRight(); err != nil {
+			return err
+		}
+		if err := c.flags.check(a); err != nil {
+			return err
+		}
+		return run(c, words)
+	}
+}
+
+// Execute runs the program with args and returns its exit code, for End.
+func (a *App) Execute(args []string) int {
+	ctx, done := interruptible()
+	defer done()
+	defer catchSigpipe()()
+	a.run = newRun(ctx, a, args)
+	a.root.SetArgs(args)
+	a.root.SetIn(a.run.in)
+	a.root.SetOut(a.run.out)
+	a.root.SetErr(a.opts.Stderr)
+	a.everywhere()
+	return a.run.finish(a.run.endDryRun(a.execute()))
+}
+
+func (a *App) execute() (err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			err = internal("the program failed: %v", p)
+		}
+	}()
+	return a.root.ExecuteContext(a.run.ctx)
+}
+
+// Root is the app's root command.
+func (a *App) Root() *cobra.Command { return a.root }
+
+// terminal says which streams are terminals.
+func (a *App) terminal() Terminal {
+	if a.opts.Terminal != nil {
+		return *a.opts.Terminal
+	}
+	is := func(stream any) bool {
+		f, ok := stream.(*os.File)
+		return ok && term.IsTerminal(int(f.Fd()))
+	}
+	return Terminal{In: is(a.opts.Stdin), Out: is(a.opts.Stdout), Err: is(a.opts.Stderr)}
+}
+
+// nameOf is a command's name without the program's: "widget get".
+func (a *App) nameOf(cmd *cobra.Command) string {
+	return strings.TrimPrefix(strings.TrimPrefix(cmd.CommandPath(), a.root.CommandPath()), " ")
+}
+
+// Words accepts at most n words after the command's name.
+func Words(n int) cobra.PositionalArgs {
+	return func(cmd *cobra.Command, words []string) error {
+		if err := switchesFirst(cmd); err != nil {
+			return err
+		}
+		switch {
+		case len(words) <= n:
+			return nil
+		case cmd.HasSubCommands():
+			return usage("unknown command %q for %s; run `%s --help` to list them", words[0], cmd.CommandPath(), cmd.CommandPath())
+		}
+		return usage("%s takes %d word(s), got %d", cmd.CommandPath(), n, len(words))
+	}
+}
+
+// AnyWords accepts any number of words: the last positional argument is a list.
+func AnyWords() cobra.PositionalArgs {
+	return func(cmd *cobra.Command, _ []string) error { return switchesFirst(cmd) }
+}
+
+// WordsThenCommand accepts at most n words, then "--" and another command.
+func WordsThenCommand(n int) cobra.PositionalArgs {
+	return func(cmd *cobra.Command, words []string) error {
+		if err := switchesFirst(cmd); err != nil {
+			return err
+		}
+		if at := cmd.ArgsLenAtDash(); at >= 0 {
+			words = words[:at]
+		}
+		if len(words) > n {
+			return usage("%s takes %d word(s) before --, got %d; put the program to run after --", cmd.CommandPath(), n, len(words))
+		}
+		return nil
+	}
+}

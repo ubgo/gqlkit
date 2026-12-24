@@ -1,272 +1,234 @@
-package commands
+package commands_test
 
 import (
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"html"
+	"log/slog"
+	"net/url"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/sample/cmdlist"
 )
 
-const safeSDL = `
-scalar JSON
-interface Item { id: ID! value: String! }
-type Vault implements Item { id: ID! value: String! note: String locked: Boolean! hidden: Boolean! keys: JSON owner: Owner }
-type Owner { id: ID! vaults: [Vault!]! token: String }
-input Login { user: String! password: String! }
-type Query { vault: Vault! owner: Owner! item: Item! vaults(limit: Int, offset: Int): [Vault!]! }
-type Mutation { signIn(input: Login!): Vault! rollToken: String! rollAll: [String!]! }
-`
-
-// secretText is every secret value the fake server gives; none may print.
-const secretText = "hunter2"
-
-// safeEnv is an app whose vault values, key sets, owner tokens and rolled
-// tokens are secret; edit changes the model after those settings.
-func safeEnv(t *testing.T, edit func(m *commandgen.Model) error) *env {
-	t.Helper()
-	e := newEnv(t, genList(t, safeSDL, commandgen.Hook(func(m *commandgen.Model) error {
-		m.App.Name = "acme"
-		m.Secrets.Fields = []string{"Vault.value", "Vault.keys", "Owner.token", "Mutation.rollToken", "Mutation.rollAll"}
-		m.Secrets.Mask = "****"
-		for field, name := range map[string]string{"vault": "vault", "owner": "owner", "item": "item", "vaults": "vaults", "signIn": "sign-in", "rollToken": "roll", "rollAll": "roll-all"} {
-			if err := m.Rename(field, name); err != nil {
-				return err
-			}
-		}
-		if err := m.Page(m.Field("vaults"), commandspec.PagingSpec{Style: commandspec.PagingOffset}); err != nil {
-			return err
-		}
-		if edit != nil {
-			return edit(m)
-		}
-		return nil
-	})))
-	v := `{"id":"1","value":"hunter2","note":"n","keys":{"a":"hunter2"},"locked":true}`
-	e.fake.on("vault", v)
-	e.fake.on("signIn", v)
-	e.fake.on("item", `{"__typename":"Vault","id":"1","value":"hunter2"}`)
-	e.fake.on("vaults", "["+v+"]")
-	e.fake.on("owner", `{"id":"o1","token":"hunter2"}`)
-	e.fake.on("rollToken", `"hunter2"`)
-	e.fake.on("rollAll", `["hunter2","hunter2"]`)
-	return e
-}
-
-// masked runs a command and fails when it prints a secret or no mask.
-func masked(t *testing.T, e *env, args ...string) {
-	t.Helper()
-	r := e.run("", args...)
-	if r.code != 0 {
-		t.Fatalf("%v: exit %d %s", args, r.code, r.stderr)
-	}
-	if strings.Contains(r.stdout, secretText) || !strings.Contains(r.stdout, "****") {
-		t.Errorf("%v: not masked:\n%s", args, r.stdout)
+// forms are the ways a secret may be written.
+func forms(s string) []string {
+	raw := []byte(s)
+	bare := func(q string) string { return q[1 : len(q)-1] }
+	return []string{
+		s, bare(quoted(s)), bare(sentinelText(s)), bare(strconv.Quote(s)), bare(strconv.QuoteToASCII(s)), url.QueryEscape(s), url.PathEscape(s), html.EscapeString(s),
+		base64.StdEncoding.EncodeToString(raw), base64.URLEncoding.EncodeToString(raw), hex.EncodeToString(raw), strings.ToUpper(s), s[:12],
 	}
 }
 
-// TestSecretsStayMasked: every way to ask for a secret field prints the
-// mask, and --show-secrets prints the value.
-func TestSecretsStayMasked(t *testing.T) {
-	t.Parallel()
-	for _, format := range []string{"json", "yaml", "table"} {
-		for _, args := range [][]string{{"vault"}, {"vaults"}, {"vaults", "--all"}, {"owner"}, {"item"}, {"roll"}, {"roll-all"}} {
-			args = append(args, "-o", format)
-			e := safeEnv(t, nil)
-			masked(t, e, args...)
-			if r := e.run("", append(args, "--show-secrets")...); !strings.Contains(r.stdout, secretText) {
-				t.Errorf("%v --show-secrets: exit %d\n%s%s", args, r.code, r.stdout, r.stderr)
+func sentinelText(s string) string {
+	return strings.NewReplacer(`\u003c`, "<", `\u0026`, "&", `\u003e`, ">").Replace(quoted(s))
+}
+
+func noSecret(t *testing.T, what, text string) {
+	t.Helper()
+	for _, secret := range []string{sentinel, credential} {
+		for i, f := range forms(secret) {
+			if strings.Contains(strings.ToLower(text), strings.ToLower(f)) {
+				t.Errorf("%s shows the secret (form %d): %s", what, i, text)
+				return
 			}
 		}
 	}
-	// --jq reads the masked answer.
-	masked(t, safeEnv(t, nil), "vault", "--jq", ".value")
 }
 
-// TestSelectCannotUnmask (regression): --select replaced the selection the
-// secret paths were made for, so an alias, a field the default selection
-// does not have, or a secret that is an object printed in the clear.
-func TestSelectCannotUnmask(t *testing.T) {
+// waysIn are the ways a secret gets into a run.
+var waysIn = map[string]struct {
+	args  []string
+	stdin string
+	code  func(*cmdlist.Code)
+}{
+	"a secret argument": {args: []string{"variable", "set", "DB", "--value-stdin"}, stdin: sentinel},
+	"a secret field":    {args: []string{"widget", "create", "--name", "A", "--signing-key-stdin"}, stdin: sentinel},
+	"JSON on stdin":     {args: []string{"widget", "create", "--input-json", "-"}, stdin: `{"name":"A","signingKey":` + quoted(sentinel) + `}`},
+	"JSON of a list":    {args: []string{"variable", "import", "--items", "-", "--yes"}, stdin: `[{"key":"A","value":` + quoted(sentinel) + `}]`},
+	"--var-stdin":       {args: []string{"api", "graphql", "--query", "mutation($v: String!) { setVariable(value: $v) { key value } }", "--var-stdin", "v"}, stdin: sentinel},
+	"a literal in a file": {
+		args: []string{"api", "graphql", "--file", "-"}, stdin: "mutation { setVariable(value: " + strconv.Quote(sentinel) + ") { key value } }",
+	},
+	"MarkSecret": {args: []string{"whoami"}, code: func(c *cmdlist.Code) {
+		c.Whoami = func(c *commands.Ctx, _ cmdlist.WhoamiArgs, next func() error) error {
+			c.MarkSecret(sentinel)
+			return next()
+		}
+	}},
+	"an answer": {args: []string{"variable", "list"}},
+}
+
+// No way out of a run shows a secret that came in by any way.
+func TestNoWayOutShowsASecret(t *testing.T) {
 	t.Parallel()
-	for _, tc := range []struct{ name, command, selection, answer string }{
-		{"alias", "vault", "v: value", `{"v":"hunter2"}`},
-		{"alias in a fragment", "item", "... on Vault { v: value }", `{"v":"hunter2"}`},
-		{"field the default has not", "vault", "owner { token }", `{"owner":{"token":"hunter2"}}`},
-		{"deep alias", "vault", "owner { vaults { x: value } }", `{"owner":{"vaults":[{"x":"hunter2"}]}}`},
-		{"object value", "vault", "keys", `{"keys":{"a":"hunter2"}}`},
-		{"no secret in the default", "owner", "vaults { value }", `{"vaults":[{"value":"hunter2"}]}`},
+	for in, way := range waysIn {
+		for _, f := range forms(sentinel) {
+			for out, answer := range map[string]func(a asked) string{
+				"a server's error": func(a asked) string {
+					return `{"data":null,"errors":[{"message":` + quoted("bad "+f+" and "+credential) + `,"path":[` + quoted(f) + `],"extensions":{"code":` + quoted(f) + `}}]}`
+				},
+				"a partial answer": func(a asked) string {
+					return `{"data":{"` + a.field() + `":` + answers[a.field()] + `},"errors":[{"message":` + quoted("bad "+f) + `}]}`
+				},
+				"a plain error": func(asked) string { return `{"error":{"message":` + quoted(credential+f) + `}}` },
+			} {
+				if in == "an answer" && out != "a partial answer" {
+					continue // it is not known before it came
+				}
+				s := &session{t: t, stdin: strings.NewReader(way.stdin), code: way.code, answer: func(a asked) string {
+					if a.Query == workspaceQuery {
+						return ""
+					}
+					return answer(a)
+				}}
+				if code := s.run(way.args...); code == 0 {
+					t.Errorf("%s, %s: exit 0", in, out)
+				}
+				noSecret(t, in+", "+out, s.stdout.String()+s.stderr.String())
+			}
+		}
+		for _, extra := range [][]string{{"--dry-run"}, {"--json"}, {"-o", "yaml"}, {"-o", "table"}, {"--jq", "."}, {"--jq", ".. | strings | error"}} {
+			s := &session{t: t, stdin: strings.NewReader(way.stdin), code: way.code}
+			s.run(append(append([]string{}, way.args...), extra...)...)
+			noSecret(t, in+" "+strings.Join(extra, " "), s.stdout.String()+s.stderr.String())
+		}
+		s := &session{t: t, stdin: strings.NewReader(way.stdin), code: way.code}
+		s.send = func(_ contextOf, _ cobraCommand, req commands.Request) (*commands.Response, error) {
+			if req.Command == "lookup" {
+				return &commands.Response{Data: []byte(`{"workspace":{"id":"ws1","name":"Acme"}}`)}, nil
+			}
+			if in == "an answer" {
+				return nil, fmt.Errorf("no")
+			}
+			panic("a client panics with " + sentinel)
+		}
+		if code := s.run(way.args...); in != "an answer" && (code != 1 || s.failure().Code != "internal") {
+			t.Errorf("%s, a panic: exit %d %s", in, code, s.stderr.String())
+		}
+		noSecret(t, in+", a panic", s.stderr.String())
+	}
+}
+
+// Secret answer fields are masked under any name, in every format, and shown
+// only where the command or the person says so.
+func TestAnswersAreMasked(t *testing.T) {
+	t.Parallel()
+	const alias = "a: value b: value secret"
+	for _, args := range [][]string{
+		{"variable", "list"}, {"variable", "list", "-o", "table"}, {"variable", "list", "-o", "yaml"}, {"variable", "list", "--jq", ".[1].value"},
+		{"variable", "list", "--select", "key value"}, {"variable", "list", "--select", "key value secret: key"}, {"variable", "list", "--select", "x: value"},
+		{"whoami"}, {"whoami", "--select", "t: apiToken"}, {"whoami", "-o", "table"}, {"variable", "export", "-o", "table"},
+		{"api", "graphql", "--query", "{ variables(projectId: 1) { " + alias + " } }"},
+		{"api", "graphql", "--query", "{ x: variables(projectId: 1) { ...F } } fragment F on Variable { a: value b: value secret }"},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			e := safeEnv(t, nil)
-			e.fake.on(tc.command, tc.answer)
-			masked(t, e, tc.command, "--select", tc.selection)
-			if r := e.run("", tc.command, "--select", tc.selection, "--show-secrets"); r.code != 0 || !strings.Contains(r.stdout, secretText) {
-				t.Errorf("--show-secrets: exit %d\n%s%s", r.code, r.stdout, r.stderr)
+		s := &session{t: t, answer: func(a asked) string {
+			if a.field() == "viewer" {
+				return data("viewer", `{"id":"u1","apiToken":`+quoted(sentinel)+`,"t":`+quoted(sentinel)+`}`)
 			}
-		})
+			row := `{"key":"DB","value":` + quoted(sentinel) + `,"secret":true,"a":` + quoted(sentinel) + `,"b":` + quoted(sentinel) + `,"x":` + quoted(sentinel) + `}`
+			if strings.Contains(a.Query, "secret: key") {
+				row = strings.Replace(row, `"secret":true`, `"secret":false`, 1)
+			}
+			if strings.Contains(a.Query, "x: variables") {
+				return data("x", "["+row+"]")
+			}
+			return data("variables", "[{\"key\":\"A\",\"value\":\"1\",\"secret\":false,\"a\":\"1\",\"b\":\"1\",\"x\":\"1\"},"+row+"]")
+		}}
+		code := s.run(args...)
+		noSecret(t, strings.Join(args, " "), s.stdout.String()+s.stderr.String())
+		if code == 0 && !strings.Contains(s.stdout.String(), "••••••") {
+			t.Errorf("%v prints no mask: %s", args, s.stdout.String())
+		}
 	}
-	e := safeEnv(t, nil)
-	if r := e.run("", "vault", "--select", "value }{"); r.code != 2 || e.sent != 0 || !strings.Contains(r.stderr, "--select is not a GraphQL selection") {
-		t.Errorf("broken --select: exit %d, sent %d, %s", r.code, e.sent, r.stderr)
+	for _, args := range [][]string{{"variable", "export"}, {"whoami", "--show-secrets"}, {"variable", "list", "--show-secrets", "-o", "table"}, {"api", "graphql", "--query", "{ viewer { apiToken } }", "--show-secrets"}} {
+		for _, mode := range []bool{false, true} {
+			s := &session{t: t, mask: mode}
+			if code := s.run(args...); code != 0 || strings.Contains(s.stdout.String(), "s3cr3t") == mode {
+				t.Errorf("%v with the mask mode %t: exit %d %s%s", args, mode, code, s.stdout.String(), s.stderr.String())
+			}
+		}
 	}
 }
 
-// TestConditionCannotBeFaked: Secrets.When unmasks a row by its own Boolean
-// field, not by another one an alias puts under that name.
-func TestConditionCannotBeFaked(t *testing.T) {
+// A secret in Go prints as itself nowhere but through Reveal, and Show gives
+// what the command may print.
+func TestSecretInGo(t *testing.T) {
 	t.Parallel()
-	conditional := func(m *commandgen.Model) error {
-		m.Secrets.When = map[string]string{"Vault.value": "locked"}
-		return nil
+	type holder struct {
+		S    commands.Secret               `json:"s"`
+		P    *commands.Secret              `json:"p"`
+		Many []commands.Secret             `json:"many"`
+		Opt  commands.Opt[commands.Secret] `json:"opt,omitzero"`
 	}
-	e := safeEnv(t, conditional)
-	e.fake.on("vault", `{"value":"hunter2","locked":false}`)
-	if r := e.run("", "vault", "--select", "value locked"); !strings.Contains(r.stdout, secretText) {
-		t.Errorf("a row that is not locked is masked: %s%s", r.stdout, r.stderr)
-	}
-	masked(t, e, "vault", "--select", "value locked: hidden")
-	e.maskSecrets = func() bool { return true }
-	masked(t, e, "api", "graphql", "--query", "{ vault { value locked: hidden } }")
-}
-
-// TestTwoSecretsOfOneName: Vault.value is secret where locked, Safe.value
-// always. A hand-written selection is masked by name, so the condition
-// counts only when Safe has no locked field to confuse it with.
-func TestTwoSecretsOfOneName(t *testing.T) {
-	t.Parallel()
-	for name, tc := range map[string]struct {
-		safe  string
-		shown bool
+	for _, c := range []struct {
+		args  []string
+		mask  bool
+		shown []string // of the variables URL (no secret) and DB
 	}{
-		"told apart":     {"type Safe { value: String! }", true},
-		"not told apart": {"type Safe { value: String! locked: Boolean! }", false},
+		{args: []string{"run", "--", "x"}, shown: []string{"https://example.com", "••••••"}},
+		{args: []string{"run", "--", "x"}, mask: true, shown: []string{"••••••", "••••••"}},
 	} {
-		sdl := tc.safe + ` type Vault { value: String! locked: Boolean! } type Query { vault: Vault! safe: Safe! }`
-		e := newEnv(t, genList(t, sdl, commandgen.Hook(func(m *commandgen.Model) error {
-			m.App.Name, m.Secrets.Mask = "acme", "****"
-			m.Secrets.Fields = []string{"Vault.value", "Safe.value"}
-			m.Secrets.When = map[string]string{"Vault.value": "locked"}
-			return nil
-		})))
-		e.maskSecrets = func() bool { return true }
-		e.fake.on("vault", `{"value":"plain","locked":false}`)
-		if r := e.run("", "api", "graphql", "--query", "{ vault { value locked } }"); strings.Contains(r.stdout, "plain") != tc.shown {
-			t.Errorf("%s: %s%s", name, r.stdout, r.stderr)
+		var shown []string
+		s := &session{t: t, mask: c.mask}
+		s.code = func(code *cmdlist.Code) {
+			code.RunCommand = func(c *commands.Ctx, _ cmdlist.RunInput) error {
+				rows, err := commands.Do(c, cmdlist.VariableListOp, cmdlist.VariableListVars{ProjectID: "p"})
+				if err != nil {
+					return err
+				}
+				for _, r := range rows {
+					shown = append(shown, c.Show(r.Value))
+				}
+				v := rows[1].Value
+				if v.Reveal() != sentinel {
+					t.Errorf("Reveal gives %q", v.Reveal())
+				}
+				h := holder{S: v, P: &v, Many: []commands.Secret{v}, Opt: commands.Some(v)}
+				b, err := json.Marshal(h)
+				if err != nil {
+					return err
+				}
+				var log strings.Builder
+				slog.New(slog.NewTextHandler(&log, nil)).Info("x", "s", v, "h", h)
+				noSecret(t, "a printed secret", fmt.Sprintf("%v %+v %#v %s %q %x %d", h, h, h, v, v, v, v)+fmt.Sprint(v, &v)+string(b)+log.String())
+				return commands.Print(c, h)
+			}
 		}
-		e.fake.on("safe", map[bool]string{true: `{"value":"hunter2"}`, false: `{"value":"hunter2","locked":false}`}[tc.shown])
-		if r := e.run("", "api", "graphql", "--query", "{ safe { value } }"); strings.Contains(r.stdout, "hunter2") {
-			t.Errorf("%s: %s", name, r.stdout)
+		if code := s.run(c.args...); code != 0 {
+			t.Fatal(s.stderr.String())
 		}
-	}
-}
-
-// TestMaskModeFollowsAliases (regression): in the app's mask mode, api
-// graphql masked by field name only, so an alias printed the secret.
-func TestMaskModeFollowsAliases(t *testing.T) {
-	t.Parallel()
-	for _, tc := range [][2]string{
-		{`{ vault { v: value } }`, `{"v":"hunter2"}`},
-		{`query { vault { ...F } } fragment F on Vault { v: value }`, `{"v":"hunter2"}`},
-		{`{ vault { ... on Vault { value: note v: value } } }`, `{"v":"hunter2"}`},
-	} {
-		e := safeEnv(t, nil)
-		e.maskSecrets = func() bool { return true }
-		e.fake.on("vault", tc[1])
-		masked(t, e, "api", "graphql", "--query", tc[0])
-	}
-}
-
-// TestUnwrapOffKeepsMasks (regression): with Output.Unwrap off the secret
-// paths were read from {"vault": {...}} and matched nothing; paging found
-// no items there either.
-func TestUnwrapOffKeepsMasks(t *testing.T) {
-	t.Parallel()
-	off := func(m *commandgen.Model) error { m.Output.Unwrap = commandspec.Ptr(false); return nil }
-	e := safeEnv(t, off)
-	r := e.run("", "vault")
-	if want := `{"vault":{"id":"1","value":"****"`; !strings.HasPrefix(r.stdout, want) {
-		t.Errorf("got %s%s, want %s...", r.stdout, r.stderr, want)
-	}
-	masked(t, e, "vault", "-o", "table")
-	masked(t, e, "vaults", "--all")
-	if r := e.run("", "vaults", "--all"); !strings.HasPrefix(r.stdout, `{"id":"1"`) {
-		t.Errorf("--all printed no items: %s", r.stdout)
-	}
-}
-
-// TestHookKeepsHiddenSecret (regression): a before hook sees a secret
-// inside an input object as [redacted], and that text was sent in place
-// of the password.
-func TestHookKeepsHiddenSecret(t *testing.T) {
-	t.Parallel()
-	setup := func(m *commandgen.Model) error {
-		m.Field("signIn").Arg("input.password").Secret = true
-		m.Hooks.Before = []commandspec.HookRef{{Hook: "audit", Commands: []string{"*"}}}
-		return nil
-	}
-	for _, sees := range []bool{false, true} {
-		e := safeEnv(t, setup)
-		var saw any
-		var opts []HookOption
-		if sees {
-			opts = append(opts, NeedsSecrets)
+		if !slices.Equal(shown, c.shown) {
+			t.Errorf("mask mode %t: Show gives %q", c.mask, shown)
 		}
-		e.setup = func(a *App) {
-			a.Hook("audit", func(h *HookCtx) error {
-				in := h.Variables["input"].(map[string]any)
-				saw = in["password"]
-				in["user"] = "bob"
-				return nil
-			}, opts...)
-		}
-		if r := e.run("pa55\n", "sign-in", "--user", "alice", "--password-stdin"); r.code != 0 {
-			t.Fatalf("exit %d %s", r.code, r.stderr)
-		}
-		in := e.fake.requests()[0].Variables["input"].(map[string]any)
-		if in["password"] != "pa55" || in["user"] != "bob" {
-			t.Errorf("sent %v, want the real password and the hook's user", in)
-		}
-		if want := map[bool]any{false: redacted, true: "pa55"}[sees]; saw != want {
-			t.Errorf("the hook saw %v, want %v", saw, want)
+		if want := `{"s":"••••••","p":"••••••","many":["••••••"],"opt":"••••••"}` + "\n"; s.stdout.String() != want {
+			t.Errorf("Print writes %s", s.stdout.String())
 		}
 	}
 }
 
-// TestPromptKeepsSecretAsTyped: a secret typed at the prompt is sent as it
-// is, spaces included; only the line end goes.
-func TestPromptKeepsSecretAsTyped(t *testing.T) {
+// The export shows its secrets on purpose, so its Go code may too.
+func TestShowFollowsTheOperation(t *testing.T) {
 	t.Parallel()
-	e := safeEnv(t, func(m *commandgen.Model) error { m.Field("signIn").Arg("input.password").Secret = true; return nil })
-	e.tty = [3]bool{true, false, true}
-	if r := e.run(" pa55 \n", "sign-in", "--user", "alice"); r.code != 0 {
-		t.Fatalf("exit %d %s", r.code, r.stderr)
-	}
-	if got := e.fake.requests()[0].Variables["input"].(map[string]any)["password"]; got != " pa55 " {
-		t.Errorf("sent %q", got)
-	}
-}
-
-// TestReplacedCommandTakesSelect (regression): a command whose handler
-// replaces a generated one had --select in its help and ignored it.
-func TestReplacedCommandTakesSelect(t *testing.T) {
-	t.Parallel()
-	e := safeEnv(t, func(m *commandgen.Model) error {
-		m.Field("vault").Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace}
-		return nil
-	})
-	e.setup = func(a *App) {
-		a.Handle("vault", func(c *Ctx) error {
-			res, err := c.Call("vault", nil)
+	s := &session{t: t}
+	s.code = func(code *cmdlist.Code) {
+		code.RunCommand = func(c *commands.Ctx, _ cmdlist.RunInput) error {
+			rows, err := commands.Do(c, cmdlist.VariableExportOp, cmdlist.VariableExportVars{ProjectID: "p"})
 			if err != nil {
 				return err
 			}
-			return c.Print(res)
-		})
+			_, err = fmt.Fprint(c.Stdout, c.Show(rows[1].Value))
+			return err
+		}
 	}
-	e.fake.on("vault", `{"v":"hunter2"}`)
-	masked(t, e, "vault", "--select", "v: value")
-	if q := e.fake.requests()[0].Query; !strings.Contains(q, "{ v: value }") {
-		t.Errorf("sent %s", q)
+	if code := s.run("run", "--", "x"); code != 0 || s.stdout.String() != sentinel {
+		t.Errorf("exit %d %q", code, s.stdout.String())
 	}
 }

@@ -3,174 +3,209 @@ package commandgen
 import (
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// checkFlags makes every flag name of a command unique:
-//   - a name a hook set (Arg.Flag changed after generation, or on an
-//     argument a hook added) is never renamed: when it clashes with any
-//     other flag of the command (an argument's, a secret's -stdin, a
-//     value's, cobra's --help), generation fails naming both;
-//   - --help is cobra's: an argument whose generated flag would be --help
-//     is named --arg-help;
-//   - a translation flag's name (--limit, --output, --all...) stays the
-//     API argument's, sent as given: the runner then adds no flag of that
-//     name to the command (it uses the clash prefix, --cli-output, where
-//     it still needs one), and a note names the command and the flag; the
-//     names and the prefix are the app's (Config.Flags, ClashPrefix);
-//   - two generated flags with one name (user_id and userId both give
-//     --user-id, or an argument and a value's flag): the later one is
-//     named after the argument's own name (--user_id), else numbered,
-//     with a note.
-//
-// The flag a positional argument keeps beside its word gives way to any of
-// these first (yieldFlags).
-func (g *generator) checkFlags(cmd *commandspec.Command) error {
-	for _, a := range cmd.Args {
-		a.FlagYields = a.Positional > 0 && a.Flag != "" && a.Short == "" && a.Source == nil && !g.byHook(a)
+// clashPrefix is put before a runner flag's name on a command whose own API
+// argument has it: --cli-output beside the API's --output.
+const clashPrefix = "cli-"
+
+// stdinSuffix ends the flag of a secret argument.
+const stdinSuffix = "-stdin"
+
+// typedFlag is a flag of an argument as a person types it, "" for none.
+func typedFlag(a *commandspec.Arg) string {
+	if a.Secret && a.Flag != "" {
+		return a.Flag + stdinSuffix
 	}
-	g.yieldFlags(cmd)
-	seen, err := g.hookFlags(cmd)
-	if err != nil {
-		return err
+	return a.Flag
+}
+
+// flagOwner is who has a flag of a command.
+type flagOwner struct {
+	what   string // "argument id", "the runner's --output"
+	chosen bool   // a hook named it
+	runner string // the runner flag's key
+}
+
+// flagTable is every flag of a command by its name and by its letter.
+type flagTable struct {
+	names, shorts map[string]flagOwner
+	errs          []error
+}
+
+func (t *flagTable) take(in map[string]flagOwner, dash, name string, who flagOwner) {
+	if name == "" {
+		return
 	}
-	note := func(text string) { g.pending = append(g.pending, pendingNote{field: cmd.Field, text: text}) }
-	free := func(a *commandspec.Arg, flag string) bool {
-		if flag == "" || seen[flag] {
-			return false
+	if was, taken := in[name]; taken {
+		t.errs = append(t.errs, fmt.Errorf("%s%s is given by both %s and %s; give one another name in a hook", dash, name, was.what, who.what))
+		return
+	}
+	in[name] = who
+}
+
+// nameFlags settles the flags of a command: each name and letter is given
+// once. A clash with a name a hook chose fails. One the schema makes does
+// not: an argument keeps its name and the runner's flag gives way.
+func (g *generator) nameFlags(c *commandspec.Command) error {
+	t := &flagTable{names: map[string]flagOwner{}, shorts: map[string]flagOwner{}}
+	help := flagOwner{what: "cobra's help"}
+	t.names[commandspec.FlagHelp], t.shorts["h"] = help, help
+	bad := func(format string, args ...any) { t.errs = append(t.errs, fmt.Errorf(format, args...)) }
+	named := func(who flagOwner, name, short string) {
+		if name != "" && !commandspec.FlagPattern.MatchString(name) {
+			bad("%s: %q is not a flag name: letters, digits, '-', '_' and '.', without the leading dashes", who.what, name)
 		}
-		return !a.Secret || !seen[flag+"-stdin"]
+		if short != "" && len(short) != 1 {
+			bad("%s: Short %q must be one letter", who.what, short)
+		}
+		t.take(t.names, "--", name, who)
+		t.take(t.shorts, "-", short, who)
 	}
-	for _, a := range cmd.Args {
-		if a.Flag == "" {
+	runner := g.runnerFlags(c)
+	var generated []*commandspec.Arg
+	for _, a := range c.Args {
+		for _, m := range []string{mappedFlag(a)} {
+			if m != "" {
+				a.Flag = m
+			}
+		}
+		switch {
+		case g.isRunnerLimit(c, a), a.Flag == "" && a.Short == "":
+		case a.Flag != g.flags[a] || a.Short != "":
+			named(flagOwner{what: "argument " + a.Name, chosen: true}, typedFlag(a), a.Short)
+		default:
+			generated = append(generated, a)
+		}
+	}
+	if c.Custom != nil {
+		for _, name := range sortedKeys(c.Custom.Flags) {
+			if f := c.Custom.Flags[name]; f != nil {
+				named(flagOwner{what: "Custom.Flags", chosen: true}, name, f.Short)
+			}
+		}
+	}
+	if o := c.Output; o != nil && o.FormatFlag != "" {
+		named(flagOwner{what: "Output.FormatFlag", chosen: true}, o.FormatFlag, o.FormatShort)
+	}
+	// The runner's flags stand before the generated names, so that a hook's
+	// clash with one is told, and give way to those.
+	for _, f := range runner {
+		named(flagOwner{what: "the runner's flag (Config.Flags renames it, NoFlags leaves it out)", runner: f.key}, f.name, f.short)
+	}
+	for _, a := range generated {
+		g.nameGenerated(c, t, a)
+	}
+	g.renamed[c] = map[string]string{}
+	for _, f := range runner {
+		if t.names[f.name].runner == f.key {
 			continue
 		}
-		want := a.Flag
-		if !g.byHook(a) && !free(a, want) {
-			candidates := []string{strings.ReplaceAll(a.Name, ".", "-"), "arg-" + want}
-			for i := 2; i < len(cmd.Args)+3; i++ {
-				candidates = append(candidates, fmt.Sprintf("%s-%d", want, i))
-			}
-			for _, c := range candidates {
-				if free(a, c) {
-					a.Flag = c
-					break
-				}
-			}
-			why := "another flag of the command"
-			if want == commandspec.FlagHelp {
-				why = "cobra's --help"
-			}
-			note(fmt.Sprintf("--%s (argument %s) clashes with %s; named --%s (set its Flag in a hook to choose)", want, a.Name, why, a.Flag))
-		}
-		seen[a.Flag] = true
-		if a.Secret {
-			seen[a.Flag+"-stdin"] = true
-		}
+		name := freeName(t, clashPrefix+f.name)
+		t.names[name] = flagOwner{runner: f.key}
+		g.renamed[c][f.key] = name
+		g.note(c, "--%s is the API's %s; the runner's flag is --%s here", f.name, t.names[f.name].what, name)
 	}
-	return nil
+	return errors.Join(t.errs...)
 }
 
-// yieldFlags takes away the flags beside a word whose name something else
-// has (commandspec.YieldFlags). It runs before the names are made unique,
-// so a clash costs no other flag its name, and again once the secret
-// fields are known, which give a command --show-secrets.
-func (g *generator) yieldFlags(cmd *commandspec.Command) {
-	in := commandspec.MountInput{List: g.list, Command: cmd, Flags: g.cfg.Flags, ClashPrefix: g.cfg.ClashPrefix}
-	g.yielded[cmd] = append(g.yielded[cmd], commandspec.YieldFlags(in, nil)...)
+// mappedFlag is the flag a Bool or Invert setting names.
+func mappedFlag(a *commandspec.Arg) string {
+	switch {
+	case a.Bool != nil:
+		return a.Bool.Flag
+	case a.Invert != nil:
+		return a.Invert.Flag
+	}
+	return ""
 }
 
-// noteFlags notes the arguments whose flag yielded and the ones that keep a
-// translation flag's name.
-func (g *generator) noteFlags(cmd *commandspec.Command) {
-	for _, y := range g.yielded[cmd] {
-		g.notes = append(g.notes, fmt.Sprintf("command %s: --%s is %s, so the word %s alone gives the argument %s (set its Flag in a hook to add another)", cmd.Name, y.Flag, y.By, commandspec.EnvName(y.Arg.Name), y.Arg.Name))
+// nameGenerated takes the name the generator gave an argument, another one
+// where a flag has it that does not give way.
+func (g *generator) nameGenerated(c *commandspec.Command, t *flagTable, a *commandspec.Arg) {
+	who := flagOwner{what: "argument " + a.Name}
+	name := typedFlag(a)
+	was, taken := t.names[name]
+	switch {
+	case !taken || was.runner != "":
+	case was.chosen:
+		t.take(t.names, "--", name, who)
+		return
+	default:
+		a.Flag = strings.TrimSuffix(freeName(t, "arg-"+name), stdinSuffix)
+		g.note(c, "--%s is %s, so argument %s is --%s", name, was.what, a.Name, typedFlag(a))
 	}
-	for _, a := range cmd.Args {
-		if a.Flag != "" && g.isTranslationName(a.Flag) {
-			g.notes = append(g.notes, fmt.Sprintf("command %s: --%s is the API's argument %s, sent as given; the runner adds no --%s here (where it needs one, it is --%s%s)", cmd.Name, a.Flag, a.Name, a.Flag, g.clashPrefix(), a.Flag))
+	t.names[typedFlag(a)] = who
+}
+
+// freeName is a name no flag has: name itself, or with a number.
+func freeName(t *flagTable, name string) string {
+	free := name
+	for i := 2; ; i++ {
+		if _, taken := t.names[free]; !taken {
+			return free
+		}
+		base, stdin := strings.CutSuffix(name, stdinSuffix)
+		if free = fmt.Sprintf("%s-%d", base, i); stdin {
+			free += stdinSuffix
 		}
 	}
 }
 
-// byHook reports whether a hook named the argument's flag: it changed
-// the name the generator gave, or added the argument.
-func (g *generator) byHook(a *commandspec.Arg) bool {
-	gen, ok := g.flags[a]
-	return a.Flag != "" && (!ok || gen != a.Flag)
-}
+// runnerFlag is a flag the library adds to a command.
+type runnerFlag struct{ key, name, short string }
 
-// hookFlags drops the flag of an argument a lookup fills from a value of
-// the same name, and fails when a flag a hook named clashes with another
-// flag of the command, naming both. It returns the names taken so far:
-// cobra's --help, the values' flags and the hook-named flags.
-func (g *generator) hookFlags(cmd *commandspec.Command) (map[string]bool, error) {
-	seen := map[string]bool{commandspec.FlagHelp: true}
-	owners := map[string][]string{commandspec.FlagHelp: {"cobra's --help"}}
-	ofValue := map[string]bool{}
-	for _, v := range cmd.Values {
-		if val := g.list.Values[v]; val != nil && val.Flag != nil && *val.Flag != "" {
-			seen[*val.Flag], ofValue[*val.Flag] = true, true
-			owners[*val.Flag] = append(owners[*val.Flag], "value "+v)
-		}
+// runnerFlags are the library's flags on a command, in the order help and
+// llms.txt list them, as Config.Flags names them.
+func (g *generator) runnerFlags(c *commandspec.Command) []runnerFlag {
+	shows := !added(c) || c.Output != nil
+	has := map[string]bool{
+		commandspec.FlagOutput:      shows,
+		commandspec.FlagJSON:        shows,
+		commandspec.FlagJQ:          shows,
+		commandspec.FlagSelect:      g.takesSelect(c),
+		commandspec.FlagAll:         c.Paging != nil,
+		commandspec.FlagLimit:       c.Paging != nil,
+		commandspec.FlagYes:         asks(c) || g.cfg.Flags[commandspec.FlagYes].Everywhere,
+		commandspec.FlagDryRun:      !added(c) || c.Custom.DryRun,
+		commandspec.FlagShowSecrets: g.masks(c),
+		commandspec.FlagNoHeaders:   shows && g.hasTable(c),
 	}
-	for _, a := range cmd.Args {
-		if a.Flag != "" && a.HiddenFlag && a.Source != nil && ofValue[a.Flag] {
-			// The value a lookup starts from has the name: the flag that
-			// would override the lookup's answer is dropped. A short form a
-			// hook gave it stays, and is refused with no flag.
-			a.Flag, a.HiddenFlag = "", false
-		}
-	}
-	hooked := map[string]bool{}
-	for _, a := range cmd.Args {
-		if a.Flag == "" {
-			continue
-		}
-		owners[a.Flag] = append(owners[a.Flag], "argument "+a.Name)
-		if a.Secret {
-			owners[a.Flag+"-stdin"] = append(owners[a.Flag+"-stdin"], "argument "+a.Name+" (--"+a.Flag+"-stdin)")
-		}
-		if g.byHook(a) {
-			hooked[a.Flag] = true
-			if a.Secret {
-				hooked[a.Flag+"-stdin"] = true
-			}
-		}
-	}
-	var errs []string
-	for _, n := range slices.Sorted(maps.Keys(hooked)) {
-		seen[n] = true
-		if len(owners[n]) > 1 {
-			errs = append(errs, fmt.Sprintf("command %s: --%s is given by both %s; a flag name a hook sets is never renamed: give one another Flag in a hook", cmd.Name, n, strings.Join(owners[n], " and ")))
-		}
-	}
-	if len(errs) > 0 {
-		return nil, errors.New(strings.Join(errs, "\n"))
-	}
-	return seen, nil
-}
-
-// isTranslationName reports whether f is the name of a translation flag
-// as the app mounts it (Config.Flags: a renamed flag has its new name, one
-// turned off has none).
-func (g *generator) isTranslationName(f string) bool {
+	var out []runnerFlag
 	for _, key := range commandspec.GlobalFlagValues {
-		if name, _, on := commandspec.FlagFor(g.cfg.Flags, key); on && name == f {
-			return true
+		name, short, on := commandspec.FlagFor(g.cfg.Flags, key)
+		if on && has[key] && !slices.Contains(c.NoFlags, key) {
+			out = append(out, runnerFlag{key, name, short})
 		}
 	}
-	return false
+	return out
 }
 
-// clashPrefix is Config.ClashPrefix or its default.
-func (g *generator) clashPrefix() string {
-	if g.cfg.ClashPrefix != "" {
-		return g.cfg.ClashPrefix
+// runnerName is a runner flag's name on a command, "" when it has none.
+func (g *generator) runnerName(c *commandspec.Command, key string) string {
+	if name := g.renamed[c][key]; name != "" {
+		return name
 	}
-	return commandspec.ClashPrefix
+	for _, f := range g.runnerFlags(c) {
+		if f.key == key {
+			return f.name
+		}
+	}
+	return ""
+}
+
+// isRunnerLimit is whether an argument is a paged command's page size whose
+// flag would be the runner's --limit: there is one, the runner's.
+func (g *generator) isRunnerLimit(c *commandspec.Command, a *commandspec.Arg) bool {
+	name, _, on := commandspec.FlagFor(g.cfg.Flags, commandspec.FlagLimit)
+	return on && c.Paging != nil && a.Name == c.Paging.Limit && a.Flag == name
+}
+
+// asks is whether a command may ask before it runs.
+func asks(c *commandspec.Command) bool {
+	return c.Confirm != nil || added(c) && c.Custom.Asks
 }

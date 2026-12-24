@@ -1,8 +1,8 @@
 # Values and lookups
 
-A **value** is a named setting many commands share: a workspace id, a project slug, the signed-in user. A **list lookup** turns values into an argument the API needs, such as a project id from its slug. The user sets a value once (a flag, an environment variable, a config file, or nothing if the API knows).
+A **value** is a named setting many commands share: a workspace id, a project slug, the signed-in user. A **list lookup** turns values into an argument the API needs, such as a project id from its slug. The user sets it once (flag, environment variable, config file), or never if the API knows.
 
-This guide uses [`examples/commands/custom`](../../examples/commands/custom): every operation takes a `workspaceId`, and the widget list a `projectId`.
+In [`examples/commands/custom`](../../examples/commands/custom) each operation takes a `workspaceId`, the widget list a `projectId`.
 
 ## Contents
 
@@ -16,9 +16,9 @@ This guide uses [`examples/commands/custom`](../../examples/commands/custom): ev
 
 ## Before you start
 
-- You have a generator program and an app that mounts its list, as in [Getting started](getting-started.md).
-- Values are declared in a generator hook (`gen/main.go`) and answered at run time by the runner; the Go side is in [The runner in Go](runner.md).
-- To run it, in `examples/commands/custom`: `go run ./cmd/fakeapi` in one terminal (an API on `127.0.0.1:8099`), then `go build -o widgets .`. The outputs below are tested files in [`tryit/`](../../examples/commands/custom/tryit).
+- A generator program and app ([Getting started](getting-started.md)).
+- Values are declared in a generator hook (`gen/main.go`); the Go side: [The runner in Go](runner.md).
+- To run it, in `examples/commands/custom`: `go run ./cmd/fakeapi` in one terminal (an API on `127.0.0.1:8099`), then `go build -o widgets .`. Tested outputs: [`tryit/`](../../examples/commands/custom/tryit).
 
 ## Values
 
@@ -59,20 +59,20 @@ func values(m *commandgen.Model) error {
 
 | `commandspec.Value` field | Meaning |
 |---|---|
-| `Flag` | The flag of every command whose arguments use the value, through a lookup too; a command's own flag of that name stays (a note says so). `nil` is the kebab case of the name; `commandspec.Ptr("")` is no flag (what `Fill` creates), and is needed where the value fills a [secret](#pitfalls). |
+| `Flag` | The flag of every command whose arguments use the value, through a lookup too. An argument's own flag of that name stays: it gives the argument, and the value where that fills it (else a note says so). `nil` is the kebab case of the name; `commandspec.Ptr("")` is no flag (what `Fill` creates), and is needed where the value fills a [secret](#pitfalls). |
 | `Short` | A one-letter alias. |
 | `Default` | A fixed value when neither the flag nor the app gave one (no `Fallback` is then sent); what an argument it fills refuses fails generation (`""` for a required ID). |
 | `Fallback` | `&commandspec.Fallback{Query, Pick}`: a query sent when nothing else gave a value, for an optional argument too. It runs before the confirmation, so a mutation, a subscription or two operations are refused, in a list lookup and `commands.Query` too. `Pick` is jq over the answer and must give one value. Values whose fallbacks share a query send it once per run. |
 | `Doc` | The flag's help text. |
 
-A custom command has the flags of the values its `Command.Values` names; `c.Value` reads any. Help, `describe` and `llms.txt` say what a run without the flag uses, or that it is `required`.
+A custom command has the flags of the values its `Command.Values` names; `c.Value` reads any. Help, `describe` and `llms.txt` say what the flag takes, as the argument's own (for several, what all take; a note says when nothing does), and what a run without it uses, or `required`.
 
 ### Step 2 — Answer a value from the app
 
-The app answers values with `Options.Value`, a `commands.ValueFunc`. It is asked after the flag, before the default; `ok` false passes on. `commands.Query(ctx, document, vars)` looks a value up through the runner: the app's `Send`, the hooks, the error mapping, and one request per document and variables per run, shared with the list's fallbacks:
+The app answers with `Options.Value`, a `commands.ValueFunc`, asked after the flag and before the default; `ok` false passes on. `commands.Query(ctx, document, vars)` looks a value up through the runner: the app's `Send`, the hooks, the error mapping, and one request per document and variables per run, shared with the list's fallbacks:
 
 <!-- ds:block id=custom-appvalue-v4vahuf8 -->
-**appValue** · [`examples/commands/custom/main.go:75-94`](../../examples/commands/custom/main.go#L75-L94)
+**appValue** · [`examples/commands/custom/main.go:76-95`](../../examples/commands/custom/main.go#L76-L95)
 
 ```go
 func appValue(getenv func(string) string) commands.ValueFunc {
@@ -98,7 +98,7 @@ func appValue(getenv func(string) string) commands.ValueFunc {
 ```
 <!-- /ds:block hash=7eb2df -->
 
-Only the app gives `me`. In a dry run `Query` returns `commands.ErrDryRun`; return it as is, and the lookup is listed, the variable a stand-in:
+Only the app gives `me`. In a dry run `Query` returns `commands.ErrDryRun`, the lookup is listed, and the variable is a stand-in:
 
 <!-- ds:block id=custom-out-paint-dry-run-ybxu3k85 title="output" -->
 **output** · [`examples/commands/custom/tryit/paint-dry-run.txt:1-2`](../../examples/commands/custom/tryit/paint-dry-run.txt#L1-L2)
@@ -111,7 +111,7 @@ $ widgets widget paint w2 blue -n
 
 ### Step 3 — Read a value and its source in Go
 
-A handler reads a value with `c.Value(name)`, which returns the value, where it came from (`commands.ValueFromFlag`, `ValueFromApp`, `ValueFromDefault` or `ValueFromFallback`: `flag`, `app`, `default`, `fallback`) and an error only for a real failure. Both are empty when none gives it. `c.RequireValue(name)` returns the exit-2 error, naming every way in (`workspaceId is not set; give it with --workspace, or the app's settings`). An argument adds its own (`--<flag>-stdin`). It prints both:
+A handler reads a value with `c.Value(name)`, which returns the value, where it came from (`commands.ValueFromFlag`, `ValueFromApp`, `ValueFromDefault` or `ValueFromFallback`: `flag`, `app`, `default`, `fallback`) and an error only for a real failure. Both are empty when unset. `c.RequireValue(name)` returns the exit-2 error, naming every way in (`workspaceId is not set; give it with --workspace, or the app's settings`). An argument adds its own (`--<flag>-stdin`). It prints both:
 
 <!-- ds:block id=custom-whereami-mbdsmfs7 -->
 **whereami** · [`examples/commands/custom/handlers.go:35-58`](../../examples/commands/custom/handlers.go#L35-L58)
@@ -176,10 +176,10 @@ func lookups(m *commandgen.Model) error {
 
 | `commandspec.Resolve` field | Meaning |
 |---|---|
-| `Uses` | The values the lookup needs; each is resolved first (a missing required one is exit 2). |
+| `Uses` | The values the lookup needs and reads; each is resolved first (a missing required one is exit 2). |
 | `Query` | The lookup document: one query, checked against the schema when the list is generated. Its variables are filled from `Uses` by name, else from values of the same name. |
 | `Pick` | jq over the answer, with the used values as `$vars`. It must give exactly one value that is not `null`. |
-| `NotFound` | The exit-5 message when `Pick` gives nothing; `{value}` placeholders are filled from `Uses`; each value shows as `(not shown)` (an error never holds variables). |
+| `NotFound` | The exit-5 message when `Pick` gives nothing; `{value}` placeholders are from `Uses`, each shown as `(not shown)` (an error never holds variables). |
 | `Cache` | `commandspec.CacheRun` (the default): one lookup per run for each key and the values it reads. `commandspec.CacheNone`: every time it is needed. |
 
 With `HiddenFlag`, the argument keeps its flag (`--project-id`), but help leaves it out. A lookup reaches `Send` and the hooks with `Request.Command` set to `resolve <key>`; a fallback or a `Query` from `Options.Value` is `lookup`.
@@ -212,7 +212,7 @@ $ widgets widget list --project-id prj_docs
 ```
 <!-- /ds:block hash=1ac08f -->
 
-The last run sends no lookup.
+The last sends no lookup.
 
 ## Precedence
 
@@ -221,15 +221,15 @@ The last run sends no lookup.
 | value | its flag | the app's `Options.Value` | `Default` | `Fallback` query | missing and required: exit 2 |
 | argument | what the person gives: its word, its flag (a `HiddenFlag` one included), a secret's `--<flag>-stdin`, a field the object's JSON holds (`null` too), or a `Ctx.Call` variable | a value or a list lookup (`Source`) | a hook's `Default` | the schema's default (not sent) | missing and required: exit 2 |
 
-The output format has its own order, in [Output and secrets](output.md). A generated command runs in this order: check all it is given, prompt for a secret, ask `Options.Value`, run lookups (cached per run), ask for confirmation, run before hooks, `Send`, run after hooks, map errors, mask secrets, apply `--jq`, write the format.
+The output format's order is in [Output and secrets](output.md). A generated command's order: check what is given, prompt for a secret, ask `Options.Value`, run lookups (cached per run), ask for confirmation, run before hooks, `Send`, run after hooks, map errors, mask secrets, apply `--jq`, write the format.
 
-An optional argument is filled as a required one; it stays unsent, with no lookup, only when nothing gives a value it needs. **A value's flag that is typed is used, or the run is exit 2:** its lookup lacks another value, or the argument is given itself too (`--project docs --project-id prj_docs`; not checked on a command with Go code) and nothing else reads the value.
+An optional argument is filled as a required one; when nothing gives a value it needs, it takes its default or stays unsent, with no lookup. A required input object is refused only when nothing fills a field of it; [its default](input.md#what-a-flag-left-out-means) is kept under it. **A value's flag that is typed is used, or the run is exit 2:** its lookup lacks another value, or nothing reads it: what it is for is given itself (`--project docs --project-id prj_docs`), or is not looked up (only `team`'s `Fallback` reads `--org`, and the app gives `team`). Not checked on a command with Go code.
 
-**An argument that is given is its value for that call,** by its own flag, a JSON field or a `Ctx.Call` variable: every lookup and fallback of the call reads it, and the value's own sources are not asked. Where a value fills two arguments that differ (`from`, `to`), a lookup that reads it is exit 2, unless the value's flag says which. A before hook runs after the lookups: what it changes, they do not see.
+**An argument that is given is its value for that call,** by its own flag, a JSON field or a `Ctx.Call` variable: every lookup of the call reads it, not the value's own sources. Where a value fills two arguments that differ (`from`, `to`), a lookup that reads it is exit 2, unless the value's flag says which. A before hook runs after the lookups: what it changes, they do not see.
 
 ## Try it
 
-Nothing set: the fallback asks the API for the key's workspace, and the project takes its default:
+Nothing set: a fallback finds the workspace, a default the project:
 
 <!-- ds:block id=custom-out-whereami-fallback-9cdu6c58 title="output" -->
 **output** · [`examples/commands/custom/tryit/whereami-fallback.txt:1-2`](../../examples/commands/custom/tryit/whereami-fallback.txt#L1-L2)
@@ -240,7 +240,7 @@ $ widgets whereami
 ```
 <!-- /ds:block hash=c1f786 -->
 
-The app's setting (`WIDGETS_WORKSPACE`) beats the fallback, a flag the project's default:
+The app's setting beats the fallback:
 
 <!-- ds:block id=custom-out-whereami-app-xw73jg68 title="output" -->
 **output** · [`examples/commands/custom/tryit/whereami-app.txt:1-2`](../../examples/commands/custom/tryit/whereami-app.txt#L1-L2)
@@ -251,7 +251,7 @@ $ WIDGETS_WORKSPACE=ws_labs widgets whereami --project docs
 ```
 <!-- /ds:block hash=e76c22 -->
 
-A flag beats it:
+A flag beats both:
 
 <!-- ds:block id=custom-out-whereami-flag-over-app-ggxyn2xb title="output" -->
 **output** · [`examples/commands/custom/tryit/whereami-flag-over-app.txt:1-2`](../../examples/commands/custom/tryit/whereami-flag-over-app.txt#L1-L2)
@@ -262,7 +262,7 @@ $ WIDGETS_WORKSPACE=ws_labs widgets whereami -w ws_acme
 ```
 <!-- /ds:block hash=417244 -->
 
-A dry run lists a lookup, with what it would send:
+A dry run lists a lookup:
 
 <!-- ds:block id=custom-out-list-dry-run-ha7n7ybh title="output" -->
 **output** · [`examples/commands/custom/tryit/list-dry-run.txt:1-2`](../../examples/commands/custom/tryit/list-dry-run.txt#L1-L2)
@@ -273,27 +273,28 @@ $ widgets widget list -w ws_labs --dry-run
 ```
 <!-- /ds:block hash=7f243b -->
 
-A plain `widget list` sends three requests: fallback, lookup and list ([test](../../examples/commands/custom/main_test.go)).
+A plain `widget list` sends three requests ([test](../../examples/commands/custom/main_test.go)).
 
 ## Pitfalls
 
-- **Return `commands.ErrDryRun` as it is.** `ok` false instead makes a dry run show another source (the default or fallback) than the real run.
+- **Return `commands.ErrDryRun` as it is.** `ok` false makes a dry run show another source. Your own in a real run is exit 1 (`internal`).
 - **`commands.Query` needs the context `Options.Value` got:** another is exit 1 (`internal`).
-- **An empty answer is "not set"; an empty flag is exit 2.** `Options.Value` returning `"", true, nil` (a variable set to nothing) passes to the next source. `--workspace ""` never does.
+- **An empty answer is "not set"; an empty flag is exit 2.** `Options.Value` returning `"", true, nil` (an empty variable) passes to the next source; `--workspace ""` never.
 - **Fallbacks may not need each other.** A circle of non-null variables (`$team: ID!`) fails generation and `Mount`; use `ID` where either value may be given.
-- **What no person typed is the value itself.** `@path`, a path or `-` from `Options.Value`, a `Default`, a `Fallback` or a lookup is that text: no answer chooses a user's file or stdin. A `Default` that can only be a path fails generation. To send a file, return its text from `Options.Value`.
-- **A failing fallback fails the run,** for an optional argument too. Where a command must run without it (a sign-in), set the argument's `Source` to `nil` after `FillAll`.
-- **A value that fills a secret has no flag.** Its flag would take the secret on the command line, so generation and `Mount` refuse one on a value that is a secret argument's `Source`, or that a lookup's document passes to a secret argument. The app's `Options.Value`, a default or a fallback gives it, `--<argument>-stdin` (which `Fill` leaves) for one run.
-- **`Fill` takes the argument's flag.** With no `Flag` on the value, only the app sets it.
+- **A nullable variable is looked up too** (`$org: ID`, or a value `Pick` reads), if anything gives it.
+- **What no person typed is the value itself.** `@path`, a path or `-` from `Options.Value`, a `Default`, a `Fallback` or a lookup is plain text, never a file. A `Default` that can only be a path fails generation. To send a file, return its text from `Options.Value`. A flag that names a file is the file's text for lookups and `c.Value` too; filling a `File` argument and another kind fails generation.
+- **A failed lookup fails the run before its request,** for an optional argument or with data beside the error too: its exit, and `message` ends with `(the lookup of workspaceId failed; only lookups were sent)`. Where a command must run without it (a sign-in), set the argument's `Source` to `nil` after `FillAll`: it has its own flag again (a note names it).
+- **A value that fills a secret has no flag.** Generation and `Mount` refuse one on a value that is a secret argument's `Source`, or that a lookup's document passes to a secret argument. `Options.Value`, a default, a fallback or `--<argument>-stdin` gives it.
+- **`Fill` takes the argument's flag.** With none on the value, only the app sets it.
 - **Dry runs hand out stand-ins.** In a dry run `c.Value` and `c.RequireValue` return `$fallback:<value>` or `$lookup:<value>` for a value a real run looks up; never send or store them ([`exec -n`](runner.md#add-a-command)).
-- **`Pick` must give one value.** A fallback's list, object or `null` leaves the value unset. A list lookup exits 5 (with the `NotFound` message) when it finds nothing, `null` or several results; one list or object is the argument's value. What it finds is read as the argument's flag would be (`"42"` is 42 for an `Int`): exit 2 if it cannot be; a type that never fits fails generation.
+- **`Pick` must give one value.** A fallback's list, object or `null` leaves the value unset. A list lookup exits 5 (with the `NotFound` message) when it finds nothing, `null` or several results; one list or object is the argument's value. What it finds is read as the argument's flag is (`"42"` is 42 for an `Int`): exit 2 if it cannot be; a type that never fits fails generation.
 
 ## Related
 
-- [The runner in Go](runner.md): `Ctx`, hooks, commands written in Go, mount options.
-- [Generator reference](generator.md): every field of the list and the `Model`.
-- [Which extension point?](../choosing/commands-extension-point.md): a value, a hook or a command of your own.
-- [Agents and scripts](agents.md#exit-codes): the exit codes (2 for a missing value, 5 for a lookup that found nothing).
+- [The runner in Go](runner.md)
+- [Generator reference](generator.md)
+- [Which extension point?](../choosing/commands-extension-point.md)
+- [Exit codes](agents.md#exit-codes)
 
 <!-- ds:def id=custom-out-paint-dry-run-ybxu3k85 file=examples/commands/custom/tryit/paint-dry-run.txt pick=file -->
 <!-- ds:def id=custom-out-list-project-5ngfkwf9 file=examples/commands/custom/tryit/list-project.txt pick=file -->

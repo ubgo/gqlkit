@@ -1,0 +1,347 @@
+# Scenario round9-pages: rewritten by go test -run TestScenarios/round9-pages -update; review every change.
+
+## generator summary
+  | paged:
+  |   crate list (crates): page
+  |   event list (events): relay
+  |   feed (feed): relay
+  |   order list (orders): cursor
+  |   user list (users): offset
+  | not paged (fetched once, as the server answers):
+  |   item list (items)
+  |   medium list (media)
+  |   note list (notes)
+  |   widget list (widgets)
+  | hints (nothing changed; a hook can switch these on):
+  |   item list: items answers one object with no plain field, so a terminal prints JSON and -o table is refused; table its items in a hook: c.Output = &commandspec.CommandOutput{From: ".results"}
+  |   note list: notes looks like relay paging; more than one argument can carry its Cursor (from.after or to.after), and the relay style alone does not choose; in a hook, page it with Limit: "first", Next: ".pageInfo.endCursor", HasNext: ".pageInfo.hasNextPage", Items: "[.edges[].node]" and the right Cursor
+  | notes:
+  |   command event list: --after (filter.after) clashes with argument after; named --filter-after
+  |   command item list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+  |   command medium list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+  |   command note list: --after (from.after) clashes with argument to.after; named --from-after
+  |   command note list: --after (to.after) clashes with argument from.after; named --to-after
+  |   command note list: --before (from.before) clashes with argument to.before; named --from-before
+  |   command note list: --before (to.before) clashes with argument from.before; named --to-before
+  |   command user list: --limit (filter.limit) clashes with argument limit; named --filter-limit
+
+## probe K6: a page whose totals are in an object
+  | paged:
+  |   crate list (crates): page
+  |   event list (events): relay
+  |   feed (feed): relay
+  |   order list (orders): cursor
+  |   user list (users): offset
+  | not paged (fetched once, as the server answers):
+  |   item list (items)
+  |   medium list (media)
+  |   note list (notes)
+  |   widget list (widgets)
+  | hints (nothing changed; a hook can switch these on):
+  |   item list: items answers one object with no plain field, so a terminal prints JSON and -o table is refused; table its items in a hook: c.Output = &commandspec.CommandOutput{From: ".results"}
+  |   note list: notes looks like relay paging; more than one argument can carry its Cursor (from.after or to.after), and the relay style alone does not choose; in a hook, page it with Limit: "first", Next: ".pageInfo.endCursor", HasNext: ".pageInfo.hasNextPage", Items: "[.edges[].node]" and the right Cursor
+  | notes:
+  |   command event list: --after (filter.after) clashes with argument after; named --filter-after
+  |   command item list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+  |   command medium list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+  |   command note list: --after (from.after) clashes with argument to.after; named --from-after
+  |   command note list: --after (to.after) clashes with argument from.after; named --to-after
+  |   command note list: --before (from.before) clashes with argument to.before; named --from-before
+  |   command note list: --before (to.before) clashes with argument from.before; named --to-before
+  |   command user list: --limit (filter.limit) clashes with argument limit; named --filter-limit
+
+## probe K59: of two fields as deep neither is taken
+  | error: commandgen: hook: Page note list: more than one argument can carry its Cursor (from.after or to.after), and the relay style alone does not choose; in a hook, page it with Limit: "first", Next: ".pageInfo.endCursor", HasNext: ".pageInfo.hasNextPage", Items: "[.edges[].node]" and the right Cursor ⏎(no newline)
+
+## K59: a cursor beside a filter that has one
+$ pages event list --all --jq 'map(.id) | join(" ")'
+exit: 0
+stdout:
+  | "u1 u2 u3 u4 u5 u6 u7"
+request 1: query($filter: EventFilter, $first: Int, $after: String) { events(filter: $filter, first: $first, after: $after) { edges { node { id name key { id } } } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":3}
+request 2: query($filter: EventFilter, $first: Int, $after: String) { events(filter: $filter, first: $first, after: $after) { edges { node { id name key { id } } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"3","first":3}
+request 3: query($filter: EventFilter, $first: Int, $after: String) { events(filter: $filter, first: $first, after: $after) { edges { node { id name key { id } } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"6","first":3}
+
+## K59: and with the filter given
+$ pages event list --all --after 4 --filter-after 2026-01-02 --jq 'map(.id) | join(" ")'
+exit: 0
+stdout:
+  | "u5 u6 u7"
+request 1: query($filter: EventFilter, $first: Int, $after: String) { events(filter: $filter, first: $first, after: $after) { edges { node { id name key { id } } } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"4","filter":{"after":"2026-01-02T00:00:00Z"},"first":3}
+
+## K59: a size beside one
+$ pages user list --all --jq 'map(.id) | join(" ")'
+exit: 0
+stdout:
+  | "u1 u2 u3 u4 u5 u6 u7"
+request 1: query($filter: UserFilter, $limit: Int, $offset: Int) { users(filter: $filter, limit: $limit, offset: $offset) { id name key { id } } }
+  variables: {"limit":3,"offset":0}
+request 2: query($filter: UserFilter, $limit: Int, $offset: Int) { users(filter: $filter, limit: $limit, offset: $offset) { id name key { id } } }
+  variables: {"limit":3,"offset":3}
+request 3: query($filter: UserFilter, $limit: Int, $offset: Int) { users(filter: $filter, limit: $limit, offset: $offset) { id name key { id } } }
+  variables: {"limit":3,"offset":6}
+
+## K59: and an item limit
+$ pages user list --limit 4 --jq 'map(.id) | join(" ")'
+exit: 0
+stdout:
+  | "u1 u2 u3 u4"
+request 1: query($filter: UserFilter, $limit: Int, $offset: Int) { users(filter: $filter, limit: $limit, offset: $offset) { id name key { id } } }
+  variables: {"limit":3,"offset":0}
+request 2: query($filter: UserFilter, $limit: Int, $offset: Int) { users(filter: $filter, limit: $limit, offset: $offset) { id name key { id } } }
+  variables: {"limit":1,"offset":3}
+
+## K57: the bytes of collected pages
+$ pages raw
++ 'user list'
+  exit 0
+  | [{"id":"u1","name":"User 1","key":{"id":"••••••"}},{"id":"u2","name":"User 2","key":{"id":"••••••"}},{"id":"u3","name":"User 3","key":{"id":"••••••"}},{"id":"u4","name":"User 4","key":{"id":"••••••"}},{"id":"u5","name":"User 5","key":{"id":"••••••"}},{"id":"u6","name":"User 6","key":{"id":"••••••"}},{"id":"u7","name":"User 7","key":{"id":"••••••"}}]
+  request 1 variables: {"limit":3,"offset":0}
+  request 2 variables: {"limit":3,"offset":3}
+  request 3 variables: {"limit":3,"offset":6}
++ 'order list'
+  exit 0
+  | [{"id":"u1","name":"User 1","key":{"id":"••••••"}},{"id":"u2","name":"User 2","key":{"id":"••••••"}},{"id":"u3","name":"User 3","key":{"id":"••••••"}},{"id":"u4","name":"User 4","key":{"id":"••••••"}},{"id":"u5","name":"User 5","key":{"id":"••••••"}},{"id":"u6","name":"User 6","key":{"id":"••••••"}},{"id":"u7","name":"User 7","key":{"id":"••••••"}}]
+  request 1 variables: {"limit":3}
+  request 2 variables: {"after":"3","limit":3}
+  request 3 variables: {"after":"6","limit":3}
++ 'event list'
+  exit 0
+  | [{"id":"u1","name":"User 1","key":{"id":"••••••"}},{"id":"u2","name":"User 2","key":{"id":"••••••"}},{"id":"u3","name":"User 3","key":{"id":"••••••"}},{"id":"u4","name":"User 4","key":{"id":"••••••"}},{"id":"u5","name":"User 5","key":{"id":"••••••"}},{"id":"u6","name":"User 6","key":{"id":"••••••"}},{"id":"u7","name":"User 7","key":{"id":"••••••"}}]
+  request 1 variables: {"first":3}
+  request 2 variables: {"after":"3","first":3}
+  request 3 variables: {"after":"6","first":3}
++ 'crate list'
+  exit 0
+  | [{"id":"u1","name":"User 1","key":{"id":"••••••"}},{"id":"u2","name":"User 2","key":{"id":"••••••"}},{"id":"u3","name":"User 3","key":{"id":"••••••"}},{"id":"u4","name":"User 4","key":{"id":"••••••"}},{"id":"u5","name":"User 5","key":{"id":"••••••"}},{"id":"u6","name":"User 6","key":{"id":"••••••"}},{"id":"u7","name":"User 7","key":{"id":"••••••"}}]
+  request 1 variables: {"pageNo":1,"pageSize":3}
+  request 2 variables: {"pageNo":2,"pageSize":3}
+  request 3 variables: {"pageNo":3,"pageSize":3}
+
+## K57: as the list prints them
+$ pages 
++ user list --all
+  exit 0
+  | {"id":"u1","name":"User 1","key":{"id":"••••••"}}
+  | {"id":"u2","name":"User 2","key":{"id":"••••••"}}
+  | {"id":"u3","name":"User 3","key":{"id":"••••••"}}
+  | {"id":"u4","name":"User 4","key":{"id":"••••••"}}
+  | {"id":"u5","name":"User 5","key":{"id":"••••••"}}
+  | {"id":"u6","name":"User 6","key":{"id":"••••••"}}
+  | {"id":"u7","name":"User 7","key":{"id":"••••••"}}
+  request 1 variables: {"limit":3,"offset":0}
+  request 2 variables: {"limit":3,"offset":3}
+  request 3 variables: {"limit":3,"offset":6}
++ order list --all
+  exit 0
+  | {"id":"u1","name":"User 1","key":{"id":"••••••"}}
+  | {"id":"u2","name":"User 2","key":{"id":"••••••"}}
+  | {"id":"u3","name":"User 3","key":{"id":"••••••"}}
+  | {"id":"u4","name":"User 4","key":{"id":"••••••"}}
+  | {"id":"u5","name":"User 5","key":{"id":"••••••"}}
+  | {"id":"u6","name":"User 6","key":{"id":"••••••"}}
+  | {"id":"u7","name":"User 7","key":{"id":"••••••"}}
+  request 1 variables: {"limit":3}
+  request 2 variables: {"after":"3","limit":3}
+  request 3 variables: {"after":"6","limit":3}
++ crate list --all
+  exit 0
+  | {"id":"u1","name":"User 1","key":{"id":"••••••"}}
+  | {"id":"u2","name":"User 2","key":{"id":"••••••"}}
+  | {"id":"u3","name":"User 3","key":{"id":"••••••"}}
+  | {"id":"u4","name":"User 4","key":{"id":"••••••"}}
+  | {"id":"u5","name":"User 5","key":{"id":"••••••"}}
+  | {"id":"u6","name":"User 6","key":{"id":"••••••"}}
+  | {"id":"u7","name":"User 7","key":{"id":"••••••"}}
+  request 1 variables: {"pageNo":1,"pageSize":3}
+  request 2 variables: {"pageNo":2,"pageSize":3}
+  request 3 variables: {"pageNo":3,"pageSize":3}
+
+## K62: a secret list by its command
+$ pages crate create --name a
+exit: 0
+stdout:
+  | {"id":"c1","codes":["••••••","••••••"]}
+request 1: mutation($name: String!) { createCrate(name: $name) { id codes } }
+  variables: {"name":"a"}
+
+## K62: and by the same document
+$ pages api graphql --query 'mutation { createCrate(name: "a") { id codes } }'
+exit: 0
+stdout:
+  | {"createCrate":{"id":"••••••","codes":["••••••","••••••"]}}
+request 1: mutation { createCrate(name: "a") { id codes } }
+  variables: null
+
+## K62: an item of it
+$ pages api graphql --query 'mutation { createCrate(name: "a") { codes } }' --jq '.createCrate.codes[0]'
+exit: 0
+stdout:
+  | "••••••"
+request 1: mutation { createCrate(name: "a") { codes } }
+  variables: null
+
+## K6: a page's items by the hint's line
+$ pages medium list -o table
+exit: 0
+stdout:
+  | ID    NAME
+  | id-1  name-1
+  | id-2  name-2
+request 1: query($limit: Int) { media(limit: $limit) { pageInfo { hasNextPage endCursor } media { id name } } }
+  variables: null
+
+## K30: one object
+$ pages widget get -o table
+server answers: {"data":{"widget":{"id":"x","s":"S","j":{"a":1},"n":1}}}
+exit: 0
+stdout:
+  | ID  S  J        N
+  | x   S  {"a":1}  1
+request 1: query { widget { id s j n } }
+  variables: null
+
+## K30: as in the list
+$ pages widget list -o table
+server answers: {"data":{"widgets":[{"id":"x","s":"S","j":{"a":1},"n":1}]}}
+exit: 0
+stdout:
+  | ID  S  J        N
+  | x   S  {"a":1}  1
+request 1: query { widgets { id s j n } }
+  variables: null
+
+## K30: and by a selection
+$ pages widget list -o table --select 'id j'
+server answers: {"data":{"widgets":[{"id":"x","s":"S","j":{"a":1},"n":1}]}}
+exit: 0
+stdout:
+  | ID  J
+  | x   {"a":1}
+request 1: query { widgets { id j } }
+  variables: null
+
+## K30: where the value is a text
+$ pages widget get -o table
+server answers: {"data":{"widget":{"id":"x","s":"S","j":"text","n":null}}}
+exit: 0
+stdout:
+  | ID  S  J     N
+  | x   S  text
+request 1: query { widget { id s j n } }
+  variables: null
+
+## K58: a table of no rows has its header
+$ pages -o table
+server answers: {"data":{"users":[],"widgets":[]}}
++ widget list
+  exit 0
+  | ID  S  J  N
+  request 1 variables: null
++ widget list --select 'id s'
+  exit 0
+  | ID  S
+  request 1 variables: null
++ user list --select 'id name'
+  exit 0
+  | ID  NAME
+  request 1 variables: null
++ user list --all --select 'id name'
+  exit 0
+  | ID  NAME
+  request 1 variables: {"limit":3,"offset":0}
++ user list --jq .
+  exit 0
+  request 1 variables: null
+
+## ok: the first N lines of --all
+$ pages 
++ order list --limit 4 --jq length
+  exit 0
+  | 4
+  request 1 variables: {"limit":3}
+  request 2 variables: {"after":"3","limit":1}
++ crate list --limit 4 --jq length
+  exit 0
+  | 4
+  request 1 variables: {"pageNo":1,"pageSize":3}
+  request 2 variables: {"pageNo":2,"pageSize":3}
++ event list --limit 7 --jq length
+  exit 0
+  | 7
+  request 1 variables: {"first":3}
+  request 2 variables: {"after":"3","first":3}
+  request 3 variables: {"after":"6","first":1}
++ event list --limit 9 --jq length
+  exit 0
+  | 7
+  request 1 variables: {"first":3}
+  request 2 variables: {"after":"3","first":3}
+  request 3 variables: {"after":"6","first":3}
++ user list --all --offset 5 --jq length
+  exit 0
+  | 2
+  request 1 variables: {"limit":3,"offset":5}
+
+## ok: a default page object keeps its other fields
+$ pages feed
++ 
+  exit 0
+  | {"edges":[{"node":{"id":"u1","name":"User 1","key":{"id":"••••••"}}},{"node":{"id":"u2","name":"User 2","key":{"id":"••••••"}}}],"pageInfo":{"hasNextPage":true,"endCursor":"2"}}
+  request 1 variables: null
++ --all --jq length
+  exit 0
+  | 7
+  request 1 variables: {"page":{"archived":false,"dir":"DESC","first":3}}
+  request 2 variables: {"page":{"after":"3","archived":false,"dir":"DESC","first":3}}
+  request 3 variables: {"page":{"after":"6","archived":false,"dir":"DESC","first":3}}
++ --limit 1 --jq length
+  exit 0
+  | 1
+  request 1 variables: {"page":{"archived":false,"dir":"DESC","first":1}}
+
+## ok: a change whose answer cannot be printed
+$ pages widget create --name a
+server answers: {"data":{"createWidget":{"id":"x1","s":"bad key=\n","j":null,"n":5}}}
++ --jq '.s | tonumber'
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: --jq: tonumber cannot be applied to: string (details not shown) (the change had run)","exit":12}
+  request 1 variables: {"name":"a"}
++ -o tenth
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: template format: at <index .s 99>: error calling index (details not shown) (the change had run)","exit":12}
+  request 1 variables: {"name":"a"}
++ -o env
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: a row's key (field s) is not a name the dotenv style can write; use the json style (the change had run)","exit":12}
+  request 1 variables: {"name":"a"}
+
+## ok: nor written
+$ pages widget create --name a
+stdout is full after 1 bytes
+exit: 12
+stdout:
+  | { ⏎(no newline)
+stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: write /dev/stdout: no space left on device (the change had run)","exit":12}
+request 1: mutation($name: String!) { createWidget(name: $name) { id s j n } }
+  variables: {"name":"a"}
+
+## ok: what is known before is not sent
+$ pages widget create --name a
++ --select id -o env
+  exit 2
+  stderr:
+  | {"code":"usage","message":"widget create: format env cannot print this answer: it reads s, which the rows do not have; use -o json","exit":2}
++ --jq 'error("x")'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: it raises an error","exit":2}
+

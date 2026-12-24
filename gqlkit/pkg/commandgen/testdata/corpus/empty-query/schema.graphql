@@ -1,0 +1,6 @@
+# A Query type with nothing but a placeholder (as some federated services
+# start: a schema needs one query field) and a placeholder mutation. A
+# Query with no fields at all is refused by the schema loader
+# (TestEmptyQueryFailsCleanly).
+type Query { _: Boolean }
+type Mutation { _empty: Boolean }

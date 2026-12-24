@@ -66,7 +66,7 @@ func shapes(s string) []any {
 // jsonOf is v as compact JSON with sorted keys and numbers by value.
 func jsonOf(t *testing.T, v any) string {
 	t.Helper()
-	b, err := marshal(v)
+	b, err := Marshal(v)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +134,7 @@ func readGoccy(text string) (docs []any, err error) {
 	}
 }
 
-// F51, F52: -o yaml wrote some texts as another value or as no YAML at
+// -o yaml wrote some texts as another value or as no YAML at
 // all, and several values as one. Every hard text and random ones, in
 // every place and depth, one value and several, reads back as it was with
 // a parser of YAML 1.1 (PyYAML) and one of 1.2 (goccy).
@@ -144,7 +144,7 @@ func TestYAMLReadsBack(t *testing.T) {
 	add := func(values ...any) {
 		var b bytes.Buffer
 		for i, v := range values {
-			if err := Write(&b, v, Options{Format: commandspec.Format{Kind: commandspec.FormatYAML}, Next: i > 0}); err != nil {
+			if err := (Format{Kind: commandspec.FormatYAML}).Write(&b, v, Options{Context: t.Context(), Next: i > 0}); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -160,7 +160,7 @@ func TestYAMLReadsBack(t *testing.T) {
 		// The key-value format's yaml style, the text as key and value.
 		var b bytes.Buffer
 		row := []any{map[string]any{"k": s, "v": s}}
-		if err := Write(&b, row, Options{Format: commandspec.Format{Kind: commandspec.FormatKeyValue, Style: commandspec.KVYAML, Key: "k", Value: "v"}}); err != nil {
+		if err := (Format{Kind: commandspec.FormatKeyValue, Style: commandspec.KVYAML, Key: "k", Value: "v"}).Write(&b, row, Options{Context: t.Context()}); err != nil {
 			t.Fatal(err)
 		}
 		texts, want = append(texts, b.String()), append(want, jsonOf(t, []any{map[string]any{s: s}}))
@@ -205,7 +205,7 @@ func TestYAMLNumbersReadBack(t *testing.T) {
 	texts := make([]string, len(numbers))
 	for i, n := range numbers {
 		var b bytes.Buffer
-		if err := Write(&b, []any{json.Number(n), "x"}, Options{Format: commandspec.Format{Kind: commandspec.FormatYAML}}); err != nil {
+		if err := (Format{Kind: commandspec.FormatYAML}).Write(&b, []any{json.Number(n), "x"}, Options{Context: t.Context()}); err != nil {
 			t.Fatal(err)
 		}
 		texts[i] = b.String()
@@ -232,6 +232,6 @@ func TestYAMLNumbersReadBack(t *testing.T) {
 
 // sameNumber reports whether two number texts are the same number.
 func sameNumber(a, b string) bool {
-	x, y := ratOf(a), ratOf(b)
+	x, y := rational(digits{json.Number(a)}), rational(digits{json.Number(b)})
 	return x != nil && y != nil && x.Cmp(y) == 0
 }

@@ -1,0 +1,166 @@
+package commands
+
+import (
+	"reflect"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+)
+
+// Operation is one request of the generated code: V are its variables, R is its
+// answer, the value of the root field.
+type Operation[V, R any] operation
+
+// operation is what an Operation holds, whatever its types.
+type operation struct {
+	// Command is the command's name, "widget get".
+	Command string
+	// Field is the root field, "" for a document whose answer is all of its
+	// root fields. Kind is KindQuery or KindMutation.
+	Field, Kind string
+	Document    string
+	// Selection is the part of Document --select replaces, without its outer
+	// braces; "" for an answer without fields. SelectAt is the path below the
+	// root field where it stands: "rows" for a page's items, "" for the root
+	// field's own.
+	Selection, SelectAt string
+	// Nullable says that null means there is no such thing: exit 5.
+	Nullable bool
+	// Secrets are the secret fields Document asks for.
+	Secrets []SecretField
+	// ShowSecrets prints them unmasked (but in a table): the command is made
+	// to show them. Options.MaskSecrets still wins.
+	ShowSecrets bool
+	// Sensitive is given to the Sender as Request.Sensitive.
+	Sensitive bool
+}
+
+// SecretField is one secret field of an answer.
+type SecretField struct {
+	// Path leads from the root field's value to the field, through lists,
+	// by the names in the answer: "rows.value". "" is the whole answer.
+	Path string
+	// When is the Boolean field beside it that says whether it is secret; it
+	// is one too where that is missing. "" is always.
+	When string
+}
+
+// Do sends an operation for the app's Go. An answer that came with data and
+// errors is the result and the exit-11 error. On a dry run it prints the
+// request and returns ErrDryRun, which a handler returns as it is.
+func Do[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
+	o := operation(*op)
+	sent, err := varsOf(c, o.Document, vars)
+	if err != nil {
+		return out, err
+	}
+	a, err := c.ask(&o, sent, false)
+	if err != nil {
+		return out, err
+	}
+	return read[R](a, &o)
+}
+
+// Lookup is Do for a value a command needs: a query, sent once a run for the
+// same variables. On a dry run the request printed lists it, and it returns
+// ErrDryRun.
+func Lookup[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
+	o := operation(*op)
+	sent, err := varsOf(c, o.Document, vars)
+	if err != nil {
+		return out, err
+	}
+	a, err := c.lookup(&o, sent)
+	if err != nil {
+		return out, err
+	}
+	return read[R](a, &o)
+}
+
+func read[R any](a *answer, op *operation) (R, error) {
+	out, err := readInto[R](a.v, op.Secrets, op.ShowSecrets)
+	if a.partial != nil {
+		return out, a.partial // it says more than a hole in the data
+	}
+	return out, err
+}
+
+// Run ends a generated command: it sends the operation and prints the answer.
+// --select applies to it. An answer that came with errors prints, and is exit
+// 11. On a dry run it prints the request and returns ErrDryRun.
+func Run[V, R any](c *Ctx, _ *Output, op *Operation[V, R], vars V) error {
+	o := operation(*op)
+	sent, err := varsOf(c, o.Document, vars)
+	if err != nil {
+		return err
+	}
+	return c.runOnce(&o, sent, reflect.TypeFor[R]())
+}
+
+func (c *Ctx) runOnce(op *operation, vars map[string]any, answer reflect.Type) error {
+	a, err := c.ask(op, vars, true)
+	if err != nil {
+		return err
+	}
+	if err := c.fits(a, answer); err != nil {
+		return err
+	}
+	if err := c.printAnswer(a.v, a.secrets, op.ShowSecrets); err != nil {
+		return err
+	}
+	if a.partial != nil {
+		return a.partial
+	}
+	return nil
+}
+
+// fits refuses an answer with a hole where the schema allows none. One that
+// came with errors says itself what it lacks, and --select has no type.
+func (c *Ctx) fits(a *answer, t reflect.Type) error {
+	if a.partial != nil || c.flags.sel.given {
+		return nil
+	}
+	if why := misfit(a.v, t, "data"); why != "" {
+		return wrongAnswer(why)
+	}
+	return nil
+}
+
+// Print writes a value of the app's own in the chosen format, after --jq. A
+// Secret in it is the mask; print Ctx.Show of one where the command may show
+// it.
+func Print[T any](c *Ctx, v T) error {
+	if err := c.ready(); err != nil {
+		return err
+	}
+	tree, err := encode(reflect.ValueOf(v), func(Secret) any { return c.Mask() })
+	if err != nil {
+		return internal("the value to print is no JSON: %v", err)
+	}
+	f, err := c.flags.out.format(c.app, c.flags)
+	if err != nil {
+		return err
+	}
+	return c.show(tree, f, "")
+}
+
+// printAnswer writes an answer in the chosen format, its secret fields masked
+// unless the command, or the person, shows them.
+func (c *Ctx) printAnswer(v any, fields []SecretField, show bool) error {
+	f, err := c.flags.out.format(c.app, c.flags)
+	if err != nil {
+		return err
+	}
+	if c.masks(show, f) {
+		v = maskIn(v, fields, c.Mask())
+	}
+	rows := ""
+	if out := c.flags.out; out != nil {
+		rows = out.spec.Rows
+	}
+	return c.show(v, f, rows)
+}
+
+// rowAs reads what a table's column or a Go format of the app gets.
+func rowAs[Row any](v any) (Row, error) {
+	return readInto[Row](output.Ordered(v), nil, false)
+}

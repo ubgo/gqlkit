@@ -585,7 +585,7 @@ stdout:
   | - `--text` string, required
   | - `--user-id` string, required
   | - `--priority` int
-  | - `--tags` list of string
+  | - `--tags` list of string, repeat the flag, or separate with commas
   | - `--input-json` JSON, @file or -: The whole NewTodo; field flags override its fields
   | 
   | Scoped runner flags here: `--select`, `--no-headers`.
@@ -656,7 +656,7 @@ stdout:
   | - `--text-file` string, a file path, or - for stdin: the new text, read from a file
   | - `--done` bool, --done=false for false
   | - `--priority` int
-  | - `--tags` list of string
+  | - `--tags` list of string, repeat the flag, or separate with commas
   | - `--input-json` required: this flag or its field flags, JSON, @file or -: The whole UpdateTodoInput; field flags override its fields
   | 
   | Scoped runner flags here: `--select`, `--no-headers`.

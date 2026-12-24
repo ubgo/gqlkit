@@ -43,3 +43,6 @@ func Kebab(s string) string { return strings.Join(CamelWords(s), "-") }
 // EnvName turns "workspaceId" into "WORKSPACE_ID" and "acme-shop" into
 // "ACME_SHOP".
 func EnvName(s string) string { return strings.ToUpper(strings.Join(CamelWords(s), "_")) }
+
+// LineText is a text on one line: every run of blanks is one space.
+func LineText(s string) string { return strings.Join(strings.Fields(s), " ") }

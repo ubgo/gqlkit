@@ -1,11 +1,9 @@
 package commandgen
 
 import (
+	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"math/big"
-	"reflect"
 	"strconv"
 	"strings"
 
@@ -13,162 +11,167 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
-// settleDefault turns a default into plain JSON values. One that is not the
-// schema's was set by a hook and the server does not know it, so the runner
-// sends it, and its text is read here as the argument's flag reads it: help,
-// describe, --dry-run and the request then show one value.
-func (g *generator) settleDefault(a *commandspec.Arg) error {
-	d, err := plainValue(a.Default)
-	if err != nil {
-		return fmt.Errorf("has no JSON form: %w", err)
+// writeDefaults writes withDefaults: a copy of the value in which what is left
+// out is what the schema says the server takes for it, at every depth.
+func (p *plan) writeDefaults(f *goFile, t *goType) {
+	v, what := "v", "the input"
+	if t.args {
+		v, what = "a", "the arguments"
 	}
-	schema, err := plainValue(g.defaults[a])
-	if err != nil {
-		return err
-	}
-	if d != nil && !reflect.DeepEqual(d, schema) {
-		a.SendDefault = true
-		if at, bad := commandspec.NotUTF8(a.Default); bad { // plainValue changed it in d
-			return fmt.Errorf("%sis not UTF-8 text; convert it first (text not shown)", strings.TrimPrefix(at+" ", " "))
+	f.p("// withDefaults is %s with the schema's defaults of what is left out.", what)
+	f.p("func (%s %s) withDefaults() %s {", v, t.name, t.name)
+	for _, x := range t.fields {
+		at := v + "." + x.name
+		if p.hasDefault[x.typ.Name()] {
+			f.p("%s", p.fillInside(at, x))
 		}
-		if d, err = g.asFlagText(a, d); err != nil {
-			return err
+		if x.def == nil || x.def.Kind == ast.NullValue || x.secret {
+			continue
 		}
+		missing := at + " == nil"
+		if strings.HasPrefix(x.goType, "commands.Opt[") {
+			missing = at + ".IsZero()"
+		}
+		f.p("if %s {\n%s = %s\n}", missing, at, x.wrapped(p.value(f, x, plainValue(x.def))))
 	}
-	a.Default = d
-	return nil
+	f.p("return %s\n}\n", v)
 }
 
-// asFlagText is a hook's default with its texts read as the argument's
-// flag reads them: a JSON argument's (each item's of a list) is JSON, a
-// list's is split at its commas as the flag's is, and any other is read by
-// its type (typed).
-func (g *generator) asFlagText(a *commandspec.Arg, d any) (any, error) {
-	if a.File {
-		return d, nil // the text the file would hold
+// wrapped is a value of the field's type as the field holds it.
+func (x goField) wrapped(value string) string {
+	switch {
+	case strings.HasPrefix(x.goType, "commands.Opt["):
+		return "commands.Some(" + value + ")"
+	case strings.HasPrefix(x.goType, "*"):
+		return "commands.Ptr(" + value + ")"
 	}
-	if s, isText := d.(string); isText && a.PlainList() {
-		words := commandspec.ListItems(g.list, a, []string{s})
-		for _, w := range words {
-			if commandspec.EmptyItem(g.list, a, w) {
-				return nil, fmt.Errorf("%s has an empty item (%s is an empty list)", strconv.Quote(s), commandspec.EmptyList)
-			}
-		}
-		if len(words) != 1 {
-			items := make([]any, len(words))
-			for i, w := range words {
-				items[i] = w
-			}
-			d = items
-		}
+	return value
+}
+
+// fillInside fills in the defaults inside a field that holds input objects.
+func (p *plan) fillInside(at string, x goField) string {
+	inner := *x.typ
+	inner.NonNull = true
+	switch {
+	case strings.HasPrefix(x.goType, "commands.Opt["):
+		return fmt.Sprintf("%s = commands.DefaultIn(%s, %s)", at, at, p.filler(&inner))
+	case x.typ.Elem != nil:
+		return fmt.Sprintf("%s = commands.DefaultEach(%s, %s)", at, at, p.filler(x.typ.Elem))
+	case strings.HasPrefix(x.goType, "*"):
+		return fmt.Sprintf("if %s != nil {\n%s = commands.Ptr(%s.withDefaults())\n}", at, at, at)
 	}
-	if a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgObject {
-		items, isList := d.([]any)
-		if _, isText := d.(string); isText && a.List {
-			items, isList = []any{d}, true
+	return fmt.Sprintf("%s = %s.withDefaults()", at, at)
+}
+
+// filler is a Go function that fills in the defaults of one value of a type.
+func (p *plan) filler(t *ast.Type) string {
+	goType := wrap(t, p.baseType(t.Name(), false), inAnswer)
+	switch {
+	case t.Elem != nil:
+		return fmt.Sprintf("func(v %s) %s { return commands.DefaultEach(v, %s) }", goType, goType, p.filler(t.Elem))
+	case !t.NonNull:
+		return fmt.Sprintf("func(v %s) %s {\nif v == nil {\nreturn nil\n}\nreturn commands.Ptr(v.withDefaults())\n}", goType, goType)
+	}
+	return goType + ".withDefaults"
+}
+
+// value is a plain JSON value as Go, of the field's type.
+func (p *plan) value(f *goFile, x goField, v any) string {
+	if !x.text {
+		return p.literal(f, x.typ, v)
+	}
+	if x.typ.Elem == nil {
+		return strconv.Quote(fmt.Sprint(v))
+	}
+	items, _ := v.([]any)
+	texts := make([]string, len(items))
+	for i, item := range items {
+		texts[i] = fmt.Sprint(item)
+	}
+	return "[]string{" + quotedList(texts) + "}"
+}
+
+// literal is a plain JSON value as Go, of the type t without "may be null".
+// The value was read by the type, so it fits.
+func (p *plan) literal(f *goFile, t *ast.Type, v any) string {
+	if t.Elem != nil {
+		items, isList := v.([]any)
+		if !isList {
+			items = []any{v} // one value is a list of it
 		}
-		if !a.List || !isList {
-			items = []any{d}
-		}
+		out := make([]string, len(items))
 		for i, x := range items {
-			s, isText := x.(string)
-			if !isText {
-				continue
-			}
-			v, err := jsonDefault(s)
-			if err != nil {
-				if !a.Secret {
-					err = fmt.Errorf("%s %w", strconv.Quote(s), err)
-				}
-				return nil, err
-			}
-			items[i] = v
-		}
-		if d = any(items); !a.List || !isList {
-			d = items[0]
-		}
-	}
-	return g.typed(parseType(a.Type), a.Kind, d), nil
-}
-
-// jsonDefault reads the text of a JSON argument's default.
-func jsonDefault(s string) (any, error) {
-	if !json.Valid([]byte(s)) {
-		return nil, errors.New(`is not JSON: a JSON argument's default is read as its flag's text; write text as "\"draft\"", or give a Go value (a map, a slice)`)
-	}
-	if commandspec.HalfPair([]byte(s)) {
-		return nil, errHalf
-	}
-	v, err := plainValue(json.RawMessage(s))
-	if err == nil && v == nil {
-		err = errors.New("is null, which is no default: leave it out")
-	}
-	return v, err
-}
-
-// typed is a default with the texts in it that stand for a value of
-// another kind (a whole number, true, an enum's value in another case) as
-// that value, at every depth of an input object. What cannot be read stays:
-// commandspec.ValidateList says what is wrong with it. A time keeps its
-// text, which is read at each run (7d).
-func (g *generator) typed(t *ast.Type, kind string, v any) any {
-	if t == nil {
-		return v
-	}
-	switch x := v.(type) {
-	case []any:
-		if t.Elem == nil {
-			return v
-		}
-		for i := range x {
-			x[i] = g.typed(t.Elem, kind, x[i])
-		}
-		return x
-	case map[string]any:
-		def := g.schema.Types[t.Name()]
-		if t.Elem != nil || def == nil || def.Kind != ast.InputObject {
-			return v
-		}
-		for k := range x {
-			if f := def.Fields.ForName(k); f != nil {
-				x[k] = g.typed(f.Type, g.typeKind(f.Type.Name()), x[k])
+			switch out[i] = p.literal(f, t.Elem, x); {
+			case x == nil:
+				out[i] = "nil"
+			case strings.HasPrefix(wrap(t.Elem, p.baseType(t.Name(), false), inAnswer), "*"):
+				out[i] = "commands.Ptr(" + out[i] + ")"
 			}
 		}
-		return x
-	case string:
-		return g.typedText(t.Name(), kind, x)
+		list := *t
+		list.NonNull = true
+		goType := wrap(&list, p.baseType(t.Name(), false), inAnswer)
+		f.use(goType)
+		return goType + "{" + strings.Join(out, ", ") + "}"
 	}
-	return v
+	goType := p.baseType(t.Name(), false)
+	f.use(goType)
+	switch goType {
+	case "json.RawMessage":
+		b, _ := plainJSON(v, "")
+		return "json.RawMessage(" + quotedText(string(bytes.TrimSpace(b))) + ")"
+	case "json.Number":
+		return fmt.Sprintf("json.Number(%q)", fmt.Sprint(v))
+	case "string":
+		return strconv.Quote(fmt.Sprint(v))
+	case "commands.ID", "commands.Time", "commands.Date":
+		return fmt.Sprintf("%s(%q)", goType, fmt.Sprint(v))
+	}
+	if o, isObject := v.(map[string]any); isObject {
+		return p.objectLiteral(f, t.Name(), o)
+	}
+	if p.g.kindOf(t.Name()) == commandspec.ArgEnum {
+		return p.enumConst(t.Name(), fmt.Sprint(v))
+	}
+	b, _ := json.Marshal(v) // a whole number, true or false
+	return string(b)
 }
 
-// typedText is one text of typed.
-func (g *generator) typedText(name, kind, s string) any {
-	switch kind {
-	case commandspec.ArgEnum:
-		if v, ok := commandspec.MatchChoice(enumValues(g.schema.Types[name]), s, commandspec.IsTrue(g.list.Flags.Enums.CaseInsensitive)); ok {
-			return v
-		}
-	case commandspec.ArgInt, commandspec.ArgFloat, commandspec.ArgBool:
-		v, ok := commandspec.ReadWord(kind, s)
-		if !ok {
-			return s
-		}
-		p, err := plainValue(v)
-		if n, isNumber := v.(json.Number); err != nil || isNumber && !sameNumber(n, p) {
-			return s // digits a float64 does not hold: the runner sends them as written
-		}
-		return p
+// quotedText is a text as a Go literal, in back quotes where it holds quotes.
+func quotedText(s string) string {
+	if strings.Contains(s, `"`) && strconv.CanBackquote(s) {
+		return "`" + s + "`"
 	}
-	return s
+	return strconv.Quote(s)
 }
 
-// sameNumber reports whether a plain value holds a number exactly.
-func sameNumber(n json.Number, p any) bool {
-	f, isFloat := p.(float64)
-	if !isFloat {
-		return true // an int64, or the digits
+func (p *plan) objectLiteral(f *goFile, typeName string, o map[string]any) string {
+	t := p.inputTypes[typeName]
+	var parts []string
+	for _, x := range t.fields {
+		v, has := o[x.json]
+		switch {
+		case !has, x.secret:
+		case v == nil:
+			parts = append(parts, fmt.Sprintf("%s: commands.Null[%s]()", x.name, strings.TrimSuffix(strings.TrimPrefix(x.goType, "commands.Opt["), "]")))
+		default:
+			parts = append(parts, x.name+": "+x.wrapped(p.literal(f, x.typ, v)))
+		}
 	}
-	want, ok := new(big.Rat).SetString(n.String())
-	got, _ := new(big.Rat).SetString(strconv.FormatFloat(f, 'g', -1, 64))
-	return ok && got != nil && want.Cmp(got) == 0
+	return t.name + "{" + strings.Join(parts, ", ") + "}"
+}
+
+// enumConst is the constant of an enum value.
+func (p *plan) enumConst(typeName, value string) string {
+	for _, e := range p.enumTypes {
+		if e.graphql != typeName {
+			continue
+		}
+		for _, v := range e.values {
+			if v[1] == value {
+				return v[0]
+			}
+		}
+	}
+	return strconv.Quote(value)
 }

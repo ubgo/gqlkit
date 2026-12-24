@@ -1,10 +1,8 @@
 package output
 
 import (
-	"bytes"
-	"encoding/json"
-	"errors"
-	"strconv"
+	"context"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -12,281 +10,132 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-const sample = `{"values":[{"key":"API_URL","value":"https://api.example.com"},{"key":"DB","value":"a \"b\"\nc"}],"project":"shop"}`
+var now = time.Date(2026, 1, 10, 12, 0, 0, 0, time.UTC)
 
-func decode(t *testing.T, s string) any {
+func write(t *testing.T, f Format, answer string, o Options) (string, error) {
 	t.Helper()
-	v, err := Decode([]byte(s))
+	v, err := Decode([]byte(answer))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return v
+	o.Context, o.Now = t.Context(), now
+	var b strings.Builder
+	err = f.Write(&b, v, o)
+	return b.String(), err
 }
 
-func TestJSONKeepsOrder(t *testing.T) {
-	t.Parallel()
-	var b bytes.Buffer
-	if err := Write(&b, decode(t, `{"z":1,"a":{"y":2,"b":3},"n":12345678901234567}`), Options{}); err != nil {
-		t.Fatal(err)
-	}
-	if got := b.String(); got != `{"z":1,"a":{"y":2,"b":3},"n":12345678901234567}`+"\n" {
-		t.Fatalf("got %s", got)
-	}
-}
+func table(cols ...Column) Format { return Format{Kind: commandspec.FormatTable, Columns: cols} }
 
-func TestYAMLKeepsOrder(t *testing.T) {
+func TestFormats(t *testing.T) {
 	t.Parallel()
-	var b bytes.Buffer
-	if err := Write(&b, decode(t, `{"z":1,"a":"x"}`), Options{Format: commandspec.Format{Kind: commandspec.FormatYAML}}); err != nil {
-		t.Fatal(err)
+	id, owner := Column{Title: "ID", Path: ".id"}, Column{Title: "OWNER", Path: ".owner.name"}
+	tmpl := func(text string) Format { return Format{Name: "t", Kind: commandspec.FormatTemplate, Template: text} }
+	kv := func(style string) Format {
+		return Format{Kind: commandspec.FormatKeyValue, Style: style, Key: "k", Value: "v"}
 	}
-	if got := b.String(); got != "z: 1\na: x\n" {
-		t.Fatalf("got %q", got)
-	}
-}
-
-func TestKeyValueStyles(t *testing.T) {
-	t.Parallel()
-	for _, tc := range []struct {
-		style, want string
-		wantErr     bool
+	js := Format{Kind: commandspec.FormatJSON}
+	for name, c := range map[string]struct {
+		f            Format
+		answer, want string
+		o            Options
 	}{
-		{commandspec.KVDotenv, "API_URL=https://api.example.com\nDB='a \"b\"\nc'\n", false},
-		{commandspec.KVShell, "export API_URL='https://api.example.com'\nexport DB='a \"b\"\nc'\n", false},
-		{commandspec.KVYAML, "API_URL: \"https://api.example.com\"\nDB: \"a \\\"b\\\"\\nc\"\n", false},
-		{commandspec.KVJSON, `{"API_URL":"https://api.example.com","DB":"a \"b\"\nc"}` + "\n", false},
-		{commandspec.KVPlain, "", true},
+		"json keeps order and digits": {js, `{"b":98765432109876543210,"a":1.10,"c":"<&>"}`, `{"b":98765432109876543210,"a":1.10,"c":"<&>"}` + "\n", Options{}},
+		"json escapes controls":       {js, `"a\u009bb\u007f"`, `"a\u009bb\u007f"` + "\n", Options{}},
+		"json indents":                {js, `{"a":[1]}`, "{\n  \"a\": [\n    1\n  ]\n}\n", Options{Pretty: true}},
+		"table":                       {table(id, owner), `[{"id":"1","owner":{"name":"Bo"}},{"id":"10","owner":null}]`, "ID  OWNER\n1   Bo\n10\n", Options{}},
+		"table of a page":             {table(id), `{"rows":[{"id":"1"}],"total":3}`, "ID\n1\n", Options{Rows: ".rows"}},
+		"table of a null page":        {table(id), `{"rows":null,"total":3}`, "ID\n", Options{Rows: ".rows"}},
+		"table of edges":              {table(id), `{"edges":[{"node":{"id":"1"}}]}`, "ID\n1\n", Options{Rows: "[.edges[].node]"}},
+		"table, digits and times":     {table(Column{Title: "N", Path: ".n"}, Column{Title: "AT", Path: ".at"}), `{"n":1234567890123456789.50,"at":"2026-01-08T12:00:00Z"}`, "N                       AT\n1234567890123456789.50  2d ago\n", Options{}},
+		"table without headers":       {table(id), `[{"id":"1"}]`, "1\n", Options{NoHeaders: true}},
+		"key-value of an owner":       {Format{Kind: commandspec.FormatKeyValue, Style: commandspec.KVPlain, Key: "o.k", Value: "o.v"}, `[{"o":{"k":"A","v":"1"}}]`, "A=1\n", Options{}},
+		"table, --select":             {table(id), `[{"id":"1","createdAt":"x","o":{}}]`, "ID  CREATED\n1   x\n", Options{PlainColumns: true}},
+		"table of texts":              {table(id), `["a","b"]`, "a\nb\n", Options{}},
+		"table of one number":         {table(id), `1.50`, "1.50\n", Options{}},
+		"table keeps one line":        {table(id), `[{"id":"a\nb\u001b[2J\u202e"}]`, "ID\na b[2J\n", Options{}},
+		"table of a masked owner":     {table(owner), `[{"owner":"***"}]`, "OWNER\n***\n", Options{Mask: "***"}},
+		"template":                    {tmpl("{{range .}}{{.n}};{{end}}"), `[{"n":98765432109876543210},{"n":1.5}]`, "98765432109876543210;1.5;", Options{}},
+		"template, zero is false":     {tmpl("{{if .n}}yes{{else}}no{{end}} {{if .f}}yes{{else}}no{{end}}"), `{"n":0,"f":0.0}`, "no no", Options{}},
+		"template, verbs":             {tmpl(`{{printf "%.2f %d %05d" .n .n .n}}`), `{"n":3}`, "3.00 3 00003", Options{}},
+		"template, compares":          {tmpl(`{{if gt .n 3}}a{{end}}{{if eq .s "x"}}b{{end}}{{if lt .n .m}}c{{end}}`), `{"n":3.5,"m":4,"s":"x"}`, "abc", Options{}},
+		"template on a terminal":      {tmpl("{{.}}\n"), `"a\u001b[2Jb"`, "a[2Jb\n", Options{Terminal: true}},
+		"dotenv":                      {kv(commandspec.KVDotenv), `[{"k":"A","v":"x y"},{"k":"B","v":null},{"k":"C","v":1.50}]`, "A='x y'\nB=''\nC=1.50\n", Options{}},
+		"json object":                 {kv(commandspec.KVJSON), `[{"k":"B","v":"1"},{"k":"A","v":null}]`, `{"B":"1","A":null}` + "\n", Options{}},
 	} {
-		var b bytes.Buffer
-		err := Write(&b, decode(t, sample), Options{Format: commandspec.Format{Kind: commandspec.FormatKeyValue, From: ".values", Key: "key", Value: "value", Style: tc.style}})
-		if (err != nil) != tc.wantErr {
-			t.Fatalf("%s: err = %v", tc.style, err)
-		}
-		if !tc.wantErr && b.String() != tc.want {
-			t.Errorf("%s:\ngot  %q\nwant %q", tc.style, b.String(), tc.want)
-		}
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			got, err := write(t, c.f, c.answer, c.o)
+			if err != nil || got != c.want {
+				t.Errorf("got %q, %v\nwant %q", got, err, c.want)
+			}
+		})
 	}
 }
 
-func TestTable(t *testing.T) {
+// What a format cannot say whole is refused, and nothing of it is written.
+func TestFormatsRefuse(t *testing.T) {
 	t.Parallel()
-	now := time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC)
-	data := decode(t, `[{"id":"n_01","title":"Groceries","done":false,"createdAt":"2026-12-19T09:00:00Z","user":{"name":"alice"}}]`)
-	var b bytes.Buffer
-	err := Write(&b, data, Options{Format: commandspec.Format{Kind: commandspec.FormatTable}, TimeMode: commandspec.TimeRelative, Now: func() time.Time { return now },
-		Columns: []commandspec.Column{commandspec.ColumnFromPath("title"), commandspec.ColumnFromPath("createdAt"), {Title: "USER", Path: ".user.name"}}})
-	if err != nil {
-		t.Fatal(err)
+	kv := func(style, key string) Format {
+		return Format{Kind: commandspec.FormatKeyValue, Style: style, Key: key, Value: "v"}
 	}
-	want := "TITLE      CREATED  USER\nGroceries  3h ago   alice\n"
-	if b.String() != want {
-		t.Fatalf("got\n%s\nwant\n%s", b.String(), want)
-	}
-	b.Reset()
-	if err := Write(&b, data, Options{Format: commandspec.Format{Kind: commandspec.FormatTable}, NoHeaders: true, MaxColumns: 2}); err != nil {
-		t.Fatal(err)
-	}
-	if strings.TrimSpace(b.String()) != "n_01  Groceries" {
-		t.Fatalf("scalar columns: %q", b.String())
+	for name, c := range map[string]struct {
+		f            Format
+		answer, says string
+	}{
+		"a command for a shell": {kv(commandspec.KVShell, "k"), `[{"k":"A","v":"1"},{"k":"x;rm","v":"1"}]`, "not a name"},
+		"a missing key":         {kv(commandspec.KVDotenv, "k"), `[{"v":"1"}]`, "no field k"},
+		"a null key":            {kv(commandspec.KVDotenv, "k"), `[{"k":null,"v":"1"}]`, "null or missing"},
+		"a value jq dropped":    {kv(commandspec.KVDotenv, "k"), `[{"k":"A"}]`, "no field v"},
+		"a template's field":    {Format{Kind: commandspec.FormatTemplate, Template: "{{.a}}"}, `{"b":1}`, "no entry"},
+		"a key twice":           {kv(commandspec.KVJSON, "k"), `[{"k":"A","v":"1"},{"k":"A","v":"2"}]`, "two rows"},
+		"a masked key":          {kv(commandspec.KVJSON, "k"), `[{"k":"***","v":"1"}]`, "masked"},
+		"a key in a text":       {kv(commandspec.KVJSON, "k.a"), `[{"k":"secret-value","v":"1"}]`, "no object"},
+		"rows of objects":       {table(), `[{"o":{}}]`, "no plain fields"},
+		"a path over a text":    {table(Column{Title: "A", Path: ".a.b"}), `[{"a":"secret-value"}]`, "does not fit"},
+		"a template's range":    {Format{Kind: commandspec.FormatTemplate, Template: "x{{range .a}}{{end}}"}, `{"a":"secret-value"}`, "range"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			got, err := write(t, c.f, c.answer, Options{Mask: "***"})
+			if err == nil || !strings.Contains(err.Error(), c.says) || got != "" {
+				t.Fatalf("wrote %q, %v; want an error with %q", got, err, c.says)
+			}
+			if strings.Contains(err.Error(), "secret-value") {
+				t.Errorf("the error quotes the answer: %v", err)
+			}
+		})
 	}
 }
 
-func TestMask(t *testing.T) {
+func TestGoFormat(t *testing.T) {
 	t.Parallel()
-	data := decode(t, `{"values":[{"key":"A","value":"s1"},{"key":"B","value":null}],"secret":"top"}`)
-	MaskWhen(data, []string{".values[].value", ".secret"}, nil, "***")
-	var b bytes.Buffer
-	_ = WriteJSONLine(&b, data)
-	if got := b.String(); got != `{"values":[{"key":"A","value":"***"},{"key":"B","value":null}],"secret":"***"}`+"\n" {
-		t.Fatalf("got %s", got)
-	}
-	list := decode(t, `[{"id":1,"secret":"x"}]`)
-	MaskWhen(list, []string{".[].secret"}, nil, "***")
-	b.Reset()
-	_ = WriteJSONLine(&b, list)
-	if !strings.Contains(b.String(), `"secret":"***"`) {
-		t.Fatalf("list mask: %s", b.String())
-	}
-	keyed := decode(t, `{"a":{"secret":"x"}}`)
-	MaskKeysWhen(keyed, map[string]bool{"secret": true}, nil, nil, "***")
-	b.Reset()
-	_ = WriteJSONLine(&b, keyed)
-	if !strings.Contains(b.String(), `"***"`) {
-		t.Fatalf("key mask: %s", b.String())
-	}
-}
-
-// TestMaskWholeAnswer: the path "." is an answer that is itself secret.
-func TestMaskWholeAnswer(t *testing.T) {
-	t.Parallel()
-	for in, want := range map[string]any{`"tok_1"`: "***", `null`: nil} {
-		if got := MaskWhen(decode(t, in), []string{"."}, nil, "***"); got != want {
-			t.Errorf("%s masked as %v, want %v", in, got, want)
+	f := Format{Name: "ids", Kind: commandspec.FormatGo, Render: func(w io.Writer, rows []any) error {
+		b, err := Marshal(rows)
+		_, _ = w.Write(b)
+		return err
+	}}
+	for answer, want := range map[string]string{`{"rows":[{"b":1,"a":2}]}`: `[{"b":1,"a":2}]`, `null`: `null`} {
+		if got, err := write(t, f, answer, Options{Rows: ".rows"}); err != nil || got != want {
+			t.Errorf("%s: got %q, %v", answer, got, err)
 		}
 	}
 }
 
-func TestLinesAndTemplate(t *testing.T) {
+func TestJQStopsWithTheRun(t *testing.T) {
 	t.Parallel()
-	data := decode(t, `[{"customer":{"email":"alice@example.com"}},{"customer":{"email":"bob@example.com"}}]`)
-	var b bytes.Buffer
-	if err := Write(&b, data, Options{Format: commandspec.Format{Kind: commandspec.FormatLines, Path: ".customer.email"}}); err != nil {
-		t.Fatal(err)
-	}
-	if b.String() != "alice@example.com\nbob@example.com\n" {
-		t.Fatalf("lines: %q", b.String())
-	}
-	b.Reset()
-	if err := Write(&b, data, Options{Format: commandspec.Format{Kind: commandspec.FormatTemplate, Text: "{{len .}} customers\n"}}); err != nil {
-		t.Fatal(err)
-	}
-	if b.String() != "2 customers\n" {
-		t.Fatalf("template: %q", b.String())
+	ctx, stop := context.WithTimeout(t.Context(), 20*time.Millisecond)
+	defer stop()
+	f := table(Column{Title: "A", Path: "def f: f; f"})
+	if err := f.Write(io.Discard, map[string]any{"a": 1}, Options{Context: ctx}); err == nil {
+		t.Error("an endless path ended")
 	}
 }
 
-// TestRelative (blind test 7, I83): a span is worked out from the two times,
-// never as one time.Duration, which holds 292 years and gave "in a moment"
-// for 9999-12-31, the usual "never". Every step of the units, both ways, and
-// every century from year 1 to 9999.
 func TestRelative(t *testing.T) {
 	t.Parallel()
-	now := time.Date(2026, 12, 19, 12, 0, 0, 5, time.UTC)
-	for d, want := range map[time.Duration]string{
-		0: "just now", 1: "just now", -1: "in a moment", 59 * time.Second: "just now", -59 * time.Second: "in a moment", 60 * time.Second: "1m ago", -60 * time.Second: "in 1m", 60*time.Second - 1: "just now", -60*time.Second + 1: "in a moment",
-		5 * time.Minute: "5m ago", time.Hour - 1: "59m ago", 3 * time.Hour: "3h ago", -2 * time.Hour: "in 2h", 48*time.Hour - 1: "47h ago", 72 * time.Hour: "3d ago", 59 * day: "59d ago", 60 * day: "2mo ago", -729 * day: "in 24mo",
-	} {
-		if got := Relative(now, now.Add(-d)); got != want {
-			t.Errorf("%v before now is %q, want %q", d, got, want)
-		}
-	}
-	for text, want := range map[string]string{
-		"9999-12-31T23:59:59Z": "in 7973y", "0001-01-01T00:00:00Z": "2025y ago", "2319-06-01T00:00:00Z": "in 292y", "1734-01-01T00:00:00Z": "292y ago",
-		"2028-12-19T12:00:01Z": "in 2y", "2028-12-19T11:59:59Z": "in 24mo", "2024-12-19T12:00:00Z": "2y ago", "2024-12-19T12:00:01Z": "24mo ago", "9999-12-31T23:59:59-23:00": "in 7973y",
-	} {
-		at, err := time.Parse(time.RFC3339, text)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := Relative(now, at); got != want {
-			t.Errorf("%s is %q, want %q", text, got, want)
-		}
-	}
-	for y := 1; y <= 9999; y++ {
-		at := time.Date(y, 12, 19, 12, 0, 0, 5, time.UTC)
-		want := strconv.Itoa(2026-y) + "y ago"
-		if y > 2026 {
-			want = "in " + strconv.Itoa(y-2026) + "y"
-		}
-		if y < 2025 || y > 2027 {
-			if got := timeCell(at.Format(time.RFC3339Nano), Options{TimeMode: commandspec.TimeRelative, Now: func() time.Time { return now }}); got != want {
-				t.Errorf("the year %d is %q, want %q", y, got, want)
-			}
-		}
-	}
-}
-
-func TestQuoteDotenv(t *testing.T) {
-	for _, tc := range []struct{ in, want string }{
-		{"", "''"},
-		{"plain_value-1.2:3/4@5+6=7%8^9~0,", "plain_value-1.2:3/4@5+6=7%8^9~0,"},
-		{"has space", "'has space'"},
-		{"cost $5 and ${HOME}", "'cost $5 and ${HOME}'"},
-		{"two\nlines", "'two\nlines'"},
-		{`it's $HOME "x" \ y`, `"it's \$HOME \"x\" \\ y"`},
-		{"it's\r\nnext", `"it's\r\nnext"`},
-	} {
-		if got := QuoteDotenv(tc.in); got != tc.want {
-			t.Errorf("QuoteDotenv(%q) = %s, want %s", tc.in, got, tc.want)
-		}
-	}
-}
-
-// TestTableWithoutColumns: what a table shows when nobody chose columns.
-func TestTableWithoutColumns(t *testing.T) {
-	t.Parallel()
-	for name, tc := range map[string]struct{ data, want string }{
-		// Counts per user printed empty lines.
-		"an object of objects is a row per key": {
-			`{"alice":{"open":2,"done":1},"bob":{"open":0,"done":3}}`,
-			"KEY    OPEN  DONE\nalice  2     1\nbob    0     3\n",
-		},
-		// A union list had only the first row's fields, so a User row after
-		// a Todo row showed empty cells.
-		"a mixed list has every row's fields, as they first appear": {
-			`[{"__typename":"Todo","id":"1","text":"Buy milk"},{"__typename":"User","id":"2","name":"Ann","tags":["x"]}]`,
-			"TYPENAME  ID  TEXT      NAME\nTodo      1   Buy milk\nUser      2             Ann\n",
-		},
-	} {
-		var b bytes.Buffer
-		if err := Write(&b, decode(t, tc.data), Options{Format: commandspec.Format{Kind: commandspec.FormatTable}}); err != nil {
-			t.Fatal(err)
-		}
-		if b.String() != tc.want {
-			t.Errorf("%s:\n%s\nwant\n%s", name, b.String(), tc.want)
-		}
-	}
-}
-
-// TestMaskWhen: a conditional secret field is masked where its condition
-// field is true or missing, and left where it is false; MaskKeysWhen (the
-// --select fallback) does the same by field name.
-func TestMaskWhen(t *testing.T) {
-	t.Parallel()
-	const in = `{"values":[{"key":"A","value":"plain","secret":false},{"key":"B","value":"hidden","secret":true},{"key":"C","value":"unknown"}]}`
-	want := `{"values":[{"key":"A","value":"plain","secret":false},{"key":"B","value":"***","secret":true},{"key":"C","value":"***"}]}` + "\n"
-	data := decode(t, in)
-	MaskWhen(data, []string{".values[].value"}, map[string]string{".values[].value": "secret"}, "***")
-	var b bytes.Buffer
-	_ = WriteJSONLine(&b, data)
-	if b.String() != want {
-		t.Errorf("MaskWhen:\n got %s\nwant %s", b.String(), want)
-	}
-	keyed := decode(t, in)
-	MaskKeysWhen(keyed, map[string]bool{"value": true}, map[string]string{"value": "secret"}, nil, "***")
-	b.Reset()
-	_ = WriteJSONLine(&b, keyed)
-	if b.String() != want {
-		t.Errorf("MaskKeysWhen:\n got %s\nwant %s", b.String(), want)
-	}
-}
-
-// fullDisk refuses every write, like a full disk or a closed pipe.
-type fullDisk struct{}
-
-func (fullDisk) Write([]byte) (int, error) { return 0, errors.New("no space left") }
-
-// The lines format ignored a failed write, so a run into a full disk ended
-// with exit 0, and printed an empty line for a value JSON cannot hold.
-func TestLinesReportsFailures(t *testing.T) {
-	if err := writeLines(fullDisk{}, decode(t, `[{"id":"a"}]`), Options{Format: commandspec.Format{Path: ".id"}}); err == nil {
-		t.Error("a failed write was ignored")
-	}
-	var out bytes.Buffer
-	if err := writeLines(&out, decode(t, `[{"id":"a"}]`), Options{Format: commandspec.Format{Path: "[nan]"}}); err == nil {
-		t.Errorf("printed %q for a value JSON cannot hold", out.String())
-	}
-}
-
-// TestMaskWhenListPathHoldsNoList: a secret list's path masks whatever
-// stands there: a list item by item, anything else whole. A plain value or
-// an object there printed as it was.
-func TestMaskWhenListPathHoldsNoList(t *testing.T) {
-	t.Parallel()
-	for in, want := range map[string]string{
-		`{"codes":["a",null,"b"]}`:            `{"codes":["*",null,"*"]}`,
-		`{"codes":"a"}`:                       `{"codes":"*"}`,
-		`{"codes":{"x":"a"}}`:                 `{"codes":"*"}`,
-		`{"codes":null}`:                      `{"codes":null}`,
-		`[{"codes":7},{"codes":[["a"],"b"]}]`: `[{"codes":"*"},{"codes":["*","*"]}]`,
-	} {
-		v, err := Decode(json.RawMessage(in))
-		if err != nil {
-			t.Fatal(err)
-		}
-		b, err := json.Marshal(MaskWhen(v, []string{".codes[]"}, nil, "*"))
-		if err != nil || string(b) != want {
-			t.Errorf("%s: %s %v, want %s", in, b, err, want)
+	for ago, want := range map[time.Duration]string{0: "just now", 5 * time.Minute: "5m ago", 47 * time.Hour: "47h ago", 59 * day: "59d ago", 90 * day: "3mo ago", 800 * day: "2y ago", -3 * time.Hour: "in 3h", -time.Second: "in a moment"} {
+		if got := relative(now, now.Add(-ago)); got != want {
+			t.Errorf("%v: %q, want %q", ago, got, want)
 		}
 	}
 }

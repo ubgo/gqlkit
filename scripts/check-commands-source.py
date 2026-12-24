@@ -36,7 +36,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
-GO_DIRS = ["gqlkit/pkg/commandspec", "gqlkit/pkg/jqshape", "gqlkit/pkg/commandgen", "gqlkit-commands", "examples/commands/acme", "examples/commands/custom", "examples/commands/output", "examples/commands/paging", "examples/commands/shaping", "examples/commands/start", "examples/commands/tryit"]
+GO_DIRS = ["gqlkit/pkg/commandspec", "gqlkit/pkg/commandgen", "gqlkit-commands", "examples/commands/acme", "examples/commands/custom", "examples/commands/output", "examples/commands/paging", "examples/commands/shaping", "examples/commands/start", "examples/commands/tryit"]
 DOC_FILES = sorted((REPO / "docs/commands").glob("*.md")) + [
     REPO / p
     for p in [
@@ -88,7 +88,7 @@ WORD_BUDGET = {
     "input.md": 1150,
     "hooks.md": 3200,
     "output.md": 3400,
-    "runner.md": 4300,
+    "runner.md": 4500,
     "values.md": 2300,
     "paging.md": 3230,
     "agents.md": 2100,

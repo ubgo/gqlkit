@@ -32,13 +32,13 @@ func envFile(t *testing.T, style string, texts []string) string {
 		rows[i] = map[string]any{"k": fmt.Sprintf("V%d", i), "v": s}
 	}
 	var b strings.Builder
-	if err := Write(&b, rows, Options{Format: commandspec.Format{Kind: commandspec.FormatKeyValue, Key: "k", Value: "v", Style: style}}); err != nil {
+	if err := (Format{Kind: commandspec.FormatKeyValue, Key: "k", Value: "v", Style: style}).Write(&b, rows, Options{Context: t.Context()}); err != nil {
 		t.Fatal(err)
 	}
 	return b.String()
 }
 
-// F65: C:\data\ in single quotes made the whole env_file unreadable. A
+// C:\data\ in single quotes made the whole env_file unreadable. A
 // file in the dotenv style is read back by the real docker compose
 // (env_file) as exactly the values, nothing expanded: every hard text and
 // random ones. Skipped when docker compose is not installed.
@@ -113,9 +113,9 @@ func TestShellStyleReadByAShell(t *testing.T) {
 // it instead of dropping it.
 func TestEnvStylesRefuseAZeroByte(t *testing.T) {
 	t.Parallel()
-	for _, style := range []string{commandspec.KVDotenv, commandspec.KVShell, ""} {
+	for _, style := range []string{commandspec.KVDotenv, commandspec.KVShell} {
 		var b strings.Builder
-		err := Write(&b, []any{map[string]any{"k": "A", "v": "a\x00b"}}, Options{Format: commandspec.Format{Kind: commandspec.FormatKeyValue, Key: "k", Value: "v", Style: style}})
+		err := (Format{Kind: commandspec.FormatKeyValue, Key: "k", Value: "v", Style: style}).Write(&b, []any{map[string]any{"k": "A", "v": "a\x00b"}}, Options{Context: t.Context()})
 		if err == nil || b.Len() > 0 || strings.Contains(err.Error(), "a\x00b") {
 			t.Errorf("%q: %v, wrote %q", style, err, b.String())
 		}

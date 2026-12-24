@@ -26,7 +26,7 @@ You have a generated list as in [Getting started](../commands/getting-started.md
 | One value per line (a value with a line break is refused) | `FormatLines` (`Path`) | yes | `List.Output.Formats` |
 | Text shaped by a template | `FormatTemplate` (`Text`) | yes | `List.Output.Formats` |
 | `KEY=value` lines | `FormatKeyValue` (`Key`, `Value`, `From`, `Style`) | yes | usually one command's `CommandOutput.Define` |
-| Anything Go can write | `FormatGo` plus `app.Format(name, renderer)` | yes | `List.Output.Formats` and `newApp` |
+| Anything Go can write | `FormatGo` (`Columns`: the fields it reads) plus `app.Format(name, renderer)` | yes | `List.Output.Formats` and `newApp` |
 
 Formats for every command go in `List.Output.Formats`; formats for one command (and its own `--format` flag) in its `CommandOutput`. The rules are in [Generator reference: output formats](../commands/generator.md#output-formats).
 

@@ -1,0 +1,201 @@
+# Scenario round9-wholes: rewritten by go test -run TestScenarios/round9-wholes -update; review every change.
+
+## generator summary
+  | paged:
+  |   feed (feed): relay
+  | notes:
+  |   drop: Confirm.Match: a run may have no value for argument id, and one that asks is then exit 2; make it Required or give it a Default
+
+## K32: a fallback fills a field of a default object
+$ wholes purge --yes
+exit: 0
+stdout:
+  | 1
+request 1: { me { id } }
+  variables: null
+request 2: mutation($opts: Opts = {preview:true}) { purge(opts: $opts) }
+  variables: {"opts":{"preview":true,"team":"id-1"}}
+
+## K32: as does the app
+$ wholes purge --yes
+env: APP_team=A
+exit: 0
+stdout:
+  | 1
+request 1: mutation($opts: Opts = {preview:true}) { purge(opts: $opts) }
+  variables: {"opts":{"preview":true,"team":"A"}}
+
+## K32: the question and the help say the same
+$ wholes purge
+env: APP_team=A
++ --dry-run
+  exit 0
+  | {"operation":"purge","kind":"mutation","document":"mutation($opts: Opts = {preview:true}) { purge(opts: $opts) }","variables":{"opts":{"preview":true,"team":"A"}},"confirm":"Purge, preview true?"}
++ --help
+  exit 0
+  | Run the purge mutation
+  | 
+  | Usage:
+  |   wholes purge [flags]
+  | 
+  | Flags:
+  |       --dry-run            print the request and send nothing
+  |       --force              (--force=false for false)
+  |   -h, --help               help for purge
+  |       --jq string          jq expression over the answer
+  |       --json               compact JSON (-o json on one line)
+  |       --opts-json string   The whole Opts; field flags override its fields (default {"preview":true}, which any field flag replaces; JSON, @file or -)
+  |   -o, --output string      output format: json, table, yaml
+  |       --preview            (--preview=false for false; default true, or false once another field of opts is given)
+  |       --team string        team (looked up when left out)
+  |   -y, --yes                answer yes to confirmations
+
+## K32: a field that is typed drops the default
+$ wholes purge --force --yes
+env: APP_team=A
+exit: 0
+stdout:
+  | 1
+request 1: mutation($opts: Opts = {preview:true}) { purge(opts: $opts) }
+  variables: {"opts":{"force":true,"team":"A"}}
+
+## K33: field flags over a hook's default object
+$ wholes 
++ move --x 2 --y 3
+  exit 0
+  | 1
+  request 1 variables: {"d":{"x":"2","y":"3"}}
++ move-needed --x 2 --y 3
+  exit 0
+  | 1
+  request 1 variables: {"d":{"x":"2","y":"3"}}
++ move-set --x 2 --y 3
+  exit 0
+  | 1
+  request 1 variables: {"d":{"x":"2","y":"3"}}
++ move --z 7
+  exit 0
+  | 1
+  request 1 variables: {"d":{"x":"X","y":"W","z":7}}
+
+## K33: and its dry run
+$ wholes move --x 2 --y 3 --dry-run
+exit: 0
+stdout:
+  | {"operation":"move","kind":"mutation","document":"mutation($d: In) { move(d: $d) }","variables":{"d":{"x":"2","y":"3"}}}
+
+## K33: the default alone
+$ wholes 
++ move
+  exit 0
+  | 1
+  request 1 variables: {"d":{"x":"X","y":"W"}}
++ move-needed
+  exit 0
+  | 1
+  request 1 variables: {"d":{"x":"X","y":"W"}}
++ move-set
+  exit 0
+  | 1
+  request 1 variables: {"d":{"x":"X","y":"W"}}
+
+## K33: over the object's own JSON
+$ wholes move --d-json '{"x":"j"}' --y 3
+exit: 0
+stdout:
+  | 1
+request 1: mutation($d: In) { move(d: $d) }
+  variables: {"d":{"x":"j","y":"3"}}
+
+## K33: over an object the app gives
+$ wholes move-value --x 2
+env: APP_obj={"x":"app","y":"app"}
+exit: 0
+stdout:
+  | 1
+request 1: mutation($d: In) { moveValue(d: $d) }
+  variables: {"d":{"x":"2","y":"app"}}
+
+## K33: over one a value's flag gives
+$ wholes move-value --obj '{"x":"o"}' --y 3
+exit: 0
+stdout:
+  | 1
+request 1: mutation($d: In) { moveValue(d: $d) }
+  variables: {"d":{"x":"o","y":"3"}}
+
+## K33: from Go, with a field that is typed
+$ wholes move-go --x 2
+exit: 0
+request 1: mutation($d: In) { moveGo(d: $d) }
+  variables: {"d":{"x":"2","y":"go"}}
+
+## K33: paging over a default page
+$ wholes feed --jq length
+server answers: {"data":{"feed":{"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}
++ --all --after 5
+  exit 0
+  | 0
+  request 1 variables: {"page":{"after":"5","first":5}}
++ --limit 8 --first 4
+  exit 0
+  | 0
+  request 1 variables: {"page":{"after":"1","first":4}}
+
+## K69: no value to type back
+$ wholes drop --days 7
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"drop asks for the value of --id typed back to confirm, and it has none","exit":2}
++ --dry-run
+  exit 2
+  stderr:
+  | {"code":"usage","message":"drop asks for the value of --id typed back to confirm, and it has none","exit":2}
++ --yes
+  exit 2
+  stderr:
+  | {"code":"usage","message":"drop asks for the value of --id typed back to confirm, and it has none","exit":2}
++ --confirm p1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"drop asks for the value of --id typed back to confirm, and it has none","exit":2}
++ --confirm p1 --dry-run
+  exit 2
+  stderr:
+  | {"code":"usage","message":"drop asks for the value of --id typed back to confirm, and it has none","exit":2}
+
+## K69: help says that it needs one
+$ wholes drop --help
+exit: 0
+stdout:
+  | Run the drop mutation
+  | 
+  | Usage:
+  |   wholes drop [flags]
+  | 
+  | Flags:
+  |       --confirm string   the value of --id, typed back to confirm (--yes does not skip it)
+  |       --days int         
+  |       --dry-run          print the request and send nothing
+  |   -h, --help             help for drop
+  |       --id string        (needed to confirm)
+  |       --jq string        jq expression over the answer
+  |       --json             compact JSON (-o json on one line)
+  |   -o, --output string    output format: json, table, yaml
+  |   -y, --yes              answer yes to confirmations
+
+## K69: and with one
+$ wholes drop --id p1
++ --dry-run
+  exit 0
+  | {"operation":"drop","kind":"mutation","document":"mutation($id: ID, $days: Int) { drop(id: $id, days: $days) }","variables":{"id":"p1"},"confirm":"Drop p1?"}
++ --confirm p1
+  exit 0
+  | 1
+  request 1 variables: {"id":"p1"}
++ --confirm p2
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --id; nothing was sent","exit":10}
+

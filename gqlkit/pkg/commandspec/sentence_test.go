@@ -41,7 +41,7 @@ func TestFirstSentence(t *testing.T) {
 		if got != want {
 			t.Errorf("%q: %q, want %q", text, got, want)
 		}
-		if got != "" && len(got) < len(text) && endsSentence(got) && !startsWithSentence(text, got) {
+		if got != "" && len(got) < len(text) && EndsSentence(got) && !StartsWithSentence(text, got) {
 			t.Errorf("%q: the agent page says %q twice", text, got)
 		}
 	}

@@ -13,7 +13,7 @@ Flags:
   -o, --output string       output format: json, table, yaml
       --priority int        
       --select string       GraphQL selection that replaces the default
-      --tags stringArray    
+      --tags stringArray    (repeat the flag, or separate with commas)
       --text string         (required)
       --user-id string      (required)
 

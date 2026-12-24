@@ -1,0 +1,8 @@
+# Custom scalars, with no config naming their kind.
+scalar DateTime
+scalar JSON
+scalar Upload
+scalar BigInt
+type Event { id: ID! at: DateTime! payload: JSON size: BigInt }
+type Query { events(since: DateTime, until: DateTime!, meta: JSON, ids: [BigInt!]): [Event!]! }
+type Mutation { uploadFile(file: Upload!, meta: JSON): Event! scheduleEvent(at: DateTime!, payload: JSON!): Event }

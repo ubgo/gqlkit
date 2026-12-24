@@ -1,14 +1,21 @@
-// Package commands is the runner of gqlkit-commands: it mounts a command
-// list (the List function commandgen generates from a GraphQL schema)
-// under an app's own cobra root command. It only translates: command-line
-// input into a GraphQL request, and the answer into output (formats,
-// paging, masking) and documented exit codes, with a machine-readable
-// description for AI agents. The app keeps its own flags, sign-in and
-// token storage, and sends every request through Options.Send
-// (HTTPSender is a small default).
+// Package commands runs the command-line code gqlkit's commandgen writes.
 //
-//	root := &cobra.Command{Use: "acme"}
-//	app := commands.MustMount(root, cmdlist.List(), commands.Options{Send: send})
-//	app.Handle("todo stats", todoStats) // custom commands a generator hook added
-//	commands.End(app.Run(os.Args[1:]))
+// The generated code is plain: one Go function per command registers its
+// flags, reads them, checks them, fills what the app knows and sends one
+// request. This package holds what only a run can know: sending, output,
+// prompts, paging loops, masking and errors.
+//
+// Five rules hold for every command:
+//
+//   - A flag a person typed is sent or refused. Flags are read through Get,
+//     Word, Into and Read, which mark them read; nothing is sent while a
+//     typed flag of the command is unread.
+//   - Every failure leaves through one place, which hides the run's secrets
+//     and writes one JSON line on stderr.
+//   - Answers are masked in one place, before --jq.
+//   - Numbers keep every digit.
+//   - Nothing is sent before every check has passed, and a change is never
+//     sent twice.
+//
+// internal/sample shows a whole generated package and the app around it.
 package commands

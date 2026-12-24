@@ -3,6 +3,7 @@ module github.com/ubgo/gqlkit/gqlkit-commands
 go 1.25.5
 
 require (
+	github.com/creack/pty v1.1.24
 	github.com/goccy/go-yaml v1.19.2
 	github.com/itchyny/gojq v0.12.19
 	github.com/mattn/go-runewidth v0.0.19
@@ -14,15 +15,10 @@ require (
 )
 
 require (
-	github.com/agnivade/levenshtein v1.2.1 // indirect
-	github.com/bmatcuk/doublestar/v4 v4.10.0 // indirect
 	github.com/clipperhouse/stringish v0.1.1 // indirect
 	github.com/clipperhouse/uax29/v2 v2.3.0 // indirect
-	github.com/creack/pty v1.1.24 // indirect
-	github.com/google/uuid v1.6.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/itchyny/timefmt-go v0.1.9 // indirect
-	github.com/ubgo/goutil v0.1.4 // indirect
 	golang.org/x/sys v0.38.0 // indirect
 )
 

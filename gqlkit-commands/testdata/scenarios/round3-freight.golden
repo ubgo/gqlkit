@@ -148,7 +148,7 @@ stdout:
   |       --filter string     jq expression over the answer
   |       --force             (--force=false for false)
   |   -h, --help              help for relabel
-  |       --ids stringArray   (required: the words IDS... or this flag)
+  |       --ids stringArray   (required: the words IDS... or this flag; repeat the flag)
   |   -O, --out string        output format: json, md, table, yaml
   |   -n, --preview           print the request and send nothing
   |       --reveal            print secret fields unmasked
@@ -157,7 +157,7 @@ stdout:
 $ freight describe --json relabel
 exit: 0
 stdout:
-  | {"app":"freight","version":"v1.0.0","command":{"name":"relabel","kind":"mutation","operation":"relabel","summary":"Run the relabel mutation","positional":["carrier","ids"],"flags":[{"flag":"ids","arg":"ids","type":"[ID!]","kind":"string","list":true,"required":true,"positional":2},{"flag":"carrier","arg":"carrier","type":"Carrier","kind":"enum","required":true,"choices":["FASTCO","SLOWCO","AIRCO","SEACO"],"positional":1},{"flag":"force","arg":"force","type":"Boolean","kind":"bool","falseForm":"--force=false"}],"runnerFlags":[{"key":"output","flag":"out","short":"O"},{"key":"jq","flag":"filter"},{"key":"select","flag":"fields"},{"key":"yes","flag":"assume-yes","short":"Y"},{"key":"dry-run","flag":"preview","short":"n"},{"key":"show-secrets","flag":"reveal"},{"key":"no-headers","flag":"bare"}],"confirm":{"asks":"sometimes","if":"a condition in the app's code"},"output":{"formats":["json","md","table","yaml"],"columns":[{"title":"ID","path":".id"},{"title":"REFERENCE","path":".reference"},{"title":"STATUS","path":".status"},{"title":"CARRIER","path":".carrier"},{"title":"TRACKING SECRET","path":".trackingSecret"},{"title":"CREATED ON","path":".createdOn"}],"secretPaths":[".[].trackingSecret",".[].shipper.apiToken",".[].label.pdfToken"],"secrets":"mask"},"returns":"[Shipment!]!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","71":"carrier_down","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+  | {"app":"freight","version":"v1.0.0","command":{"name":"relabel","kind":"mutation","operation":"relabel","summary":"Run the relabel mutation","positional":["carrier","ids"],"flags":[{"flag":"ids","arg":"ids","type":"[ID!]","kind":"string","list":true,"required":true,"listForm":"repeat the flag","positional":2},{"flag":"carrier","arg":"carrier","type":"Carrier","kind":"enum","required":true,"choices":["FASTCO","SLOWCO","AIRCO","SEACO"],"positional":1},{"flag":"force","arg":"force","type":"Boolean","kind":"bool","falseForm":"--force=false"}],"runnerFlags":[{"key":"output","flag":"out","short":"O"},{"key":"jq","flag":"filter"},{"key":"select","flag":"fields"},{"key":"yes","flag":"assume-yes","short":"Y"},{"key":"dry-run","flag":"preview","short":"n"},{"key":"show-secrets","flag":"reveal"},{"key":"no-headers","flag":"bare"}],"confirm":{"asks":"sometimes","if":"a condition in the app's code"},"output":{"formats":["json","md","table","yaml"],"columns":[{"title":"ID","path":".id"},{"title":"REFERENCE","path":".reference"},{"title":"STATUS","path":".status"},{"title":"CARRIER","path":".carrier"},{"title":"TRACKING SECRET","path":".trackingSecret"},{"title":"CREATED ON","path":".createdOn"}],"secretPaths":[".[].trackingSecret",".[].shipper.apiToken",".[].label.pdfToken"],"secrets":"mask"},"returns":"[Shipment!]!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","71":"carrier_down","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## D4: the order taken
 $ freight relabel s1 s2 FASTCO -Y
@@ -246,17 +246,17 @@ stdout:
   |       --filter string                jq expression over the answer
   |   -h, --help                         help for create
   |       --input-api-key-stdin          read input.apiKey from stdin (no value: pipe the text on stdin; secret)
-  |       --input-carriers stringArray   (one of FASTCO|SLOWCO|AIRCO|SEACO)
+  |       --input-carriers stringArray   (one of FASTCO|SLOWCO|AIRCO|SEACO; repeat the flag, or separate with commas)
   |       --input-from-city string       (required)
   |       --input-from-country string    (required)
   |       --input-from-line1 string      (required)
   |       --input-from-name string       (required)
-  |       --input-grid stringArray       (each value int; JSON: one item, @file or -)
-  |       --input-hazards stringArray    (one of NONE|FLAMMABLE|FRAGILE)
-  |       --input-json string            The whole ShipmentInput; field flags override its fields (must hold parcels, parcels[].items, parcels[].items[].qty, parcels[].items[].sku, parcels[].label; must hold parcels[].customs.code, parcels[].customs.value when parcels[].customs is given; must hold parcels[].items[].dims.lengthMm when parcels[].items[].dims is given; JSON, @file or -; inline JSON may not hold apiKey: give it with - or a file)
+  |       --input-grid stringArray       (each value int; repeat the flag; JSON: one item, @file or -)
+  |       --input-hazards stringArray    (one of NONE|FLAMMABLE|FRAGILE; repeat the flag, or separate with commas)
+  |       --input-json string            The whole ShipmentInput; field flags override its fields (must hold parcels, parcels[].items, parcels[].items[].qty, parcels[].items[].sku, parcels[].label; must hold parcels[].customs.code, parcels[].customs.value when input.parcels[].customs is given; must hold parcels[].items[].dims.lengthMm when input.parcels[].items[].dims is given; JSON, @file or -; inline JSON may not hold apiKey: give it with - or a file)
   |       --input-notes string           (JSON, @file or -)
   |       --input-reference string       (required)
-  |       --input-serials stringArray    (each value string; JSON: one item, @file or -)
+  |       --input-serials stringArray    (each value string; repeat the flag; JSON: one item, @file or -)
   |       --input-to-city string         (required)
   |       --input-to-country string      (required)
   |       --input-to-line1 string        (required)
@@ -1151,7 +1151,7 @@ stdout:
   | 
   | Run the archive mutation
   | 
-  | - `--before` date, required, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--before` date, required, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
   | - `--older-than-days` int, default 30
   | 
   | May ask before running (only when the jq expression `.olderThanDays < 7` is true of the variables, defaults included); pass --assume-yes without a terminal (else exit 10). When it does not ask, it runs at once. --preview shows the question, if it asks, and sends nothing.
@@ -1236,7 +1236,7 @@ stdout:
   | 
   | Run the relabel mutation
   | 
-  | - `IDS` (position 2, or `--ids`) list of string, required: the words IDS... or this flag
+  | - `IDS` (position 2, or `--ids`) list of string, required: the words IDS... or this flag, repeat the flag
   | - `CARRIER` (position 1, or `--carrier`) enum, required: the word CARRIER or this flag, one of FASTCO|SLOWCO|AIRCO|SEACO
   | - `--force` bool, --force=false for false
   | 
@@ -1284,13 +1284,13 @@ stdout:
   | - `--input-to-line1` string, required
   | - `--input-to-city` string, required
   | - `--input-to-country` string, required
-  | - `--input-carriers` list of enum, one of FASTCO|SLOWCO|AIRCO|SEACO
-  | - `--input-hazards` list of enum, one of NONE|FLAMMABLE|FRAGILE
-  | - `--input-grid` list of json, each value int, JSON: one item, @file or -
-  | - `--input-serials` list of json, each value string, JSON: one item, @file or -
+  | - `--input-carriers` list of enum, one of FASTCO|SLOWCO|AIRCO|SEACO, repeat the flag, or separate with commas
+  | - `--input-hazards` list of enum, one of NONE|FLAMMABLE|FRAGILE, repeat the flag, or separate with commas
+  | - `--input-grid` list of json, each value int, repeat the flag, JSON: one item, @file or -
+  | - `--input-serials` list of json, each value string, repeat the flag, JSON: one item, @file or -
   | - `--input-api-key-stdin` no value: pipe the text on stdin, secret
   | - `--input-notes` JSON, @file or -
-  | - `--input-json` must hold parcels, parcels[].items, parcels[].items[].qty, parcels[].items[].sku, parcels[].label, must hold parcels[].customs.code, parcels[].customs.value when parcels[].customs is given, must hold parcels[].items[].dims.lengthMm when parcels[].items[].dims is given, JSON, @file or -, inline JSON may not hold apiKey: give it with - or a file: The whole ShipmentInput; field flags override its fields
+  | - `--input-json` must hold parcels, parcels[].items, parcels[].items[].qty, parcels[].items[].sku, parcels[].label, must hold parcels[].customs.code, parcels[].customs.value when input.parcels[].customs is given, must hold parcels[].items[].dims.lengthMm when input.parcels[].items[].dims is given, JSON, @file or -, inline JSON may not hold apiKey: give it with - or a file: The whole ShipmentInput; field flags override its fields
   | 
   | Scoped runner flags here: `--fields`, `--reveal`, `--bare`.
   | 

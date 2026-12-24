@@ -1,0 +1,175 @@
+package commandgen
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+// flagDoc is the help of an argument's flag: its text in the schema, what the
+// flag takes, and what holds when it is left out.
+func (g *generator) flagDoc(c *commandspec.Command, a *commandspec.Arg) string {
+	word := ""
+	if a.Positional > 0 {
+		word = "the word " + commandspec.EnvName(a.Name) + " or this flag"
+		if a.Variadic {
+			word = "the words " + commandspec.EnvName(a.Name) + " or this flag, repeated"
+		}
+	}
+	lead, marks := "", []string{}
+	needed := a.Required && a.Kind != commandspec.ArgObject && g.givenBy(a) == "" && g.pageStart[a] == nil
+	switch {
+	case needed && word != "":
+		lead = "(required: " + word + ")"
+	case needed:
+		lead = "(required)"
+	case word != "":
+		marks = append(marks, word)
+	case g.neededBeside(a):
+		marks = append(marks, "required with another field of "+parentOf(a))
+	}
+	takes := g.takesDoc(c, a)
+	if a.List && word == "" && (plain(a) || g.objectList(c, a)) {
+		repeat := "repeat it"
+		if g.splits(a) {
+			repeat = "repeat it, or split at commas"
+		}
+		marks = append(marks, repeat)
+	}
+	if a.Fill != nil {
+		marks = append(marks, "from the app when left out")
+	} else if a.Default != nil {
+		marks = append(marks, "default "+docValue(a.Default))
+	}
+	doc := commandspec.LineText(a.Doc)
+	if doc != "" && takes != "" && !commandspec.EndsSentence(doc) {
+		doc += "."
+	}
+	mark := ""
+	if len(marks) > 0 {
+		mark = "(" + strings.Join(marks, "; ") + ")"
+	}
+	return commandspec.LineText(strings.Join([]string{lead, doc, takes, mark}, " "))
+}
+
+// takesDoc says what a flag takes, "" where its type needs no word.
+func (g *generator) takesDoc(c *commandspec.Command, a *commandspec.Arg) string {
+	takes := ""
+	switch {
+	case a.Bool != nil:
+		takes = fmt.Sprintf("--%s is %s, --%s=false is %s", a.Flag, a.Bool.True, a.Flag, a.Bool.False)
+	case a.Invert != nil:
+		takes = "sends the opposite of " + a.Name
+	case a.File:
+		takes = "a file, or - for stdin"
+	case !plain(a):
+		takes = g.jsonDoc(c, a)
+	case len(a.Choices) > 0 && a.List:
+		takes = "of " + choiceList(a.Choices)
+	case len(a.Choices) > 0:
+		takes = "one of " + choiceList(a.Choices)
+	case a.Kind == commandspec.ArgTime:
+		takes = "a time (RFC 3339), a day or an age (7d)"
+	case a.Kind == commandspec.ArgDate:
+		takes = "a day (YYYY-MM-DD) or an age (7d)"
+	}
+	if by := g.pagedBy(c, a); by != "" && takes == "" && a.Doc == "" {
+		takes = pageDocs[by]
+	}
+	return takes
+}
+
+var pageDocs = map[string]string{
+	"Limit": "the page size", "Offset": "start here", "Cursor": "start after this cursor", "Page": "start at this page",
+}
+
+// jsonDoc says what a flag takes as JSON.
+func (g *generator) jsonDoc(c *commandspec.Command, a *commandspec.Arg) string {
+	how := "JSON, @file or - for stdin"
+	if len(g.secretsIn(c, a)) > 0 && a.Kind != commandspec.ArgObject {
+		how = "@file or - for stdin, it holds a secret"
+	}
+	name := commandspec.NamedType(a.Type)
+	switch {
+	case a.Kind == commandspec.ArgObject:
+		return "the whole " + name + ": " + how
+	case g.objectList(c, a):
+		return article(strings.ToLower(name)) + " " + name + ": " + how
+	case a.List:
+		return "the whole list as " + how
+	}
+	return how
+}
+
+// objectList is whether an argument is a plain list of input objects: its
+// flag is given once per object. Any other list of JSON is given whole, since
+// an item may be a list too.
+func (g *generator) objectList(c *commandspec.Command, a *commandspec.Arg) bool {
+	t := g.typeOf(c, a)
+	return t.Elem != nil && t.Elem.Elem == nil && g.inputType(t.Name()) != nil
+}
+
+// neededBeside is whether a field must be there once its optional object is.
+func (g *generator) neededBeside(a *commandspec.Arg) bool {
+	return a.Field != "" && !a.Required && a.Kind != commandspec.ArgObject &&
+		strings.HasSuffix(a.Type, "!") && a.Default == nil && g.givenBy(a) == ""
+}
+
+// parentOf is the object a field stands in, as its flags name it: "style",
+// or the argument itself.
+func parentOf(a *commandspec.Arg) string {
+	if i := strings.LastIndex(a.Field, "."); i >= 0 {
+		return a.Field[:i]
+	}
+	return a.Var
+}
+
+// choiceList are choices in a help text, the first of many.
+func choiceList(choices []string) string {
+	if len(choices) <= maxInlineValues {
+		return strings.Join(choices, "|")
+	}
+	return fmt.Sprintf("%s|... (%d more; describe --json lists them all)", strings.Join(choices[:maxInlineValues], "|"), len(choices)-maxInlineValues)
+}
+
+// docValue is a default as a person would type it.
+func docValue(v any) string {
+	if s, isText := v.(string); isText && s != "" && strings.TrimSpace(s) == s {
+		return s
+	}
+	b, _ := json.Marshal(v)
+	return string(b)
+}
+
+// customDoc is the help of a flag of a command written in Go.
+func (g *generator) customDoc(x *commandspec.CustomFlag) string {
+	lead, takes, mark := "", "", ""
+	if x.Required {
+		lead = "(required)"
+	}
+	switch {
+	case len(x.Choices) > 0:
+		takes = "one of " + choiceList(x.Choices)
+	case x.Type == commandspec.CustomFlagDuration:
+		takes = "a length of time: 90m, 1h30m, 7d or 2w"
+	}
+	if x.Type == commandspec.CustomFlagList {
+		mark = "(repeat it)"
+		if g.customSplits(x) {
+			mark = "(repeat it, or split at commas)"
+		}
+	}
+	doc := commandspec.LineText(x.Doc)
+	if doc != "" && takes != "" && !commandspec.EndsSentence(doc) {
+		doc += "."
+	}
+	return commandspec.LineText(strings.Join([]string{lead, doc, takes, mark}, " "))
+}
+
+// customSplits is whether a list flag of a command written in Go splits at
+// commas.
+func (g *generator) customSplits(x *commandspec.CustomFlag) bool {
+	return g.list.Flags.Lists.Comma == commandspec.CommaAll || len(x.Choices) > 0
+}
