@@ -36,12 +36,18 @@ func ValueNeeded(l *List, c *Command, name string) (needed bool, orFlags []strin
 }
 
 // ValueNotes is what a person must know to give a value on c beside its
-// description: what a run without it uses, or that it needs one.
+// description: how a list is given, and what a run without it uses, or that it
+// needs one.
 func ValueNotes(l *List, c *Command, name string) []string {
 	v := l.Values[name]
 	if v == nil {
 		return nil
 	}
+	return appendNotes(appendNotes(nil, ValueListForm(l, c, name)), leftOutNotes(l, c, v, name)...)
+}
+
+// leftOutNotes say what a run without the value's flag uses.
+func leftOutNotes(l *List, c *Command, v *Value, name string) []string {
 	if v.Default != nil {
 		return []string{"default " + shownValue(*v.Default)}
 	}

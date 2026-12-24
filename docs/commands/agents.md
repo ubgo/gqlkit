@@ -27,7 +27,7 @@ Examples run `acme` ([`examples/commands/acme/`](../../examples/commands/acme/RE
 - Sign in as `acme --help` says; acme reads `ACME_TOKEN`.
 - Pipe a secret argument to its `--<flag>-stdin` switch. `--<flag> VALUE` is refused.
 - Pass `--yes` to commands that ask; without it they exit 10, unsent. One with a `match` takes `--confirm <value>`; one that asks only `sometimes` may run at once: `--dry-run` first. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) all accept `-y`.
-- Stdout is JSON (piped `--all`: NDJSON), stderr's last line the JSON error, with the [exit code](#exit-codes).
+- Stdout is JSON (piped `--all`: NDJSON), stderr's last line the JSON error and [exit code](#exit-codes).
 - `describe --json` lists every command.
 
 ## It never waits for input
@@ -110,7 +110,7 @@ The runner never retries. A failure after a mutation was sent says so: `(the cha
 
 ## Discover commands with describe
 
-`describe --json` prints every command (kind, operation, confirmation, formats, columns, paging), the app's translation flags, values, groups and exit codes. A command's `flags` are its own, each with a `kind`; `runnerFlags` its translation flags (`key`: the name in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path:
+`describe --json` prints every command (kind, operation, confirmation, formats, columns, paging), the app's translation flags, values, groups and exit codes. A command's `flags` are its own, each with a `kind`; `runnerFlags` its translation flags (`key`: the name in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias:
 
 ```console
 $ acme describe --json todo stats
@@ -119,9 +119,9 @@ $ acme describe --json todo stats
 
 A secret shows as its `--<flag>-stdin` switch: `valueKind`, `"secret": true`, `requiredWithoutTerminal`. Positionals are under `positional`. Hidden commands and `HiddenFlag` arguments are only here (`"hidden": true`).
 
-A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` says what each value sends. `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. [`defaultWhen`](input.md#what-a-flag-left-out-means) has those that count once the object `when` is given (`byJSON`: by JSON); any field flag drops one with `replacedByFields`. `needs` are fields its JSON needs; `needsWhen` and `requiredWhen` count once their object is given or filled. `items` is what a list of lists holds. `inputs` has each input type's fields, `enums` their enums' values (with COMMAND, 50 types; `inputsMore` counts the rest). A `required` value must come from its flag or the app's settings; `orFlags` give what it fills instead. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code).
+A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` is what each value sends. `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. [`defaultWhen`](input.md#what-a-flag-left-out-means) has those that count once the object `when` is given (`byJSON`: by JSON); any field flag drops one with `replacedByFields`. `needs` are fields its JSON needs; `needsWhen` and `requiredWhen` count once their object is given or filled. `listForm` says how a list is given, `items` what a list of lists holds. `inputs` has each input type's fields, `enums` their enums' values (with COMMAND, 50 types; `inputsMore` counts the rest). A `required` value must come from its flag or the app's settings; `orFlags` give what it fills instead. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code).
 
-COMMAND is a generated command, a group (`kind` `group`; `runs`: its list), `describe` and `api graphql` (`builtin`), or the app's own and cobra's (`app`). A group shows its `commands` and what its list command takes.
+COMMAND is a generated command, a group (`kind` `group`; `runs`: its list), `describe`, `api graphql` (`builtin`), or the app's own, cobra's (`app`). A group shows its `commands` and what its list command takes.
 
 ## llms.txt
 

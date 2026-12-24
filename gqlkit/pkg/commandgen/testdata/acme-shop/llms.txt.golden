@@ -80,7 +80,7 @@ Scoped runner flags here: `--select`, `--no-headers`.
 
 Orders, newest first, in Relay pages.
 
-- `--status` list of enum, one of PENDING|PAID|SHIPPED|CANCELLED
+- `--status` list of enum, one of PENDING|PAID|SHIPPED|CANCELLED, repeat the flag, or separate with commas
 - `--first` int
 - `--after` string
 
@@ -94,7 +94,7 @@ Create a product.
 
 - `--title` string, required
 - `--price-cents` int, required
-- `--tags` list of string
+- `--tags` list of string, repeat the flag
 - `--input-json` JSON, @file or -: The whole ProductInput; field flags override its fields
 
 Scoped runner flags here: `--select`, `--no-headers`.

@@ -102,7 +102,7 @@ func CommandArgNotes(l *List, c *Command, a *Arg) []string {
 	if len(a.Choices) > 0 {
 		notes = append(notes, ChoicesNote(a.Choices))
 	}
-	notes = appendNotes(notes, itemsNote(a), defaultNote(l, c, a, defaults))
+	notes = appendNotes(notes, itemsNote(a), ListForm(l, a), defaultNote(l, c, a, defaults))
 	if a.File {
 		notes = append(notes, "a file path, or - for stdin")
 	}
@@ -285,12 +285,14 @@ func ChoicesNote(choices []string) string {
 }
 
 // CustomFlagNotes are a custom flag's notes for help, describe and
-// llms.txt: required, its choices, a duration's forms.
-func CustomFlagNotes(f *CustomFlag) []string {
+// llms.txt: required, how a list is given, its choices, a duration's forms.
+func CustomFlagNotes(l *List, c *Command, name string) []string {
+	f := c.Custom.Flags[name]
 	var notes []string
 	if f.Required {
 		notes = append(notes, "required")
 	}
+	notes = appendNotes(notes, CustomListForm(l, c, name))
 	if len(f.Choices) > 0 {
 		notes = append(notes, ChoicesNote(f.Choices))
 	}

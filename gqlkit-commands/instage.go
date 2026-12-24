@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -191,6 +192,9 @@ func (inv *invocation) admitItems(a *commandspec.Arg, in inValue, label specText
 	words := in.words
 	if in.way != inReadText {
 		words = commandspec.ListItems(inv.list, a, words)
+	}
+	if slices.ContainsFunc(in.words, func(s string) bool { return commandspec.ListForID(a, s) }) {
+		return nil, usage("%s takes one ID at a time, not a JSON list of them; give each on its own", label)
 	}
 	for i, s := range words {
 		if err := emptySecret(&commandspec.Arg{Type: item, Required: strings.HasSuffix(item, "!")}, s, inText, at.nth(i).at); err != nil {

@@ -243,16 +243,13 @@ func (p *llmsPage) commandFlags(c *Command, m FlagMount) []string {
 		}
 		for _, name := range slices.Sorted(maps.Keys(c.Custom.Flags)) {
 			d := c.Custom.Flags[name]
-			notes := strings.Join(append([]string{d.Type}, CustomFlagNotes(d)...), ", ")
+			notes := strings.Join(append([]string{d.Type}, CustomFlagNotes(p.l, c, name)...), ", ")
 			out = append(out, fmt.Sprintf("`--%s`%s (%s)%s", name, shortSuffix(d.Short), notes, itemText(d.Doc)))
 		}
 	}
 	for _, v := range c.Values {
 		if val := p.l.Values[v]; val != nil && OrDefault(val.Flag, "") != "" {
 			notes := []string{"value " + v}
-			if c.ValueRepeats(v) {
-				notes = append(notes, "repeatable")
-			}
 			out = append(out, fmt.Sprintf("`--%s` %s", *val.Flag, strings.Join(append(notes, ValueNotes(p.l, c, v)...), ", ")))
 		}
 	}

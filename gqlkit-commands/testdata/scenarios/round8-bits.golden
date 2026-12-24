@@ -93,16 +93,16 @@ $ bits
   |   bits paint [flags]
   | 
   | Flags:
-  |       --cells stringArray   (each value one of LOW|HIGH; JSON: one item, @file or -)
+  |       --cells stringArray   (each value one of LOW|HIGH; repeat the flag; JSON: one item, @file or -)
   |       --dry-run             print the request and send nothing
-  |       --fine stringArray    (each value float; JSON: one item, @file or -)
+  |       --fine stringArray    (each value float; repeat the flag; JSON: one item, @file or -)
   |       --grid-json string    The whole Grid; field flags override its fields (JSON, @file or -; Level at tones[][]: one of LOW|HIGH)
   |   -h, --help                help for paint
   |       --jq string           jq expression over the answer
   |       --json                compact JSON (-o json on one line)
   |   -o, --output string       output format: ids, json, table, yaml
-  |       --sizes stringArray   (each value int; JSON: one item, @file or -)
-  |       --tones stringArray   (each value one of LOW|HIGH; JSON: one item, @file or -)
+  |       --sizes stringArray   (each value int; repeat the flag; JSON: one item, @file or -)
+  |       --tones stringArray   (each value one of LOW|HIGH; repeat the flag; JSON: one item, @file or -)
 + describe --llms
   exit 0
   | # bits
@@ -138,7 +138,7 @@ $ bits
   | - `--n` int, default 5
   | - `--level` enum, one of LOW|HIGH, default HIGH
   | - `--at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
-  | - `--tags` list of string
+  | - `--tags` list of string, repeat the flag
   | - `--loose` string
   | 
   | ### `bits blobs`
@@ -165,10 +165,10 @@ $ bits
   | - `--at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
   | - `--on` date, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
   | - `--kind` enum, one of BIG|small|Small
-  | - `--kinds` list of enum, one of BIG|small|Small
-  | - `--tags` list of string
-  | - `--ns` list of int
-  | - `--times` list of time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--kinds` list of enum, one of BIG|small|Small, repeat the flag, or separate with commas
+  | - `--tags` list of string, repeat the flag
+  | - `--ns` list of int, repeat the flag
+  | - `--times` list of time, repeat the flag, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
   | - `--n` int
   | - `--price` float
   | 
@@ -184,7 +184,7 @@ $ bits
   | 
   | List items
   | 
-  | - `--levels` list of enum, one of LOW|HIGH
+  | - `--levels` list of enum, one of LOW|HIGH, repeat the flag, or separate with commas
   | - `--x` enum, one of LOW|HIGH
   | - `--o` enum, one of LOW|HIGH
   | - `--name` string, default all
@@ -214,23 +214,23 @@ $ bits
   | 
   | Run the paint query
   | 
-  | - `--cells` list of json, each value one of LOW|HIGH, JSON: one item, @file or -
-  | - `--tones` list of json, each value one of LOW|HIGH, JSON: one item, @file or -
-  | - `--sizes` list of json, each value int, JSON: one item, @file or -
-  | - `--fine` list of json, each value float, JSON: one item, @file or -
+  | - `--cells` list of json, each value one of LOW|HIGH, repeat the flag, JSON: one item, @file or -
+  | - `--tones` list of json, each value one of LOW|HIGH, repeat the flag, JSON: one item, @file or -
+  | - `--sizes` list of json, each value int, repeat the flag, JSON: one item, @file or -
+  | - `--fine` list of json, each value float, repeat the flag, JSON: one item, @file or -
   | - `--grid-json` JSON, @file or -, Level at tones[][]: one of LOW|HIGH: The whole Grid; field flags override its fields
   | 
   | ### `bits places`
   | 
   | Run the places query
   | 
-  | - `--places` list of json, JSON: an object or a list of them, @file or -
+  | - `--places` list of json, repeat the flag, JSON: an object or a list of them, @file or -
   | 
   | ### `bits purge`
   | 
   | Run the purge mutation
   | 
-  | - `--levels` list of enum, one of LOW|HIGH
+  | - `--levels` list of enum, one of LOW|HIGH, repeat the flag, or separate with commas
   | 
   | ### `bits run-jobs`
   | 
@@ -256,7 +256,7 @@ $ bits
   | List shops
   | 
   | - `--zip` string
-  | - `--zips` list of string
+  | - `--zips` list of string, repeat the flag
   | - `--place-zip` string
   | - `--note` string
   | - `--loose` string
@@ -311,7 +311,7 @@ $ bits
   | - 130: interrupted
 + describe --json paint
   exit 0
-  | {"app":"bits","version":"v1.0.0","command":{"name":"paint","kind":"query","operation":"paint","summary":"Run the paint query","flags":[{"flag":"cells","arg":"cells","type":"[[Level]]","kind":"json","list":true,"items":{"type":"Level","kind":"enum","choices":["LOW","HIGH"]},"forms":"JSON: one item"},{"flag":"tones","arg":"grid.tones","type":"[[Level]]","kind":"json","list":true,"items":{"type":"Level","kind":"enum","choices":["LOW","HIGH"]},"forms":"JSON: one item"},{"flag":"sizes","arg":"grid.sizes","type":"[[Int!]!]","kind":"json","list":true,"items":{"type":"Int","kind":"int"},"forms":"JSON: one item"},{"flag":"fine","arg":"grid.fine","type":"[[Decimal]]","kind":"json","list":true,"items":{"type":"Decimal","kind":"float"},"forms":"JSON: one item"},{"flag":"grid-json","arg":"grid","type":"Grid","kind":"object","doc":"The whole Grid; field flags override its fields"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["ids","json","table","yaml"]},"returns":"Boolean"},"inputs":{"Grid":{"tones":"[[Level]]","sizes":"[[Int!]!]","fine":"[[Decimal]] (float)"}},"enums":{"Level":["LOW","HIGH"]},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+  | {"app":"bits","version":"v1.0.0","command":{"name":"paint","kind":"query","operation":"paint","summary":"Run the paint query","flags":[{"flag":"cells","arg":"cells","type":"[[Level]]","kind":"json","list":true,"items":{"type":"Level","kind":"enum","choices":["LOW","HIGH"]},"listForm":"repeat the flag","forms":"JSON: one item"},{"flag":"tones","arg":"grid.tones","type":"[[Level]]","kind":"json","list":true,"items":{"type":"Level","kind":"enum","choices":["LOW","HIGH"]},"listForm":"repeat the flag","forms":"JSON: one item"},{"flag":"sizes","arg":"grid.sizes","type":"[[Int!]!]","kind":"json","list":true,"items":{"type":"Int","kind":"int"},"listForm":"repeat the flag","forms":"JSON: one item"},{"flag":"fine","arg":"grid.fine","type":"[[Decimal]]","kind":"json","list":true,"items":{"type":"Decimal","kind":"float"},"listForm":"repeat the flag","forms":"JSON: one item"},{"flag":"grid-json","arg":"grid","type":"Grid","kind":"object","doc":"The whole Grid; field flags override its fields"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["ids","json","table","yaml"]},"returns":"Boolean"},"inputs":{"Grid":{"tones":"[[Level]]","sizes":"[[Int!]!]","fine":"[[Decimal]] (float)"}},"enums":{"Level":["LOW","HIGH"]},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## J51: and each is read so
 $ bits paint
@@ -409,7 +409,7 @@ $ bits
   request 1 variables: {"place":{"loose":{"a":[1]}}}
 + describe --json shops
   exit 0
-  | {"app":"bits","version":"v1.0.0","command":{"name":"shops","kind":"query","operation":"shops","summary":"List shops","flags":[{"flag":"zip","arg":"zip","type":"Zip","kind":"string"},{"flag":"zips","arg":"zips","type":"[Zip!]","kind":"string","list":true},{"flag":"place-zip","arg":"place.zip","type":"Zip","kind":"string"},{"flag":"note","arg":"place.note","type":"String","kind":"string"},{"flag":"loose","arg":"place.loose","type":"Loose","kind":"string"},{"flag":"place-json","arg":"place","type":"Place","kind":"object","doc":"The whole Place; field flags override its fields"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["ids","json","table","yaml"]},"returns":"[String!]"},"inputs":{"Place":{"zip":"Zip (string)","note":"String","loose":"Loose (any JSON)"}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+  | {"app":"bits","version":"v1.0.0","command":{"name":"shops","kind":"query","operation":"shops","summary":"List shops","flags":[{"flag":"zip","arg":"zip","type":"Zip","kind":"string"},{"flag":"zips","arg":"zips","type":"[Zip!]","kind":"string","list":true,"listForm":"repeat the flag"},{"flag":"place-zip","arg":"place.zip","type":"Zip","kind":"string"},{"flag":"note","arg":"place.note","type":"String","kind":"string"},{"flag":"loose","arg":"place.loose","type":"Loose","kind":"string"},{"flag":"place-json","arg":"place","type":"Place","kind":"object","doc":"The whole Place; field flags override its fields"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["ids","json","table","yaml"]},"returns":"[String!]"},"inputs":{"Place":{"zip":"Zip (string)","note":"String","loose":"Loose (any JSON)"}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## J53: and nothing else
 $ bits shops
@@ -467,7 +467,7 @@ stdout:
   |       --jq string            jq expression over the answer
   |       --json                 compact JSON (-o json on one line)
   |   -o, --output string        output format: ids, json, table, yaml
-  |       --places stringArray   (JSON: an object or a list of them, @file or -)
+  |       --places stringArray   (repeat the flag; JSON: an object or a list of them, @file or -)
 
 ## J46: stdin given twice to one list
 $ bits places --places - --places -
@@ -638,7 +638,7 @@ $ bits
   | - `--n` int, default 5
   | - `--level` enum, one of LOW|HIGH, default HIGH
   | - `--at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
-  | - `--tags` list of string
+  | - `--tags` list of string, repeat the flag
   | - `--loose` string
   | 
   | ### `bits blobs`
@@ -665,10 +665,10 @@ $ bits
   | - `--at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
   | - `--on` date, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
   | - `--kind` enum, one of BIG|small|Small
-  | - `--kinds` list of enum, one of BIG|small|Small
-  | - `--tags` list of string
-  | - `--ns` list of int
-  | - `--times` list of time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--kinds` list of enum, one of BIG|small|Small, repeat the flag, or separate with commas
+  | - `--tags` list of string, repeat the flag
+  | - `--ns` list of int, repeat the flag
+  | - `--times` list of time, repeat the flag, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
   | - `--n` int
   | - `--price` float
   | 
@@ -684,7 +684,7 @@ $ bits
   | 
   | List items
   | 
-  | - `--levels` list of enum, one of LOW|HIGH
+  | - `--levels` list of enum, one of LOW|HIGH, repeat the flag, or separate with commas
   | - `--x` enum, one of LOW|HIGH
   | - `--o` enum, one of LOW|HIGH
   | - `--name` string, default all
@@ -714,23 +714,23 @@ $ bits
   | 
   | Run the paint query
   | 
-  | - `--cells` list of json, each value one of LOW|HIGH, JSON: one item, @file or -
-  | - `--tones` list of json, each value one of LOW|HIGH, JSON: one item, @file or -
-  | - `--sizes` list of json, each value int, JSON: one item, @file or -
-  | - `--fine` list of json, each value float, JSON: one item, @file or -
+  | - `--cells` list of json, each value one of LOW|HIGH, repeat the flag, JSON: one item, @file or -
+  | - `--tones` list of json, each value one of LOW|HIGH, repeat the flag, JSON: one item, @file or -
+  | - `--sizes` list of json, each value int, repeat the flag, JSON: one item, @file or -
+  | - `--fine` list of json, each value float, repeat the flag, JSON: one item, @file or -
   | - `--grid-json` JSON, @file or -, Level at tones[][]: one of LOW|HIGH: The whole Grid; field flags override its fields
   | 
   | ### `bits places`
   | 
   | Run the places query
   | 
-  | - `--places` list of json, JSON: an object or a list of them, @file or -
+  | - `--places` list of json, repeat the flag, JSON: an object or a list of them, @file or -
   | 
   | ### `bits purge`
   | 
   | Run the purge mutation
   | 
-  | - `--levels` list of enum, one of LOW|HIGH
+  | - `--levels` list of enum, one of LOW|HIGH, repeat the flag, or separate with commas
   | 
   | ### `bits run-jobs`
   | 
@@ -756,7 +756,7 @@ $ bits
   | List shops
   | 
   | - `--zip` string
-  | - `--zips` list of string
+  | - `--zips` list of string, repeat the flag
   | - `--place-zip` string
   | - `--note` string
   | - `--loose` string

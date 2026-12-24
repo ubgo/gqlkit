@@ -56,6 +56,9 @@ func (inv *invocation) describeInput(c *commandspec.Command, cc *cobra.Command) 
 				f.Set("short", d.Short)
 			}
 			f.Set("kind", d.Type)
+			if form := commandspec.CustomListForm(inv.list, c, n); form != "" {
+				f.Set("listForm", form)
+			}
 			if d.Required {
 				f.Set("required", true)
 			}
@@ -117,6 +120,9 @@ func (inv *invocation) describeArg(c *commandspec.Command, a *commandspec.Arg, m
 		f.Set("choices", a.Choices)
 	}
 	describeItems(f, a)
+	if form := commandspec.ListForm(inv.list, a); form != "" {
+		f.Set("listForm", form)
+	}
 	inv.describeSends(f, c, a)
 	inv.describeDefaults(f, c, a)
 	if a.Secret {

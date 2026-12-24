@@ -142,13 +142,15 @@ func checkValueFlags(t *testing.T, list []byte, command, way, name string) {
 		t.Errorf("%s: help has %v, want %s", command, flags, want)
 	}
 	page, _ := run("describe", "--llms")
-	if _, section, ok := strings.Cut(page.stdout, "\n### acme "+command); ok {
+	if _, section, ok := strings.Cut(page.stdout, "\n### `acme "+command); ok {
 		section, _, _ = strings.Cut(section, "\n### ")
 		for _, f := range []string{"org", "org2", "space", "slug"} {
 			if strings.Contains(section, "`--"+f+"`") != slices.Contains(flags, f) && way != "hidden flag" {
 				t.Errorf("%s: llms.txt and help (%v) differ about --%s", command, flags, f)
 			}
 		}
+	} else if way != "hidden" {
+		t.Errorf("%s: no section in llms.txt", command)
 	}
 	for _, f := range []string{"org", "org2", "space", "slug"} {
 		for _, dry := range []bool{false, true} {

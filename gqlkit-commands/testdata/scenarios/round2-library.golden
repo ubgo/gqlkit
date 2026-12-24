@@ -235,7 +235,7 @@ stdout:
   | 
   | Books by their ids.
   | 
-  | - `IDS` (position 1, or `--ids`) list of string, required: the words IDS... or this flag: The ids.
+  | - `IDS` (position 1, or `--ids`) list of string, required: the words IDS... or this flag, repeat the flag: The ids.
   | 
   | Scoped runner flags here: `--select`, `--no-headers`.
   | 
