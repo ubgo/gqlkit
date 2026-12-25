@@ -25,4 +25,6 @@ type Query {
     "Which page, and what to search"
     list: ListQuery
   ): ProjectPage!
+  "The log, whose page has to be given."
+  logs(list: ListQuery!): ProjectPage!
 }

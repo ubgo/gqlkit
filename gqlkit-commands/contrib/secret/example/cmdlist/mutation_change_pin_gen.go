@@ -28,6 +28,7 @@ func (c *cli) changePinMutation() *cobra.Command {
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: ChangePinMutation, Answer: "changePin", Variables: map[string]any{}}
+
 		{
 			value, err := secretrun.Read(c.app, "pin", *argPin)
 			if err != nil {

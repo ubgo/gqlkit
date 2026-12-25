@@ -127,15 +127,14 @@ func fail(format string, args ...any) { panic(hookError{fmt.Errorf(format, args.
 func (g *Graph) Op(name string) *Operation {
 	var found []*Operation
 	for _, op := range g.Operations {
-		if op.Name == name || op.Kind+" "+op.Name == name {
+		if op != nil && (op.Name == name || op.Kind+" "+op.Name == name) {
 			found = append(found, op)
 		}
 	}
-	switch len(found) {
-	case 0:
+	if len(found) == 0 {
 		fail("no operation %q in the graph", name)
-	case 1:
-	default:
+	}
+	if len(found) > 1 {
 		fail("%q is a query and a mutation: say \"query %s\" or \"mutation %s\"", name, name, name)
 	}
 	return found[0]
@@ -365,6 +364,21 @@ func (o *Operation) AnswerKey() (string, error) {
 	return f.Alias, nil
 }
 
+var goTypes = []string{"string", "bool", "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "float32", "float64"}
+
+// checkNodes refuses what no hook after this one could work with.
+func (g *Graph) checkNodes() error {
+	for _, op := range g.Operations {
+		if op == nil || slices.Contains(op.Args, nil) {
+			return errors.New("a hook put nil among the operations or arguments")
+		}
+		if op.graph == nil {
+			return fmt.Errorf("a hook made the operation %q: only those of the schema can be commands", op.Name)
+		}
+	}
+	return nil
+}
+
 // typeable is a word a person can type as a command or a flag.
 var typeable = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*$`)
 
@@ -383,6 +397,9 @@ func (g *Graph) check() error {
 		}
 		goNames[op.GoName()] = op
 		for _, a := range op.Args {
+			if a.GoType != GoJSON && !slices.Contains(goTypes, a.Elem()) || a.GoType == "[]uint8" {
+				errs = append(errs, fmt.Errorf("%s.%s: GoType %q is none a flag has: string, bool, a number, a list of one of these (not of uint8, which Go sends as text), or %s", op.Name, a.Name, a.GoType, GoJSON))
+			}
 			if !typeable.MatchString(a.Flag) {
 				errs = append(errs, fmt.Errorf("%s: %q, for the argument %s, is no flag name", op.Name, a.Flag, a.Name))
 			}

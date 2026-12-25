@@ -3,9 +3,11 @@ package confirmrun
 
 import (
 	"bufio"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -38,29 +40,20 @@ func Ask(app *commands.App, cmd *cobra.Command, question string, values map[stri
 // could rewrite the line the person reads, is quoted; an argument that was
 // not given shows as (not given).
 func Fill(question string, values map[string]any) string {
-	var out strings.Builder
-	for {
-		before, rest, found := strings.Cut(question, "{")
-		out.WriteString(before)
-		name, after, closed := strings.Cut(rest, "}")
-		if !found || !closed {
-			if found {
-				out.WriteString("{" + rest)
-			}
-			return out.String()
+	return placeholder.ReplaceAllStringFunc(question, func(name string) string {
+		v, ok := values[strings.Trim(name, "{}")]
+		if !ok {
+			return "(not given)"
 		}
-		text := "(not given)"
-		if v, ok := values[name]; ok {
-			text = fmt.Sprint(v)
-			if raw, ok := v.(interface{ MarshalJSON() ([]byte, error) }); ok {
-				b, _ := raw.MarshalJSON()
-				text = string(b)
-			}
-			if quoted := strconv.Quote(text); quoted != `"`+text+`"` {
-				text = quoted
-			}
+		text := fmt.Sprint(v)
+		if raw, ok := v.(json.RawMessage); ok {
+			text = string(raw)
 		}
-		out.WriteString(text)
-		question = after
-	}
+		if quoted := strconv.Quote(text); quoted != `"`+text+`"` {
+			return quoted
+		}
+		return text
+	})
 }
+
+var placeholder = regexp.MustCompile(`\{\w+\}`)

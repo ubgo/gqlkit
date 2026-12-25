@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"bytes"
 	"encoding/csv"
 	"encoding/json"
 	"errors"
@@ -8,6 +9,7 @@ import (
 	"io"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -17,15 +19,17 @@ import (
 // Enum is the enum value a flag was given, upper or lower case, as the
 // schema writes it.
 func Enum(flag, value string, values ...string) (string, error) {
-	for _, v := range values {
-		if v == value {
-			return v, nil
-		}
+	if slices.Contains(values, value) {
+		return value, nil
 	}
+	var fits []string
 	for _, v := range values {
 		if strings.EqualFold(v, value) {
-			return v, nil
+			fits = append(fits, v)
 		}
+	}
+	if len(fits) == 1 {
+		return fits[0], nil
 	}
 	return "", Usage("--%s takes %s", flag, strings.Join(values, ", "))
 }
@@ -51,6 +55,15 @@ func (a *App) ReadStdin(flag string) ([]byte, error) {
 	}
 	a.stdinFor = flag
 	return io.ReadAll(a.In())
+}
+
+// JSON is v as JSON, with <, > and & as they are.
+func JSON(v any) (json.RawMessage, error) {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	err := enc.Encode(v)
+	return bytes.TrimSpace(b.Bytes()), err
 }
 
 // ReadJSON is the JSON a flag was given, or that of the file it names with
@@ -79,36 +92,11 @@ func (a *App) ReadJSON(flag, value string) (json.RawMessage, error) {
 // send other characters in its place.
 func checkText(variables map[string]any) error {
 	for name, v := range variables {
-		if !isText(reflect.ValueOf(v)) {
+		if !utf8.ValidString(fmt.Sprintf("%s", v)) { // %s writes text and JSON as they are, at any depth
 			return Usage("%s is not UTF-8 text: nothing was sent", name)
 		}
 	}
 	return nil
-}
-
-func isText(v reflect.Value) bool {
-	switch v.Kind() {
-	case reflect.String:
-		return utf8.ValidString(v.String())
-	case reflect.Interface, reflect.Pointer:
-		return v.IsNil() || isText(v.Elem())
-	case reflect.Map:
-		for _, k := range v.MapKeys() {
-			if !isText(k) || !isText(v.MapIndex(k)) {
-				return false
-			}
-		}
-	case reflect.Slice:
-		if raw, ok := v.Interface().(json.RawMessage); ok {
-			return utf8.Valid(raw)
-		}
-		for i := range v.Len() {
-			if !isText(v.Index(i)) {
-				return false
-			}
-		}
-	}
-	return true
 }
 
 // Value adds a flag for a number. It takes a number as JSON writes it: pflag
@@ -176,8 +164,24 @@ func parse[T any](s string) (v T, err error) {
 		*text = s
 		return v, nil
 	}
-	if s == "null" || json.Unmarshal([]byte(s), &v) != nil {
-		return v, fmt.Errorf("not a plain %T, or too large (no leading zeros)", v)
+	err = json.Unmarshal([]byte(s), &v)
+	digits, _, _ := strings.Cut(strings.ToLower(s), "e")
+	var tooLarge *json.UnmarshalTypeError
+	switch kind := reflect.TypeFor[T]().Kind(); {
+	case kind == reflect.Bool && (err != nil || s == "null"):
+		return v, errors.New("write true or false")
+	case kind == reflect.Float32 || kind == reflect.Float64:
+		if errors.As(err, &tooLarge) && strings.HasPrefix(tooLarge.Value, "number") {
+			return v, errors.New("the number is too large")
+		}
+		if err == nil && reflect.ValueOf(v).IsZero() && strings.ContainsAny(digits, "123456789") {
+			return v, errors.New("the number is too small, it would be sent as 0")
+		}
+		if err != nil || s == "null" {
+			return v, errors.New("write a number as 12, -0.5 or 1e3")
+		}
+	case err != nil || s == "null":
+		return v, fmt.Errorf("write a whole number that %T can hold, as 12 or -3", v)
 	}
 	return v, nil
 }

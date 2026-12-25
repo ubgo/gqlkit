@@ -4,7 +4,7 @@
 {{/* --json of the root command, the same as -o json. */}}
 {{ define "cli/setup/table" }}{{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun" }}.JSONFlag(root){{ end }}
 
-{{ define "command/before+Table" }}
+{{ define "command/check+Table" }}
 	if err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun" }}.ReadJSONFlag(cmd, "output"); err != nil {
 		return err
 	}

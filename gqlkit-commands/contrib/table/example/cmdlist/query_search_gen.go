@@ -31,12 +31,13 @@ func (c *cli) searchQuery() *cobra.Command {
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: SearchQuery, Answer: "search", Variables: map[string]any{}}
-		if flags.Changed("text") {
-			request.Variables["text"] = *argText
-		}
 
 		if err := tablerun.ReadJSONFlag(cmd, "output"); err != nil {
 			return err
+		}
+
+		if flags.Changed("text") {
+			request.Variables["text"] = *argText
 		}
 
 		data, err := c.app.Send(cmd, request)

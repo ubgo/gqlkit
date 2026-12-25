@@ -30,12 +30,17 @@ func (c *cli) projectsQuery() *cobra.Command {
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: ProjectsQuery, Answer: "projects", Variables: map[string]any{}}
+
 		if flags.Changed("list-json") {
 			value, err := c.app.ReadJSON("list-json", *argList)
 			if err != nil {
 				return err
 			}
 			request.Variables["list"] = value
+		}
+
+		if err := pagingrun.Check(request, *all, "list", "list-json", false); err != nil {
+			return err
 		}
 
 		data, err := pagingrun.Send(c.app, cmd, request, *all, "list", 2)

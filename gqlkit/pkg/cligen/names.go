@@ -1,15 +1,32 @@
 package cligen
 
 import (
+	"regexp"
+	"slices"
 	"strings"
 
-	"github.com/ubgo/gqlkit/gqlkit/pkg/util"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
+var (
+	wordStart = regexp.MustCompile(`([a-z0-9])([A-Z])`)
+	lastUpper = regexp.MustCompile(`([A-Z])([A-Z][a-z]+)`)
+)
+
+// kebab writes a schema name in words: updateX is update-x, userIDs user-ids,
+// HTTPServer http-server.
 func kebab(s string) string {
-	return strings.Trim(strings.ReplaceAll(util.ToSnakeCase(s), "_", "-"), "-")
+	s = lastUpper.ReplaceAllStringFunc(wordStart.ReplaceAllString(s, "$1-$2"), func(m string) string {
+		if len(m) == 3 && m[2] == 's' { // the plural of an acronym
+			return m
+		}
+		return m[:1] + "-" + m[1:]
+	})
+	return strings.ToLower(strings.Join(strings.FieldsFunc(s, func(r rune) bool { return r == '_' || r == '-' }), "-"))
 }
+
+// verbs may end a mutation's name too: userCreate is "users create".
+var verbs = []string{"add", "archive", "cancel", "create", "delete", "remove", "restore", "set", "start", "stop", "update"}
 
 // commandName is the default command of a root field: "<things> <verb>".
 // A mutation starts with its verb (deleteProject is "projects delete"); a
@@ -18,6 +35,9 @@ func kebab(s string) string {
 func commandName(kind string, f *ast.FieldDefinition) string {
 	name := kebab(f.Name)
 	verb, noun, two := strings.Cut(name, "-")
+	if i := strings.LastIndex(name, "-"); two && slices.Contains(verbs, name[i+1:]) && !slices.Contains(verbs, verb) {
+		verb, noun = name[i+1:], name[:i]
+	}
 	switch {
 	case kind == Mutation && two:
 		return plural(noun) + " " + verb

@@ -28,6 +28,7 @@ func (c *cli) projectsQuery() *cobra.Command {
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: ProjectsQuery, Answer: "projects", Variables: map[string]any{}}
+
 		{
 			value, err := c.fill.WorkspaceID(cmd)
 			if err != nil {

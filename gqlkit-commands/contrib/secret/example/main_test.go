@@ -63,3 +63,44 @@ func TestNotUTF8(t *testing.T) {
 		t.Errorf("exit %d, %d sent: %s", r.Code, len(s.Requests), r.Err)
 	}
 }
+
+// TestMaskedShapes (37): text stays as sent beside a mask, and an answer of
+// another shape than the path expects is masked whole, never printed.
+func TestMaskedShapes(t *testing.T) {
+	for answer, want := range map[string]string{
+		`[{"key":"<b>&","value":"x"}]`: `[{"key":"<b>&","value":"****"}]`,
+		`"hush"`:                       `"****"`,
+		`["hush",null]`:                `["****",null]`,
+		`[{"history":"hush"}]`:         `[{"history":"****"}]`,
+		`[{"history":[7]}]`:            `[{"history":["****"]}]`,
+		`[{"value":{"a":"hush"}}]`:     `[{"value":"****"}]`,
+	} {
+		s := fake.New(t, map[string]func(map[string]any) string{"variables": fake.Data(`{"variables":` + answer + `}`)})
+		if r := s.Run(run, false, "", "variables", "list"); r.Out != want+"\n" {
+			t.Errorf("%s: %s", answer, r.Out)
+		}
+	}
+}
+
+// TestPromptFromStream (28): with the App's streams a test types the secret.
+func TestPromptFromStream(t *testing.T) {
+	s := fake.New(t, map[string]func(map[string]any) string{"changePin": fake.Data(`{"changePin":true}`)})
+	r := s.Run(run, true, "new\r\nold\n", "pins", "change", "--old-stdin")
+	if r.Code != 0 || s.Requests[0].Variables["pin"] != "new" || s.Requests[0].Variables["old"] != "old" {
+		t.Errorf("exit %d %s %v", r.Code, r.Err, s.Requests)
+	}
+	if r := s.Run(run, true, "", "pins", "change"); r.Code != 2 {
+		t.Errorf("nothing typed: exit %d", r.Code)
+	}
+}
+
+// TestErrorKeepsSecret (29): a value behind the flag that takes none is not
+// repeated, in any way to write it.
+func TestErrorKeepsSecret(t *testing.T) {
+	s := fake.New(t, nil)
+	for _, args := range [][]string{{"--pin-stdin=xSECRETx"}, {"--pin-stdin", "xSECRETx"}, {"-pxSECRETx"}, {"--=xSECRETx"}, {"--dry-run=xSECRETx"}, {"--pin=xSECRETx"}, {"--pin-stdin=\"xSECRETx\""}} {
+		if r := s.Run(run, false, "", append([]string{"pins", "change"}, args...)...); r.Code != 2 || strings.Contains(r.Err, "SECRET") {
+			t.Errorf("%q: exit %d %s", args, r.Code, r.Err)
+		}
+	}
+}

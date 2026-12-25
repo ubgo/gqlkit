@@ -77,7 +77,10 @@ func TestOverride(t *testing.T) {
 		{"a block for every command", []cligen.Option{noHelp, blocks(`{{ define "command/print" }}return {{ import "fmt" }}.Errorf("%s", data){{ end }}`)}, del, `return fmt.Errorf("%s", data)`, "app.Print"},
 		{"a block for one operation", []cligen.Option{noHelp, blocks(`{{ define "command/before/deleteProject" }}println("mine"){{ end }}`)}, del, `println("mine")`, ""},
 		{"a block for one argument", []cligen.Option{noHelp, blocks(`{{ define "arg/flag/deleteProject.id" }}
-			argID := flags.StringP("id", "i", "me", "mine"){{ end }}`)}, del, `flags.StringP("id", "i", "me", "mine")`, "MarkFlagRequired"},
+			argID := flags.StringP("id", "i", "me", "mine"){{ end }}`), edit(func(g *cligen.Graph) {
+			g.Op("deleteProject").Query = `mutation($id: ID! = "me", $force: Boolean) { deleteProject(id: $id, force: $force) { id } }`
+			g.Op("deleteProject").Arg("id").Required = false
+		})}, del, `flags.StringP("id", "i", "me", "mine")`, "MarkFlagRequired"},
 		{"a whole command", []cligen.Option{noHelp, blocks(`{{ define "command/deleteProject" }}func (c *cli) {{ camel .GoName }}() *{{ import "github.com/spf13/cobra" }}.Command { return nil }{{ end }}`)}, del, "return nil", "RunE"},
 		{"the query, by template", []cligen.Option{noHelp, blocks(`{{ define "query/deleteProject" }}mutation($id: ID!, $force: Boolean) { gone: deleteProject(id: $id, force: $force) { owner { id } } }{{ end }}`)}, del, `Answer: "gone"`, ""},
 		{"the query, by file", []cligen.Option{noHelp, cligen.QueryFiles(filepath.Join(queries, "*.graphql"))}, list, `Answer: "mine"`, "query Projects"},

@@ -37,10 +37,12 @@ func (c *cli) {{ camel .GoName }}() *{{ $cobra }}.Command {
 
 {{/* What the command does: fill request, send it, print the answer. */}}
 {{ define "command/run" }}request := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Request{Document: {{ .GoName }}, Answer: {{ go .AnswerKey }}, Variables: map[string]any{}}
+	{{ render "command/check" . }}
 	{{- range .Args }}
 	{{ render "arg/value" . }}
 	{{- end }}
 	{{ render "command/before" . }}
+	{{ render "command/ask" . }}
 	{{ render "command/send" . }}
 	if err != nil {
 		return err
@@ -48,6 +50,12 @@ func (c *cli) {{ camel .GoName }}() *{{ $cobra }}.Command {
 	{{ render "command/answer" . }}
 	{{ render "command/print" . }}
 {{ end }}
+
+{{/* Runs first: refuses wrong use before anything is read or asked. */}}
+{{ define "command/check" }}{{ end }}
+
+{{/* Runs last before the request is sent: questions, and what waits for yes. */}}
+{{ define "command/ask" }}{{ end }}
 
 {{/* Runs when request is complete and nothing is sent yet. */}}
 {{ define "command/before" }}{{ end }}

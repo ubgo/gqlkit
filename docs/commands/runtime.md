@@ -52,17 +52,22 @@ An error is one JSON line on stderr, and nothing on stdout:
 | Code | |
 |---|---|
 | the server's | `extensions.code` of the first GraphQL error |
-| `error` | an error without a code |
-| `unavailable` | the server was not reached, or the client's timeout ended |
+| `error` | an error without a code, or an answer that is no GraphQL response |
+| `unavailable` | the server was not reached, or the client's timeout ended. The message names the host only, since an address may carry a password or a token |
 | `http_502` | the server answered with that HTTP status and no GraphQL |
 | `usage` | wrong use: exit 2 |
+| `interrupted` | Ctrl-C at a hidden prompt: exit 130 |
 | `confirmation_required`, `declined` | [confirm](contrib.md#confirm) |
 
 An exit code is 1 to 255; the program panics when it starts with any other in `ExitCodes`.
 
 `App.ExitCodes` may give any of them another exit code, except `declined`, which is always 1. An answer that has both data and errors is an error.
 
-Exit 2 always means that nothing was sent. A server that uses `usage`, `confirmation_required`, `declined` or `unavailable` as a code of its own gets exit 1, whatever `ExitCodes` says.
+An error never repeats a value typed behind a flag: it may be a secret in the wrong place.
+
+A server that answers with a redirect 301, 302 or 303 is an error that names the new address: such a redirect loses the request. 307 and 308 are followed.
+
+Exit 2 always means that nothing was sent. A wrong word is exit 2 below every group, those you made too. A server that uses `usage`, `confirmation_required`, `declined` or `unavailable` as a code of its own gets exit 1, whatever `ExitCodes` says.
 
 ## Commands written by hand
 
@@ -92,7 +97,7 @@ root.AddCommand(open)
 - `app.Query(cmd, document, variables, &out)` sends a query of your own, on a dry run too, and decodes the whole `data` into `out`.
 - `app.Print(v)` prints anything as the generated commands print.
 - `commands.Usage("give a name")` is an error with exit 2; `commands.Exit(4, "refused", "...")` one with a code of your own. An `Exit` with an empty message ends the program without a word, for a command that ran another program.
-- `commands.Add(root, "projects open", open)` puts the command into a generated group; its `Use` starts with the last word.
+- `commands.Add(root, "projects open", open)` puts the command into a generated group; its `Use` starts with the last word. Two commands of one name in a group make the program panic when it starts.
 
 A generated command is reached with `root.Find([]string{"projects", "list"})`, to give it an alias or another default.
 
@@ -106,3 +111,5 @@ app := &commands.App{Client: client, Stdin: strings.NewReader("y\n"), Stdout: &o
 	IsTerminal: func(stream any) bool { return true }}
 code := app.Run(root, []string{"projects", "delete", "--id", "p1"})
 ```
+
+A root command holds the flags of its run, so it runs once: build a new root for each run, or `Run` panics. A hidden prompt reads a line from `Stdin` too.

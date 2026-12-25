@@ -74,7 +74,7 @@ func check(g *cligen.Graph) error {
 			title, path, ok := strings.Cut(col, "=")
 			if !ok {
 				path = col
-				title = strings.ToUpper(strings.ReplaceAll(util.ToSnakeCase(col[strings.LastIndex(col, ".")+1:]), "_", " "))
+				title = strings.ToUpper(strings.TrimSpace(strings.ReplaceAll(util.ToSnakeCase(col[strings.LastIndex(col, ".")+1:]), "_", " ")))
 			}
 			titled[i] = title + "=" + path
 			if t.Path != "" {

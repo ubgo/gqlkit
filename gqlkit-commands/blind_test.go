@@ -218,7 +218,7 @@ func TestBlind2Generated(t *testing.T) {
 			blocks(`{{ define "arg/value/setKey.key" }}if *argKey { request.Variables["key"] = "x" }{{ end }}`)}, "mutation_set_key_gen.go", `request.Hidden = append(request.Hidden, "key")`, "secretrun.Read"},
 		{"11 an empty block takes --json away", []cligen.Option{allExtensions, blocks(`{{ define "cli/setup/table" }}{{ end }}`)}, "root_gen.go", "AddTo", "JSONFlag"},
 		{"11 a block with only a comment", []cligen.Option{allExtensions, edit(func(g *cligen.Graph) { g.Op("setKey").Annotate(confirm.Ask("Set?")) }),
-			blocks(`{{ define "command/flags+Confirm" }} {{/* none */}} {{ end }}{{ define "command/before+Confirm" }}
+			blocks(`{{ define "command/flags+Confirm" }} {{/* none */}} {{ end }}{{ define "command/ask+Confirm" }}
 			{{ end }}`)}, "mutation_set_key_gen.go", "c.app.Send", "Ask"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -262,7 +262,6 @@ func TestBlind2RootFlag(t *testing.T) {
 			commands.Add(root, "boats sink", cmd)
 			after(root)
 			app := &commands.App{}
-			app.Run(root, []string{"boats", "sink"})
 			app.Run(root, []string{"boats", "sink"})
 		}
 	}

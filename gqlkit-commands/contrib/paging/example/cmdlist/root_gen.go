@@ -16,4 +16,5 @@ type cli struct {
 func AddTo(root *cobra.Command, app *commands.App) {
 	c := &cli{app: app}
 	commands.Add(root, "projects list", c.projectsQuery())
+	commands.Add(root, "logs list", c.logsQuery())
 }

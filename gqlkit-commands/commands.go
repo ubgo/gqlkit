@@ -9,11 +9,14 @@
 package commands
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
+	"net/url"
 	"os"
 	"slices"
 	"strings"
@@ -45,28 +48,13 @@ type App struct {
 }
 
 // In is the App's stdin.
-func (a *App) In() io.Reader {
-	if a.Stdin == nil {
-		return os.Stdin
-	}
-	return a.Stdin
-}
+func (a *App) In() io.Reader { return cmp.Or[io.Reader](a.Stdin, os.Stdin) }
 
 // Out is the App's stdout.
-func (a *App) Out() io.Writer {
-	if a.Stdout == nil {
-		return os.Stdout
-	}
-	return a.Stdout
-}
+func (a *App) Out() io.Writer { return cmp.Or[io.Writer](a.Stdout, os.Stdout) }
 
 // Err is the App's stderr.
-func (a *App) Err() io.Writer {
-	if a.Stderr == nil {
-		return os.Stderr
-	}
-	return a.Stderr
-}
+func (a *App) Err() io.Writer { return cmp.Or[io.Writer](a.Stderr, os.Stderr) }
 
 // Terminal reports whether one of the App's streams is a terminal.
 func (a *App) Terminal(stream any) bool {
@@ -93,10 +81,7 @@ const Mask = "****"
 
 // Shown are the variables as they may be shown: a secret is the Mask.
 func (r Request) Shown() map[string]any {
-	shown := map[string]any{}
-	for name, v := range r.Variables {
-		shown[name] = v
-	}
+	shown := maps.Collect(maps.All(r.Variables))
 	for _, name := range r.Hidden {
 		if _, ok := shown[name]; ok {
 			shown[name] = Mask
@@ -153,20 +138,23 @@ func (a *App) Query(cmd *cobra.Command, document string, variables map[string]an
 	if err != nil {
 		return err
 	}
-	ctx := cmd.Context()
-	if ctx == nil {
-		ctx = context.Background()
-	}
+	ctx := cmp.Or(cmd.Context(), context.Background())
 	resp, err := client.Do(ctx, document, variables)
 	var status *graphqlclient.HTTPError
 	var own *Error
+	var shape *json.UnmarshalTypeError
+	var address *url.Error
 	switch {
 	case errors.As(err, &own):
 		return own
 	case errors.As(err, &status): // its body is left out: it may be anything
 		return Exit(0, fmt.Sprintf("http_%d", status.StatusCode), fmt.Sprintf("the server answered with HTTP %d and no GraphQL", status.StatusCode))
+	case errors.As(err, &shape):
+		return Exit(0, CodeError, "the server's answer is JSON, but no GraphQL response: "+shape.Error())
 	case err != nil && resp != nil:
 		return Exit(0, CodeError, "the server's answer is not JSON")
+	case errors.As(err, &address): // it may carry a password or a token
+		return Exit(0, CodeUnavailable, "the server was not reached"+hostOf(address.URL)+": "+strings.ReplaceAll(address.Err.Error(), address.URL, "the address"))
 	case err != nil:
 		return Exit(0, CodeUnavailable, err.Error())
 	case len(resp.Errors) > 0:
@@ -185,11 +173,20 @@ func (a *App) Query(cmd *cobra.Command, document string, variables map[string]an
 			exit = 1
 		}
 		return Exit(exit, code, first.Message)
+	case len(resp.Data) == 0 || string(resp.Data) == "null":
+		return Exit(0, CodeError, "the server's answer has neither data nor errors")
 	}
 	if err := json.Unmarshal(resp.Data, out); err != nil {
 		return Exit(0, CodeError, "the server's answer has another shape than asked for: "+err.Error())
 	}
 	return nil
+}
+
+func hostOf(address string) string {
+	if u, err := url.Parse(address); err == nil && u.Host != "" {
+		return " at " + u.Host
+	}
+	return ", its address is not right"
 }
 
 // Print writes an answer to stdout as JSON: indented on a terminal, else on
@@ -223,12 +220,7 @@ func Add(root *cobra.Command, path string, cmd *cobra.Command) {
 			}
 		}
 		if group == nil {
-			group = &cobra.Command{Use: word, Short: "Commands of " + word, RunE: func(cmd *cobra.Command, args []string) error {
-				if len(args) > 0 {
-					return Usage("%s has no such command; see %s --help", cmd.CommandPath(), cmd.CommandPath())
-				}
-				return cmd.Help()
-			}}
+			group = &cobra.Command{Use: word, Short: "Commands of " + word}
 			parent.AddCommand(group)
 		}
 		parent = group

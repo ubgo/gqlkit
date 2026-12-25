@@ -201,6 +201,10 @@ func (c *Client) Do(ctx context.Context, query string, variables map[string]inte
 	// The body is read in full below; a Close error cannot change what was
 	// already read.
 	defer func() { _ = resp.Body.Close() }()
+	if resp.Request != nil && resp.Request.Method != http.MethodPost {
+		// Go repeats a POST as a GET without its body after a 301, 302 or 303.
+		return nil, fmt.Errorf("the server redirects to %s://%s%s, and a redirect of this kind loses the request: use that address", resp.Request.URL.Scheme, resp.Request.URL.Host, resp.Request.URL.Path)
+	}
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {

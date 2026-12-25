@@ -46,7 +46,7 @@ func names(g *cligen.Graph) error {
 | `Operation` | `Command`, `Short`, `Long`, `Example`, `Query`, `Args`, `Annotations` |
 | `Arg` | `Flag`, `Help`, `Required`, `Enum` (the values a text flag takes), `GoType`, `Annotations` |
 
-`GoType` is the Go type of the value sent: `string`, `bool`, a number type such as `int64` or `float64`, `[]` of one of these, or `json.RawMessage` for a flag that takes JSON. A scalar gqlkit does not know is a `string`; set `"float64"` for a scalar that is a number.
+`GoType` is the Go type of the value sent: `string`, `bool`, a number type such as `int64` or `float64`, `[]` of one of these, or `json.RawMessage` for a flag that takes JSON. Any other type is an error, a list of `uint8` too, which Go sends as text. A scalar gqlkit does not know is a `string`; set `"float64"` for a scalar that is a number.
 
 `g.Op` and `Arg` with a name the schema does not have end the generation with an error, so a renamed field is never missed. Where the schema has a query and a mutation of one name, say `g.Op("mutation ping")`. An operation is one command: it cannot be in `Operations` twice.
 
@@ -68,6 +68,8 @@ Every file must be Go, in no folder, and keep its first line, `// Code generated
 
 Your hooks run in the order given, then the extensions' hooks.
 
+The operations are those of the schema: a hook may take them out and change them, not add one of its own.
+
 ## Change the GraphQL
 
 Ask for other fields and keep the rest of the query:
@@ -87,7 +89,7 @@ fragment Row on Project { id name owner { name } }
 
 A field has one source of its query: a second file for it, or a hook or block that sets it too, is an error.
 
-Every query is checked against the schema. Each argument of the command needs a variable of its name.
+Every query is checked against the schema. Each argument of the command needs a variable of its name. A variable with `!` and no default needs an argument that is `Required`.
 
 ## Templates: change the Go
 
@@ -113,6 +115,7 @@ templates := templater.MustParse(cligen.NewTemplate("acme").ParseGlob("gen/templ
 {{/* Only the argument id of deleteProject. */}}
 {{ define "arg/flag/deleteProject.id" }}
 	argID := flags.StringP({{ go .Flag }}, "i", "", "the project's id")
+	_ = cmd.MarkFlagRequired({{ go .Flag }})
 {{ end }}
 ```
 
@@ -123,13 +126,15 @@ templates := templater.MustParse(cligen.NewTemplate("acme").ParseGlob("gen/templ
 | `command` | `*Operation` | the whole file of a command |
 | `command/use` | `*Operation` | `Use:` and `Args:` of the cobra command |
 | `command/flags` | `*Operation` | the flags: `arg/flag` for each argument, then `--dry-run` |
-| `command/run` | `*Operation` | the body of the command; it renders the next four in this order |
+| `command/run` | `*Operation` | the body of the command; it renders `command/check`, `arg/value` for each argument, and the next five, in this order |
+| `command/check` | `*Operation` | nothing. Runs first, for what can be refused before a secret or a question is asked |
 | `command/before` | `*Operation` | nothing. Runs when `request` is filled and nothing is sent yet, on `--dry-run` too (`commands.DryRun(cmd)` tells) |
+| `command/ask` | `*Operation` | nothing. Runs last before sending: questions, and what has to wait for the yes |
 | `command/send` | `*Operation` | `data, err := c.app.Send(cmd, request)` |
 | `command/answer` | `*Operation` | nothing. May change `data` |
 | `command/print` | `*Operation` | `return c.app.Print(data)` |
 | `query` | `*Operation` | the GraphQL text |
-| `arg/flag` | `*Arg` | declares the flag, under the name in `.Flag`: another name is an error, since `arg/value` asks for that one |
+| `arg/flag` | `*Arg` | declares the flag, under the name in `.Flag`: another name is an error, since `arg/value` asks for that one, and so is a required argument that is not marked so |
 | `arg/value` | `*Arg` | puts its value into `request.Variables` |
 | `root` | `*Graph` | `root_gen.go`: the type `cli` and `AddTo` |
 | `cli/field/<name>` | `*Graph` | a field `<name> <Type>` of `cli`, and a parameter of `AddTo` |
@@ -140,14 +145,14 @@ The names in the generated code are yours to use: `cmd`, `args`, `flags`, `reque
 
 | Function | |
 |---|---|
-| `import "path"` | imports a package into the file and gives the name to call it by |
+| `import "path"` | imports a package into the file and gives the name to call it by, which is another than the package's where the generated code uses that one |
 | `go` | a value as Go source: `{{ go .Name }}` is `"id"` |
-| `render "block" node` | renders a block, with the overrides and annotations of that node |
+| `render "block" node` | renders a block, with the overrides and annotations of that node. A block cannot render the one it replaces: that is gone |
 | `camel`, `camelCase`, `pascalCase`, `fields`, `last`, `lower`, `upper` | text |
 
-Blocks with other names are yours: call them with `{{ template "name" . }}`. A block that nothing renders is an error.
+Blocks with other names are yours: call them with `{{ template "name" . }}`. A name that an extension uses for a helper of its own is an error, and so is one block in two of your templates. A block that nothing renders is an error.
 
-Go files you write by hand may live in the output folder too. They are type-checked with the generated ones, never removed and never overwritten (a generated file of the same name is an error), so a template can call a function that stands beside it.
+Go files you write by hand may live in the output folder too. They are type-checked with the generated ones (those that `go build` would take on this system, build tags included), never removed and never overwritten (a generated file of the same name is an error), so a template can call a function that stands beside it.
 
 An operation that is named like a part of a block (`run`, `flags`, `use`, `before`, `send`, `answer`, `print`) has no `command/<operation>` override: that name is the block for every command.
 
@@ -165,10 +170,11 @@ func (Audit) AnnotationName() string { return "Audit" }
 g.Op("deleteProject").Annotate(Audit{Reason: "projects hold customer data"})
 ```
 
-A block with the annotation's name applies only where the annotation is: `<block>+Audit` is rendered after the block, `<block>@Audit` in place of it.
+A block with the annotation's name applies only where the annotation is: `<block>+Audit` is rendered after the block, `<block>@Audit` in place of it. Several `+` blocks come in this order: the extensions', then yours, each by the annotation's name. There is none after `command/print` and `command/run`, which end the command.
 
 ```
-{{ define "command/before+Audit" }}
+{{/* In command/ask, so after the answer to a question of confirm. */}}
+{{ define "command/ask+Audit" }}
 	{{ import "log" }}.Print({{ go .Annotations.Audit.Reason }})
 {{ end }}
 ```

@@ -1,0 +1,79 @@
+package secretrun
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"syscall"
+	"testing"
+	"time"
+
+	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"golang.org/x/sys/unix"
+)
+
+// pty is a new terminal: what is written to master is typed into tty.
+func pty(t *testing.T) (master, tty *os.File) {
+	t.Helper()
+	master, err := os.OpenFile("/dev/ptmx", os.O_RDWR, 0)
+	if err != nil {
+		t.Skip("no pty here:", err)
+	}
+	n, err := unix.IoctlGetInt(int(master.Fd()), unix.TIOCGPTN)
+	if err = errors.Join(err, unix.IoctlSetPointerInt(int(master.Fd()), unix.TIOCSPTLCK, 0)); err != nil {
+		t.Fatal(err)
+	}
+	if tty, err = os.OpenFile(fmt.Sprintf("/dev/pts/%d", n), os.O_RDWR|unix.O_NOCTTY, 0); err != nil {
+		t.Fatal(err)
+	}
+	return master, tty
+}
+
+// TestHiddenPrompt (24): however the prompt ends, the terminal echoes again.
+func TestHiddenPrompt(t *testing.T) {
+	for _, c := range []struct {
+		name, typed string
+		signal      syscall.Signal
+		want        string
+		exit        int
+	}{
+		{"enter", "sek\r", 0, "sek", 0},
+		{"backspace", "se\u00e4\x7fk\r", 0, "sek", 0},
+		{"clear the line", "wrong\x15sek\r", 0, "sek", 0},
+		{"ctrl-c", "se\x03", 0, "", 130},
+		{"ctrl-d", "\x04", 0, "", 0},
+		{"ctrl-d after text", "sek\x04", 0, "sek", 0},
+		{"terminated", "se", syscall.SIGTERM, "", 130},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			master, tty := pty(t)
+			type result struct {
+				text string
+				err  error
+			}
+			got := make(chan result, 1)
+			go func() {
+				text, err := Read(&commands.App{Stdin: tty, Stderr: io.Discard}, "key", true)
+				got <- result{text, err}
+			}()
+			time.Sleep(100 * time.Millisecond) // the prompt is up
+			_, _ = master.WriteString(c.typed)
+			if c.signal != 0 {
+				_ = syscall.Kill(os.Getpid(), c.signal)
+			}
+			select {
+			case r := <-got:
+				var e *commands.Error
+				if errors.As(r.err, &e) && e.Exit != c.exit || r.text != c.want || c.want == "" && r.err == nil {
+					t.Errorf("%q %v", r.text, r.err)
+				}
+			case <-time.After(2 * time.Second):
+				t.Error("the prompt still waits")
+			}
+			if state, err := unix.IoctlGetTermios(int(tty.Fd()), unix.TCGETS); err != nil || state.Lflag&unix.ECHO == 0 {
+				t.Errorf("the terminal does not echo: %v", err)
+			}
+		})
+	}
+}

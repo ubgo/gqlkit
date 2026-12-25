@@ -56,6 +56,9 @@ func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(check)
 func check(g *cligen.Graph) error {
 	for _, op := range g.Operations {
 		if m, ok := op.Annotations["SecretFields"].(Masked); ok {
+			if len(m.Paths) == 0 {
+				return fmt.Errorf("secret: %s has no fields to mask", op.Name)
+			}
 			for _, path := range m.Paths {
 				if _, err := op.FieldType(path); err != nil {
 					return fmt.Errorf("secret: %w", err)

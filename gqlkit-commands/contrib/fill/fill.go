@@ -33,6 +33,8 @@ var files embed.FS
 type Fill struct {
 	// Method is the method of the generated interface Fill.
 	Method string
+
+	every bool // from Every, which leaves the arguments of With alone
 }
 
 // AnnotationName is "Fill".
@@ -43,15 +45,19 @@ func (Fill) AnnotationName() string { return "Fill" }
 //	g.Op("exportProject").Arg("project").Annotate(fill.With("Project"))
 func With(method string) Fill { return Fill{Method: method} }
 
-// Every fills every argument called name, of all operations, with a method.
+// Every fills every argument called name, of all operations, with a method; one
+// that has a method by With keeps it.
 func Every(name, method string) cligen.Hook {
 	return cligen.Edit(func(g *cligen.Graph) error {
 		found := false
 		for _, op := range g.Operations {
 			for _, a := range op.Args {
-				if a.Name == name {
-					a.Annotate(With(method))
-					found = true
+				if a.Name != name {
+					continue
+				}
+				found = true
+				if have, ok := a.Annotations["Fill"].(Fill); !ok || have.every {
+					a.Annotate(Fill{Method: method, every: true})
 				}
 			}
 		}

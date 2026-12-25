@@ -30,6 +30,7 @@ func (c *cli) createProjectMutation() *cobra.Command {
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: CreateProjectMutation, Answer: "createProject", Variables: map[string]any{}}
+
 		if flags.Changed("input-json") {
 			value, err := c.app.ReadJSON("input-json", *argInput)
 			if err != nil {

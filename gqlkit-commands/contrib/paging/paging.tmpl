@@ -1,5 +1,14 @@
 {{ define "command/flags+Paged" }}all := flags.Bool("all", false, "read every page and print all the rows")
+{{- with .Annotations.Paged.Arg }}{{ if .Required }}
+	_ = flags.SetAnnotation({{ go .Flag }}, {{ import "github.com/spf13/cobra" }}.BashCompOneRequiredFlag, []string{"false"}) // not beside --all
+{{- end }}{{ end }}
 {{ end }}
+
+{{ define "command/before+Paged" }}{{ with .Annotations.Paged.Arg }}
+	if err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun" }}.Check(request, *all, {{ go .Name }}, {{ go .Flag }}, {{ .Required }}); err != nil {
+		return err
+	}
+{{ end }}{{ end }}
 
 {{ define "command/send@Paged" }}{{ with .Annotations.Paged -}}
 	data, err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun" }}.Send(c.app, cmd, request, *all, {{ go .Arg.Name }}, {{ .Size }})

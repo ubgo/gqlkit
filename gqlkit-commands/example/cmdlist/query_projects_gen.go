@@ -35,6 +35,7 @@ Archived ones are left out.`,
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: ProjectsQuery, Answer: "projects", Variables: map[string]any{}}
+
 		if flags.Changed("kind") {
 			value, err := commands.Enum("kind", *argKind, "APP", "GROUP")
 			if err != nil {

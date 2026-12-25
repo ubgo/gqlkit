@@ -116,6 +116,9 @@ func Templates(templates ...*templater.Template) Option {
 func Extensions(extensions ...Extension) Option {
 	return func(g *generator) error {
 		for _, x := range extensions {
+			if x == nil {
+				return errors.New("cligen.Extensions got nil")
+			}
 			g.extensions = append(g.extensions, x.Templates()...)
 			g.extHooks = append(g.extHooks, x.Hooks()...)
 			for _, opt := range x.Options() {
@@ -155,44 +158,76 @@ func Generate(cfg Config, opts ...Option) error {
 	if err != nil {
 		return err
 	}
-	w := writer.NewWriter(cfg.Output)
-	for _, name := range slices.Sorted(maps.Keys(files)) {
-		if err := w.WriteFile(name, string(files[name])); err != nil {
+	changed, gone, err := compare(cfg.Output, files)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(cfg.Output, 0o755); err != nil {
+		return err
+	}
+	// Every file is written beside its place first, so a full disk or a folder
+	// in the way leaves the old ones whole.
+	written := map[string]string{}
+	defer func() {
+		for _, temp := range written {
+			_ = os.Remove(temp)
+		}
+	}()
+	for _, name := range changed {
+		path := filepath.Join(cfg.Output, name)
+		if st, err := os.Stat(path); err == nil && st.IsDir() {
+			return fmt.Errorf("%s is a folder, and a generated file has to go there", path)
+		}
+		f, err := os.CreateTemp(cfg.Output, ".cligen-*")
+		if err != nil {
+			return err
+		}
+		written[path] = f.Name()
+		_, err = f.Write(files[name])
+		if err = errors.Join(err, f.Chmod(0o644), f.Close()); err != nil {
 			return err
 		}
 	}
-	_, err = w.Prune(false)
-	return err
+	for path, temp := range written {
+		if err := os.Rename(temp, path); err != nil {
+			return err
+		}
+	}
+	for _, name := range gone {
+		if err := os.Remove(filepath.Join(cfg.Output, name)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Stale names the files in cfg.Output that Generate would write, change or
-// remove, for a test
-// that fails when the generated code is out of date.
+// remove, for a test that fails when the generated code is out of date.
 func Stale(cfg Config, opts ...Option) ([]string, error) {
 	files, err := Render(cfg, opts...)
 	if err != nil {
 		return nil, err
 	}
-	var stale []string
+	changed, gone, err := compare(cfg.Output, files)
+	return append(changed, gone...), err
+}
+
+// compare names the files that are not in the folder as they should be, and
+// the generated ones in it that no longer should.
+func compare(dir string, files Files) (changed, gone []string, err error) {
 	for _, name := range slices.Sorted(maps.Keys(files)) {
-		if have, err := os.ReadFile(filepath.Join(cfg.Output, name)); err != nil || !bytes.Equal(have, files[name]) {
-			stale = append(stale, name)
+		if have, err := os.ReadFile(filepath.Join(dir, name)); err != nil || !bytes.Equal(have, files[name]) {
+			changed = append(changed, name)
 		}
 	}
-	have, err := filepath.Glob(filepath.Join(cfg.Output, "*.go"))
-	if err != nil {
-		return nil, err
-	}
+	have, err := filepath.Glob(filepath.Join(dir, "*.go"))
 	for _, path := range have {
 		src, err := os.ReadFile(path)
-		if err != nil {
-			return nil, err
-		}
-		if name := filepath.Base(path); files[name] == nil && bytes.HasPrefix(src, []byte(writer.BannerLine)) {
-			stale = append(stale, name)
+		if name := filepath.Base(path); err == nil && files[name] == nil && bytes.HasPrefix(src, []byte(writer.BannerLine)) {
+			gone = append(gone, name)
 		}
 	}
-	return stale, nil
+	return changed, gone, err
 }
 
 // Render is Generate without writing: the files, checked.
@@ -210,10 +245,7 @@ func Render(cfg Config, opts ...Option) (files Files, err error) {
 		return nil, errors.New("cligen: Config needs Schema and Output")
 	}
 	if cfg.Package == "" {
-		abs, err := filepath.Abs(cfg.Output)
-		if err != nil {
-			return nil, err
-		}
+		abs, _ := filepath.Abs(cfg.Output) // an error is that of a folder that is gone
 		cfg.Package = filepath.Base(abs)
 	}
 	g := &generator{}
@@ -221,6 +253,9 @@ func Render(cfg Config, opts ...Option) (files Files, err error) {
 		if err := opt(g); err != nil {
 			return nil, err
 		}
+	}
+	if slices.Contains(g.templates, nil) || slices.ContainsFunc(g.hooks, func(h Hook) bool { return h == nil }) {
+		return nil, errors.New("cligen.Hooks or cligen.Templates got nil")
 	}
 	schema, err := schemagql.GetSchema(cfg.Schema)
 	if err != nil {
@@ -231,9 +266,11 @@ func Render(cfg Config, opts ...Option) (files Files, err error) {
 		return nil, err
 	}
 	var gen Generator = GenerateFunc(g.render)
-	hooks := slices.Concat(g.hooks, g.extHooks)
+	hooks := slices.Concat(g.hooks, []Hook{Edit((*Graph).checkNodes)}, g.extHooks)
 	for _, h := range slices.Backward(hooks) {
-		gen = h(gen)
+		if gen = h(gen); gen == nil {
+			return nil, errors.New("a hook returned nil and no generator")
+		}
 	}
 	if files, err = gen.Generate(graph); err != nil {
 		return nil, err

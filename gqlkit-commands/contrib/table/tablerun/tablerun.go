@@ -28,7 +28,14 @@ const jsonFlag = "json"
 // same as -o json where there is a table, and nothing where there is only
 // JSON.
 func JSONFlag(root *cobra.Command) {
-	root.PersistentFlags().Bool(jsonFlag, false, "print the answer as json, the same as -o json")
+	const help = "print the answer as json, the same as -o json"
+	if f := root.PersistentFlags().Lookup(jsonFlag); f != nil { // a second generated package shares it
+		if f.Usage != help {
+			panic("commands: the root command has a flag --json of its own, and the table extension gives it one: take yours out")
+		}
+		return
+	}
+	root.PersistentFlags().Bool(jsonFlag, false, help)
 }
 
 // ReadJSONFlag sets the format flag called name to json when --json was
@@ -69,36 +76,26 @@ func Print(app *commands.App, format string, data json.RawMessage, path string, 
 	if err := dec.Decode(&answer); err != nil {
 		return err
 	}
-	var rows []any
-	if path == "" {
-		rows = at(answer, nil)
-	} else {
-		rows = at(answer, strings.Split(path, "."))
-	}
+	rows := at(answer, strings.FieldsFunc(path, func(r rune) bool { return r == '.' }))
 	w := tabwriter.NewWriter(app.Out(), 0, 0, 2, ' ', 0)
-	paths := make([][]string, len(columns))
+	titles, paths := make([]string, len(columns)), make([][]string, len(columns))
 	for i, col := range columns {
 		title, p, _ := strings.Cut(col, "=")
-		paths[i] = strings.Split(p, ".")
-		_, _ = fmt.Fprint(w, title, end(i, columns))
+		titles[i], paths[i] = title, strings.Split(p, ".")
 	}
+	_, _ = fmt.Fprintln(w, strings.Join(titles, "\t"))
 	for _, row := range rows {
+		line := make([]string, len(paths))
 		for i, p := range paths {
 			var cells []string
 			for _, v := range at(row, p) {
 				cells = append(cells, cell(v))
 			}
-			_, _ = fmt.Fprint(w, strings.Join(cells, ","), end(i, columns))
+			line[i] = strings.Join(cells, ",")
 		}
+		_, _ = fmt.Fprintln(w, strings.Join(line, "\t"))
 	}
 	return w.Flush()
-}
-
-func end(i int, columns []string) string {
-	if i == len(columns)-1 {
-		return "\n"
-	}
-	return "\t"
 }
 
 // at are the values at a path; a list on the way or at the end gives each of

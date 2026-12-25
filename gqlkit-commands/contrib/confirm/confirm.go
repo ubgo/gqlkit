@@ -13,6 +13,8 @@ import (
 	"embed"
 	"fmt"
 	"regexp"
+	"slices"
+	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/cligen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/templater"
@@ -60,12 +62,11 @@ func check(g *cligen.Graph) error {
 		if !ok {
 			continue
 		}
-		args := map[string]bool{}
-		for _, a := range op.Args {
-			args[a.Name] = true
+		if strings.TrimSpace(c.Question) == "" {
+			return fmt.Errorf("confirm: %s has no question", op.Name)
 		}
 		for _, m := range placeholder.FindAllStringSubmatch(c.Question, -1) {
-			if !args[m[1]] {
+			if !slices.ContainsFunc(op.Args, func(a *cligen.Arg) bool { return a.Name == m[1] }) {
 				return fmt.Errorf("confirm: the question of %s names {%s}, which is no argument of it", op.Name, m[1])
 			}
 		}

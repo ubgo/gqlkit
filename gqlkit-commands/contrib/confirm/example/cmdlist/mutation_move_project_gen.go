@@ -31,6 +31,7 @@ func (c *cli) moveProjectMutation() *cobra.Command {
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: MoveProjectMutation, Answer: "moveProject", Variables: map[string]any{}}
+
 		if flags.Changed("id") {
 			request.Variables["id"] = *argID
 		}

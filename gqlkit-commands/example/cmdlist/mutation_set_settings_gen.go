@@ -31,6 +31,7 @@ func (c *cli) setSettingsMutation() *cobra.Command {
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: SetSettingsMutation, Answer: "setSettings", Variables: map[string]any{}}
+
 		if flags.Changed("project-id") {
 			request.Variables["projectId"] = *argProjectID
 		}

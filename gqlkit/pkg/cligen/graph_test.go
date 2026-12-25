@@ -3,6 +3,7 @@ package cligen
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/schemagql"
@@ -96,6 +97,29 @@ type Query { f(days: Int! = 5, kinds: [Kind!]! = [A], in: In! = {x: 1}, plain: I
 	for _, a := range op.Args {
 		if a.Required {
 			t.Errorf("--%s is required", a.Flag)
+		}
+	}
+}
+
+// TestNamesOfWords: single letters, words that end in the verb, and names in
+// other shapes (blind 2, 39).
+func TestNamesOfWords(t *testing.T) {
+	for name, want := range map[string]string{
+		"updateX": "xes update", "planB": "plan-bs get", "planBName": "plan-b-names get", "userCreate": "users create", "tagsAdd": "tags add",
+		"deleteUserIDs": "user-ids delete", "HTTPServerStart": "http-servers start", "user_create": "users create", "createUpdate": "updates create", "login": "login",
+	} {
+		kind := "Mutation"
+		if strings.HasPrefix(name, "plan") {
+			kind = "Query"
+		}
+		g := graphOf(t, "type Query { x: Int } type Mutation { x: Int } type Box { id: ID! } extend type "+kind+" { "+name+": Box }")
+		if got := g.Op(name).Command; got != want {
+			t.Errorf("%s: %q, want %q", name, got, want)
+		}
+	}
+	for name, want := range map[string]string{"sizeX": "size-x", "x": "x", "userIDs": "user-ids", "xAxis": "x-axis", "URL": "url", "planBName": "plan-b-name", "APIKey": "api-key"} {
+		if got := kebab(name); got != want {
+			t.Errorf("--%s, want --%s", got, want)
 		}
 	}
 }

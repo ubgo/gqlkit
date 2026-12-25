@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/fake"
@@ -75,5 +76,45 @@ func TestTotalContradictsRows(t *testing.T) {
 		if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || r.Out != "" {
 			t.Errorf("total %s: exit %d %q", total, r.Code, r.Out)
 		}
+	}
+}
+
+// TestRequiredList (blind 2, 18): --all needs no list, though one page does.
+func TestRequiredList(t *testing.T) {
+	s := fake.New(t, map[string]func(map[string]any) string{"logs": pages(3, 2)["projects"]})
+	s.Answers["logs"] = func(vars map[string]any) string {
+		return strings.Replace(pages(3, 2)["projects"](vars), `"projects"`, `"logs"`, 1)
+	}
+	if r := s.Run(run, false, "", "logs", "list", "--all"); r.Code != 0 || strings.Count(r.Out, `"id"`) != 3 {
+		t.Errorf("--all: exit %d %s %s", r.Code, r.Out, r.Err)
+	}
+	sent := len(s.Requests)
+	if r := s.Run(run, false, "", "logs", "list"); r.Code != 2 || len(s.Requests) != sent {
+		t.Errorf("one page without the list: exit %d %s", r.Code, r.Err)
+	}
+	if r := s.Run(run, false, "", "logs", "list", "--list-json", "{}"); r.Code != 0 {
+		t.Errorf("one page: exit %d %s", r.Code, r.Err)
+	}
+}
+
+// TestShrinkingTotal (25): a row deleted between two pages moves the rest, so
+// one is never read; the total says so even when the count fits.
+func TestShrinkingTotal(t *testing.T) {
+	page := 0
+	s := fake.New(t, map[string]func(map[string]any) string{"projects": func(map[string]any) string {
+		page++
+		return []string{`{"data":{"projects":{"rows":[{"id":"1"},{"id":"2"}],"page":{"offset":0,"limit":2,"total":4}}}}`,
+			`{"data":{"projects":{"rows":[{"id":"4"}],"page":{"offset":2,"limit":2,"total":3}}}}`}[page-1]
+	}})
+	if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || r.Out != "" {
+		t.Errorf("exit %d %q", r.Code, r.Out)
+	}
+}
+
+// TestAllKeepsText (37): the rows of --all are printed as the server sent them.
+func TestAllKeepsText(t *testing.T) {
+	s := fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[{"id":"<a>&"}],"page":{"offset":0,"limit":2,"total":1}}}`)})
+	if r := s.Run(run, false, "", "projects", "list", "--all"); !strings.Contains(r.Out, `"<a>&"`) {
+		t.Errorf("%s", r.Out)
 	}
 }

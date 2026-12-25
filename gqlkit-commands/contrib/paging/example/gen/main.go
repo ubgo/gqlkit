@@ -24,6 +24,8 @@ func options() []cligen.Option {
 	return []cligen.Option{cligen.Hooks(cligen.Edit(func(g *cligen.Graph) error {
 		g.Op("projects").Command = "projects list"
 		g.Op("projects").Annotate(paging.All(2))
+		g.Op("logs").Command = "logs list"
+		g.Op("logs").Annotate(paging.All(2))
 		return nil
 	})), cligen.Extensions(paging.Extension())}
 }

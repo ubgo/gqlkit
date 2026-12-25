@@ -30,6 +30,7 @@ func (c *cli) setVariableMutation() *cobra.Command {
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: SetVariableMutation, Answer: "setVariable", Variables: map[string]any{}}
+
 		if flags.Changed("key") {
 			request.Variables["key"] = *argKey
 		}

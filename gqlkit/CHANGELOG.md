@@ -13,6 +13,7 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 - `pkg/commandgen` and `pkg/commandspec`. They wrote a list of settings that the runner read while the program ran, and settings that met on one command gave wrong results. What a command does is now Go code that `cligen` writes. A project moves by writing its hooks again on the Graph.
 
 ### Fixed
+- `pkg/graphqlclient`, and the client in generated Go SDKs: a redirect 301, 302 or 303 is an error that names the new address. Go repeats the POST as a GET without its body, so the query never arrived and whatever came back was read as the answer.
 - `pkg/schemagql`: the files of a glob are read in name order. They were read in a random one, so code generated from a schema in several files could change from run to run.
 
 ## [0.14.4] — 2026-12-23

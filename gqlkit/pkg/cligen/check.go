@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"go/ast"
+	"go/build"
 	"go/importer"
 	"go/parser"
 	"go/token"
@@ -92,7 +93,11 @@ func (o *Operation) checkQuery() error {
 	args := map[string]bool{}
 	for _, a := range o.Args {
 		args[a.Name] = true
-		if def.VariableDefinitions.ForName(a.Name) == nil {
+		v := def.VariableDefinitions.ForName(a.Name)
+		if v != nil && v.Type.NonNull && v.DefaultValue == nil && !a.Required {
+			return fmt.Errorf("the query of %s cannot do without $%s (%s), and --%s may be left out: declare it without !, or set Required on the argument", o.Name, a.Name, v.Type, a.Flag)
+		}
+		if v == nil {
 			return fmt.Errorf("the query of %s has no variable $%s for its argument %s: --%s would do nothing", o.Name, a.Name, a.Name, a.Flag)
 		}
 	}
@@ -145,6 +150,9 @@ func checkGo(dir, pkg string, files Files) error {
 		src, err := os.ReadFile(path)
 		if err != nil {
 			return err
+		}
+		if takes, err := build.Default.MatchFile(dir, filepath.Base(path)); err != nil || !takes {
+			continue // for another system, or a build tag
 		}
 		if strings.HasSuffix(path, "_test.go") || bytes.HasPrefix(src, []byte(writer.BannerLine)) {
 			continue
@@ -219,21 +227,25 @@ func goImporter(fset *token.FileSet, dir string, files []*ast.File) (types.Impor
 // checkGiven refuses a command that asks whether an argument's flag was given
 // and declares no flag of that name: a block of the project's named it
 // otherwise, and what a person types would never be sent.
-func (o *Operation) checkGiven(name string, src []byte) error {
+//
+// And it refuses a flag that lost its "required" that way: mustMark tells for
+// which arguments the default arg/value counts on it.
+func (o *Operation) checkGiven(name string, src []byte, mustMark func(*Arg) bool) error {
 	f, err := parser.ParseFile(token.NewFileSet(), name, src, parser.SkipObjectResolution)
 	if err != nil {
 		return err
 	}
-	asked, declared := map[string]bool{}, map[string]bool{}
+	asked, declared, marked := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	ast.Inspect(f, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
 		if !ok {
 			return true
 		}
-		if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Changed" && len(call.Args) == 1 {
+		if sel, ok := call.Fun.(*ast.SelectorExpr); ok && len(call.Args) == 1 {
 			if lit, ok := call.Args[0].(*ast.BasicLit); ok {
 				s, _ := strconv.Unquote(lit.Value)
-				asked[s] = true
+				asked[s] = asked[s] || sel.Sel.Name == "Changed"
+				marked[s] = marked[s] || sel.Sel.Name == "MarkFlagRequired"
 			}
 		}
 		for _, name := range declaredFlags(call) {
@@ -244,6 +256,9 @@ func (o *Operation) checkGiven(name string, src []byte) error {
 	for _, a := range o.Args {
 		if asked[a.Flag] && !declared[a.Flag] {
 			return fmt.Errorf("%s: the command reads --%s for %s, and no block declares a flag of that name: declare it as {{ go .Flag }}, or set Flag on the argument in a hook", o.Name, a.Flag, a.Name)
+		}
+		if a.Required && mustMark(a) && !marked[a.Flag] {
+			return fmt.Errorf("%s: a block of yours declares --%s and leaves out that it is required: add _ = cmd.MarkFlagRequired({{ go .Flag }}), or set Required to false in a hook", o.Name, a.Flag)
 		}
 	}
 	return nil
@@ -296,7 +311,7 @@ func declaredFlags(call *ast.CallExpr) []string {
 		x, ok := e.(*ast.Ident)
 		return ok && x.Name == "flags"
 	}
-	reads := sel.Sel.Name == "Changed" || sel.Sel.Name == "Lookup" || sel.Sel.Name == "Set" || strings.HasPrefix(sel.Sel.Name, "Get")
+	reads := slices.ContainsFunc([]string{"Changed", "Lookup", "Set", "Get", "Mark"}, func(p string) bool { return strings.HasPrefix(sel.Sel.Name, p) })
 	if reads || !isFlags(sel.X) && (len(call.Args) == 0 || !isFlags(call.Args[0])) {
 		return nil
 	}
