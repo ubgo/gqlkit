@@ -15,6 +15,7 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/confirm"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/fill"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/secret"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/table"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/cligen"
@@ -184,6 +185,7 @@ func TestGuards(t *testing.T) {
 			}
 		}
 	}
+	t.Logf("%d programs, %d refused when generating", len(packages), len(refused))
 	if len(packages) < 30 {
 		t.Fatalf("only %d of the overrides generate; refused: %v", len(packages), refused)
 	}
@@ -569,5 +571,18 @@ func TestWording(t *testing.T) {
 	}, "g", "a")
 	if !strings.Contains(errOut, `"code":"error"`) {
 		t.Error(errOut)
+	}
+}
+
+// TestPagedArgument (L5): a value that is no object is refused by the name of
+// the argument: when a function filled it, there is no flag to name.
+func TestPagedArgument(t *testing.T) {
+	for _, all := range []bool{false, true} {
+		for _, v := range []any{"text", 7, []string{"a"}, json.RawMessage(`[1]`)} {
+			err := pagingrun.Check(&all, "list", "list-json", false)(commands.Request{Variables: map[string]any{"list": v}})
+			if err == nil || !strings.HasPrefix(err.Error(), "list must be") {
+				t.Errorf("%v: %v", v, err)
+			}
+		}
 	}
 }
