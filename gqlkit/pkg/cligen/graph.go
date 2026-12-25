@@ -1,6 +1,7 @@
 package cligen
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"reflect"
@@ -56,7 +57,8 @@ type Operation struct {
 
 	field *ast.FieldDefinition
 	graph *Graph
-	file  string // the project's query file, and the query in it
+	mask  []string // the paths of the answer that are secrets
+	file  string   // the project's query file, and the query in it
 	query string
 }
 
@@ -77,7 +79,9 @@ type Arg struct {
 	// text; the help shows it.
 	Default string
 	// Required: the command refuses to run without the flag.
-	Required    bool
+	Required bool
+	// Hidden: the value is a secret, and nothing shows it.
+	Hidden      bool
 	Annotations Annotations
 	// Op is the operation the argument belongs to.
 	Op *Operation
@@ -97,6 +101,9 @@ func (a *Annotations) add(node string, list []Annotation) {
 	}
 	for _, an := range list {
 		name := an.AnnotationName()
+		if name == "" {
+			fail("%s: an annotation (%T) has no name", node, an)
+		}
 		if have, ok := (*a)[name]; ok && !reflect.DeepEqual(have, an) {
 			fail("%s already has the annotation %s: put both into one", node, name)
 		}
@@ -332,6 +339,82 @@ func (o *Operation) FieldType(path string) (*ast.Type, error) {
 		set, t = f.SelectionSet, f.Definition.Type
 	}
 	return t, nil
+}
+
+// Mask makes a field of the answer a secret. The path is below the root
+// field, by the names of the schema or the aliases of the query; every place
+// where the query asks for that field is masked. A path it does not ask for
+// is an error.
+func (o *Operation) Mask(path string) error {
+	root, err := o.rootField()
+	if err != nil {
+		return err
+	}
+	var asked, named []string // the same field, as the answer and as the schema calls it
+	var walk func(set ast.SelectionSet, answer, schema string)
+	walk = func(set ast.SelectionSet, answer, schema string) {
+		for _, s := range set {
+			switch s := s.(type) {
+			case *ast.Field:
+				asked, named = append(asked, answer+s.Alias), append(named, schema+s.Name)
+				walk(s.SelectionSet, answer+s.Alias+".", schema+s.Name+".")
+			case *ast.InlineFragment:
+				walk(s.SelectionSet, answer, schema)
+			case *ast.FragmentSpread:
+				walk(s.Definition.SelectionSet, answer, schema)
+			}
+		}
+	}
+	walk(root.SelectionSet, "", "")
+	found := false
+	for i := range asked {
+		if asked[i] != path && named[i] != path {
+			continue
+		}
+		found = true
+		for k := range asked {
+			if named[k] == named[i] && !slices.Contains(o.mask, asked[k]) {
+				o.mask = append(o.mask, asked[k])
+			}
+		}
+	}
+	if !found {
+		return fmt.Errorf("%s: the query does not ask for %q", o.Name, path)
+	}
+	return nil
+}
+
+// Masked are the paths in the answer that are secrets.
+func (o *Operation) Masked() []string { return o.mask }
+
+// Hidden names the arguments that are secrets.
+func (o *Operation) Hidden() []string {
+	var names []string
+	for _, a := range o.Args {
+		if a.Hidden {
+			names = append(names, a.Name)
+		}
+	}
+	return names
+}
+
+// LeftOut is what the server takes when the argument is not sent, as JSON:
+// the default in the query, else in the schema; empty when there is none.
+func (a *Arg) LeftOut() (string, error) {
+	def, err := a.Op.parse()
+	if err != nil {
+		return "", err
+	}
+	value := a.Op.field.Arguments.ForName(a.Name).DefaultValue
+	if v := def.VariableDefinitions.ForName(a.Name); v != nil && v.DefaultValue != nil {
+		value = v.DefaultValue
+	}
+	if value == nil {
+		return "", nil
+	}
+	v, _ := value.Value(nil) // only a variable can fail, and a default has none
+	text, err := json.Marshal(v)
+	return string(text), err
 }
 
 func findField(set ast.SelectionSet, key string) *ast.Field {

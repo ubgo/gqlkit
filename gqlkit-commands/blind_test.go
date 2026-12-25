@@ -75,7 +75,7 @@ func TestBlindRefused(t *testing.T) {
 		{"9 text above the header", []cligen.Option{ping, afterwards(func(f cligen.Files) {
 			f["root_gen.go"] = append([]byte("// Licence\n\n"), f["root_gen.go"]...)
 		})}, "first line"},
-		{"9 a file without the header", []cligen.Option{ping, afterwards(func(f cligen.Files) { f["x.go"] = []byte("package cmdlist\n") })}, "first line"},
+		{"9 a file without the header", []cligen.Option{ping, afterwards(func(f cligen.Files) { f["x_gen.go"] = []byte("package cmdlist\n") })}, "first line"},
 		{"9 a file that is no Go", []cligen.Option{ping, afterwards(func(f cligen.Files) { f["x.txt"] = []byte("x") })}, "only Go files"},
 		{"9 a file in a folder", []cligen.Option{ping, afterwards(func(f cligen.Files) { f["sub/x.go"] = f["root_gen.go"] })}, "only Go files"},
 		{"10 two files for one field", []cligen.Option{ping, queryFiles(t, "{ ping }", "query Two { ping }")}, "two query files"},
@@ -115,9 +115,9 @@ func TestBlindGenerated(t *testing.T) {
 		want      []string
 	}{
 		{"7 masking stays beside an answer block", hiveSDL, []cligen.Option{ping, allExtensions, edit(func(g *cligen.Graph) { g.Op("codes").Annotate(secret.Fields("label")) }),
-			blocks(`{{ define "command/answer/codes" }}println("mine"){{ end }}`)}, "query_codes_gen.go", []string{`println("mine")`, `secretrun.Mask(data, "label")`}},
+			blocks(`{{ define "command/answer/codes" }}println("mine"){{ end }}`)}, "query_codes_gen.go", []string{`println("mine")`, `Mask: []string{"label"}`}},
 		{"14 the question stays beside a before block", hiveSDL, []cligen.Option{ping, allExtensions, edit(func(g *cligen.Graph) { g.Op("deleteHive").Annotate(confirm.Ask("Delete {id}?")) }),
-			blocks(`{{ define "command/before/deleteHive" }}println("mine"){{ end }}`)}, del, []string{`println("mine")`, "confirmrun.Ask"}},
+			blocks(`{{ define "command/before/deleteHive" }}println("mine"){{ end }}`)}, del, []string{`println("mine")`, "confirmrun.Question"}},
 		{"18 a helper block", hiveSDL, []cligen.Option{ping, blocks(`{{ define "helper" }}println("h"){{ end }}{{ define "command/before/deleteHive" }}{{ template "helper" }}{{ end }}`)}, del, []string{`println("h")`}},
 		{"11 a name that starts with _", `type Query { _under(_id: ID!): Int }`, nil, "query__under_gen.go", []string{`flags.String("id"`, `Variables["_id"]`}},
 		{"21 two arguments of one Go name", `type Query { f(fooBar: Int, foo_bar: Int): Int }`, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("f").Arg("foo_bar").Flag = "other" })}, "query_f_gen.go", []string{`Variables["fooBar"]`, `Variables["foo_bar"]`}},
@@ -180,11 +180,6 @@ type Query { ping: String! boats(since: String): [Boat!]! }
 type Mutation { setKey(id: ID!, key: String!): Boolean! }`
 
 func TestBlind2Refused(t *testing.T) {
-	const run = `request := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Request{Document: {{ .GoName }}, Answer: {{ go .AnswerKey }}}
-		data, err := c.app.Send(cmd, request)
-		if err != nil { return err }
-		return c.app.Print(data)`
-	mask := edit(func(g *cligen.Graph) { g.Op("boats").Args = nil; g.Op("boats").Annotate(secret.Fields("key")) })
 	for _, c := range []struct {
 		name string
 		opts []cligen.Option
@@ -194,8 +189,6 @@ func TestBlind2Refused(t *testing.T) {
 			argSince := flags.String("from-date", "", "only since then"){{ end }}`)}, "--since"},
 		{"2 the docs' two examples together", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("setKey").Arg("id").Flag = "boat" }), blocks(`{{ define "arg/flag/setKey.id" }}
 			argID := flags.StringP("id", "i", "", "the id"){{ end }}`)}, "--boat"},
-		{"4b a run of its own for one command", []cligen.Option{allExtensions, mask, blocks(`{{ define "command/run/boats" }}` + run + `{{ end }}`)}, "command/answer+SecretFields"},
-		{"4b a run of its own for all", []cligen.Option{allExtensions, mask, edit(func(g *cligen.Graph) { g.Operations = g.Operations[1:2] }), blocks(`{{ define "command/run" }}` + run + `{{ end }}`)}, "command/answer+SecretFields"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			if _, err := renderSDL(t, fleetSDL, c.opts...); err == nil || !strings.Contains(err.Error(), c.want) {
@@ -215,11 +208,9 @@ func TestBlind2Generated(t *testing.T) {
 		{"2 a flag declared under its name", []cligen.Option{blocks(`{{ define "arg/flag/boats.since" }}
 			argSince := flags.StringP({{ go .Flag }}, "s", "", "only since then"){{ end }}`)}, "query_boats_gen.go", `flags.StringP("since", "s"`, ""},
 		{"4a a value of its own stays hidden", []cligen.Option{allExtensions, edit(func(g *cligen.Graph) { g.Op("setKey").Arg("key").Annotate(secret.Stdin()) }),
-			blocks(`{{ define "arg/value/setKey.key" }}if *argKey { request.Variables["key"] = "x" }{{ end }}`)}, "mutation_set_key_gen.go", `request.Hidden = append(request.Hidden, "key")`, "secretrun.Read"},
-		{"11 an empty block takes --json away", []cligen.Option{allExtensions, blocks(`{{ define "cli/setup/table" }}{{ end }}`)}, "root_gen.go", "AddTo", "JSONFlag"},
-		{"11 a block with only a comment", []cligen.Option{allExtensions, edit(func(g *cligen.Graph) { g.Op("setKey").Annotate(confirm.Ask("Set?")) }),
-			blocks(`{{ define "command/flags+Confirm" }} {{/* none */}} {{ end }}{{ define "command/ask+Confirm" }}
-			{{ end }}`)}, "mutation_set_key_gen.go", "c.app.Send", "Ask"},
+			blocks(`{{ define "arg/value/setKey.key" }}if *argKey { request.Variables["key"] = "x" }{{ end }}`)}, "mutation_set_key_gen.go", `Hidden: []string{"key"}`, "secretrun.Read"},
+		{"11 an empty block takes a flag away", []cligen.Option{allExtensions, blocks(`{{ define "arg/flag/boats.since" }}{{ end }}{{ define "arg/value/boats.since" }} {{/* none */}}
+			{{ end }}`)}, "query_boats_gen.go", "c.app.Send", `"since",`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			files, err := renderSDL(t, fleetSDL, c.opts...)

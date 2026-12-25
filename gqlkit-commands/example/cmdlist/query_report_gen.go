@@ -22,19 +22,14 @@ func (c *cli) reportQuery() *cobra.Command {
 		Short: "Run the query report",
 	}
 	flags := cmd.Flags()
-
 	commands.DryRunFlag(flags)
-
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: ReportQuery, Answer: "report", Variables: map[string]any{}}
-
 		data, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-
 		return c.app.Print(data)
-
 	}
 	return cmd
 }

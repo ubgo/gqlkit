@@ -45,7 +45,12 @@ func Exit(exit int, code, message string) error {
 }
 
 // Usage is an error of the person using the command.
-func Usage(format string, args ...any) error { return Exit(0, CodeUsage, fmt.Sprintf(format, args...)) }
+func Usage(format string, args ...any) error {
+	if len(args) > 0 {
+		format = fmt.Sprintf(format, args...)
+	}
+	return Exit(0, CodeUsage, format)
+}
 
 // ErrDryRun is what Send returns after it printed the request.
 var ErrDryRun = errors.New("dry run: nothing was sent")
@@ -56,12 +61,19 @@ func (a *App) Run(root *cobra.Command, args []string) int {
 		if exit < 1 || exit > 255 {
 			panic(fmt.Sprintf("commands: ExitCodes[%q] is %d: an exit code is 1 to 255", code, exit))
 		}
+		if exit == 2 && code != CodeUsage && code != CodeConfirm {
+			panic(fmt.Sprintf("commands: ExitCodes[%q] is 2, which says that nothing was sent: take another", code))
+		}
 	}
 	if root.Annotations[ran] != "" {
 		panic("commands: the root command ran before and still has the flags of that run (a -y too): build a new one for each run")
 	}
 	root.Annotations = map[string]string{ran: "yes"}
-	a.stdinFor = ""
+	a.stdinFor, a.printed = "", ""
+	a.Stdin, a.Stdout, a.Stderr = a.In(), a.Out(), a.Err() // blocks may use the fields
+	if a.IsTerminal == nil {
+		a.IsTerminal = isTerminal
+	}
 	root.SetArgs(args)
 	root.SetIn(a.In())
 	root.SetOut(a.Out())
@@ -72,7 +84,23 @@ func (a *App) Run(root *cobra.Command, args []string) int {
 	// What cobra refuses before a command starts is wrong use.
 	started := false
 	a.prepare(root, &started)
+	wrongWord := false // beside --help, which cobra takes for a wish
+	help, flagError := root.HelpFunc(), root.FlagErrorFunc()
+	root.SetHelpFunc(func(c *cobra.Command, args []string) {
+		if wrongWord = c.HasSubCommands() && c.Flags().NArg() > 0; !wrongWord {
+			help(c, args)
+		}
+	})
+	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
+		if c.HasSubCommands() && (c.Flags().NArg() > 0 || c != root && c.Annotations[group] != "") {
+			return noSuchCommand(c)
+		}
+		return flagError(c, err)
+	})
 	err := root.Execute()
+	if wrongWord && err == nil {
+		err = noSuchCommand(root)
+	}
 	if err == nil || errors.Is(err, ErrDryRun) {
 		return 0
 	}
@@ -112,11 +140,8 @@ const ran = "gqlkit-commands/ran"
 // prints the help and exits with 0.
 func (a *App) prepare(c *cobra.Command, started *bool) {
 	checkHidden(c)
-	c.Flags().VisitAll(func(f *pflag.Flag) { // the help shows the default the program set
-		if v := f.Value.String(); !f.Changed && v != "[]" {
-			f.DefValue = v
-		}
-	})
+	c.Flags().VisitAll(takeDefault)
+	c.PersistentFlags().VisitAll(takeDefault)
 	if c.Name() == "help" && c.Run != nil { // cobra's own takes any word
 		root := c.Parent()
 		c.Args = func(_ *cobra.Command, args []string) error {
@@ -126,14 +151,12 @@ func (a *App) prepare(c *cobra.Command, started *bool) {
 			return nil
 		}
 	}
+	if c.HasParent() && c.HasSubCommands() && c.Args == nil {
+		c.Args = cobra.NoArgs
+	}
 	if c.HasParent() && c.HasSubCommands() && !c.Runnable() {
-		c.Args = cobra.ArbitraryArgs
-		c.RunE = func(cmd *cobra.Command, args []string) error {
-			if len(args) > 0 {
-				return Usage("%s has no such command; see %s --help", cmd.CommandPath(), cmd.CommandPath())
-			}
-			return cmd.Help()
-		}
+		c.Annotations = map[string]string{group: "yes"}
+		c.RunE = func(cmd *cobra.Command, _ []string) error { return cmd.Help() }
 	}
 	if run := c.RunE; run != nil {
 		c.RunE = func(cmd *cobra.Command, args []string) error { *started = true; return run(cmd, args) }
@@ -150,6 +173,33 @@ func (a *App) prepare(c *cobra.Command, started *bool) {
 	}
 }
 
+// group marks a command that only holds others.
+const group = "gqlkit-commands/group"
+
+func noSuchCommand(c *cobra.Command) error {
+	return Usage("%s has no such command; see %s --help", c.CommandPath(), c.CommandPath())
+}
+
+// takeDefault makes the value the program gave a flag before the run its
+// default: the help shows it, it is sent, and what is typed replaces it.
+func takeDefault(f *pflag.Flag) {
+	v := f.Value.String()
+	if v == f.DefValue || v == "[]" {
+		return
+	}
+	f.DefValue, f.Changed = v, false
+	f.Usage, _, _ = strings.Cut(f.Usage, "(left out: ")
+	f.Usage = strings.TrimSpace(f.Usage)
+	if f.Annotations == nil {
+		f.Annotations = map[string][]string{}
+	}
+	f.Annotations[programDefault] = []string{v}
+	delete(f.Annotations, cobra.BashCompOneRequiredFlag)
+	if list, ok := f.Value.(interface{ restart() }); ok {
+		list.restart()
+	}
+}
+
 // withoutValue is the error without what was typed as a value: behind a flag
 // that takes none it may be a secret.
 func withoutValue(err error) string {
@@ -157,6 +207,8 @@ func withoutValue(err error) string {
 	var unknown *pflag.NotExistError
 	var syntax *pflag.InvalidSyntaxError
 	switch {
+	case errors.As(err, &value) && value.GetFlag().Value.Type() == "bool":
+		return "--" + value.GetFlag().Name + ": write true or false"
 	case errors.As(err, &value):
 		return "--" + value.GetFlag().Name + ": " + strings.ReplaceAll(value.Unwrap().Error(), strconv.Quote(value.GetValue()), "the value")
 	case errors.As(err, &unknown) && unknown.GetSpecifiedShortnames() != "":

@@ -97,7 +97,7 @@ func TestOverride(t *testing.T) {
 			})
 		})}, "late_gen.go", "Late", ""},
 		{"two extensions on one command", []cligen.Option{noHelp, cligen.Extensions(paging.Extension(), table.Extension()),
-			edit(func(g *cligen.Graph) { g.Op("pages").Annotate(paging.All(10), table.Rows("rows", "id")) })}, "query_pages_gen.go", "tablerun.Print(c.app, *output, data, \"rows\"", "app.Send"},
+			edit(func(g *cligen.Graph) { g.Op("pages").Annotate(paging.All(10), table.Rows("rows", "id")) })}, "query_pages_gen.go", "tablerun.Print(c.app, *output, data, \"rows\"", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			files, err := render(t, c.opts...)

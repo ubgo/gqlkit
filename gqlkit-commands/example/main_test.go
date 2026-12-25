@@ -47,7 +47,7 @@ func TestCore(t *testing.T) {
 		{"projects get", 2, "", `required flag`, "-"},
 		{"projects get --id 1", 0, "null\n", "", "map[id:1]"},
 		{"projects create --input-json @" + file + " --dry-up=false", 0, `{"id":"1"}` + "\n", "", "map[dryUp:false input:map[name:from a file]]"},
-		{"projects create --input-json {secret", 2, "", `"--input-json is not valid JSON"`, "-"},
+		{"projects create --input-json {secret", 2, "", `"--input-json is not valid JSON: look at character 2 of 7"`, "-"},
 		{"projects create --input-json @/no/file", 2, "", `"code":"usage"`, "-"},
 		{"settings set --project-id p --settings-json [1] --matrix-json [[1,2]] --ratio 0.5", 0, `{"a":1}` + "\n", "", "map[matrix:[[1 2]] projectId:p ratio:0.5 settings:[1]]"},
 		{"projects delete --id 1", 5, "", `{"code":"not_found","message":"No such project.","exit":5}` + "\n", "map[id:1]"},

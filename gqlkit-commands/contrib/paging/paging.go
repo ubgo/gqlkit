@@ -26,6 +26,9 @@ type Paged struct {
 	Size int
 	// Arg is the argument with offset and limit; the extension finds it.
 	Arg *cligen.Arg
+	// Default is what the server takes when Arg is left out, as JSON; the
+	// extension finds it.
+	Default string
 }
 
 // AnnotationName is "Paged".
@@ -44,7 +47,7 @@ func (extension) Templates() []*templater.Template {
 	return []*templater.Template{templater.MustParse(cligen.NewTemplate("paging").ParseFS(files, "paging.tmpl"))}
 }
 
-func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(find)} }
+func (extension) Checks() []func(*cligen.Graph) error { return []func(*cligen.Graph) error{find} }
 
 // find finds the argument of every paged operation, and refuses one that is
 // not paged in this style: --all would stop after a page, or never.
@@ -60,12 +63,19 @@ func find(g *cligen.Graph) error {
 		for _, a := range op.Args {
 			for _, def := range g.Schema.Types {
 				if (a.Type == def.Name || a.Type == def.Name+"!") && def.Fields.ForName("offset") != nil && def.Fields.ForName("limit") != nil {
+					if p.Arg != nil {
+						return fmt.Errorf("paging: %s has two arguments with offset and limit, %s and %s", op.Name, p.Arg.Name, a.Name)
+					}
 					p.Arg = a
 				}
 			}
 		}
 		if p.Arg == nil {
 			return fmt.Errorf("paging: %s has no input argument with offset and limit", op.Name)
+		}
+		var err error
+		if p.Default, err = p.Arg.LeftOut(); err != nil {
+			return err
 		}
 		if t, err := op.FieldType("rows"); err != nil || t.Elem == nil {
 			return fmt.Errorf("paging: the query of %s asks for no list called rows", op.Name)

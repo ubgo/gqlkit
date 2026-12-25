@@ -80,9 +80,9 @@ func (extension) Templates() []*templater.Template {
 	return []*templater.Template{templater.MustParse(cligen.NewTemplate("fill").ParseFS(files, "fill.tmpl"))}
 }
 
-func (x extension) Hooks() []cligen.Hook {
-	return append(slices.Clone(x.hooks), cligen.Edit(collect))
-}
+func (x extension) Hooks() []cligen.Hook { return x.hooks }
+
+func (extension) Checks() []func(*cligen.Graph) error { return []func(*cligen.Graph) error{collect} }
 
 // Method is one method of the generated interface.
 type Method struct{ Name, GoType, For string }

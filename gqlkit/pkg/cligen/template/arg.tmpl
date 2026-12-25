@@ -19,7 +19,7 @@
 {{- end }}
 
 {{/* Puts the flag's value into request.Variables, when it was given. */}}
-{{ define "arg/value" }}if flags.Changed({{ go .Flag }}) {
+{{ define "arg/value" }}if {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Given(flags, {{ go .Flag }}) {
 		{{- if .IsJSON }}
 		value, err := c.app.ReadJSON({{ go .Flag }}, *{{ .GoName }})
 		if err != nil {

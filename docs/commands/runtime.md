@@ -59,7 +59,7 @@ An error is one JSON line on stderr, and nothing on stdout:
 | `interrupted` | Ctrl-C at a hidden prompt: exit 130 |
 | `confirmation_required`, `declined` | [confirm](contrib.md#confirm) |
 
-An exit code is 1 to 255; the program panics when it starts with any other in `ExitCodes`.
+An exit code is 1 to 255; the program panics when it starts with any other in `ExitCodes`, and with 2 for any code but `usage` and `confirmation_required`.
 
 `App.ExitCodes` may give any of them another exit code, except `declined`, which is always 1. An answer that has both data and errors is an error.
 
@@ -93,13 +93,14 @@ commands.DryRunFlag(open.Flags()) // optional: Send then knows --dry-run
 root.AddCommand(open)
 ```
 
-- `app.Send` sends one request and returns the answer of its root field.
+- `app.Send` sends one request and returns the answer of its root field. With `--dry-run` it prints the request and returns `commands.ErrDryRun`: pass that on, wrapped or not, and the command ends with exit 0. The same request is printed once, so a second try does not print it again.
+- Masks and questions belong to the generated command. A command of your own that sends the same query gets the answer as the server gave it.
 - `app.Query(cmd, document, variables, &out)` sends a query of your own, on a dry run too, and decodes the whole `data` into `out`.
 - `app.Print(v)` prints anything as the generated commands print.
 - `commands.Usage("give a name")` is an error with exit 2; `commands.Exit(4, "refused", "...")` one with a code of your own. An `Exit` with an empty message ends the program without a word, for a command that ran another program.
 - `commands.Add(root, "projects open", open)` puts the command into a generated group; its `Use` starts with the last word. Two commands of one name in a group make the program panic when it starts.
 
-A generated command is reached with `root.Find([]string{"projects", "list"})`, to give it an alias or another default.
+A generated command is reached with `root.Find([]string{"projects", "list"})`, to give it an alias or another default: `list.Flags().Lookup("limit").Value.Set("50")` before `Run`. The help shows the default, it is sent, and what a person types replaces it.
 
 ## Tests
 

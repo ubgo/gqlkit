@@ -51,7 +51,7 @@ func (extension) Templates() []*templater.Template {
 	return []*templater.Template{templater.MustParse(cligen.NewTemplate("table").ParseFS(files, "table.tmpl"))}
 }
 
-func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(check)} }
+func (extension) Checks() []func(*cligen.Graph) error { return []func(*cligen.Graph) error{check} }
 
 // check gives every column its title, and refuses a table without columns, and a column the query does not ask
 // for: it would be empty on every row.

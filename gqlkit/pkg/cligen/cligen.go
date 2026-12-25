@@ -17,10 +17,12 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"go/token"
 	"maps"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/schemagql"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/templater"
@@ -68,12 +70,14 @@ func Edit(edit func(*Graph) error) Hook {
 	}
 }
 
-// Extension is a feature in a package of its own: templates, hooks and
-// options that belong together. Embed DefaultExtension and define what the
+// Extension is a feature in a package of its own: templates, hooks, checks and
+// options that belong together. Checks run when every hook has run and every
+// query is known, so the order of extensions does not matter to them. Embed DefaultExtension and define what the
 // feature needs.
 type Extension interface {
 	Templates() []*templater.Template
 	Hooks() []Hook
+	Checks() []func(*Graph) error
 	Options() []Option
 }
 
@@ -86,6 +90,9 @@ func (DefaultExtension) Templates() []*templater.Template { return nil }
 // Hooks returns none.
 func (DefaultExtension) Hooks() []Hook { return nil }
 
+// Checks returns none.
+func (DefaultExtension) Checks() []func(*Graph) error { return nil }
+
 // Options returns none.
 func (DefaultExtension) Options() []Option { return nil }
 
@@ -94,6 +101,7 @@ type generator struct {
 	extHooks   []Hook                // the extensions', run after the project's
 	templates  []*templater.Template // the project's
 	extensions []*templater.Template // the extensions'
+	checks     []func(*Graph) error
 	queries    []string
 }
 
@@ -121,6 +129,7 @@ func Extensions(extensions ...Extension) Option {
 			}
 			g.extensions = append(g.extensions, x.Templates()...)
 			g.extHooks = append(g.extHooks, x.Hooks()...)
+			g.checks = append(g.checks, x.Checks()...)
 			for _, opt := range x.Options() {
 				if err := opt(g); err != nil {
 					return err
@@ -212,6 +221,10 @@ func Stale(cfg Config, opts ...Option) ([]string, error) {
 	return append(changed, gone...), err
 }
 
+// suffix ends the name of every file this generator writes: gqlkit's others
+// have the same first line, and their files are not this one's to remove.
+const suffix = "_gen.go"
+
 // compare names the files that are not in the folder as they should be, and
 // the generated ones in it that no longer should.
 func compare(dir string, files Files) (changed, gone []string, err error) {
@@ -223,7 +236,7 @@ func compare(dir string, files Files) (changed, gone []string, err error) {
 	have, err := filepath.Glob(filepath.Join(dir, "*.go"))
 	for _, path := range have {
 		src, err := os.ReadFile(path)
-		if name := filepath.Base(path); err == nil && files[name] == nil && bytes.HasPrefix(src, []byte(writer.BannerLine)) {
+		if name := filepath.Base(path); err == nil && strings.HasSuffix(name, suffix) && files[name] == nil && bytes.HasPrefix(src, []byte(writer.BannerLine)) {
 			gone = append(gone, name)
 		}
 	}
@@ -247,6 +260,9 @@ func Render(cfg Config, opts ...Option) (files Files, err error) {
 	if cfg.Package == "" {
 		abs, _ := filepath.Abs(cfg.Output) // an error is that of a folder that is gone
 		cfg.Package = filepath.Base(abs)
+	}
+	if !token.IsIdentifier(cfg.Package) {
+		return nil, fmt.Errorf("cligen: %q is no name for a Go package: set Package in the Config, or give the folder %s another name", cfg.Package, cfg.Output)
 	}
 	g := &generator{}
 	for _, opt := range opts {

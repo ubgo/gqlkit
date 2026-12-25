@@ -22,7 +22,10 @@ import (
 var files embed.FS
 
 // FromStdin is the annotation of an argument; make one with Stdin.
-type FromStdin struct{}
+type FromStdin struct {
+	// Name is what the prompt calls the secret; the extension sets it.
+	Name string
+}
 
 // AnnotationName is "SecretStdin".
 func (FromStdin) AnnotationName() string { return "SecretStdin" }
@@ -49,7 +52,7 @@ func (extension) Templates() []*templater.Template {
 	return []*templater.Template{templater.MustParse(cligen.NewTemplate("secret").ParseFS(files, "secret.tmpl"))}
 }
 
-func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(check)} }
+func (extension) Checks() []func(*cligen.Graph) error { return []func(*cligen.Graph) error{check} }
 
 // check refuses what would leak: a field the query does not ask for by that
 // path, and an argument that is no text.
@@ -60,13 +63,18 @@ func check(g *cligen.Graph) error {
 				return fmt.Errorf("secret: %s has no fields to mask", op.Name)
 			}
 			for _, path := range m.Paths {
-				if _, err := op.FieldType(path); err != nil {
+				if err := op.Mask(path); err != nil {
 					return fmt.Errorf("secret: %w", err)
 				}
 			}
 		}
 		for _, a := range op.Args {
-			if _, ok := a.Annotations["SecretStdin"]; ok && (a.GoType != "string" || len(a.Enum) > 0) {
+			if _, ok := a.Annotations["SecretStdin"]; !ok {
+				continue
+			}
+			a.Annotations["SecretStdin"] = FromStdin{Name: a.Flag}
+			a.Flag, a.Hidden = a.Flag+"-stdin", true
+			if a.GoType != "string" || len(a.Enum) > 0 {
 				return fmt.Errorf("secret: %s of %s is a %s; only a text can come from stdin", a.Name, op.Name, a.Type)
 			}
 		}

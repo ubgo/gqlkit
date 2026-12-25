@@ -21,40 +21,35 @@ func (c *cli) moveProjectMutation() *cobra.Command {
 		Short: "Move a project to another workspace.",
 	}
 	flags := cmd.Flags()
-
 	argID := flags.String("id", "", "")
 	_ = cmd.MarkFlagRequired("id")
 	argTo := flags.String("to", "", "")
 	argDrop := flags.Bool("drop", false, "")
 	commands.DryRunFlag(flags)
 	yes := flags.BoolP("yes", "y", false, "answer yes to the question")
-
+	c.app.Guard(cmd, commands.Guard{
+		Document: MoveProjectMutation, Answer: "moveProject",
+		Ask: confirmrun.Question(c.app, cmd, "Move {id} to {to} and drop the copy?", func() bool { return *yes || !(*argDrop) }),
+	})
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: MoveProjectMutation, Answer: "moveProject", Variables: map[string]any{}}
-
-		if flags.Changed("id") {
+		if commands.Given(flags, "id") {
 			request.Variables["id"] = *argID
 		}
-		if flags.Changed("to") {
+		if commands.Given(flags, "to") {
 			request.Variables["to"] = *argTo
 		}
-		if flags.Changed("drop") {
+		if commands.Given(flags, "drop") {
 			request.Variables["drop"] = *argDrop
 		}
-
-		if (*argDrop) && !*yes {
-			if err := confirmrun.Ask(c.app, cmd, "Move {id} to {to} and drop the copy?", request.Shown()); err != nil {
-				return err
-			}
+		if err := c.app.Ask(cmd, request); err != nil {
+			return err
 		}
-
 		data, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-
 		return c.app.Print(data)
-
 	}
 	return cmd
 }

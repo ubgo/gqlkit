@@ -154,9 +154,9 @@ func TestRound2Generated(t *testing.T) {
 		file string
 		want []string
 	}{
-		{"16 the project's after the question", []cligen.Option{allExtensions, everything, own}, "mutation_sink_gen.go", []string{`println("before")`, "confirmrun.Ask", `println("after the yes")`, "c.app.Send"}},
-		{"35 wrong use before anything is asked", []cligen.Option{allExtensions, everything, own}, "mutation_sink_gen.go", []string{"ReadJSONFlag", "secretrun.Read", "confirmrun.Ask"}},
-		{"35 paging too", []cligen.Option{allExtensions, everything, own}, "query_fleet_gen.go", []string{"ReadJSONFlag", "pagingrun.Check", "confirmrun.Ask", "pagingrun.Send"}},
+		{"16 the project's after the question", []cligen.Option{allExtensions, everything, own}, "mutation_sink_gen.go", []string{`println("before")`, "c.app.Ask(", `println("after the yes")`, "c.app.Send"}},
+		{"35 wrong use before anything is asked", []cligen.Option{allExtensions, everything, own}, "mutation_sink_gen.go", []string{"ReadJSONFlag", "secretrun.Read", "c.app.Ask("}},
+		{"35 paging too", []cligen.Option{allExtensions, everything, own}, "query_fleet_gen.go", []string{"ReadJSONFlag", "c.app.Ask(", "c.app.Send("}},
 		{"22 With wins over Every", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("ping").Arg("port").Annotate(fill.With("Mine")) }), cligen.Extensions(fill.Extension(fill.Every("port", "Port")))}, "query_ping_gen.go", []string{"c.fill.Mine(cmd)"}},
 		{"22 and Every fills the rest", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("ping").Arg("port").Annotate(fill.With("Mine")) }), cligen.Extensions(fill.Extension(fill.Every("port", "Port")))}, "mutation_sink_gen.go", []string{"c.fill.Port(cmd)"}},
 		{"17 marked by the block", []cligen.Option{blocks(`{{ define "arg/flag/sink.id" }}

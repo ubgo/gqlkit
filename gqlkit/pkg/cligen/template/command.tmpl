@@ -36,7 +36,7 @@ func (c *cli) {{ camel .GoName }}() *{{ $cobra }}.Command {
 {{ end }}
 
 {{/* What the command does: fill request, send it, print the answer. */}}
-{{ define "command/run" }}request := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Request{Document: {{ .GoName }}, Answer: {{ go .AnswerKey }}, Variables: map[string]any{}}
+{{ define "command/run" }}request := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Request{Document: {{ .GoName }}, Answer: {{ go .AnswerKey }}, Variables: map[string]any{} {{- with .Hidden }}, Hidden: {{ go . }}{{ end }}}
 	{{ render "command/check" . }}
 	{{- range .Args }}
 	{{ render "arg/value" . }}
@@ -54,8 +54,22 @@ func (c *cli) {{ camel .GoName }}() *{{ $cobra }}.Command {
 {{/* Runs first: refuses wrong use before anything is read or asked. */}}
 {{ define "command/check" }}{{ end }}
 
-{{/* Runs last before the request is sent: questions, and what waits for yes. */}}
-{{ define "command/ask" }}{{ end }}
+{{/* Runs last before the request is sent: the question, and what waits for yes. */}}
+{{ define "command/ask" }}{{ with needsGuard . }}if err := c.app.Ask(cmd, request); err != nil {
+		return err
+	}{{ end }}{{ end }}
+
+{{/* What extensions promise of the command. It follows command/flags, and no
+block of a project's replaces it: the runtime keeps it in App.Send. */}}
+{{ define "guard" }}{{ if needsGuard . }}c.app.Guard(cmd, {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Guard{
+		Document: {{ .GoName }}, Answer: {{ go .AnswerKey }},
+		{{- with .Hidden }}
+		Hidden: {{ go . }},{{ end }}
+		{{- with .Masked }}
+		Mask: {{ go . }},{{ end }}
+		{{- render "command/guard" . }}
+	}){{ end }}{{ end }}
+{{ define "command/guard" }}{{ end }}
 
 {{/* Runs when request is complete and nothing is sent yet. */}}
 {{ define "command/before" }}{{ end }}

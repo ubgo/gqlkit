@@ -54,7 +54,7 @@ func main() {
 }
 ```
 
-**3. Run it** from the module's folder: `go run ./gen`. It writes the package `cmdlist`: a file per command, and `root_gen.go` with `AddTo`. The generated Go is type-checked first; when it does not compile, or anything else is wrong, nothing is written: the folder keeps its old files.
+**3. Run it** from the module's folder: `go run ./gen`. It writes the package `cmdlist`, named after the folder (set `Package` in the Config when the folder's name is no name for a Go package): a file per command, and `root_gen.go` with `AddTo`. The generated Go is type-checked first; when it does not compile, or anything else is wrong, nothing is written: the folder keeps its old files.
 
 **4. Write your program**, `main.go`. The client and the root command are yours:
 
@@ -120,10 +120,10 @@ $ acme projects create --input-json @project.json --dry-run
 | GraphQL type | Flag |
 |---|---|
 | `String`, `ID`, `Time`, any scalar gqlkit does not know | text |
-| `Int`, `Float` | a decimal number: `10`, `-0.5`, `1e3`; `010`, `0x10`, `.5`, `+5` and `NaN` are refused, and so is a number too large, or too small, to be sent as typed |
+| `Int`, `Float` | a decimal number: `10`; for a `Float` also `-0.5` and `1e3`; `010`, `0x10`, `.5`, `+5` and `NaN` are refused, and so is a number too large, too small or with too many digits to be sent as typed |
 | `Boolean` | `--archived`, or `--archived=false` (with the `=`) |
 | an enum | one of its values, upper or lower case (as the schema writes it, where two differ only in that) |
-| a list of these | `--ids a,b` or `--ids a --ids b`; a value with a comma in it goes in double quotes: `--ids '"a,b",c'`. Values on several lines are refused: put commas between them (`--ids "$(paste -sd, ids.txt)"`) |
+| a list of these | `--ids a,b` or `--ids a --ids b`; a value with a comma in it goes in double quotes: `--ids '"a,b",c'`. An empty value (`--ids ''`) is refused: write `--ids '""'` for an empty text. A list flag cannot send an empty list. Values on several lines are refused: put commas between them (`--ids "$(paste -sd, ids.txt)"`) |
 | an input object, a list of them, a list of lists, the scalar `JSON` | `--<name>-json`: JSON text, or `@file` (`@/dev/stdin` reads stdin; one flag a run can) |
 
 An argument that is `!` and has no default is required.

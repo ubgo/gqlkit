@@ -114,8 +114,8 @@ func (o *Operation) checkQuery() error {
 // write over a file the project did write.
 func checkFiles(dir string, files Files) error {
 	for name, src := range files {
-		if filepath.Base(name) != name || filepath.Ext(name) != ".go" {
-			return fmt.Errorf("%s: only Go files, in no folder of their own, can be generated", name)
+		if filepath.Base(name) != name || !strings.HasSuffix(name, suffix) {
+			return fmt.Errorf("%s: only Go files called *%s, in no folder of their own, can be generated", name, suffix)
 		}
 		if !bytes.HasPrefix(src, []byte(writer.GeneratedHeader[:len(writer.BannerLine)+1])) {
 			return fmt.Errorf("%s: the first line must stay %q: it tells the next run that the file is generated", name, writer.BannerLine)
@@ -154,7 +154,7 @@ func checkGo(dir, pkg string, files Files) error {
 		if takes, err := build.Default.MatchFile(dir, filepath.Base(path)); err != nil || !takes {
 			continue // for another system, or a build tag
 		}
-		if strings.HasSuffix(path, "_test.go") || bytes.HasPrefix(src, []byte(writer.BannerLine)) {
+		if strings.HasSuffix(path, "_test.go") || strings.HasSuffix(path, suffix) && bytes.HasPrefix(src, []byte(writer.BannerLine)) {
 			continue
 		}
 		f, err := parser.ParseFile(fset, path, src, parser.SkipObjectResolution)
@@ -241,10 +241,10 @@ func (o *Operation) checkGiven(name string, src []byte, mustMark func(*Arg) bool
 		if !ok {
 			return true
 		}
-		if sel, ok := call.Fun.(*ast.SelectorExpr); ok && len(call.Args) == 1 {
-			if lit, ok := call.Args[0].(*ast.BasicLit); ok {
+		if sel, ok := call.Fun.(*ast.SelectorExpr); ok && len(call.Args) > 0 {
+			if lit, ok := call.Args[len(call.Args)-1].(*ast.BasicLit); ok {
 				s, _ := strconv.Unquote(lit.Value)
-				asked[s] = asked[s] || sel.Sel.Name == "Changed"
+				asked[s] = asked[s] || sel.Sel.Name == "Changed" || sel.Sel.Name == "Given"
 				marked[s] = marked[s] || sel.Sel.Name == "MarkFlagRequired"
 			}
 		}
@@ -311,7 +311,7 @@ func declaredFlags(call *ast.CallExpr) []string {
 		x, ok := e.(*ast.Ident)
 		return ok && x.Name == "flags"
 	}
-	reads := slices.ContainsFunc([]string{"Changed", "Lookup", "Set", "Get", "Mark"}, func(p string) bool { return strings.HasPrefix(sel.Sel.Name, p) })
+	reads := slices.ContainsFunc([]string{"Changed", "Given", "Lookup", "Set", "Get", "Mark"}, func(p string) bool { return strings.HasPrefix(sel.Sel.Name, p) })
 	if reads || !isFlags(sel.X) && (len(call.Args) == 0 || !isFlags(call.Args[0])) {
 		return nil
 	}

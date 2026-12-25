@@ -56,7 +56,7 @@ g.Op("setVariable").Arg("value").Annotate(secret.Stdin())
 g.Op("variables").Annotate(secret.Fields("value", "history.value"))
 ```
 
-`secret.Stdin` replaces the flag `--value` with `--value-stdin`, so a value is never on the command line. The command reads all of stdin (without the last line end), or asks with a hidden prompt when stdin is a terminal. A required secret is asked for on a terminal without the flag too. Ctrl-C and Ctrl-D end the prompt, and the terminal shows again what is typed. `--dry-run` shows it as `****`. Only a text argument can be one.
+`secret.Stdin` replaces the flag `--value` with `--value-stdin`, so a value is never on the command line. The command reads all of stdin (without the last line end), or asks with a hidden prompt when stdin is a terminal. A required secret is asked for on a terminal without the flag too. Any other control key than those that edit the line is refused, since it would become part of the secret unseen. Ctrl-C and Ctrl-D end the prompt, and the terminal shows again what is typed. `--dry-run` shows it as `****`. Only a text argument can be one.
 
 An empty secret is refused, so a failed program before the pipe does not replace a value with nothing. Stdin holds one value a run: two secrets of one command can both be typed on a terminal, but not both be piped.
 
@@ -64,7 +64,7 @@ An empty secret is refused, so a failed program before the pipe does not replace
 $ printf %s "$VALUE" | acme variables set --key TOKEN --value-stdin
 ```
 
-`secret.Fields` prints fields of the answer as `****`, always. Name all of an operation's fields in one call. A path goes through lists (`history.value` is the value of every entry); `null` stays `null`. A path the query does not ask for is an error, so a misspelt one cannot leak. Where the answer has another shape than the path, what stands in its place is hidden as well. The fields of a masked answer are printed in alphabetical order.
+`secret.Fields` prints fields of the answer as `****`, always. Name all of an operation's fields in one call. A path goes through lists (`history.value` is the value of every entry); `null` stays `null`. A path names the fields as the schema or as the query's aliases do, and every place where the query asks for that field is masked. A path the query does not ask for is an error, so a misspelt one cannot leak. Where the answer has another shape than the path, what stands in its place is hidden as well. The fields of a masked answer are printed in alphabetical order.
 
 ## table
 
@@ -139,4 +139,4 @@ $ acme projects list --all --list-json '{"search":"shop"}'
 {"page":{"limit":200,"offset":200,"total":214},"rows":[{"id":"p1"}, ...]}
 ```
 
-`page` is the last page's. An `offset` or `limit` beside `--all` is refused. An operation with another style of paging is an error when generating. When the server gives no `total`, `--all` is an error too, not a short list; so is a `total` below the rows that came, or one that falls while the pages are read. A list that grows meanwhile is read to its new end. Where the argument is required, `--all` stands in for it.
+`page` is the last page's. An `offset` or `limit` beside `--all` is refused. What else is in the argument stays, whoever put it there: the person, a block of yours, or the default of the schema, whose own `offset` and `limit` give way. An operation with another style of paging is an error when generating. When the server gives no `total`, `--all` is an error too, not a short list; so is a `total` below the rows that came, or one that falls while the pages are read. A list that grows meanwhile is read to its new end. Where the argument is required, `--all` stands in for it.

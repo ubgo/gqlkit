@@ -51,7 +51,7 @@ func (extension) Templates() []*templater.Template {
 	return []*templater.Template{templater.MustParse(cligen.NewTemplate("confirm").ParseFS(files, "confirm.tmpl"))}
 }
 
-func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(check)} }
+func (extension) Checks() []func(*cligen.Graph) error { return []func(*cligen.Graph) error{check} }
 
 var placeholder = regexp.MustCompile(`\{(\w+)\}`)
 

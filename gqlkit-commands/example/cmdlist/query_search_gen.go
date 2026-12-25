@@ -22,25 +22,19 @@ func (c *cli) searchQuery() *cobra.Command {
 		Short: "Run the query search",
 	}
 	flags := cmd.Flags()
-
 	argText := flags.String("text", "", "")
 	_ = cmd.MarkFlagRequired("text")
 	commands.DryRunFlag(flags)
-
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: SearchQuery, Answer: "search", Variables: map[string]any{}}
-
-		if flags.Changed("text") {
+		if commands.Given(flags, "text") {
 			request.Variables["text"] = *argText
 		}
-
 		data, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-
 		return c.app.Print(data)
-
 	}
 	return cmd
 }

@@ -1,10 +1,7 @@
-// Package secretrun reads and masks the secrets of a command with
-// contrib/secret.
+// Package secretrun reads the secrets of a command with contrib/secret.
 package secretrun
 
 import (
-	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -42,43 +39,6 @@ func notEmpty(flag, secret string, err error) (string, error) {
 		err = commands.Usage("the %s given is empty: nothing was sent", flag)
 	}
 	return secret, err
-}
-
-// Mask replaces what is at the paths of a JSON answer with ****; null stays
-// null. The order of the fields becomes alphabetical.
-func Mask(data json.RawMessage, paths ...string) (json.RawMessage, error) {
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.UseNumber()
-	var v any
-	if err := dec.Decode(&v); err != nil {
-		return nil, err
-	}
-	for _, path := range paths {
-		v = mask(v, strings.Split(path, "."))
-	}
-	return commands.JSON(v)
-}
-
-// mask hides what is at the path. Where the answer has another shape, the
-// secret may be what stands in its place, so that is hidden too.
-func mask(v any, path []string) any {
-	switch t := v.(type) {
-	case nil:
-		return nil
-	case []any:
-		for i, e := range t {
-			t[i] = mask(e, path)
-		}
-		return t
-	case map[string]any:
-		if len(path) > 0 {
-			if e, ok := t[path[0]]; ok {
-				t[path[0]] = mask(e, path[1:])
-			}
-			return t
-		}
-	}
-	return commands.Mask
 }
 
 // typed reads one line that a person types, without showing it. However it
@@ -134,6 +94,8 @@ func readLine(in io.Reader, enter byte) (string, error) {
 			line = line[:len(line)-size]
 		case raw && key[0] == 21: // Ctrl-U
 			line = nil
+		case raw && key[0] < ' ' && key[0] != '\t': // it would become part of the secret, unseen
+			return "", commands.Usage("a control key was typed into the hidden text: nothing was sent, type it again")
 		default:
 			line = append(line, key[0])
 		}

@@ -19,7 +19,7 @@ func TestConfirm(t *testing.T) {
 	}{
 		{"yes", "y\n", true, []string{"projects", "delete", "--id", "p1"}, 0, 1, "Delete project p1? [y/N] "},
 		{"no", "\n", true, []string{"projects", "delete", "--id", "p1"}, 1, 0, "Delete project p1? [y/N] {\"code\":\"declined\",\"message\":\"not confirmed: nothing was sent\",\"exit\":1}\n"},
-		{"end of input", "", true, []string{"projects", "delete", "--id", "p1"}, 1, 0, "Delete project p1? [y/N] {\"code\":\"declined\",\"message\":\"not confirmed: nothing was sent\",\"exit\":1}\n"},
+		{"end of input", "", true, []string{"projects", "delete", "--id", "p1"}, 1, 0, "Delete project p1? [y/N] \n{\"code\":\"declined\",\"message\":\"not confirmed: nothing was sent\",\"exit\":1}\n"},
 		{"-y", "", false, []string{"projects", "delete", "--id", "p1", "-y"}, 0, 1, ""},
 		{"no terminal", "y\n", false, []string{"projects", "delete", "--id", "p1"}, 2, 0, "{\"code\":\"confirmation_required\",\"message\":\"acme projects delete asks before it runs, and there is no terminal to ask on: pass -y\",\"exit\":2}\n"},
 		{"dry run", "", false, []string{"projects", "delete", "--id", "p1", "--dry-run"}, 0, 0, ""},

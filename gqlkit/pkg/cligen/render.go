@@ -3,8 +3,10 @@ package cligen
 import (
 	"bytes"
 	"embed"
+	"errors"
 	"fmt"
 	"go/format"
+	"go/scanner"
 	"go/token"
 	"go/types"
 	"maps"
@@ -40,6 +42,7 @@ type renderer struct {
 	imports   map[string]string
 	ran       map[string]bool // the "+" and default blocks rendered for the file, "<node> <block>"
 	active    []string        // the blocks being rendered now, "<node> <block>"
+	used      map[string]bool // every block rendered in this generation
 }
 
 func (r *renderer) funcs() template.FuncMap {
@@ -47,7 +50,16 @@ func (r *renderer) funcs() template.FuncMap {
 		"import": r.importPath,
 		"render": r.render,
 		"blocks": r.blocks,
-		"go":     goLiteral,
+		// whether the runtime has something to keep for the command
+		"needsGuard": func(op *Operation) bool {
+			for a := range op.Annotations {
+				if r.templates.Lookup("command/guard+"+a) != nil {
+					return true
+				}
+			}
+			return len(op.Hidden()) > 0
+		},
+		"go": goLiteral,
 		// gqlkit's names for the words of a schema: hivePage is HivePage.
 		"pascalCase": util.ToPascalCase,
 		"camelCase":  util.ToCamelCase,
@@ -145,10 +157,16 @@ func (r *renderer) render(block string, node any) (string, error) {
 	if len(run) == 0 {
 		run = []string{block}
 	}
-	var out strings.Builder
+	if r.project[block] && strings.HasPrefix(block, "command/") && run[0] != block && !r.project[run[0]] {
+		return "", fmt.Errorf("%s: your block %q is for every command, and an extension has %q for this one: define %q to say what happens", name, block, run[0], own)
+	}
+	if block == "command/flags" {
+		mine = append(mine, "guard")
+	}
+	var parts []string
 	for _, b := range slices.Concat(run, added, mine) {
 		here := name + " " + b
-		r.ran[here] = true
+		r.ran[here], r.used[b] = true, true
 		if slices.Contains(r.active, here) {
 			return "", fmt.Errorf("%s: the block %q renders itself: the one it replaces is gone, so write out what you need of it", name, b)
 		}
@@ -158,9 +176,25 @@ func (r *renderer) render(block string, node any) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		out.WriteString(text)
+		if text = strings.TrimSpace(text); text != "" || !lines(block) {
+			parts = append(parts, text)
+		}
 	}
-	return out.String(), nil
+	if len(parts) == 0 || !lines(block) {
+		return strings.Join(parts, "\n"), nil
+	}
+	return ownLine + strings.Join(parts, ownLine) + ownLine, nil
+}
+
+// ownLine stands for one line break between the texts of two blocks, however
+// they begin and end: a comment at the end of one is not to swallow the next.
+const ownLine = "\x00"
+
+var aroundOwnLine = regexp.MustCompile(`\s*\x00[\s\x00]*`)
+
+// lines reports whether a block is made of lines of Go inside a function.
+func lines(block string) bool {
+	return strings.HasPrefix(block, "command/") || strings.HasPrefix(block, "arg/") || strings.HasPrefix(block, "cli/setup")
 }
 
 func (r *renderer) execute(block string, node any) (string, error) {
@@ -188,9 +222,17 @@ func (r *renderer) file(files Files, name, block string, g *Graph, node any) err
 		fmt.Fprintf(&b, "%q\n", p)
 	}
 	b.WriteString(")\n\n" + body)
-	src, err := format.Source([]byte(strings.Replace(b.String(), "import (\n)\n\n", "", 1)))
+	text := aroundOwnLine.ReplaceAllString(strings.Replace(b.String(), "import (\n)\n\n", "", 1), "\n")
+	src, err := format.Source([]byte(text))
 	if err != nil {
-		return fmt.Errorf("%s: block %q renders no valid Go: %w", name, block, err)
+		var list scanner.ErrorList
+		if errors.As(err, &list) {
+			block += "\", in the line \"" + strings.TrimSpace(strings.Split(text, "\n")[list[0].Pos.Line-1])
+		}
+		return fmt.Errorf("%s: block \"%s\", renders no valid Go: %w", name, block, err)
+	}
+	if files[name] != nil {
+		return fmt.Errorf("the block %q makes %s, which is there already: give it another name", block, name)
 	}
 	files[name] = src
 	return nil
@@ -228,8 +270,8 @@ func (g *generator) load() (*renderer, error) {
 			if r.project[b.Name()] {
 				return nil, fmt.Errorf("two of your templates define the block %q", b.Name())
 			}
-			if base, _ := r.part(b.Name()); extension[b.Name()] && base == "" {
-				return nil, fmt.Errorf("an extension has a block %q of its own: give yours another name", b.Name())
+			if extension[b.Name()] || b.Name() == "guard" || strings.HasPrefix(b.Name(), "command/guard") && !strings.Contains(b.Name(), "+") {
+				return nil, fmt.Errorf("the block %q is an extension's: yours can stand beside it, for one operation (\"<block>/<operation>\") or with an annotation of your own", b.Name())
 			}
 			r.project[b.Name()] = true
 			if parse.IsEmptyTree(b.Root) {
@@ -257,21 +299,26 @@ func (g *generator) render(graph *Graph) (Files, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := graph.check(); err != nil {
+	if err := graph.checkNodes(); err != nil {
 		return nil, err
 	}
-	if err := r.checkBlocks(graph); err != nil {
-		return nil, err
-	}
-	files := Files{}
+	r.ran, r.used = map[string]bool{}, map[string]bool{}
 	for _, op := range graph.Operations {
-		r.ran = map[string]bool{}
 		if op.Query, err = r.render("query", op); err != nil {
 			return nil, err
 		}
 		if err := op.checkQuery(); err != nil {
 			return nil, err
 		}
+	}
+	for _, check := range append(g.checks, (*Graph).check, r.checkBlocks) {
+		if err := check(graph); err != nil {
+			return nil, err
+		}
+	}
+	files := Files{}
+	for _, op := range graph.Operations {
+		r.ran = map[string]bool{}
 		name := op.Kind + "_" + util.ToSnakeCase(op.Name) + "_gen.go"
 		if err := r.file(files, name, "command", graph, op); err != nil {
 			return nil, err
@@ -293,6 +340,11 @@ func (g *generator) render(graph *Graph) (Files, error) {
 			return nil, err
 		}
 	}
+	for name := range r.project {
+		if base, rest := r.part(name); rest != "" && base != "" && !r.used[name] {
+			return nil, fmt.Errorf("nothing renders the block %q: nothing has the annotation, or a block of yours replaces the one it would be in", name)
+		}
+	}
 	return files, nil
 }
 
@@ -303,11 +355,14 @@ func (r *renderer) checkRan(op *Operation) error {
 	lost := func(node string, annotations Annotations, isArg bool) error {
 		for _, t := range r.templates.Templates() {
 			block, name, ok := strings.Cut(t.Name(), "+")
-			if ok && annotations[name] != nil && strings.HasPrefix(block, "arg/") == isArg && !r.ran[node+" "+t.Name()] {
+			if ok && block != "query" && annotations[name] != nil && strings.HasPrefix(block, "arg/") == isArg && !r.ran[node+" "+t.Name()] {
 				return fmt.Errorf("%s: a block of yours leaves out %q: put {{ render %q . }} into it, or take the annotation %s away", node, t.Name(), block, name)
 			}
 		}
 		return nil
+	}
+	if len(op.Hidden()) > 0 && !r.ran[op.Name+" guard"] {
+		return fmt.Errorf("%s: a block of yours leaves out command/flags, and an argument is a secret: put {{ render \"command/flags\" . }} into it", op.Name)
 	}
 	if err := lost(op.Name, op.Annotations, false); err != nil {
 		return err
@@ -338,11 +393,10 @@ func (r *renderer) checkBlocks(g *Graph) error {
 		}
 	}
 	// Two kinds of node: operations, and arguments (true).
-	nodes, annotated := map[bool]map[string]int{false: {}, true: {}}, map[bool]map[string]bool{false: {}, true: {}}
+	nodes := map[bool]map[string]int{false: {}, true: {}}
 	add := func(isArg bool, node string, annotations Annotations) error {
 		nodes[isArg][node]++
 		for name := range annotations {
-			annotated[isArg][name] = true
 			if !reads(texts, name, isArg) {
 				return fmt.Errorf("%s has the annotation %s, and no template reads it there: add its extension, or annotate what it is for (an operation, or an argument)", node, name)
 			}
@@ -369,11 +423,10 @@ func (r *renderer) checkBlocks(g *Graph) error {
 		}
 		isArg := strings.HasPrefix(base, "arg/")
 		switch on := nodes[isArg][rest]; {
-		case name[len(base)] != '/' && !annotated[isArg][rest]:
-			return fmt.Errorf("the block %q is for an annotation that nothing has", name)
-		case name[len(base)] == '/' && on == 0:
+		case name[len(base)] != '/': // by annotation: that it was rendered is seen at the end
+		case on == 0:
 			return fmt.Errorf("the block %q is for %q, which the graph does not have", name, rest)
-		case name[len(base)] == '/' && on > 1:
+		case on > 1:
 			return fmt.Errorf("the block %q is for a query and a mutation: annotate the one you mean and name the block %q", name, base+"@<Annotation>")
 		}
 	}
@@ -392,21 +445,23 @@ func (r *renderer) part(name string) (base, rest string) {
 			base, rest = d, name[len(d)+1:]
 		}
 	}
+	if base == "root" { // there is one
+		return "", ""
+	}
 	return base, rest
 }
 
-// reads reports whether a template reads an annotation on this kind of node:
-// a block named for it, or one that has its name in the text.
+// reads reports whether a template reads an annotation on this kind of node.
+// Blocks named for it say for which kind it is; without any, its name in the
+// text of a block will do.
 func reads(texts map[string]string, annotation string, isArg bool) bool {
 	inText := regexp.MustCompile(`\.` + regexp.QuoteMeta(annotation) + `\b|"` + regexp.QuoteMeta(annotation) + `"`)
+	kinds, mentioned := map[bool]bool{}, false
 	for block, text := range texts {
 		if strings.HasSuffix(block, "@"+annotation) || strings.HasSuffix(block, "+"+annotation) {
-			if strings.HasPrefix(block, "arg/") == isArg {
-				return true
-			}
-		} else if inText.MatchString(text) {
-			return true
+			kinds[strings.HasPrefix(block, "arg/")] = true
 		}
+		mentioned = mentioned || inText.MatchString(text)
 	}
-	return false
+	return kinds[isArg] || len(kinds) == 0 && mentioned
 }

@@ -9,6 +9,7 @@
 package commands
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -45,6 +46,8 @@ type App struct {
 	IsTerminal func(stream any) bool
 
 	stdinFor string // the flag that read stdin in this run
+	printed  string // the request a dry run printed last
+	guards   map[*cobra.Command]*Guard
 }
 
 // In is the App's stdin.
@@ -61,6 +64,10 @@ func (a *App) Terminal(stream any) bool {
 	if a.IsTerminal != nil {
 		return a.IsTerminal(stream)
 	}
+	return isTerminal(stream)
+}
+
+func isTerminal(stream any) bool {
 	f, ok := stream.(*os.File)
 	return ok && term.IsTerminal(int(f.Fd()))
 }
@@ -104,20 +111,96 @@ func DryRun(cmd *cobra.Command) bool {
 	return err == nil && on
 }
 
-// Send sends a request and returns its answer. With --dry-run it prints the
-// request instead and returns ErrDryRun, which ends the command with exit 0.
+// Guard is what extensions promise of one command. The generated command
+// hands it over when it is made, and Send keeps it: no block of a project's
+// can print what it masks, send what it asks about, or lose a page.
+type Guard struct {
+	// Document and Answer are the command's query and the key of its answer.
+	Document, Answer string
+	// Hidden names the variables that hold a secret.
+	Hidden []string
+	// Mask are the paths in the answer that are shown as ****.
+	Mask []string
+	// Check refuses wrong use, before Ask asks its question, once a run.
+	Check, Ask func(r Request) error
+	// Send sends the request with send, more than once if it has to.
+	Send func(r Request, send func(Request) (json.RawMessage, error)) (json.RawMessage, error)
+
+	asked bool
+}
+
+// Guard sets the guard of a command.
+func (a *App) Guard(cmd *cobra.Command, g Guard) {
+	if a.guards == nil {
+		a.guards = map[*cobra.Command]*Guard{}
+	}
+	a.guards[cmd] = &g
+}
+
+// guarded is the guard of a command, and the request with what it hides.
+func (a *App) guarded(cmd *cobra.Command, r Request) (*Guard, Request) {
+	g := cmp.Or(a.guards[cmd], &Guard{})
+	r.Variables = maps.Collect(maps.All(r.Variables))
+	r.Hidden = slices.Concat(r.Hidden, g.Hidden)
+	return g, r
+}
+
+// Ask refuses wrong use of the command and asks its question, if it has one
+// and did not ask it yet. Send does it too; a generated command does it
+// earlier, so that a block can wait for the answer.
+func (a *App) Ask(cmd *cobra.Command, r Request) error {
+	g, r := a.guarded(cmd, r)
+	if g.Check != nil {
+		if err := g.Check(r); err != nil {
+			return err
+		}
+	}
+	if g.Ask != nil && !g.asked {
+		if err := g.Ask(r); err != nil {
+			return err
+		}
+	}
+	g.asked = true
+	return nil
+}
+
+// Send sends a request and returns its answer, as the command's Guard wants
+// it. With --dry-run it prints the request instead and returns ErrDryRun,
+// which ends the command with exit 0; the same request is printed once.
 func (a *App) Send(cmd *cobra.Command, r Request) (json.RawMessage, error) {
-	if err := checkText(r.Variables); err != nil {
+	if err := a.Ask(cmd, r); err != nil {
+		return nil, err
+	}
+	g, r := a.guarded(cmd, r)
+	if len(g.Mask) > 0 && r.Document != g.Document {
+		return nil, Exit(0, CodeError, "the query was changed when the command ran, and its answer holds a secret: change the query when generating")
+	}
+	send := func(r Request) (json.RawMessage, error) { return a.send(cmd, r) }
+	if g.Send != nil {
+		once := send
+		send = func(r Request) (json.RawMessage, error) { return g.Send(r, once) }
+	}
+	data, err := send(r)
+	if err != nil {
+		return nil, err
+	}
+	return hide(data, g.Mask)
+}
+
+func (a *App) send(cmd *cobra.Command, r Request) (json.RawMessage, error) {
+	if err := checkVariables(r.Variables); err != nil {
 		return nil, err
 	}
 	if DryRun(cmd) {
-		if err := a.write(map[string]any{"document": r.Document, "variables": r.Shown()}); err != nil {
-			return nil, err
+		text, err := JSON(map[string]any{"document": r.Document, "variables": r.Shown()})
+		if err == nil && string(text) != a.printed {
+			a.printed = string(text)
+			err = a.write(text)
 		}
-		return nil, ErrDryRun
+		return nil, cmp.Or(err, ErrDryRun)
 	}
 	var data map[string]json.RawMessage
-	if err := a.Query(cmd, r.Document, r.Variables, &data); err != nil {
+	if err := a.query(cmd, r.Document, r.Variables, &data); err != nil {
 		return nil, err
 	}
 	answer, ok := data[r.Answer]
@@ -129,9 +212,22 @@ func (a *App) Send(cmd *cobra.Command, r Request) (json.RawMessage, error) {
 
 // Query sends a GraphQL text of the project's own, --dry-run or not, and
 // decodes the response's data into out. A fill function looks things up with
-// it.
+// it. The command's own query goes through Send.
 func (a *App) Query(cmd *cobra.Command, document string, variables map[string]any, out any) error {
-	if err := checkText(variables); err != nil {
+	g := a.guards[cmd]
+	if g == nil || document != g.Document {
+		return a.query(cmd, document, variables, out)
+	}
+	answer, err := a.Send(cmd, Request{Document: document, Variables: variables, Answer: g.Answer})
+	if err != nil {
+		return err
+	}
+	data, _ := JSON(map[string]any{g.Answer: answer}) // it was JSON before
+	return json.Unmarshal(data, out)
+}
+
+func (a *App) query(cmd *cobra.Command, document string, variables map[string]any, out any) error {
+	if err := checkVariables(variables); err != nil {
 		return err
 	}
 	client, err := a.Client(cmd)
@@ -154,7 +250,7 @@ func (a *App) Query(cmd *cobra.Command, document string, variables map[string]an
 	case err != nil && resp != nil:
 		return Exit(0, CodeError, "the server's answer is not JSON")
 	case errors.As(err, &address): // it may carry a password or a token
-		return Exit(0, CodeUnavailable, "the server was not reached"+hostOf(address.URL)+": "+strings.ReplaceAll(address.Err.Error(), address.URL, "the address"))
+		return Exit(0, CodeUnavailable, "the server was not reached"+hostOf(address.URL)+": "+strings.ReplaceAll(address.Err.Error(), cmp.Or(address.URL, "\x00"), "it"))
 	case err != nil:
 		return Exit(0, CodeUnavailable, err.Error())
 	case len(resp.Errors) > 0:
@@ -186,7 +282,47 @@ func hostOf(address string) string {
 	if u, err := url.Parse(address); err == nil && u.Host != "" {
 		return " at " + u.Host
 	}
-	return ", its address is not right"
+	return fmt.Sprintf(", its address is %s", map[bool]string{true: "empty", false: "not right"}[strings.TrimSpace(address) == ""])
+}
+
+// hide replaces what is at the paths of a JSON answer with ****; null stays
+// null. The order of the fields becomes alphabetical.
+func hide(data json.RawMessage, paths []string) (json.RawMessage, error) {
+	if len(paths) == 0 {
+		return data, nil
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	var v any
+	if err := dec.Decode(&v); err != nil {
+		return nil, err
+	}
+	for _, path := range paths {
+		v = mask(v, strings.Split(path, "."))
+	}
+	return JSON(v)
+}
+
+// mask hides what is at the path. Where the answer has another shape, the
+// secret may be what stands in its place, so that is hidden too.
+func mask(v any, path []string) any {
+	switch t := v.(type) {
+	case nil:
+		return nil
+	case []any:
+		for i, e := range t {
+			t[i] = mask(e, path)
+		}
+		return t
+	case map[string]any:
+		if len(path) > 0 {
+			if e, ok := t[path[0]]; ok {
+				t[path[0]] = mask(e, path[1:])
+			}
+			return t
+		}
+	}
+	return Mask
 }
 
 // Print writes an answer to stdout as JSON: indented on a terminal, else on

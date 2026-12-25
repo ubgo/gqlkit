@@ -15,6 +15,17 @@ import (
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
 
+// Question is the Ask of a commands.Guard: it asks question unless answered
+// says that there is nothing to ask.
+func Question(app *commands.App, cmd *cobra.Command, question string, answered func() bool) func(commands.Request) error {
+	return func(r commands.Request) error {
+		if answered() {
+			return nil
+		}
+		return Ask(app, cmd, question, r.Shown())
+	}
+}
+
 // Ask asks question on stderr and returns nil on yes. {name} in the question
 // is values[name]. It does not ask with --dry-run, which sends nothing.
 func Ask(app *commands.App, cmd *cobra.Command, question string, values map[string]any) error {
@@ -26,7 +37,9 @@ func Ask(app *commands.App, cmd *cobra.Command, question string, values map[stri
 	}
 	_, _ = fmt.Fprint(app.Err(), Fill(question, values)+" [y/N] ")
 	line, err := bufio.NewReader(app.In()).ReadString('\n')
-	if err != nil && !errors.Is(err, io.EOF) {
+	if errors.Is(err, io.EOF) { // Ctrl-D leaves the cursor behind the question
+		_, _ = fmt.Fprintln(app.Err())
+	} else if err != nil {
 		return err
 	}
 	switch strings.ToLower(strings.TrimSpace(line)) {

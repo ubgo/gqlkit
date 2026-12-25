@@ -7,9 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/big"
 	"os"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -75,26 +77,31 @@ func (a *App) ReadJSON(flag, value string) (json.RawMessage, error) {
 		var err error
 		if file == "/dev/stdin" {
 			text, err = a.ReadStdin(flag)
-		} else if text, err = os.ReadFile(file); err != nil {
-			err = Usage("--%s: %v", flag, err)
+		} else if text, err = os.ReadFile(file); err != nil { // what follows the @ may be the JSON itself
+			err = Usage("--%s: the file it names cannot be read: %v", flag, errors.Unwrap(err))
 		}
 		if err != nil {
 			return nil, err
 		}
 	}
-	if !json.Valid(text) {
-		return nil, Usage("--%s is not valid JSON", flag)
+	text = bytes.TrimPrefix(text, []byte("\ufeff"))
+	var wrong *json.SyntaxError
+	if errors.As(json.Unmarshal(text, new(any)), &wrong) {
+		return nil, Usage("--%s is not valid JSON: look at character %d of %d", flag, wrong.Offset, len(text))
 	}
 	return text, nil
 }
 
-// checkText refuses text that is not UTF-8: JSON cannot carry it, and Go would
-// send other characters in its place.
-func checkText(variables map[string]any) error {
+// checkVariables refuses what JSON cannot carry: text that is not UTF-8, which
+// Go would send with other characters in its place, and values of no JSON type.
+func checkVariables(variables map[string]any) error {
 	for name, v := range variables {
 		if !utf8.ValidString(fmt.Sprintf("%s", v)) { // %s writes text and JSON as they are, at any depth
 			return Usage("%s is not UTF-8 text: nothing was sent", name)
 		}
+	}
+	if _, err := JSON(variables); err != nil {
+		return Exit(0, CodeError, "the variables cannot be written as JSON: "+err.Error())
 	}
 	return nil
 }
@@ -120,6 +127,15 @@ type value[T any] struct {
 	text string
 }
 
+// Given reports whether a flag has a value to send: the person typed it, or
+// the program set it as the default before the run.
+func Given(flags *pflag.FlagSet, name string) bool {
+	f := flags.Lookup(name)
+	return f != nil && (f.Changed || f.Annotations[programDefault] != nil)
+}
+
+const programDefault = "gqlkit-commands/default"
+
 func (v *value[T]) Set(s string) (err error) { v.text = s; v.to, err = parse[T](s); return err }
 func (v *value[T]) String() string           { return v.text }
 func (v *value[T]) Type() string             { return fmt.Sprintf("%T", v.to) }
@@ -127,17 +143,19 @@ func (v *value[T]) Type() string             { return fmt.Sprintf("%T", v.to) }
 type values[T any] struct {
 	to    []T
 	texts []string
+	fresh bool // what is in it is the default, which gives way to what is typed
 }
 
+func (v *values[T]) restart()       { v.fresh = true }
 func (v *values[T]) String() string { return "[" + strings.Join(v.texts, ",") + "]" }
 func (v *values[T]) Type() string   { var one T; return fmt.Sprintf("%TSlice", one) }
 
 func (v *values[T]) Set(s string) error {
-	if v.to == nil {
-		v.to = []T{}
-	}
 	if s == "" {
-		return nil
+		return errors.New(`an empty value: leave the flag out, or write "" with the quotes for an empty text`)
+	}
+	if v.fresh {
+		v.to, v.texts, v.fresh = nil, nil, false
 	}
 	if strings.Contains(s+"\n", "\r\n") { // the csv reader would change it
 		return errors.New("a value ends in a carriage return: take it out")
@@ -179,6 +197,13 @@ func parse[T any](s string) (v T, err error) {
 		}
 		if err != nil || s == "null" {
 			return v, errors.New("write a number as 12, -0.5 or 1e3")
+		}
+		if f := reflect.ValueOf(v); !f.IsZero() {
+			typed, _ := new(big.Rat).SetString(s)
+			sent, _ := new(big.Rat).SetString(strconv.FormatFloat(f.Float(), 'g', -1, f.Type().Bits()))
+			if typed.Cmp(sent) != 0 {
+				return v, errors.New("the number has more digits than can be sent")
+			}
 		}
 	case err != nil || s == "null":
 		return v, fmt.Errorf("write a whole number that %T can hold, as 12 or -3", v)

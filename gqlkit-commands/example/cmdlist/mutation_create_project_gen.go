@@ -22,33 +22,27 @@ func (c *cli) createProjectMutation() *cobra.Command {
 		Short: "Create a project.",
 	}
 	flags := cmd.Flags()
-
 	argInput := flags.String("input-json", "", "The new project. (JSON, or @file)")
 	_ = cmd.MarkFlagRequired("input-json")
 	argDryUp := flags.Bool("dry-up", false, "")
 	commands.DryRunFlag(flags)
-
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: CreateProjectMutation, Answer: "createProject", Variables: map[string]any{}}
-
-		if flags.Changed("input-json") {
+		if commands.Given(flags, "input-json") {
 			value, err := c.app.ReadJSON("input-json", *argInput)
 			if err != nil {
 				return err
 			}
 			request.Variables["input"] = value
 		}
-		if flags.Changed("dry-up") {
+		if commands.Given(flags, "dry-up") {
 			request.Variables["dryUp"] = *argDryUp
 		}
-
 		data, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-
 		return c.app.Print(data)
-
 	}
 	return cmd
 }

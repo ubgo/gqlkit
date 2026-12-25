@@ -21,38 +21,38 @@ func (c *cli) setVariableMutation() *cobra.Command {
 		Short: "Set a variable; without a value only its note changes.",
 	}
 	flags := cmd.Flags()
-
 	argKey := flags.String("key", "", "")
 	_ = cmd.MarkFlagRequired("key")
 	argValue := flags.Bool("value-stdin", false, "The new value (read from stdin, or asked for on a terminal)")
 	argNote := flags.String("note", "", "")
 	commands.DryRunFlag(flags)
-
+	c.app.Guard(cmd, commands.Guard{
+		Document: SetVariableMutation, Answer: "setVariable",
+		Hidden: []string{"value"},
+	})
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		request := commands.Request{Document: SetVariableMutation, Answer: "setVariable", Variables: map[string]any{}}
-
-		if flags.Changed("key") {
+		request := commands.Request{Document: SetVariableMutation, Answer: "setVariable", Variables: map[string]any{}, Hidden: []string{"value"}}
+		if commands.Given(flags, "key") {
 			request.Variables["key"] = *argKey
 		}
-		if *argValue {
-			value, err := secretrun.Read(c.app, "value", *argValue)
+		if flags.Changed("value-stdin") && *argValue {
+			value, err := secretrun.Read(c.app, "value", flags.Changed("value-stdin") && *argValue)
 			if err != nil {
 				return err
 			}
 			request.Variables["value"] = value
 		}
-		request.Hidden = append(request.Hidden, "value")
-		if flags.Changed("note") {
+		if commands.Given(flags, "note") {
 			request.Variables["note"] = *argNote
 		}
-
+		if err := c.app.Ask(cmd, request); err != nil {
+			return err
+		}
 		data, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-
 		return c.app.Print(data)
-
 	}
 	return cmd
 }
