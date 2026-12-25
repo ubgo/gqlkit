@@ -1,6 +1,8 @@
 package commands_test
 
 import (
+	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -167,5 +169,118 @@ func TestBlindProgram(t *testing.T) {
 	failing := &cobra.Command{Use: "x", RunE: func(*cobra.Command, []string) error { return commands.Exit(256, "a", "") }}
 	if code := (&commands.App{}).Run(failing, nil); code != 1 {
 		t.Errorf("Exit(256) ends with %d", code)
+	}
+}
+
+// The high findings of the second blind test, 2026-12-25 (R2-<number>).
+
+const fleetSDL = `
+type Boat { id: ID! key: String }
+type Query { ping: String! boats(since: String): [Boat!]! }
+type Mutation { setKey(id: ID!, key: String!): Boolean! }`
+
+func TestBlind2Refused(t *testing.T) {
+	const run = `request := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Request{Document: {{ .GoName }}, Answer: {{ go .AnswerKey }}}
+		data, err := c.app.Send(cmd, request)
+		if err != nil { return err }
+		return c.app.Print(data)`
+	mask := edit(func(g *cligen.Graph) { g.Op("boats").Args = nil; g.Op("boats").Annotate(secret.Fields("key")) })
+	for _, c := range []struct {
+		name string
+		opts []cligen.Option
+		want string
+	}{
+		{"2 a flag declared under another name", []cligen.Option{blocks(`{{ define "arg/flag/boats.since" }}
+			argSince := flags.String("from-date", "", "only since then"){{ end }}`)}, "--since"},
+		{"2 the docs' two examples together", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("setKey").Arg("id").Flag = "boat" }), blocks(`{{ define "arg/flag/setKey.id" }}
+			argID := flags.StringP("id", "i", "", "the id"){{ end }}`)}, "--boat"},
+		{"4b a run of its own for one command", []cligen.Option{allExtensions, mask, blocks(`{{ define "command/run/boats" }}` + run + `{{ end }}`)}, "command/answer+SecretFields"},
+		{"4b a run of its own for all", []cligen.Option{allExtensions, mask, edit(func(g *cligen.Graph) { g.Operations = g.Operations[1:2] }), blocks(`{{ define "command/run" }}` + run + `{{ end }}`)}, "command/answer+SecretFields"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if _, err := renderSDL(t, fleetSDL, c.opts...); err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("%v", err)
+			}
+		})
+	}
+}
+
+func TestBlind2Generated(t *testing.T) {
+	for _, c := range []struct {
+		name       string
+		opts       []cligen.Option
+		file       string
+		want, gone string
+	}{
+		{"2 a flag declared under its name", []cligen.Option{blocks(`{{ define "arg/flag/boats.since" }}
+			argSince := flags.StringP({{ go .Flag }}, "s", "", "only since then"){{ end }}`)}, "query_boats_gen.go", `flags.StringP("since", "s"`, ""},
+		{"4a a value of its own stays hidden", []cligen.Option{allExtensions, edit(func(g *cligen.Graph) { g.Op("setKey").Arg("key").Annotate(secret.Stdin()) }),
+			blocks(`{{ define "arg/value/setKey.key" }}if *argKey { request.Variables["key"] = "x" }{{ end }}`)}, "mutation_set_key_gen.go", `request.Hidden = append(request.Hidden, "key")`, "secretrun.Read"},
+		{"11 an empty block takes --json away", []cligen.Option{allExtensions, blocks(`{{ define "cli/setup/table" }}{{ end }}`)}, "root_gen.go", "AddTo", "JSONFlag"},
+		{"11 a block with only a comment", []cligen.Option{allExtensions, edit(func(g *cligen.Graph) { g.Op("setKey").Annotate(confirm.Ask("Set?")) }),
+			blocks(`{{ define "command/flags+Confirm" }} {{/* none */}} {{ end }}{{ define "command/before+Confirm" }}
+			{{ end }}`)}, "mutation_set_key_gen.go", "c.app.Send", "Ask"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			files, err := renderSDL(t, fleetSDL, c.opts...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := string(files[c.file]); !strings.Contains(got, c.want) || c.gone != "" && strings.Contains(got, c.gone) {
+				t.Errorf("%s", got)
+			}
+		})
+	}
+}
+
+// TestBlind2OwnFile (6): a file written by hand is never overwritten.
+func TestBlind2OwnFile(t *testing.T) {
+	dir, err := os.MkdirTemp(".", "owntest")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	const mine = "package fleet\n\nfunc Mine() string { return \"by hand\" }\n"
+	own, schema := filepath.Join(dir, "fleet_gen.go"), filepath.Join(dir, "s.graphql")
+	if errors.Join(os.WriteFile(own, []byte(mine), 0o600), os.WriteFile(schema, []byte(fleetSDL), 0o600)) != nil {
+		t.Fatal("no files")
+	}
+	err = cligen.Generate(cligen.Config{Schema: []string{schema}, Output: dir, Package: "fleet"}, blocks(`{{ define "file/fleet" }}var Fleet = 1{{ end }}`))
+	if have, _ := os.ReadFile(own); err == nil || !strings.Contains(err.Error(), "fleet_gen.go") || string(have) != mine {
+		t.Errorf("%v\n%s", err, have)
+	}
+}
+
+// TestBlind2RootFlag (3): the root's --user may come after AddTo; it is still
+// not the command's.
+func TestBlind2RootFlag(t *testing.T) {
+	program := func(after func(root *cobra.Command)) func() {
+		return func() {
+			root := &cobra.Command{Use: "x"}
+			cmd := &cobra.Command{Use: "sink", RunE: func(*cobra.Command, []string) error { return nil }}
+			cmd.Flags().String("user", "", "")
+			commands.Add(root, "boats sink", cmd)
+			after(root)
+			app := &commands.App{}
+			app.Run(root, []string{"boats", "sink"})
+			app.Run(root, []string{"boats", "sink"})
+		}
+	}
+	if !panics(program(func(root *cobra.Command) { root.PersistentFlags().String("user", "", "") })) {
+		t.Error("the two flags are confused")
+	}
+	if panics(program(func(root *cobra.Command) { root.PersistentFlags().String("host", "", "") })) {
+		t.Error("a flag of another name is refused")
+	}
+}
+
+// TestBlind2EmptyMessage (7): only Exit is silent.
+func TestBlind2EmptyMessage(t *testing.T) {
+	var errOut strings.Builder
+	root := &cobra.Command{Use: "x", RunE: func(*cobra.Command, []string) error { return errors.New("") }}
+	code := (&commands.App{Stderr: &errOut}).Run(root, []string{})
+	var line commands.Error
+	if err := json.Unmarshal([]byte(errOut.String()), &line); err != nil || code != 1 || line.Message == "" {
+		t.Errorf("exit %d %q", code, errOut.String())
 	}
 }

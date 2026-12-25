@@ -31,7 +31,7 @@ func Ask(app *commands.App, cmd *cobra.Command, question string, values map[stri
 	case "y", "yes":
 		return nil
 	}
-	return commands.Exit(1, "declined", "not confirmed: nothing was sent")
+	return commands.Exit(1, commands.CodeDeclined, "not confirmed: nothing was sent")
 }
 
 // Fill puts values into a question. A value with control characters, which

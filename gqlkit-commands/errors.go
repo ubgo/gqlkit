@@ -19,6 +19,9 @@ const (
 	CodeUnavailable = "unavailable"
 	// CodeConfirm is a question nobody could be asked (contrib/confirm): exit 2.
 	CodeConfirm = "confirmation_required"
+	// CodeDeclined is a question answered with no (contrib/confirm): exit 1,
+	// always.
+	CodeDeclined = "declined"
 )
 
 // Error is a failure of a command. Run writes it to stderr as one JSON line.
@@ -74,6 +77,7 @@ func (a *App) Run(root *cobra.Command, args []string) int {
 	started := false
 	var watch func(c *cobra.Command)
 	watch = func(c *cobra.Command) {
+		checkHidden(c)
 		if run := c.RunE; run != nil {
 			c.RunE = func(cmd *cobra.Command, args []string) error { started = true; return run(cmd, args) }
 		}
@@ -89,6 +93,9 @@ func (a *App) Run(root *cobra.Command, args []string) int {
 	var e *Error
 	if !errors.As(err, &e) {
 		e = &Error{Code: CodeError, Message: err.Error()}
+		if e.Message == "" {
+			e.Message = "an error without a message"
+		}
 		if !started {
 			e.Code = CodeUsage
 			// cobra repeats the word, which may be a secret pasted by mistake.

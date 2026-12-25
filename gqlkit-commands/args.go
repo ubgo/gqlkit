@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"reflect"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/spf13/pflag"
 )
@@ -73,6 +75,42 @@ func (a *App) ReadJSON(flag, value string) (json.RawMessage, error) {
 	return text, nil
 }
 
+// checkText refuses text that is not UTF-8: JSON cannot carry it, and Go would
+// send other characters in its place.
+func checkText(variables map[string]any) error {
+	for name, v := range variables {
+		if !isText(reflect.ValueOf(v)) {
+			return Usage("%s is not UTF-8 text: nothing was sent", name)
+		}
+	}
+	return nil
+}
+
+func isText(v reflect.Value) bool {
+	switch v.Kind() {
+	case reflect.String:
+		return utf8.ValidString(v.String())
+	case reflect.Interface, reflect.Pointer:
+		return v.IsNil() || isText(v.Elem())
+	case reflect.Map:
+		for _, k := range v.MapKeys() {
+			if !isText(k) || !isText(v.MapIndex(k)) {
+				return false
+			}
+		}
+	case reflect.Slice:
+		if raw, ok := v.Interface().(json.RawMessage); ok {
+			return utf8.Valid(raw)
+		}
+		for i := range v.Len() {
+			if !isText(v.Index(i)) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // Value adds a flag for a number. It takes a number as JSON writes it: pflag
 // would read 010 as 8, and take NaN, which no request can hold.
 func Value[T any](flags *pflag.FlagSet, name, help string) *T {
@@ -112,6 +150,9 @@ func (v *values[T]) Set(s string) error {
 	}
 	if s == "" {
 		return nil
+	}
+	if strings.Contains(s+"\n", "\r\n") { // the csv reader would change it
+		return errors.New("a value ends in a carriage return: take it out")
 	}
 	lines, err := csv.NewReader(strings.NewReader(s)).ReadAll()
 	if err != nil {

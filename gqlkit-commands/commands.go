@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -121,6 +122,9 @@ func DryRun(cmd *cobra.Command) bool {
 // Send sends a request and returns its answer. With --dry-run it prints the
 // request instead and returns ErrDryRun, which ends the command with exit 0.
 func (a *App) Send(cmd *cobra.Command, r Request) (json.RawMessage, error) {
+	if err := checkText(r.Variables); err != nil {
+		return nil, err
+	}
 	if DryRun(cmd) {
 		if err := a.write(map[string]any{"document": r.Document, "variables": r.Shown()}); err != nil {
 			return nil, err
@@ -142,6 +146,9 @@ func (a *App) Send(cmd *cobra.Command, r Request) (json.RawMessage, error) {
 // decodes the response's data into out. A fill function looks things up with
 // it.
 func (a *App) Query(cmd *cobra.Command, document string, variables map[string]any, out any) error {
+	if err := checkText(variables); err != nil {
+		return err
+	}
 	client, err := a.Client(cmd)
 	if err != nil {
 		return err
@@ -168,7 +175,16 @@ func (a *App) Query(cmd *cobra.Command, document string, variables map[string]an
 		if code == "" {
 			code = CodeError
 		}
-		return Exit(0, code, first.Message)
+		if first.Message == "" {
+			first.Message = "the server answered with an error and no message"
+		}
+		// A server's own "usage" is no wrong use of the command: 2 says that
+		// nothing was sent.
+		exit := 0
+		if slices.Contains([]string{CodeUsage, CodeConfirm, CodeDeclined, CodeUnavailable}, code) {
+			exit = 1
+		}
+		return Exit(exit, code, first.Message)
 	}
 	if err := json.Unmarshal(resp.Data, out); err != nil {
 		return Exit(0, CodeError, "the server's answer has another shape than asked for: "+err.Error())
@@ -217,10 +233,29 @@ func Add(root *cobra.Command, path string, cmd *cobra.Command) {
 		}
 		parent = group
 	}
+	parent.AddCommand(cmd)
+	if cmd.Annotations == nil {
+		cmd.Annotations = map[string]string{}
+	}
+	cmd.Annotations[added] = path
+	checkHidden(cmd)
+}
+
+// added marks a command that Add put in its place.
+const added = "gqlkit-commands"
+
+// checkHidden panics when a flag of the command hides one that a command
+// above it gives to all: Add looks, and Run again, since the program may have
+// declared more by then.
+func checkHidden(cmd *cobra.Command) {
+	if cmd.Annotations[added] == "" {
+		return
+	}
 	cmd.Flags().VisitAll(func(f *pflag.Flag) {
-		if root.PersistentFlags().Lookup(f.Name) != nil {
-			panic(fmt.Sprintf("commands: %q and the root command both have the flag --%s: set another Flag on the argument in a hook", path, f.Name))
+		for up := cmd.Parent(); up != nil; up = up.Parent() {
+			if other := up.PersistentFlags().Lookup(f.Name); other != nil && other != f {
+				panic(fmt.Sprintf("commands: %q and the command %q above it both have the flag --%s: set another Flag on the argument in a hook", cmd.Annotations[added], up.Name(), f.Name))
+			}
 		}
 	})
-	parent.AddCommand(cmd)
 }

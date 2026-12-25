@@ -115,7 +115,7 @@ $ acme projects create --input-json @project.json --dry-run
 
 **Names.** A mutation starts with its verb: `deleteProject` is `projects delete`. A query for a list is `projects list`; one for an object is `projects get`. A query for one plain value is a `get` too (`openCount` is `open-counts get`). A mutation of one word (`login`), and a query of one word without arguments that answers no list (`ping`), keep their name. A hook sets any other name. Two commands with one name are an error.
 
-**Flags.** The argument's name in kebab case. A flag you do not give is not sent.
+**Flags.** The argument's name in kebab case. A flag you do not give is not sent. Text has to be UTF-8, since JSON cannot carry anything else: other bytes are refused.
 
 | GraphQL type | Flag |
 |---|---|

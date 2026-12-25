@@ -112,7 +112,7 @@ templates := templater.MustParse(cligen.NewTemplate("acme").ParseGlob("gen/templ
 
 {{/* Only the argument id of deleteProject. */}}
 {{ define "arg/flag/deleteProject.id" }}
-	argID := flags.StringP("id", "i", "", "the project's id")
+	argID := flags.StringP({{ go .Flag }}, "i", "", "the project's id")
 {{ end }}
 ```
 
@@ -129,7 +129,7 @@ templates := templater.MustParse(cligen.NewTemplate("acme").ParseGlob("gen/templ
 | `command/answer` | `*Operation` | nothing. May change `data` |
 | `command/print` | `*Operation` | `return c.app.Print(data)` |
 | `query` | `*Operation` | the GraphQL text |
-| `arg/flag` | `*Arg` | declares the flag |
+| `arg/flag` | `*Arg` | declares the flag, under the name in `.Flag`: another name is an error, since `arg/value` asks for that one |
 | `arg/value` | `*Arg` | puts its value into `request.Variables` |
 | `root` | `*Graph` | `root_gen.go`: the type `cli` and `AddTo` |
 | `cli/field/<name>` | `*Graph` | a field `<name> <Type>` of `cli`, and a parameter of `AddTo` |
@@ -147,7 +147,7 @@ The names in the generated code are yours to use: `cmd`, `args`, `flags`, `reque
 
 Blocks with other names are yours: call them with `{{ template "name" . }}`. A block that nothing renders is an error.
 
-Go files you write by hand may live in the output folder too. They are type-checked with the generated ones, and never removed, so a template can call a function that stands beside it.
+Go files you write by hand may live in the output folder too. They are type-checked with the generated ones, never removed and never overwritten (a generated file of the same name is an error), so a template can call a function that stands beside it.
 
 An operation that is named like a part of a block (`run`, `flags`, `use`, `before`, `send`, `answer`, `print`) has no `command/<operation>` override: that name is the block for every command.
 
@@ -173,7 +173,7 @@ A block with the annotation's name applies only where the annotation is: `<block
 {{ end }}
 ```
 
-For one operation, `<block>/<operation>` wins over the block and its `@` form. The `+` blocks still follow it, so a block of yours never takes away an extension's question or mask.
+For one operation, `<block>/<operation>` wins over the block and its `@` form. The `+` blocks still follow it, so a block of yours never takes away an extension's question or mask. A block that renders others, `command/run` or `command`, has to `{{ render "command/answer" . }}` and the rest where an annotation adds to them; leaving one out is an error. To take a part of an extension away on purpose, define it empty: `{{ define "cli/setup/table" }}{{ end }}`.
 
 An operation or argument has one annotation of a name; a second, different one is an error. Where a query and a mutation share their name, `<block>/<operation>` would be both and is refused: annotate the one you mean and use `<block>@<Annotation>`.
 

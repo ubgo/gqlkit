@@ -3,6 +3,7 @@ package pagingrun
 
 import (
 	"encoding/json"
+	"fmt"
 
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
@@ -48,6 +49,9 @@ func Send(app *commands.App, cmd *cobra.Command, r commands.Request, all bool, a
 			return nil, commands.Exit(0, commands.CodeError, "the server did not say how many rows there are in all, so --all cannot know when it has them")
 		}
 		rows = append(rows, page.Rows...)
+		if len(rows) > *page.Page.Total {
+			return nil, commands.Exit(0, commands.CodeError, fmt.Sprintf("the server gave %d rows and says there are %d in all: the list changed while it was read, or the server does not count it", len(rows), *page.Page.Total))
+		}
 		if len(rows) < *page.Page.Total && len(page.Rows) == 0 {
 			return nil, commands.Exit(0, commands.CodeError, "the list changed while it was read: run the command again")
 		}

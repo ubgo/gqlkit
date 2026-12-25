@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/fake"
@@ -51,5 +52,14 @@ func TestStdinHoldsOneSecret(t *testing.T) {
 		if r := s.Run(run, false, c.stdin, c.args...); r.Code != 2 || len(s.Requests) != 0 {
 			t.Errorf("%v with %q: exit %d, sent %v", c.args, c.stdin, r.Code, s.Requests)
 		}
+	}
+}
+
+// TestNotUTF8: JSON cannot carry a secret of other bytes; it is refused, not
+// changed, and not shown.
+func TestNotUTF8(t *testing.T) {
+	s := fake.New(t, map[string]func(map[string]any) string{"changePin": fake.Data(`{"changePin":true}`)})
+	if r := s.Run(run, false, "p\xe4ss", "pins", "change", "--pin-stdin"); r.Code != 2 || len(s.Requests) != 0 || strings.Contains(r.Err, "ss\"") {
+		t.Errorf("exit %d, %d sent: %s", r.Code, len(s.Requests), r.Err)
 	}
 }

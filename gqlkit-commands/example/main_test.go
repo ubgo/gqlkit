@@ -1,12 +1,14 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/fake"
 )
 
@@ -86,6 +88,14 @@ func TestValues(t *testing.T) {
 		{append(list, "--order", "name\ncreated"), "", 2, ""},
 		{append(list, "--ids", "a\n"), "", 0, "map[ids:[a]]"},
 		{append(list, "--ids", "\"a,b\",c"), "", 0, "map[ids:[a,b c]]"},
+		{append(list, "--ids", "\"a\r\nb\""), "", 2, ""},
+		{append(list, "--ids", "a\r"), "", 2, ""},
+		{append(list, "--ids", "\"a\nb\""), "", 0, "map[ids:[a\nb]]"},
+		{append(list, "--ids", "a\xe4"), "", 2, ""},
+		{append(list, "--since", "\xe4"), "", 2, ""},
+		{append(list, "--since", "\ufffd"), "", 0, "map[since:\ufffd]"},
+		{append(list, "--since", "\xe4", "--dry-run"), "", 2, ""},
+		{[]string{"projects", "create", "--input-json", "{\"name\":\"\xe4\"}"}, "", 2, ""},
 		{append(list, "--limit", "010"), "", 2, ""},
 		{append(list, "--limit", "0x10"), "", 2, ""},
 		{append(list, "--limit", "1_0"), "", 2, ""},
@@ -117,5 +127,29 @@ func TestHelpShowsNoEmptyDefault(t *testing.T) {
 	s := fake.New(t, nil)
 	if r := s.Run(run, false, "", "projects", "list", "--help"); r.Code != 0 || strings.Contains(r.Out, "(default") {
 		t.Errorf("exit %d\n%s", r.Code, r.Out)
+	}
+}
+
+// TestServerCodes: exit 2 means that nothing was sent, whatever code the
+// server uses, and an error is never without a line.
+func TestServerCodes(t *testing.T) {
+	for _, c := range []struct{ err, code string }{
+		{`{"message":"m","extensions":{"code":"usage"}}`, "usage"},
+		{`{"message":"m","extensions":{"code":"confirmation_required"}}`, "confirmation_required"},
+		{`{"message":"m","extensions":{"code":"declined"}}`, "declined"},
+		{`{"message":"m","extensions":{"code":"unavailable"}}`, "unavailable"},
+		{`{"message":"","extensions":{"code":"FORBIDDEN"}}`, "FORBIDDEN"},
+		{`{}`, "error"},
+	} {
+		s := fake.New(t, map[string]func(map[string]any) string{"ping": func(map[string]any) string { return `{"errors":[` + c.err + `]}` }})
+		mapped := func(app *commands.App, args []string) int {
+			app.ExitCodes = map[string]int{"usage": 64, "declined": 9, "unavailable": 8}
+			return run(app, args)
+		}
+		r := s.Run(mapped, false, "", "ping")
+		var line commands.Error
+		if err := json.Unmarshal([]byte(r.Err), &line); err != nil || r.Code != 1 || line.Exit != 1 || line.Code != c.code || line.Message == "" {
+			t.Errorf("%s: exit %d %q", c.err, r.Code, r.Err)
+		}
 	}
 }

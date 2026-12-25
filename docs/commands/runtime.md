@@ -24,7 +24,7 @@ app := &commands.App{
 }
 ```
 
-`Client` is asked once per request. The server's address, the sign-in, headers and a timeout (`graphqlclient.WithHTTPClient`) are yours. A persistent flag of the root command (`--host`) is read from `cmd`; a generated command with a flag of the same name makes the program panic when it starts, so the two are never confused.
+`Client` is asked once per request. The server's address, the sign-in, headers and a timeout (`graphqlclient.WithHTTPClient`) are yours. A persistent flag of the root command (`--host`) is read from `cmd`; a generated command with a flag of the same name makes the program panic when it starts, whether the root's flag was declared before `AddTo` or after, so the two are never confused.
 
 ## Output
 
@@ -61,6 +61,8 @@ An error is one JSON line on stderr, and nothing on stdout:
 An exit code is 1 to 255; the program panics when it starts with any other in `ExitCodes`.
 
 `App.ExitCodes` may give any of them another exit code, except `declined`, which is always 1. An answer that has both data and errors is an error.
+
+Exit 2 always means that nothing was sent. A server that uses `usage`, `confirmation_required`, `declined` or `unavailable` as a code of its own gets exit 1, whatever `ExitCodes` says.
 
 ## Commands written by hand
 

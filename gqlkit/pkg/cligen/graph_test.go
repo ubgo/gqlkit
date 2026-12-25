@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/schemagql"
+	"github.com/vektah/gqlparser/v2/validator"
 )
 
 func graphOf(t *testing.T, sdl string) *Graph {
@@ -74,5 +75,27 @@ type Query { f(a: String b: ID! c: Int = 3 d: Float! = 1.5 e: Boolean g: Kind h:
 	}
 	if a := g.Op("f").Arg("j"); a.Flag != "j-json" {
 		t.Errorf("--%s", a.Flag)
+	}
+}
+
+// TestDefaultOfRequired: an argument that is ! with a default may be left
+// out, and the request is still valid.
+func TestDefaultOfRequired(t *testing.T) {
+	g := graphOf(t, `
+enum Kind { A B }
+input In { x: Int }
+type Query { f(days: Int! = 5, kinds: [Kind!]! = [A], in: In! = {x: 1}, plain: Int = 2): Int }`)
+	op := g.Op("f")
+	def, err := op.parse()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := validator.VariableValues(g.Schema, def, map[string]any{}); err != nil {
+		t.Errorf("%v\n%s", err, op.Query)
+	}
+	for _, a := range op.Args {
+		if a.Required {
+			t.Errorf("--%s is required", a.Flag)
+		}
 	}
 }

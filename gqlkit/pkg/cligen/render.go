@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"text/template"
+	"text/template/parse"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/templater"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/util"
@@ -35,6 +36,7 @@ type renderer struct {
 	defaults  map[string]bool // the names of the default blocks
 	project   map[string]bool // the names of the project's blocks
 	imports   map[string]string
+	ran       map[string]bool // the "+" blocks rendered for the file, "<node> <block>"
 }
 
 func (r *renderer) funcs() template.FuncMap {
@@ -133,6 +135,9 @@ func (r *renderer) render(block string, node any) (string, error) {
 		run = []string{block}
 	}
 	var out strings.Builder
+	for _, b := range added {
+		r.ran[name+" "+b] = true
+	}
 	for _, b := range append(run, added...) {
 		text, err := r.execute(b, node)
 		if err != nil {
@@ -200,10 +205,15 @@ func (g *generator) load() (*renderer, error) {
 			}
 		}
 	}
+	// text/template keeps the block it has when the new one is empty.
+	nothing := template.Must(template.New("").Parse(`{{ "" }}`)).Tree
 	for _, t := range g.templates {
 		base.Funcs(t.FuncMap)
 		for _, b := range defined(t) {
 			r.project[b.Name()] = true
+			if parse.IsEmptyTree(b.Root) {
+				b.Tree = nothing
+			}
 			if _, err := base.AddParseTree(b.Name(), b.Tree); err != nil {
 				return nil, err
 			}
@@ -234,13 +244,21 @@ func (g *generator) render(graph *Graph) (Files, error) {
 	}
 	files := Files{}
 	for _, op := range graph.Operations {
+		r.ran = map[string]bool{}
 		if op.Query, err = r.render("query", op); err != nil {
 			return nil, err
 		}
 		if err := op.checkQuery(); err != nil {
 			return nil, err
 		}
-		if err := r.file(files, op.Kind+"_"+util.ToSnakeCase(op.Name)+"_gen.go", "command", graph, op); err != nil {
+		name := op.Kind + "_" + util.ToSnakeCase(op.Name) + "_gen.go"
+		if err := r.file(files, name, "command", graph, op); err != nil {
+			return nil, err
+		}
+		if err := r.checkRan(op); err != nil {
+			return nil, err
+		}
+		if err := op.checkGiven(name, files[name]); err != nil {
 			return nil, err
 		}
 	}
@@ -253,6 +271,30 @@ func (g *generator) render(graph *Graph) (Files, error) {
 		}
 	}
 	return files, nil
+}
+
+// checkRan refuses a command that lost what an annotation adds to it: a
+// command/run of the project's that does not render command/answer would
+// print a secret.
+func (r *renderer) checkRan(op *Operation) error {
+	lost := func(node string, annotations Annotations, isArg bool) error {
+		for _, t := range r.templates.Templates() {
+			block, name, ok := strings.Cut(t.Name(), "+")
+			if ok && annotations[name] != nil && strings.HasPrefix(block, "arg/") == isArg && !r.ran[node+" "+t.Name()] {
+				return fmt.Errorf("%s: a block of yours leaves out %q: put {{ render %q . }} into it, or take the annotation %s away", node, t.Name(), block, name)
+			}
+		}
+		return nil
+	}
+	if err := lost(op.Name, op.Annotations, false); err != nil {
+		return err
+	}
+	for _, a := range op.Args {
+		if err := lost(op.Name+"."+a.Name, a.Annotations, true); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // checkBlocks refuses what would be ignored in silence: an annotation that no

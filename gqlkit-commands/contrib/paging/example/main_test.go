@@ -66,3 +66,14 @@ func TestNoTotal(t *testing.T) {
 		}
 	}
 }
+
+// TestTotalContradictsRows: a total below the rows that came is a server that
+// does not count, or a list that changed: no short list, in either case.
+func TestTotalContradictsRows(t *testing.T) {
+	for _, total := range []string{"0", "-1", "1"} {
+		s := fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[{"id":"1"},{"id":"2"}],"page":{"offset":0,"limit":2,"total":` + total + `}}}`)})
+		if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || r.Out != "" {
+			t.Errorf("total %s: exit %d %q", total, r.Code, r.Out)
+		}
+	}
+}

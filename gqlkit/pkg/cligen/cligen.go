@@ -238,7 +238,7 @@ func Render(cfg Config, opts ...Option) (files Files, err error) {
 	if files, err = gen.Generate(graph); err != nil {
 		return nil, err
 	}
-	if err := checkFiles(files); err != nil {
+	if err := checkFiles(cfg.Output, files); err != nil {
 		return nil, err
 	}
 	if err := checkGo(cfg.Output, cfg.Package, files); err != nil {

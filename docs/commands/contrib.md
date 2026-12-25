@@ -137,4 +137,4 @@ $ acme projects list --all --list-json '{"search":"shop"}'
 {"page":{"limit":200,"offset":200,"total":214},"rows":[{"id":"p1"}, ...]}
 ```
 
-`page` is the last page's. An `offset` or `limit` beside `--all` is refused. An operation with another style of paging is an error when generating. When the server gives no `total`, `--all` is an error too, not a short list.
+`page` is the last page's. An `offset` or `limit` beside `--all` is refused. An operation with another style of paging is an error when generating. When the server gives no `total`, `--all` is an error too, not a short list; so is a `total` below the rows that came.

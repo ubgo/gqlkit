@@ -105,14 +105,18 @@ func (o *Operation) checkQuery() error {
 }
 
 // checkFiles refuses a file a hook made that the next run could not know as
-// its own: it would take it for one the project wrote.
-func checkFiles(files Files) error {
+// its own: it would take it for one the project wrote. And it refuses to
+// write over a file the project did write.
+func checkFiles(dir string, files Files) error {
 	for name, src := range files {
 		if filepath.Base(name) != name || filepath.Ext(name) != ".go" {
 			return fmt.Errorf("%s: only Go files, in no folder of their own, can be generated", name)
 		}
 		if !bytes.HasPrefix(src, []byte(writer.GeneratedHeader[:len(writer.BannerLine)+1])) {
 			return fmt.Errorf("%s: the first line must stay %q: it tells the next run that the file is generated", name, writer.BannerLine)
+		}
+		if have, err := os.ReadFile(filepath.Join(dir, name)); err == nil && !bytes.HasPrefix(have, []byte(writer.BannerLine)) {
+			return fmt.Errorf("%s is written by hand (it has no line %q), and a generated file would replace it: rename yours", filepath.Join(dir, name), writer.BannerLine)
 		}
 	}
 	return nil
@@ -212,11 +216,42 @@ func goImporter(fset *token.FileSet, dir string, files []*ast.File) (types.Impor
 	}), nil
 }
 
+// checkGiven refuses a command that asks whether an argument's flag was given
+// and declares no flag of that name: a block of the project's named it
+// otherwise, and what a person types would never be sent.
+func (o *Operation) checkGiven(name string, src []byte) error {
+	f, err := parser.ParseFile(token.NewFileSet(), name, src, parser.SkipObjectResolution)
+	if err != nil {
+		return err
+	}
+	asked, declared := map[string]bool{}, map[string]bool{}
+	ast.Inspect(f, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Changed" && len(call.Args) == 1 {
+			if lit, ok := call.Args[0].(*ast.BasicLit); ok {
+				s, _ := strconv.Unquote(lit.Value)
+				asked[s] = true
+			}
+		}
+		for _, name := range declaredFlags(call) {
+			declared[strings.TrimPrefix(name, "--")] = true
+		}
+		return true
+	})
+	for _, a := range o.Args {
+		if asked[a.Flag] && !declared[a.Flag] {
+			return fmt.Errorf("%s: the command reads --%s for %s, and no block declares a flag of that name: declare it as {{ go .Flag }}, or set Flag on the argument in a hook", o.Name, a.Flag, a.Name)
+		}
+	}
+	return nil
+}
+
 // checkFlags refuses a command that declares a flag twice: an argument called
 // output beside a table's --output. pflag would panic when the program
-// starts. It reads the calls flags.<Type>("name", ...) and
-// <function>(flags, "name", ...) of the file; a function whose name ends in P
-// takes the short name next, as pflag's do.
+// starts.
 func checkFlags(fset *token.FileSet, f *ast.File) (err error) {
 	for _, decl := range f.Decls {
 		seen := map[string]bool{"--help": true, "-h": true}
@@ -225,34 +260,8 @@ func checkFlags(fset *token.FileSet, f *ast.File) (err error) {
 			if !ok {
 				return true
 			}
-			fun := call.Fun
-			if generic, ok := fun.(*ast.IndexExpr); ok {
-				fun = generic.X
-			}
-			sel, ok := fun.(*ast.SelectorExpr)
-			if !ok {
-				return true
-			}
-			isFlags := func(e ast.Expr) bool { x, ok := e.(*ast.Ident); return ok && x.Name == "flags" }
-			var names []string
-			if (isFlags(sel.X) || len(call.Args) > 0 && isFlags(call.Args[0])) && !slices.Contains([]string{"Changed", "Lookup"}, sel.Sel.Name) {
-				for _, arg := range call.Args {
-					if lit, ok := arg.(*ast.BasicLit); ok && lit.Kind == token.STRING {
-						s, _ := strconv.Unquote(lit.Value)
-						names = append(names, s)
-					}
-				}
-			}
-			switch {
-			case sel.Sel.Name == "DryRunFlag":
-				names = []string{"--dry-run"}
-			case len(names) > 1 && strings.HasSuffix(sel.Sel.Name, "P"):
-				names = []string{"--" + names[0], "-" + names[1]}
-			case len(names) > 0:
-				names = []string{"--" + names[0]}
-			}
-			for _, name := range names {
-				if seen[name] && err == nil && name != "-" {
+			for _, name := range declaredFlags(call) {
+				if seen[name] && err == nil {
 					err = fmt.Errorf("%s: the command has two flags %s: set another Flag on the argument in a hook", fset.Position(call.Pos()).Filename, name)
 				}
 				seen[name] = true
@@ -261,4 +270,48 @@ func checkFlags(fset *token.FileSet, f *ast.File) (err error) {
 		})
 	}
 	return err
+}
+
+// declaredFlags are the flags a call declares, with their dashes. It knows
+// the calls flags.<Type>("name", ...), cmd.Flags().<Type>("name", ...) and
+// <function>(flags, "name", ...); a function whose name ends in P takes the
+// short name next, as pflag's do.
+func declaredFlags(call *ast.CallExpr) []string {
+	fun := call.Fun
+	if generic, ok := fun.(*ast.IndexExpr); ok {
+		fun = generic.X
+	}
+	sel, ok := fun.(*ast.SelectorExpr)
+	if !ok {
+		return nil
+	}
+	if sel.Sel.Name == "DryRunFlag" {
+		return []string{"--dry-run"}
+	}
+	isFlags := func(e ast.Expr) bool {
+		if c, ok := e.(*ast.CallExpr); ok {
+			s, ok := c.Fun.(*ast.SelectorExpr)
+			return ok && s.Sel.Name == "Flags"
+		}
+		x, ok := e.(*ast.Ident)
+		return ok && x.Name == "flags"
+	}
+	reads := sel.Sel.Name == "Changed" || sel.Sel.Name == "Lookup" || sel.Sel.Name == "Set" || strings.HasPrefix(sel.Sel.Name, "Get")
+	if reads || !isFlags(sel.X) && (len(call.Args) == 0 || !isFlags(call.Args[0])) {
+		return nil
+	}
+	var texts []string
+	for _, arg := range call.Args {
+		if lit, ok := arg.(*ast.BasicLit); ok && lit.Kind == token.STRING {
+			s, _ := strconv.Unquote(lit.Value)
+			texts = append(texts, s)
+		}
+	}
+	switch {
+	case len(texts) > 1 && strings.HasSuffix(sel.Sel.Name, "P") && texts[1] != "":
+		return []string{"--" + texts[0], "-" + texts[1]}
+	case len(texts) > 0:
+		return []string{"--" + texts[0]}
+	}
+	return nil
 }

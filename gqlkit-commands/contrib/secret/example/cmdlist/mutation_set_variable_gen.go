@@ -39,8 +39,8 @@ func (c *cli) setVariableMutation() *cobra.Command {
 				return err
 			}
 			request.Variables["value"] = value
-			request.Hidden = append(request.Hidden, "value")
 		}
+		request.Hidden = append(request.Hidden, "value")
 		if flags.Changed("note") {
 			request.Variables["note"] = *argNote
 		}

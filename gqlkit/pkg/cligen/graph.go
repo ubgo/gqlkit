@@ -206,7 +206,11 @@ func (a *Arg) FlagHelp() string {
 func (o *Operation) build(fields string) string {
 	b := builder.NewBaseBuilder(nil, o.Kind, util.ToPascalCase(o.Name), o.Name)
 	for _, a := range o.field.Arguments {
-		b.SetArg(a.Name, nil, a.Type.String())
+		typ := a.Type.String()
+		if a.Type.NonNull && a.DefaultValue != nil { // else the request is invalid without the flag
+			typ += " = " + a.DefaultValue.String()
+		}
+		b.SetArg(a.Name, nil, typ)
 	}
 	if fields != "" {
 		b.GetSelection().AddField(fields)
