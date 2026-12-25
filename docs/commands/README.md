@@ -6,7 +6,7 @@
 SDL ──> Graph ──hooks──> Graph ──templates──> Go files, one per command
 ```
 
-The library has no settings for what a command does. To change something you change the Graph, define a template block of the same name, or add an extension. The result is Go code you can open and read.
+The library has no settings for what a command does. To change something you change the Graph, define a template block of the same name, or add an extension. The result is Go code you can open and read. The defaults and the extensions are tested; [what your own hooks and templates do is yours to test](customise.md#who-answers-for-what).
 
 - [Get started](#get-started)
 - [What you get](#what-you-get)
@@ -113,7 +113,7 @@ $ acme projects create --input-json @project.json --dry-run
 {"document":"mutation CreateProject($input: ProjectInput!) {\n  createProject(input: $input) {\n    id name kind\n  }\n}","variables":{"input":{"name":"Docs"}}}
 ```
 
-**Names.** A mutation starts with its verb: `deleteProject` is `projects delete`. A usual verb at its end counts too: `projectCreate` is `projects create`. A query for a list is `projects list`; one for an object is `projects get`. A query for one plain value is a `get` too (`openCount` is `open-counts get`). A mutation of one word (`login`), and a query of one word without arguments that answers no list (`ping`), keep their name. A hook sets any other name. Two commands with one name are an error.
+**Names.** A mutation starts with its verb: `deleteProject` is `projects delete`. A usual verb at its end counts too: `projectCreate` is `projects create`. A query for a list is `projects list`; one for an object is `projects get`. A query for one plain value is a `get` too (`openCount` is `open-counts get`). A mutation of one word (`login`), and a query of one word without arguments that answers no list (`ping`), keep their name. A hook sets any other name. Two commands with one name are an error, and so is an argument called `help` or `dryRun`, whose flag is taken: a hook sets another `Flag`.
 
 **Flags.** The argument's name in kebab case. A flag you do not give is not sent. Text has to be UTF-8, since JSON cannot carry anything else: other bytes are refused.
 

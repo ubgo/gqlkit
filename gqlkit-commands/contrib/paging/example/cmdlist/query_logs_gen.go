@@ -23,29 +23,24 @@ func (c *cli) logsQuery() *cobra.Command {
 		Short: "The log, whose page has to be given.",
 	}
 	flags := cmd.Flags()
-	argList := flags.String("list-json", "", "(JSON, or @file)")
+	argList := commands.Value[string](flags, "list-json", "(JSON, or @file)")
 	_ = cmd.MarkFlagRequired("list-json")
 	commands.DryRunFlag(flags)
 	all := flags.Bool("all", false, "read every page and print all the rows")
 	_ = flags.SetAnnotation("list-json", cobra.BashCompOneRequiredFlag, []string{"false"}) // not beside --all
-	c.app.Guard(cmd, commands.Guard{
-		Document: LogsQuery, Answer: "logs",
-		Check: pagingrun.Check(all, "list", "list-json", true),
-		Send:  pagingrun.Send(all, "list", "", 2),
-	})
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: LogsQuery, Answer: "logs", Variables: map[string]any{}}
-		if commands.Given(flags, "list-json") {
+		if flags.Changed("list-json") {
 			value, err := c.app.ReadJSON("list-json", *argList)
 			if err != nil {
 				return err
 			}
 			request.Variables["list"] = value
 		}
-		if err := c.app.Ask(cmd, request); err != nil {
+		if err := pagingrun.Check(request, *all, "list", "list-json", true); err != nil {
 			return err
 		}
-		data, err := c.app.Send(cmd, request)
+		data, err := pagingrun.Send(c.app, cmd, request, *all, "list", "", 2)
 		if err != nil {
 			return err
 		}

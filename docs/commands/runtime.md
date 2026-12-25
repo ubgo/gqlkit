@@ -24,7 +24,7 @@ app := &commands.App{
 }
 ```
 
-`Client` is asked once per request. The server's address, the sign-in, headers and a timeout (`graphqlclient.WithHTTPClient`) are yours. A persistent flag of the root command (`--host`) is read from `cmd`; a generated command with a flag of the same name makes the program panic when it starts, whether the root's flag was declared before `AddTo` or after, so the two are never confused.
+`Client` is asked once per request. The server's address, the sign-in, headers and a timeout (`graphqlclient.WithHTTPClient`) are yours. A persistent flag of the root command (`--host`) is read from `cmd`; a generated command with a flag of the same name makes the program panic when it starts, so the two are never confused. Declare the root's flags before `AddTo`.
 
 ## Output
 
@@ -59,19 +59,17 @@ An error is one JSON line on stderr, and nothing on stdout:
 | `interrupted` | Ctrl-C at a hidden prompt: exit 130 |
 | `confirmation_required`, `declined` | [confirm](contrib.md#confirm) |
 
-An exit code is 1 to 255; the program panics when it starts with any other in `ExitCodes`, and with 2 for any code but `usage` and `confirmation_required`.
-
-`App.ExitCodes` may give any of them another exit code, except `declined`, which is always 1. An answer that has both data and errors is an error.
+`App.ExitCodes` may give any of them another exit code, 1 to 255, except `declined`, which is always 1, and an error of your own that names its exit code (`commands.Exit(4, ...)`). Leave 2 to wrong use. An answer that has both data and errors is an error.
 
 An error never repeats a value typed behind a flag: it may be a secret in the wrong place.
 
 A server that answers with a redirect 301, 302 or 303 is an error that names the new address: such a redirect loses the request. 307 and 308 are followed.
 
-Exit 2 always means that nothing was sent. A wrong word is exit 2 below every group, those you made too. A server that uses `usage`, `confirmation_required`, `declined` or `unavailable` as a code of its own gets exit 1, whatever `ExitCodes` says.
+A wrong word is exit 2 below every group, those you made too. A server that uses `usage`, `confirmation_required`, `declined` or `unavailable` as a code of its own gets exit 1, whatever `ExitCodes` says.
 
 ## Commands written by hand
 
-They are plain cobra commands, added to the same root. The generated package has every query as a constant, checked against the schema:
+They are plain cobra commands, added to the same root. The generated package has every query as a constant:
 
 ```go
 open := &cobra.Command{
@@ -93,14 +91,14 @@ commands.DryRunFlag(open.Flags()) // optional: Send then knows --dry-run
 root.AddCommand(open)
 ```
 
-- `app.Send` sends one request and returns the answer of its root field. With `--dry-run` it prints the request and returns `commands.ErrDryRun`: pass that on, wrapped or not, and the command ends with exit 0. The same request is printed once, so a second try does not print it again.
+- `app.Send` sends one request and returns the answer of its root field. With `--dry-run` it prints the request and returns `commands.ErrDryRun`: pass that on, wrapped or not, and the command ends with exit 0.
 - Masks and questions belong to the generated command. A command of your own that sends the same query gets the answer as the server gave it.
 - `app.Query(cmd, document, variables, &out)` sends a query of your own, on a dry run too, and decodes the whole `data` into `out`.
 - `app.Print(v)` prints anything as the generated commands print.
 - `commands.Usage("give a name")` is an error with exit 2; `commands.Exit(4, "refused", "...")` one with a code of your own. An `Exit` with an empty message ends the program without a word, for a command that ran another program.
-- `commands.Add(root, "projects open", open)` puts the command into a generated group; its `Use` starts with the last word. Two commands of one name in a group make the program panic when it starts.
+- `commands.Add(root, "projects open", open)` puts the command into a generated group; its `Use` starts with the last word.
 
-A generated command is reached with `root.Find([]string{"projects", "list"})`, to give it an alias or another default: `list.Flags().Lookup("limit").Value.Set("50")` before `Run`. The help shows the default, it is sent, and what a person types replaces it.
+A generated command is reached with `root.Find([]string{"projects", "list"})`, to give it an alias or [another output](contrib.md#table).
 
 ## Tests
 
@@ -113,4 +111,4 @@ app := &commands.App{Client: client, Stdin: strings.NewReader("y\n"), Stdout: &o
 code := app.Run(root, []string{"projects", "delete", "--id", "p1"})
 ```
 
-A root command holds the flags of its run, so it runs once: build a new root for each run, or `Run` panics. A hidden prompt reads a line from `Stdin` too.
+A root command holds the flags of its run, a `-y` too, so build a new root for each run. A hidden prompt reads a line from `Stdin` too.

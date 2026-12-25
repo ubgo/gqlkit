@@ -68,15 +68,16 @@ func TestNotUTF8(t *testing.T) {
 // another shape than the path expects is masked whole, never printed.
 func TestMaskedShapes(t *testing.T) {
 	for answer, want := range map[string]string{
-		`[{"key":"<b>&","value":"x"}]`: `[{"key":"<b>&","value":"****"}]`,
-		`"hush"`:                       `"****"`,
-		`["hush",null]`:                `["****",null]`,
-		`[{"history":"hush"}]`:         `[{"history":"****"}]`,
-		`[{"history":[7]}]`:            `[{"history":["****"]}]`,
-		`[{"value":{"a":"hush"}}]`:     `[{"value":"****"}]`,
+		`[{"history":null,"key":"<b>&","value":"x"}]`: `[{"history":null,"key":"<b>&","value":"****"}]`,
+		`"hush"`:                                `"****"`,
+		`["hush",null]`:                         `["****",null]`,
+		`[{"history":"hush","value":null}]`:     `[{"history":"****","value":null}]`,
+		`[{"history":[7],"value":null}]`:        `[{"history":["****"],"value":null}]`,
+		`[{"history":[],"value":{"a":"hush"}}]`: `[{"history":[],"value":"****"}]`,
+		`[{"history":[]}]`:                      ``,
 	} {
 		s := fake.New(t, map[string]func(map[string]any) string{"variables": fake.Data(`{"variables":` + answer + `}`)})
-		if r := s.Run(run, false, "", "variables", "list"); r.Out != want+"\n" {
+		if r := s.Run(run, false, "", "variables", "list"); strings.TrimSpace(r.Out) != want || want == "" && r.Code != 1 {
 			t.Errorf("%s: %s", answer, r.Out)
 		}
 	}

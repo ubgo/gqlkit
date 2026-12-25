@@ -5,6 +5,7 @@ package cmdlist
 import (
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/secret/secretrun"
 )
 
 // VariablesQuery is the GraphQL that "variables list" sends.
@@ -23,17 +24,13 @@ func (c *cli) variablesQuery() *cobra.Command {
 	}
 	flags := cmd.Flags()
 	commands.DryRunFlag(flags)
-	c.app.Guard(cmd, commands.Guard{
-		Document: VariablesQuery, Answer: "variables",
-		Mask: []string{"value", "history.value"},
-	})
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: VariablesQuery, Answer: "variables", Variables: map[string]any{}}
-		if err := c.app.Ask(cmd, request); err != nil {
-			return err
-		}
 		data, err := c.app.Send(cmd, request)
 		if err != nil {
+			return err
+		}
+		if data, err = secretrun.Mask(data, "value", "history.value"); err != nil {
 			return err
 		}
 		return c.app.Print(data)

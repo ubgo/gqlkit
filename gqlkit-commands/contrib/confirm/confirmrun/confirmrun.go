@@ -15,17 +15,6 @@ import (
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
 
-// Question is the Ask of a commands.Guard: it asks question unless answered
-// says that there is nothing to ask.
-func Question(app *commands.App, cmd *cobra.Command, question string, answered func() bool) func(commands.Request) error {
-	return func(r commands.Request) error {
-		if answered() {
-			return nil
-		}
-		return Ask(app, cmd, question, r.Shown())
-	}
-}
-
 // Ask asks question on stderr and returns nil on yes. {name} in the question
 // is values[name]. It does not ask with --dry-run, which sends nothing.
 func Ask(app *commands.App, cmd *cobra.Command, question string, values map[string]any) error {

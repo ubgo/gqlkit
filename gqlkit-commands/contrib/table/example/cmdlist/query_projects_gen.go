@@ -26,10 +26,10 @@ func (c *cli) projectsQuery() *cobra.Command {
 	commands.DryRunFlag(flags)
 	output := tablerun.FlagP(flags, "output", "o")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		request := commands.Request{Document: ProjectsQuery, Answer: "projects", Variables: map[string]any{}}
 		if err := tablerun.ReadJSONFlag(cmd, "output"); err != nil {
 			return err
 		}
+		request := commands.Request{Document: ProjectsQuery, Answer: "projects", Variables: map[string]any{}}
 		data, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err

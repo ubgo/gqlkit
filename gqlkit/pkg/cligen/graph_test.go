@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/schemagql"
+	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/validator"
 )
 
@@ -51,10 +52,10 @@ union Any = Box | Lid
 type Query { count: Int box: Box lid: Lid loop: Loop deep: Deep any: Any }`)
 	want := map[string]string{"count": "", "box": "id", "lid": "box { id }", "loop": "loop { __typename }", "deep": "a { loop { __typename } } b { box { id } }", "any": "__typename"}
 	for _, op := range g.Operations {
-		if got := defaultFields(g.Schema, op.field.Type, nil); got != want[op.Name] {
+		if got := defaultFields(g.Schema, op.Def.Type, nil); got != want[op.Name] {
 			t.Errorf("%s: %q, want %q", op.Name, got, want[op.Name])
 		}
-		if _, err := op.parse(); err != nil {
+		if _, err := gqlparser.LoadQueryWithRules(g.Schema, op.Query, nil); err != nil {
 			t.Error(err)
 		}
 	}
@@ -87,11 +88,11 @@ enum Kind { A B }
 input In { x: Int }
 type Query { f(days: Int! = 5, kinds: [Kind!]! = [A], in: In! = {x: 1}, plain: Int = 2): Int }`)
 	op := g.Op("f")
-	def, err := op.parse()
+	doc, err := gqlparser.LoadQueryWithRules(g.Schema, op.Query, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := validator.VariableValues(g.Schema, def, map[string]any{}); err != nil {
+	if _, err := validator.VariableValues(g.Schema, doc.Operations[0], map[string]any{}); err != nil {
 		t.Errorf("%v\n%s", err, op.Query)
 	}
 	for _, a := range op.Args {

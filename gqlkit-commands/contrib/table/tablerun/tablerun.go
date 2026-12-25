@@ -4,7 +4,6 @@ package tablerun
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 	"text/tabwriter"
@@ -58,7 +57,7 @@ func (f *format) Type() string   { return "string" }
 
 func (f *format) Set(s string) error {
 	if s != "json" && s != "table" {
-		return errors.New("json or table")
+		return commands.Usage("json or table")
 	}
 	*f = format(s)
 	return nil
@@ -126,7 +125,7 @@ func cell(v any) string {
 		text = string(b)
 	}
 	return strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
+		if unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
 			return ' '
 		}
 		return r

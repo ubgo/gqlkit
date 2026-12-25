@@ -23,16 +23,16 @@ func (c *cli) projectQuery() *cobra.Command {
 		Short: "One project.",
 	}
 	flags := cmd.Flags()
-	argID := flags.String("id", "", "")
+	argID := commands.Value[string](flags, "id", "")
 	_ = cmd.MarkFlagRequired("id")
 	commands.DryRunFlag(flags)
 	output := tablerun.FlagP(flags, "output", "o")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		request := commands.Request{Document: ProjectQuery, Answer: "project", Variables: map[string]any{}}
 		if err := tablerun.ReadJSONFlag(cmd, "output"); err != nil {
 			return err
 		}
-		if commands.Given(flags, "id") {
+		request := commands.Request{Document: ProjectQuery, Answer: "project", Variables: map[string]any{}}
+		if flags.Changed("id") {
 			request.Variables["id"] = *argID
 		}
 		data, err := c.app.Send(cmd, request)

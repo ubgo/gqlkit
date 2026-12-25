@@ -1,0 +1,427 @@
+package commands_test
+
+import (
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/confirm"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/fill"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/secret"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/secret/secretrun"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/table"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/cligen"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/templater"
+)
+
+// What is generated: the defaults, the contribs, and the ways to change them.
+// What a hook or a block of a project's does is the project's to test.
+
+const sdl = `
+enum Kind { APP GROUP }
+input ListQuery { offset: Int limit: Int }
+type Page { total: Int! }
+type Project { id: ID! name: String! output: String owner: Project }
+type ProjectPage { rows: [Project!]! page: Page! }
+type Query {
+  run(id: ID!): Project
+  projects(kind: Kind, output: String, help: Boolean): [Project!]!
+  pages(list: ListQuery): ProjectPage!
+}
+type Mutation { deleteProject(id: ID!, force: Boolean): Project! }
+`
+
+const portSDL = `
+input List { offset: Int limit: Int }
+type Total { total: Int! }
+type Boat { id: ID! key: String }
+type Boats { rows: [Boat!]! page: Total! }
+type Query { boat(id: ID!, ids: [Int!]): Boat fleet(list: List): Boats! ping(port: String): String! }
+type Mutation { sink(id: ID!, port: String, key: String): Boat! }`
+
+var allExtensions = cligen.Extensions(confirm.Extension(), secret.Extension(), table.Extension(), fill.Extension(), paging.Extension())
+
+func renderSDL(t *testing.T, sdl string, opts ...cligen.Option) (cligen.Files, error) {
+	t.Helper()
+	schema := filepath.Join(t.TempDir(), "schema.graphql")
+	if err := os.WriteFile(schema, []byte(sdl), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return cligen.Render(cligen.Config{Schema: []string{schema}, Output: "none/cmdlist"}, opts...)
+}
+
+func edit(f func(g *cligen.Graph)) cligen.Option {
+	return cligen.Hooks(cligen.Edit(func(g *cligen.Graph) error { f(g); return nil }))
+}
+
+func blocks(text string) cligen.Option {
+	return cligen.Templates(templater.MustParse(cligen.NewTemplate("own").Parse(text)))
+}
+
+// folder is a new folder inside this module, with the schema in it.
+func folder(t *testing.T, files map[string]string) cligen.Config {
+	t.Helper()
+	dir, err := os.MkdirTemp(".", "owntest")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	files["s.graphql"] = portSDL
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return cligen.Config{Schema: []string{filepath.Join(dir, "s.graphql")}, Output: dir, Package: "port"}
+}
+
+// inOrder reports whether the texts stand in src one after another.
+func inOrder(src string, texts ...string) bool {
+	for _, text := range texts {
+		_, after, found := strings.Cut(src, text)
+		if !found {
+			return false
+		}
+		src = after
+	}
+	return true
+}
+
+// note is an annotation of the project's own.
+type note struct{ Text string }
+
+func (note) AnnotationName() string { return "Note" }
+
+// withOptions is an extension that brings another one, as an option.
+type withOptions struct{ cligen.DefaultExtension }
+
+func (withOptions) Options() []cligen.Option {
+	return []cligen.Option{cligen.Extensions(confirm.Extension())}
+}
+
+func (withOptions) Hooks() []cligen.Hook {
+	return []cligen.Hook{cligen.Edit(func(g *cligen.Graph) error { g.Op("deleteProject").Annotate(confirm.Ask("Sure?")); return nil })}
+}
+
+// TestChange: every way to change what is generated.
+func TestChange(t *testing.T) {
+	const del, list = "mutation_delete_project_gen.go", "query_projects_gen.go"
+	noHelp := edit(func(g *cligen.Graph) { g.Op("projects").Arg("help").Flag = "with-help" })
+	for _, c := range []struct {
+		name string
+		opts []cligen.Option
+		file string
+		want []string // in this order
+		gone string
+	}{
+		{"a block for every command", []cligen.Option{blocks(`{{ define "command/print" }}return {{ import "fmt" }}.Errorf("%s", data){{ end }}`)}, del, []string{`return fmt.Errorf("%s", data)`}, "app.Print"},
+		{"a block for one operation", []cligen.Option{blocks(`{{ define "command/print/deleteProject" }}println("mine", data)
+			return nil{{ end }}`)}, del, []string{`println("mine", data)`}, "app.Print"},
+		{"and not for the others", []cligen.Option{blocks(`{{ define "command/print/deleteProject" }}return json(data){{ end }}{{ define "file/json" }}func json(any) error { return nil }{{ end }}`)}, list, []string{"app.Print"}, ""},
+		{"a block for one argument", []cligen.Option{blocks(`{{ define "arg/flag/deleteProject.id" }}
+			argID := flags.StringP("id", "i", "me", "mine"){{ end }}`)}, del, []string{`flags.StringP("id", "i", "me", "mine")`}, "MarkFlagRequired"},
+		{"a block by annotation", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Annotate(note{"hello"}) }),
+			blocks(`{{ define "command/print/Note" }}_ = data
+			return {{ import "errors" }}.New({{ go .Annotations.Note.Text }}){{ end }}`)}, del, []string{`errors.New("hello")`}, "app.Print"},
+		{"a whole command", []cligen.Option{blocks(`{{ define "command/deleteProject" }}func (c *cli) {{ camel .GoName }}() *{{ import "github.com/spf13/cobra" }}.Command { return nil }{{ end }}`)}, del, []string{"return nil"}, "RunE"},
+		{"the query, by template", []cligen.Option{blocks(`{{ define "query/deleteProject" }}mutation($id: ID!) { deleteProject(id: $id) { owner { id } } }{{ end }}`)}, del, []string{"owner { id }"}, "query DeleteProject"},
+		{"the fields, by hook", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Select("owner { id }") })}, del, []string{"owner { id }"}, "name"},
+		{"the additional points, in order", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Annotate(confirm.Ask("Sure?"), secret.Fields("name")) }), allExtensions,
+			blocks(`{{ define "command/flags/additional/x" }}println("flags") // a comment{{ end }}{{ define "command/check/additional/x" }}println("check"){{ end }}
+				{{ define "command/before/additional/x" }}println("before") // a comment{{ end }}{{ define "command/answer/additional/x" }}println("answer"){{ end }}`)},
+			del, []string{`println("flags")`, `println("check")`, `Variables["id"]`, `println("before")`, "confirmrun.Ask", "app.Send", "secretrun.Mask", `println("answer")`, "app.Print"}, ""},
+		{"a file of its own", []cligen.Option{blocks(`{{ define "file/extra" }}const Count = {{ len .Operations }}{{ end }}`)}, "extra_gen.go", []string{"const Count = 4"}, "import"},
+		{"of two blocks the later", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Annotate(table.Columns("id")) }), allExtensions, blocks(`{{ define "command/print/Table" }}_, _ = output, data
+			return nil{{ end }}`)}, del, []string{"_, _ = output, data"}, "tablerun.Print"},
+		{"an operation called as a block", nil, "query_run_gen.go", []string{`Variables["id"]`, "app.Send"}, ""},
+		{"an argument without a flag", []cligen.Option{edit(func(g *cligen.Graph) { op := g.Op("deleteProject"); op.Args = op.Args[:1] })}, del, []string{`"id"`}, `"force"`},
+		{"an extension with options", []cligen.Option{cligen.Extensions(withOptions{})}, del, []string{`confirmrun.Ask(c.app, cmd, "Sure?"`}, ""},
+		{"an annotation again", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Annotate(confirm.Ask("One?"), confirm.Ask("Two?")) }), allExtensions}, del, []string{`"Two?"`}, "One?"},
+		{"a hook that changes the files", []cligen.Option{cligen.Hooks(func(next cligen.Generator) cligen.Generator {
+			return cligen.GenerateFunc(func(g *cligen.Graph) (cligen.Files, error) {
+				files, err := next.Generate(g)
+				if err == nil {
+					files["late_gen.go"] = []byte("package " + g.Package + "\n\nconst Late = true\n")
+				}
+				return files, err
+			})
+		})}, "late_gen.go", []string{"Late"}, ""},
+		{"two extensions on one command", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("pages").Annotate(paging.All(10), table.Rows("rows", "id")) }), allExtensions}, "query_pages_gen.go", []string{"pagingrun.Send", `tablerun.Print(c.app, *output, data, "rows"`}, ""},
+		{"fill: With wins over Every", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("run").Arg("id").Annotate(fill.With("Mine")) }), cligen.Extensions(fill.Extension(fill.Every("id", "ID")))}, "query_run_gen.go", []string{"c.fill.Mine(cmd)"}, ""},
+		{"fill: Every takes the rest", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("run").Arg("id").Annotate(fill.With("Mine")) }), cligen.Extensions(fill.Extension(fill.Every("id", "ID")))}, del, []string{"c.fill.ID(cmd)"}, ""},
+		{"gqlkit's names", []cligen.Option{blocks(`{{ define "file/extra" }}const {{ pascalCase "hivePage" }}, {{ camelCase "HivePage" }} = 1, 2{{ end }}`)}, "extra_gen.go", []string{"HivePage, hivePage"}, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			files, err := renderSDL(t, sdl, append([]cligen.Option{noHelp}, c.opts...)...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := string(files[c.file]); !inOrder(got, c.want...) || c.gone != "" && strings.Contains(got, c.gone) {
+				t.Errorf("%s:\n%s", c.file, got)
+			}
+		})
+	}
+}
+
+// TestSchemas: names that need care in Go and on the command line.
+func TestSchemas(t *testing.T) {
+	for _, c := range []struct {
+		name, sdl, file string
+		want            []string
+	}{
+		{"a name that starts with _", `type Query { _under(_id: ID!): Int }`, "query__under_gen.go", []string{`flags, "id"`, `Variables["_id"]`}},
+		{"two arguments of one Go name", `type Query { f(fooBar: Int, foo_Bar: Int): Int }`, "query_f_gen.go", []string{`Variables["fooBar"]`, `Variables["foo_Bar"]`}},
+	} {
+		files, err := renderSDL(t, c.sdl, edit(func(g *cligen.Graph) {
+			if g.Operations[0].Name == "f" {
+				g.Op("f").Arg("foo_Bar").Flag = "other"
+			}
+		}))
+		if err != nil || !inOrder(string(files[c.file]), c.want...) {
+			t.Errorf("%s: %v\n%s", c.name, err, files[c.file])
+		}
+	}
+}
+
+// TestRefused: a schema whose default names clash, a name that a hook asks for
+// and the schema does not have, and Go that does not compile.
+func TestRefused(t *testing.T) {
+	noHelp := edit(func(g *cligen.Graph) { g.Op("projects").Arg("help").Flag = "with-help" })
+	for _, c := range []struct {
+		name, sdl string
+		opts      []cligen.Option
+		want      string
+	}{
+		{"a flag called help", sdl, nil, "--help"},
+		{"a flag called dry-run", `type Query { f(dryRun: Boolean): Int }`, nil, "--dry-run"},
+		{"two flags of one name", `type Query { f(fooBar: Int, foo_bar: Int): Int }`, nil, "--foo-bar"},
+		{"one name for two commands", `type Query { ping: Int } type Mutation { ping: Int }`, nil, "both the command"},
+		{"a command that is a group", `type Query { sync: [Int!] } type Mutation { sync: Int }`, nil, "and the group of"},
+		{"two operations of one Go name", `type Query { fooBar: Int foo_bar(x: Int): Int }`, nil, "take one out"},
+		{"cobra's own command", `type Query { help: Int }`, nil, "cobra's own"},
+		{"an operation that is not there", sdl, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProjekt") })}, `no operation "deleteProjekt"`},
+		{"an argument that is not there", sdl, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Arg("ID") })}, `no argument "ID"`},
+		{"a query and a mutation", `type Query { ping: Int } type Mutation { ping: Int }`, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("ping") })}, "a query and a mutation"},
+		{"Go that does not compile", sdl, []cligen.Option{noHelp, blocks(`{{ define "command/print/run" }}return data{{ end }}`)}, "does not compile"},
+		{"no Go", sdl, []cligen.Option{noHelp, blocks(`{{ define "command/print/run" }}this is no Go{{ end }}`)}, "this is no Go"},
+		{"confirm: a condition that is no Go", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(confirm.Ask("Run?").If("argForce")) }), allExtensions}, "undefined: argForce"},
+		{"paging: not paged", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("projects").Annotate(paging.All(10)) }), allExtensions}, "no input argument"},
+		{"fill: no such argument", sdl, []cligen.Option{noHelp, cligen.Extensions(fill.Extension(fill.Every("workspaceId", "W")))}, `no operation has an argument "workspaceId"`},
+		{"fill: one function for two types", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) {
+			g.Op("run").Arg("id").Annotate(fill.With("X"))
+			g.Op("deleteProject").Arg("force").Annotate(fill.With("X"))
+		}), allExtensions}, "use two methods"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if files, err := renderSDL(t, c.sdl, c.opts...); err == nil || !strings.Contains(err.Error(), c.want) || files != nil {
+				t.Errorf("%v", err)
+			}
+		})
+	}
+	if _, err := cligen.Render(cligen.Config{Schema: []string{"example/schema.graphql"}, Output: "none/my-cmds"}); err == nil || !strings.Contains(err.Error(), "Package") {
+		t.Errorf("a folder that is no name: %v", err)
+	}
+}
+
+// TestStale: the file of an operation that is gone is stale too.
+func TestStale(t *testing.T) {
+	named := edit(func(g *cligen.Graph) { g.Op("mutation ping").Command = "ping-write" })
+	stale, err := cligen.Stale(cligen.Config{Schema: []string{"example/schema.graphql"}, Output: "example/cmdlist"}, named, edit(func(g *cligen.Graph) {
+		g.Operations = slices.DeleteFunc(g.Operations, func(op *cligen.Operation) bool { return op.Name == "ping" })
+	}))
+	if err != nil || !slices.Contains(stale, "query_ping_gen.go") {
+		t.Errorf("%v %v", stale, err)
+	}
+}
+
+// TestBuildConstraints: of the files written by hand only those go
+// build would take are read.
+func TestBuildConstraints(t *testing.T) {
+	cfg := folder(t, map[string]string{
+		"os_linux.go": "package port\n\nconst OS = 1\n", "os_windows.go": "package port\n\nconst OS = 2\n",
+		"pro.go": "//go:build pro\n\npackage port\n\nconst Pro = true\n", "free.go": "//go:build !pro\n\npackage port\n\nconst Pro = false\n",
+		"tool.go": "//go:build ignore\n\npackage main\n\nfunc main() {}\n",
+	})
+	if err := cligen.Generate(cfg); err != nil {
+		t.Error(err)
+	}
+}
+
+// TestSDKFiles: files of gqlkit's other generator are not this one's.
+func TestSDKFiles(t *testing.T) {
+	const sdk = "// Code generated by gqlkit. DO NOT EDIT.\n\npackage port\n\nconst FromSDK = 1\n"
+	cfg := folder(t, map[string]string{"field_page_info.go": sdk, "own.go": "package port\n\nconst Uses = FromSDK\n"})
+	if err := cligen.Generate(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if have, _ := os.ReadFile(filepath.Join(cfg.Output, "field_page_info.go")); string(have) != sdk {
+		t.Error("the file is gone")
+	}
+	if stale, err := cligen.Stale(cfg); err != nil || len(stale) > 0 {
+		t.Error(stale, err)
+	}
+}
+
+// TestProgramLinksNoGenerator: a generated program carries none of what only
+// the generator needs.
+func TestProgramLinksNoGenerator(t *testing.T) {
+	out, err := exec.Command("go", "list", "-deps", "./contrib/confirm/example", "./contrib/fill/example", "./contrib/paging/example", "./contrib/secret/example", "./contrib/table/example").CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	for _, not := range []string{"cligen", "templater", "gqlparser"} {
+		if strings.Contains(string(out), not) {
+			t.Errorf("a generated program links %s", not)
+		}
+	}
+}
+
+const programMain = `package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+
+	"github.com/spf13/cobra"
+	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	port "github.com/ubgo/gqlkit/gqlkit-commands/PACKAGE"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/graphqlclient"
+)
+
+type setup = func(root *cobra.Command, find func(words ...string) *cobra.Command)
+
+func nothing(*cobra.Command, func(...string) *cobra.Command) {}
+
+var url string
+
+// run runs one command line and prints: exit | stdout | stderr | what was sent.
+func run(prepare setup, stdin string, args ...string) {
+	var out, errOut, sent strings.Builder
+	app := &commands.App{Stdin: strings.NewReader(stdin), Stdout: &out, Stderr: &errOut, IsTerminal: func(any) bool { return strings.HasSuffix(stdin, "\n") },
+		Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(url), nil }}
+	handler = func(vars string) { sent.WriteString(vars) }
+	root := &cobra.Command{Use: "x"}
+	port.AddTo(root, app)
+	prepare(root, func(words ...string) *cobra.Command { c, _, _ := root.Find(words); return c })
+	code := app.Run(root, args)
+	line := func(s string) string { return strings.ReplaceAll(strings.TrimSpace(s), "\n", "~") }
+	fmt.Println(strings.Join(args, " "), "=>", code, "|", line(out.String()), "|", line(errOut.String()), "|", sent.String())
+}
+
+var handler func(vars string)
+
+func main() {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		var in struct{ Variables json.RawMessage }
+		_ = json.Unmarshal(b, &in)
+		handler(string(in.Variables))
+		_, _ = io.WriteString(w, ANSWER)
+	}))
+	url = srv.URL
+	_ = nothing
+SCENARIO
+}
+`
+
+// programOf generates a package, puts it into a program with the scenario, and
+// returns what the program prints.
+func programOf(t *testing.T, sdl, answer, scenario string, opts ...cligen.Option) string {
+	t.Helper()
+	cfg := folder(t, map[string]string{})
+	if err := os.WriteFile(cfg.Schema[0], []byte(sdl), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := cligen.Generate(cfg, opts...); err != nil {
+		t.Fatal(err)
+	}
+	main := strings.NewReplacer("PACKAGE", filepath.Base(cfg.Output), "ANSWER", "`"+answer+"`", "SCENARIO", scenario).Replace(programMain)
+	if err := errors.Join(os.Mkdir(filepath.Join(cfg.Output, "main"), 0o755), os.WriteFile(filepath.Join(cfg.Output, "main", "main.go"), []byte(main), 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	b, err := exec.Command("go", "run", "./"+filepath.Join(cfg.Output, "main")).CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v %s", err, b)
+	}
+	return string(b)
+}
+
+// expect checks the lines a program printed, in order: each has all of the
+// parts, and none that starts with "!".
+func expect(t *testing.T, out string, want ...[]string) {
+	t.Helper()
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	if len(lines) != len(want) {
+		t.Fatalf("%d lines, want %d:\n%s", len(lines), len(want), out)
+	}
+	for i, parts := range want {
+		for _, part := range parts {
+			not, no := strings.CutPrefix(part, "!")
+			if no && strings.Contains(lines[i], not) || !no && !strings.Contains(lines[i], part) {
+				t.Errorf("%q in\n%s", part, lines[i])
+			}
+		}
+	}
+}
+
+// TestAllContribs: the five extensions on one command: the secret never shows,
+// nothing is sent without a yes, and --all reads every page.
+func TestAllContribs(t *testing.T) {
+	const answer = `{"data":{"rows":{"rows":[{"id":"1","code":"SENTINEL-OUT"}],"page":{"total":1}}}}`
+	out := programOf(t, `
+input L { offset: Int limit: Int owner: String }
+type Row { id: ID! code: String }
+type Total { total: Int! }
+type Rows { rows: [Row!]! page: Total! }
+type Query { rows(list: L = {owner: "me", limit: 1}, key: String): Rows! typo: Row }`, answer, `
+	run(nothing, "SENTINEL-IN", "rows", "list", "--key-stdin", "--dry-run")
+	run(nothing, "SENTINEL-IN", "rows", "list", "--key-stdin")
+	run(nothing, "SENTINEL-IN\nn\n", "rows", "list", "--key-stdin")
+	run(nothing, "SENTINEL-IN\ny\n", "rows", "list", "--key-stdin")
+	run(nothing, "", "rows", "list", "-y", "--all")
+	run(nothing, "", "rows", "list", "-y", "--all", "--list-json", "{\"limit\":3}")
+	run(nothing, "", "rows", "list", "-y", "-o", "table")
+	run(nothing, "", "rows", "list", "-y", "-o", "table", "--json")
+	run(nothing, "", "rows", "list", "-y", "--json")`,
+		edit(func(g *cligen.Graph) {
+			op := g.Op("rows")
+			op.Command = "rows list"
+			op.Annotate(secret.Fields("rows.code"), confirm.Ask("Read {key}?"), paging.All(2), table.Rows("rows", "id", "code"))
+			op.Arg("key").Annotate(secret.Stdin())
+		}), allExtensions)
+	expect(t, out,
+		[]string{"=> 0", `"key":"****"`, "!SENTINEL"},
+		[]string{"=> 2", "confirmation_required", "!SENTINEL"},
+		[]string{"=> 1", "declined", "Read ****?", "!SENTINEL"},
+		[]string{"=> 0", `"code": "****"`, "!SENTINEL-OUT", `{"key":"SENTINEL-IN"}`},
+		[]string{"=> 0", `"code":"****"`, `{"list":{"limit":2,"offset":0,"owner":"me"}}`},
+		[]string{"=> 2", "leave offset and limit out"},
+		[]string{"=> 0", "ID  CODE~1   ****"},
+		[]string{"=> 2", "contradict"},
+		[]string{"=> 0", `"code":"****"`})
+}
+
+// TestMaskedFieldMissing: an answer without the field to hide is not shown,
+// since the secret stands under another name in it; one with nothing in it is.
+func TestMaskedFieldMissing(t *testing.T) {
+	for _, c := range []struct{ answer, want string }{
+		{`{"a":[{"kode":"SECRET"}]}`, ""}, {`{"kode":"SECRET"}`, ""},
+		{`{"a":[]}`, `{"a":[]}`}, {`{"a":null}`, `{"a":null}`}, {`null`, "null"},
+		{`{"a":[{"code":"SECRET"},{"id":"<1>"}]}`, `{"a":[{"code":"****"},{"id":"<1>"}]}`}, {`{"a":[{"code":["SECRET",null]}]}`, `{"a":[{"code":["****",null]}]}`},
+		{`{"a":"SECRET"}`, `{"a":"****"}`},
+	} {
+		got, err := secretrun.Mask([]byte(c.answer), "a.code")
+		if string(got) != c.want || (err != nil) != (c.want == "") || err != nil && !strings.Contains(err.Error(), "a.code") {
+			t.Errorf("%s: %s %v", c.answer, got, err)
+		}
+	}
+}

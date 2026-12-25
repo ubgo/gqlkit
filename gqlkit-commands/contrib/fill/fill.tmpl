@@ -1,6 +1,6 @@
-{{ define "arg/flag@Fill" }}{{ end }}
+{{ define "arg/flag/Fill" }}{{ end }}
 
-{{ define "arg/value@Fill" }}{
+{{ define "arg/value/Fill" }}{
 		value, err := c.fill.{{ .Annotations.Fill.Method }}(cmd)
 		if err != nil {
 			return err

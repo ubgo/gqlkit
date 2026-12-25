@@ -2,6 +2,8 @@
 package secretrun
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -45,7 +47,8 @@ func notEmpty(flag, secret string, err error) (string, error) {
 // ends, Ctrl-C included, the terminal shows again what is typed.
 func typed(in io.Reader) (string, error) {
 	enter := byte('\n')
-	if f, ok := in.(*os.File); ok && term.IsTerminal(int(f.Fd())) {
+	f, ok := in.(*os.File)
+	if ok = ok && term.IsTerminal(int(f.Fd())); ok {
 		before, err := term.MakeRaw(int(f.Fd()))
 		if err != nil {
 			return "", err
@@ -67,13 +70,16 @@ func typed(in io.Reader) (string, error) {
 	}()
 	select {
 	case r := <-read:
+		if ok && r.err == nil && more(f) {
+			return "", commands.Usage("several lines were pasted, and the prompt takes one: nothing was sent, give the text on stdin")
+		}
 		return r.line, r.err
 	case <-stop:
 		return "", interrupted
 	}
 }
 
-var interrupted = commands.Exit(130, "interrupted", "interrupted: nothing was sent")
+var interrupted = commands.Exit(0, commands.CodeInterrupted, "interrupted: nothing was sent")
 
 // readLine reads byte by byte, since what follows the line is for the next
 // question. A raw terminal leaves the keys that edit it to the program.
@@ -100,4 +106,51 @@ func readLine(in io.Reader, enter byte) (string, error) {
 			line = append(line, key[0])
 		}
 	}
+}
+
+// Mask replaces what is at the paths of an answer with ****; null stays null.
+// The order of the fields becomes alphabetical. An answer that has rows and
+// a path in none of them is an error, and is not shown: a misspelt path would
+// show the secret.
+func Mask(data json.RawMessage, paths ...string) (json.RawMessage, error) {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	var v any
+	if err := dec.Decode(&v); err != nil {
+		return nil, err
+	}
+	for _, path := range paths {
+		found, missed := false, false
+		v = mask(v, strings.Split(path, "."), &found, &missed)
+		if missed && !found {
+			return nil, commands.Exit(0, commands.CodeError, "the answer is not shown: it has no "+path+" to hide")
+		}
+	}
+	return commands.JSON(v)
+}
+
+// mask hides what is at the path. Where the answer has another shape, the
+// secret may be what stands in its place, so that is hidden too.
+func mask(v any, path []string, found, missed *bool) any {
+	switch t := v.(type) {
+	case nil:
+		*found = true
+		return nil
+	case []any:
+		for i, e := range t {
+			t[i] = mask(e, path, found, missed)
+		}
+		return t
+	case map[string]any:
+		if len(path) > 0 {
+			if e, ok := t[path[0]]; ok {
+				t[path[0]] = mask(e, path[1:], found, missed)
+			} else {
+				*missed = true
+			}
+			return t
+		}
+	}
+	*found = true
+	return commands.Mask
 }

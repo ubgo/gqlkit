@@ -1,15 +1,16 @@
-{{ define "command/flags+Table" }}output := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun" }}.FlagP(flags, "output", "o")
-{{ end }}
+{{ define "command/flags/additional/table" }}{{ if .Annotations.Table -}}
+	output := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun" }}.FlagP(flags, "output", "o")
+{{- end }}{{ end }}
 
 {{/* --json of the root command, the same as -o json. */}}
 {{ define "cli/setup/table" }}{{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun" }}.JSONFlag(root){{ end }}
 
-{{ define "command/check+Table" }}
+{{ define "command/check/additional/table" }}{{ if .Annotations.Table -}}
 	if err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun" }}.ReadJSONFlag(cmd, "output"); err != nil {
 		return err
 	}
-{{ end }}
+{{- end }}{{ end }}
 
-{{ define "command/print@Table" }}{{ with .Annotations.Table -}}
+{{ define "command/print/Table" }}{{ with .Annotations.Table -}}
 	return {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun" }}.Print(c.app, *output, data, {{ go .Path }}{{ range .Cols }}, {{ go . }}{{ end }})
 {{- end }}{{ end }}

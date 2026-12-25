@@ -118,3 +118,11 @@ func TestAllKeepsText(t *testing.T) {
 		t.Errorf("%s", r.Out)
 	}
 }
+
+// TestTotalMessage (L3): an earlier total is named only when there was one.
+func TestTotalMessage(t *testing.T) {
+	s := fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[],"page":{"offset":0,"limit":2,"total":10}}}`)})
+	if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || strings.Count(r.Err, "10") != 1 {
+		t.Errorf("%s", r.Err)
+	}
+}

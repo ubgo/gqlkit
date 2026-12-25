@@ -22,12 +22,12 @@ func (c *cli) projectQuery() *cobra.Command {
 		Short: "One project.",
 	}
 	flags := cmd.Flags()
-	argID := flags.String("id", "", "")
+	argID := commands.Value[string](flags, "id", "")
 	_ = cmd.MarkFlagRequired("id")
 	commands.DryRunFlag(flags)
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: ProjectQuery, Answer: "project", Variables: map[string]any{}}
-		if commands.Given(flags, "id") {
+		if flags.Changed("id") {
 			request.Variables["id"] = *argID
 		}
 		data, err := c.app.Send(cmd, request)

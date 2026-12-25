@@ -20,12 +20,12 @@ func (c *cli) deleteProjectMutation() *cobra.Command {
 		Short: "Delete a project.",
 	}
 	flags := cmd.Flags()
-	argID := flags.String("id", "", "")
+	argID := commands.Value[string](flags, "id", "")
 	_ = cmd.MarkFlagRequired("id")
 	commands.DryRunFlag(flags)
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: DeleteProjectMutation, Answer: "deleteProject", Variables: map[string]any{}}
-		if commands.Given(flags, "id") {
+		if flags.Changed("id") {
 			request.Variables["id"] = *argID
 		}
 		data, err := c.app.Send(cmd, request)

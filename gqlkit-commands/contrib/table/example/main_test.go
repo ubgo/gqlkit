@@ -48,7 +48,9 @@ func TestJSONFlag(t *testing.T) {
 		root := &cobra.Command{Use: "acme"}
 		cmdlist.AddTo(root, app)
 		list, _, _ := root.Find([]string{"projects", "list"})
-		_ = list.Flags().Lookup("output").Value.Set("table")
+		f := list.Flags().Lookup("output")
+		f.DefValue = "table"
+		_ = f.Value.Set("table")
 		root.AddCommand(&cobra.Command{Use: "hello", RunE: func(cmd *cobra.Command, _ []string) error {
 			on, err := cmd.Flags().GetBool("json")
 			if err != nil {
@@ -75,5 +77,14 @@ func TestJSONFlag(t *testing.T) {
 		if r := s.Run(tables, false, "", strings.Fields(c.args)...); r.Code != c.code || r.Out != c.out {
 			t.Errorf("%s: exit %d %q %s", c.args, r.Code, r.Out, r.Err)
 		}
+	}
+}
+
+// TestDirection (L15): what turns the direction of a line is taken out, and
+// text of other scripts and joined emoji stay.
+func TestDirection(t *testing.T) {
+	s := fake.New(t, map[string]func(map[string]any) string{"project": fake.Data(`{"project":{"id":"a\u202eb\u2066c\u200fd","name":"\u05d0 \ud83d\udc68\u200d\ud83d\udcbb"}}`)})
+	if r := s.Run(run, false, "", "projects", "get", "--id", "1", "-o", "table"); !strings.Contains(r.Out, "a b c d") || !strings.Contains(r.Out, "\u05d0 \U0001f468\u200d\U0001f4bb") {
+		t.Errorf("%q", r.Out)
 	}
 }

@@ -1,10 +1,15 @@
-{{ define "command/flags+Paged" }}all := flags.Bool("all", false, "read every page and print all the rows")
-{{- with .Annotations.Paged.Arg }}{{ if .Required }}
-	_ = flags.SetAnnotation({{ go .Flag }}, {{ import "github.com/spf13/cobra" }}.BashCompOneRequiredFlag, []string{"false"}) // not beside --all
+{{ define "command/flags/additional/paging" }}{{ with .Annotations.Paged -}}
+	all := flags.Bool("all", false, "read every page and print all the rows")
+{{- if .Arg.Required }}
+	_ = flags.SetAnnotation({{ go .Arg.Flag }}, {{ import "github.com/spf13/cobra" }}.BashCompOneRequiredFlag, []string{"false"}) // not beside --all
 {{- end }}{{ end }}{{ end }}
 
-{{/* The runtime reads the pages, whatever other blocks do. */}}
-{{ define "command/guard+Paged" }}{{ $run := import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun" }}{{ with .Annotations.Paged -}}
-	Check: {{ $run }}.Check(all, {{ go .Arg.Name }}, {{ go .Arg.Flag }}, {{ .Arg.Required }}),
-	Send:  {{ $run }}.Send(all, {{ go .Arg.Name }}, {{ go .Default }}, {{ .Size }}),
+{{ define "command/before/additional/paging" }}{{ with .Annotations.Paged -}}
+	if err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun" }}.Check(request, *all, {{ go .Arg.Name }}, {{ go .Arg.Flag }}, {{ .Arg.Required }}); err != nil {
+		return err
+	}
+{{- end }}{{ end }}
+
+{{ define "command/send/Paged" }}{{ with .Annotations.Paged -}}
+	data, err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun" }}.Send(c.app, cmd, request, *all, {{ go .Arg.Name }}, {{ go .Default }}, {{ .Size }})
 {{- end }}{{ end }}

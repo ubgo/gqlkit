@@ -9,7 +9,8 @@
 //
 // There is no other setting. A project that needs something else changes the
 // Graph in a Hook, defines a template block of the same name, or adds an
-// Extension. The generated commands run on
+// Extension. What its own hooks and blocks do is the project's: the one check
+// on the output is that the Go compiles. The generated commands run on
 // github.com/ubgo/gqlkit/gqlkit-commands.
 package cligen
 
@@ -70,14 +71,12 @@ func Edit(edit func(*Graph) error) Hook {
 	}
 }
 
-// Extension is a feature in a package of its own: templates, hooks, checks and
-// options that belong together. Checks run when every hook has run and every
-// query is known, so the order of extensions does not matter to them. Embed DefaultExtension and define what the
-// feature needs.
+// Extension is a feature in a package of its own, as in ent: templates, hooks
+// and options that belong together. Embed DefaultExtension and define what
+// the feature needs.
 type Extension interface {
 	Templates() []*templater.Template
 	Hooks() []Hook
-	Checks() []func(*Graph) error
 	Options() []Option
 }
 
@@ -90,32 +89,25 @@ func (DefaultExtension) Templates() []*templater.Template { return nil }
 // Hooks returns none.
 func (DefaultExtension) Hooks() []Hook { return nil }
 
-// Checks returns none.
-func (DefaultExtension) Checks() []func(*Graph) error { return nil }
-
 // Options returns none.
 func (DefaultExtension) Options() []Option { return nil }
 
 type generator struct {
-	hooks      []Hook                // the project's
-	extHooks   []Hook                // the extensions', run after the project's
-	templates  []*templater.Template // the project's
-	extensions []*templater.Template // the extensions'
-	checks     []func(*Graph) error
-	queries    []string
+	hooks     []Hook
+	templates []*templater.Template
 }
 
-// Option adds hooks, templates, extensions or query files to a generation.
+// Option adds hooks, templates or extensions to a generation.
 type Option func(*generator) error
 
-// Hooks adds hooks. They run in the order given, before any extension's, so
-// an extension sees the Graph as the project wants it.
+// Hooks adds hooks. The first one sees the Graph first; an extension's hooks
+// come where Extensions stands among the options, so put yours before it.
 func Hooks(hooks ...Hook) Option {
 	return func(g *generator) error { g.hooks = append(g.hooks, hooks...); return nil }
 }
 
-// Templates adds the project's own templates (see NewTemplate). A block they
-// define replaces the default block, or an extension's, of the same name.
+// Templates adds templates (see NewTemplate). A block they define replaces the
+// default one of the same name; of two that are added the later one counts.
 func Templates(templates ...*templater.Template) Option {
 	return func(g *generator) error { g.templates = append(g.templates, templates...); return nil }
 }
@@ -124,12 +116,8 @@ func Templates(templates ...*templater.Template) Option {
 func Extensions(extensions ...Extension) Option {
 	return func(g *generator) error {
 		for _, x := range extensions {
-			if x == nil {
-				return errors.New("cligen.Extensions got nil")
-			}
-			g.extensions = append(g.extensions, x.Templates()...)
-			g.extHooks = append(g.extHooks, x.Hooks()...)
-			g.checks = append(g.checks, x.Checks()...)
+			g.templates = append(g.templates, x.Templates()...)
+			g.hooks = append(g.hooks, x.Hooks()...)
 			for _, opt := range x.Options() {
 				if err := opt(g); err != nil {
 					return err
@@ -140,28 +128,9 @@ func Extensions(extensions ...Extension) Option {
 	}
 }
 
-// QueryFiles adds .graphql files (globs work) of the project's own queries.
-// Each file holds one operation with one root field, and replaces the
-// generated query of that field.
-func QueryFiles(globs ...string) Option {
-	return func(g *generator) error {
-		for _, glob := range globs {
-			files, err := filepath.Glob(glob)
-			if err != nil {
-				return err
-			}
-			if len(files) == 0 {
-				return fmt.Errorf("no query files match %s", glob)
-			}
-			g.queries = append(g.queries, files...)
-		}
-		return nil
-	}
-}
-
 // Generate writes the generated package to cfg.Output and removes files an
-// earlier run generated and this one did not. Nothing is written when
-// anything is wrong, the generated Go not compiling included.
+// earlier run generated and this one did not. Nothing is written when the
+// generated Go does not compile. Files called *_gen.go there are cligen's.
 func Generate(cfg Config, opts ...Option) error {
 	files, err := Render(cfg, opts...)
 	if err != nil {
@@ -174,31 +143,8 @@ func Generate(cfg Config, opts ...Option) error {
 	if err := os.MkdirAll(cfg.Output, 0o755); err != nil {
 		return err
 	}
-	// Every file is written beside its place first, so a full disk or a folder
-	// in the way leaves the old ones whole.
-	written := map[string]string{}
-	defer func() {
-		for _, temp := range written {
-			_ = os.Remove(temp)
-		}
-	}()
 	for _, name := range changed {
-		path := filepath.Join(cfg.Output, name)
-		if st, err := os.Stat(path); err == nil && st.IsDir() {
-			return fmt.Errorf("%s is a folder, and a generated file has to go there", path)
-		}
-		f, err := os.CreateTemp(cfg.Output, ".cligen-*")
-		if err != nil {
-			return err
-		}
-		written[path] = f.Name()
-		_, err = f.Write(files[name])
-		if err = errors.Join(err, f.Chmod(0o644), f.Close()); err != nil {
-			return err
-		}
-	}
-	for path, temp := range written {
-		if err := os.Rename(temp, path); err != nil {
+		if err := os.WriteFile(filepath.Join(cfg.Output, name), files[name], 0o644); err != nil { //nolint:gosec // source code, for everyone to read
 			return err
 		}
 	}
@@ -270,28 +216,15 @@ func Render(cfg Config, opts ...Option) (files Files, err error) {
 			return nil, err
 		}
 	}
-	if slices.Contains(g.templates, nil) || slices.ContainsFunc(g.hooks, func(h Hook) bool { return h == nil }) {
-		return nil, errors.New("cligen.Hooks or cligen.Templates got nil")
-	}
 	schema, err := schemagql.GetSchema(cfg.Schema)
 	if err != nil {
 		return nil, err
 	}
-	graph := newGraph(schema, cfg.Package)
-	if err := graph.readQueries(g.queries); err != nil {
-		return nil, err
-	}
 	var gen Generator = GenerateFunc(g.render)
-	hooks := slices.Concat(g.hooks, []Hook{Edit((*Graph).checkNodes)}, g.extHooks)
-	for _, h := range slices.Backward(hooks) {
-		if gen = h(gen); gen == nil {
-			return nil, errors.New("a hook returned nil and no generator")
-		}
+	for _, h := range slices.Backward(g.hooks) {
+		gen = h(gen)
 	}
-	if files, err = gen.Generate(graph); err != nil {
-		return nil, err
-	}
-	if err := checkFiles(cfg.Output, files); err != nil {
+	if files, err = gen.Generate(newGraph(schema, cfg.Package)); err != nil {
 		return nil, err
 	}
 	if err := checkGo(cfg.Output, cfg.Package, files); err != nil {

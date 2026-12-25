@@ -12,7 +12,6 @@ package secret
 
 import (
 	"embed"
-	"fmt"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/cligen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/templater"
@@ -22,10 +21,7 @@ import (
 var files embed.FS
 
 // FromStdin is the annotation of an argument; make one with Stdin.
-type FromStdin struct {
-	// Name is what the prompt calls the secret; the extension sets it.
-	Name string
-}
+type FromStdin struct{}
 
 // AnnotationName is "SecretStdin".
 func (FromStdin) AnnotationName() string { return "SecretStdin" }
@@ -50,34 +46,4 @@ func Extension() cligen.Extension { return extension{} }
 
 func (extension) Templates() []*templater.Template {
 	return []*templater.Template{templater.MustParse(cligen.NewTemplate("secret").ParseFS(files, "secret.tmpl"))}
-}
-
-func (extension) Checks() []func(*cligen.Graph) error { return []func(*cligen.Graph) error{check} }
-
-// check refuses what would leak: a field the query does not ask for by that
-// path, and an argument that is no text.
-func check(g *cligen.Graph) error {
-	for _, op := range g.Operations {
-		if m, ok := op.Annotations["SecretFields"].(Masked); ok {
-			if len(m.Paths) == 0 {
-				return fmt.Errorf("secret: %s has no fields to mask", op.Name)
-			}
-			for _, path := range m.Paths {
-				if err := op.Mask(path); err != nil {
-					return fmt.Errorf("secret: %w", err)
-				}
-			}
-		}
-		for _, a := range op.Args {
-			if _, ok := a.Annotations["SecretStdin"]; !ok {
-				continue
-			}
-			a.Annotations["SecretStdin"] = FromStdin{Name: a.Flag}
-			a.Flag, a.Hidden = a.Flag+"-stdin", true
-			if a.GoType != "string" || len(a.Enum) > 0 {
-				return fmt.Errorf("secret: %s of %s is a %s; only a text can come from stdin", a.Name, op.Name, a.Type)
-			}
-		}
-	}
-	return nil
 }

@@ -1,22 +1,25 @@
+{{/* AddTo and what the commands run with. The dot is the *Graph. A block
+cli/field/<name> is a field ("fill Fill") that AddTo takes; a block
+cli/setup/<name> runs in AddTo. */}}
 {{ define "root" }}
 {{- $cobra := import "github.com/spf13/cobra" }}
 {{- $commands := import "github.com/ubgo/gqlkit/gqlkit-commands" -}}
 // cli is what the generated commands run with.
 type cli struct {
 	app *{{ $commands }}.App
-	{{- range blocks "cli/field" }}{{ with render . $ }}
+	{{- range matchTemplate "cli/field/*" }}{{ with xtemplate . $ }}
 	{{ . }}
 	{{- end }}{{ end }}
 }
 
 // AddTo adds the generated commands to root.
 func AddTo(root *{{ $cobra }}.Command, app *{{ $commands }}.App
-	{{- range blocks "cli/field" }}{{ with render . $ }}, {{ . }}{{ end }}{{ end }}) {
+	{{- range matchTemplate "cli/field/*" }}{{ with xtemplate . $ }}, {{ . }}{{ end }}{{ end }}) {
 	c := &cli{app: app
-		{{- range blocks "cli/field" }}{{ with render . $ }}, {{ index (fields .) 0 }}: {{ index (fields .) 0 }}{{ end }}{{ end }}}
-	{{- range blocks "cli/setup" }}
-	{{ render . $ }}
-	{{- end }}
+		{{- range matchTemplate "cli/field/*" }}{{ with xtemplate . $ }}, {{ index (fields .) 0 }}: {{ index (fields .) 0 }}{{ end }}{{ end }}}
+	{{- range matchTemplate "cli/setup/*" }}{{ with xtemplate . $ }}
+	{{ . }}
+	{{- end }}{{ end }}
 	{{- range .Operations }}
 	{{ $commands }}.Add(root, {{ go .Command }}, c.{{ camel .GoName }}())
 	{{- end }}

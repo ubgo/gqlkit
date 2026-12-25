@@ -160,8 +160,8 @@ Every user-facing feature of gqlkit, grouped by area, with the page that explain
 |---|---|---|
 | One command per query and mutation, one flag per argument | [guide](../commands/README.md#what-you-get) | [`example`](../../gqlkit-commands/example) |
 | Hooks change the Graph: names, help, flags, which operations | [guide](../commands/customise.md#hooks-change-the-graph) | [`contrib/confirm/example/gen/main.go`](../../gqlkit-commands/contrib/confirm/example/gen/main.go) |
-| Other fields, or a query of your own (`Select`, `QueryFiles`) | [guide](../commands/customise.md#change-the-graphql) | [`contrib/table/example/gen/main.go`](../../gqlkit-commands/contrib/table/example/gen/main.go) |
-| Template blocks overridden by name, for all commands or one | [guide](../commands/customise.md#templates-change-the-go) | [`custom_test.go`](../../gqlkit-commands/custom_test.go) |
+| Other fields, or a query of your own (`Select`, `Query`) | [guide](../commands/customise.md#change-the-graphql) | [`contrib/table/example/gen/main.go`](../../gqlkit-commands/contrib/table/example/gen/main.go) |
+| Template blocks overridden by name, for all commands or one | [guide](../commands/customise.md#templates-change-the-go) | [`generate_test.go`](../../gqlkit-commands/generate_test.go) |
 | Annotations and extensions of your own | [guide](../commands/customise.md#write-an-extension) | [`contrib/confirm`](../../gqlkit-commands/contrib/confirm) |
 | Generated Go type-checked before it is written; `Stale` for a freshness test | [guide](../commands/README.md#get-started) | [`example/gen/main_test.go`](../../gqlkit-commands/example/gen/main_test.go) |
 | Extension: ask before a command runs, `-y` | [guide](../commands/contrib.md#confirm) | [`contrib/confirm/example`](../../gqlkit-commands/contrib/confirm/example) |

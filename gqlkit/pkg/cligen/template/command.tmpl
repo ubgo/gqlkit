@@ -1,8 +1,10 @@
-{{/* The file of one operation. The dot is the *Operation. */}}
+{{/* The file of one operation. The dot is the *Operation. The points called
+additional are for extensions: each block of such a name is rendered, for
+every operation, and says itself which ones it is for. */}}
 {{ define "command" }}
 {{- $cobra := import "github.com/spf13/cobra" -}}
 // {{ .GoName }} is the GraphQL that "{{ .Command }}" sends.
-const {{ .GoName }} = {{ go .Query }}
+const {{ .GoName }} = {{ go (render "query" .) }}
 
 // {{ camel .GoName }} is the command "{{ .Command }}".
 func (c *cli) {{ camel .GoName }}() *{{ $cobra }}.Command {
@@ -18,6 +20,9 @@ func (c *cli) {{ camel .GoName }}() *{{ $cobra }}.Command {
 	}
 	flags := cmd.Flags()
 	{{ render "command/flags" . }}
+	{{- range matchTemplate "command/flags/additional/*" }}{{ with xtemplate . $ }}
+	{{ . }}
+	{{- end }}{{ end }}
 	cmd.RunE = func(cmd *{{ $cobra }}.Command, args []string) error {
 		{{ render "command/run" . }}
 	}
@@ -25,63 +30,52 @@ func (c *cli) {{ camel .GoName }}() *{{ $cobra }}.Command {
 }
 {{ end }}
 
+{{/* The GraphQL text. */}}
+{{ define "query" }}{{ .Query }}{{ end }}
+
 {{/* How the command is called: its last word, and which plain words it takes. */}}
-{{ define "command/use" }}Use: {{ go (last (fields .Command)) }},
-		Args: {{ import "github.com/spf13/cobra" }}.NoArgs,{{ end }}
+{{ define "command/use" }}
+		Use: {{ go (last (fields .Command)) }},
+		Args: {{ import "github.com/spf13/cobra" }}.NoArgs,
+{{ end }}
 
 {{/* Every flag: one per argument, then --dry-run. */}}
 {{ define "command/flags" }}
-	{{- range .Args }}{{ render "arg/flag" . }}{{ end }}
+	{{- range .Args }}{{ with render "arg/flag" . }}
+	{{ . }}
+	{{- end }}{{ end }}
 	{{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.DryRunFlag(flags)
 {{ end }}
 
-{{/* What the command does: fill request, send it, print the answer. */}}
-{{ define "command/run" }}request := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Request{Document: {{ .GoName }}, Answer: {{ go .AnswerKey }}, Variables: map[string]any{} {{- with .Hidden }}, Hidden: {{ go . }}{{ end }}}
-	{{ render "command/check" . }}
-	{{- range .Args }}
-	{{ render "arg/value" . }}
-	{{- end }}
-	{{ render "command/before" . }}
-	{{ render "command/ask" . }}
+{{/* What the command does. The additional points, in order: check refuses
+wrong use before anything is read; before has the whole request; ask asks the
+question; answer may change data before it is printed. */}}
+{{ define "command/run" }}
+	{{- range matchTemplate "command/check/additional/*" }}{{ with xtemplate . $ }}
+	{{ . }}
+	{{- end }}{{ end }}
+	request := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Request{Document: {{ .GoName }}, Answer: {{ go .Name }}, Variables: map[string]any{}}
+	{{- range .Args }}{{ with render "arg/value" . }}
+	{{ . }}
+	{{- end }}{{ end }}
+	{{- range matchTemplate "command/before/additional/*" }}{{ with xtemplate . $ }}
+	{{ . }}
+	{{- end }}{{ end }}
+	{{- range matchTemplate "command/ask/additional/*" }}{{ with xtemplate . $ }}
+	{{ . }}
+	{{- end }}{{ end }}
 	{{ render "command/send" . }}
 	if err != nil {
 		return err
 	}
-	{{ render "command/answer" . }}
+	{{- range matchTemplate "command/answer/additional/*" }}{{ with xtemplate . $ }}
+	{{ . }}
+	{{- end }}{{ end }}
 	{{ render "command/print" . }}
 {{ end }}
-
-{{/* Runs first: refuses wrong use before anything is read or asked. */}}
-{{ define "command/check" }}{{ end }}
-
-{{/* Runs last before the request is sent: the question, and what waits for yes. */}}
-{{ define "command/ask" }}{{ with needsGuard . }}if err := c.app.Ask(cmd, request); err != nil {
-		return err
-	}{{ end }}{{ end }}
-
-{{/* What extensions promise of the command. It follows command/flags, and no
-block of a project's replaces it: the runtime keeps it in App.Send. */}}
-{{ define "guard" }}{{ if needsGuard . }}c.app.Guard(cmd, {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Guard{
-		Document: {{ .GoName }}, Answer: {{ go .AnswerKey }},
-		{{- with .Hidden }}
-		Hidden: {{ go . }},{{ end }}
-		{{- with .Masked }}
-		Mask: {{ go . }},{{ end }}
-		{{- render "command/guard" . }}
-	}){{ end }}{{ end }}
-{{ define "command/guard" }}{{ end }}
-
-{{/* Runs when request is complete and nothing is sent yet. */}}
-{{ define "command/before" }}{{ end }}
 
 {{/* Sets data (json.RawMessage) and err. */}}
 {{ define "command/send" }}data, err := c.app.Send(cmd, request){{ end }}
 
-{{/* May change data before it is printed. */}}
-{{ define "command/answer" }}{{ end }}
-
 {{/* Prints data and returns. */}}
 {{ define "command/print" }}return c.app.Print(data){{ end }}
-
-{{/* The GraphQL text itself. */}}
-{{ define "query" }}{{ .Query }}{{ end }}

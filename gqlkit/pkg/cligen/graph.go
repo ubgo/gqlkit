@@ -1,11 +1,8 @@
 package cligen
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
-	"reflect"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -55,11 +52,8 @@ type Operation struct {
 	Args        []*Arg
 	Annotations Annotations
 
-	field *ast.FieldDefinition
-	graph *Graph
-	mask  []string // the paths of the answer that are secrets
-	file  string   // the project's query file, and the query in it
-	query string
+	// Def is the root field in the schema.
+	Def *ast.FieldDefinition
 }
 
 // Arg is one argument of an Operation.
@@ -79,9 +73,7 @@ type Arg struct {
 	// text; the help shows it.
 	Default string
 	// Required: the command refuses to run without the flag.
-	Required bool
-	// Hidden: the value is a secret, and nothing shows it.
-	Hidden      bool
+	Required    bool
 	Annotations Annotations
 	// Op is the operation the argument belongs to.
 	Op *Operation
@@ -89,38 +81,29 @@ type Arg struct {
 
 // Annotation is data for a template: an extension's, or the project's own.
 // A template reads it as .Annotations.<AnnotationName>, and a block named
-// "<block>@<AnnotationName>" replaces that block on the nodes that have it.
+// "<block>/<AnnotationName>" replaces that block on the nodes that have it.
 type Annotation interface{ AnnotationName() string }
 
 // Annotations are a node's annotations by name.
 type Annotations map[string]any
 
-func (a *Annotations) add(node string, list []Annotation) {
+func (a *Annotations) add(list []Annotation) {
 	if *a == nil {
 		*a = Annotations{}
 	}
 	for _, an := range list {
-		name := an.AnnotationName()
-		if name == "" {
-			fail("%s: an annotation (%T) has no name", node, an)
-		}
-		if have, ok := (*a)[name]; ok && !reflect.DeepEqual(have, an) {
-			fail("%s already has the annotation %s: put both into one", node, name)
-		}
-		(*a)[name] = an
+		(*a)[an.AnnotationName()] = an
 	}
 }
 
-// Annotate adds annotations. A second one of the same name ends the
-// generation with an error: it would take the place of the first.
-func (o *Operation) Annotate(a ...Annotation) *Operation { o.Annotations.add(o.Name, a); return o }
+// Annotate adds annotations; one of the same name replaces the first.
+func (g *Graph) Annotate(a ...Annotation) *Graph { g.Annotations.add(a); return g }
 
-// Annotate adds annotations. A second one of the same name ends the
-// generation with an error: it would take the place of the first.
-func (a *Arg) Annotate(an ...Annotation) *Arg {
-	a.Annotations.add(a.Op.Name+"."+a.Name, an)
-	return a
-}
+// Annotate adds annotations; one of the same name replaces the first.
+func (o *Operation) Annotate(a ...Annotation) *Operation { o.Annotations.add(a); return o }
+
+// Annotate adds annotations; one of the same name replaces the first.
+func (a *Arg) Annotate(an ...Annotation) *Arg { a.Annotations.add(an); return a }
 
 // hookError carries a mistake of a hook (a name the schema does not have)
 // out of the chained calls; Render returns it as an error.
@@ -134,7 +117,7 @@ func fail(format string, args ...any) { panic(hookError{fmt.Errorf(format, args.
 func (g *Graph) Op(name string) *Operation {
 	var found []*Operation
 	for _, op := range g.Operations {
-		if op != nil && (op.Name == name || op.Kind+" "+op.Name == name) {
+		if op.Name == name || op.Kind+" "+op.Name == name {
 			found = append(found, op)
 		}
 	}
@@ -211,7 +194,7 @@ func (a *Arg) FlagHelp() string {
 // every generated SDK uses.
 func (o *Operation) build(fields string) string {
 	b := builder.NewBaseBuilder(nil, o.Kind, util.ToPascalCase(o.Name), o.Name)
-	for _, a := range o.field.Arguments {
+	for _, a := range o.Def.Arguments {
 		typ := a.Type.String()
 		if a.Type.NonNull && a.DefaultValue != nil { // else the request is invalid without the flag
 			typ += " = " + a.DefaultValue.String()
@@ -240,30 +223,30 @@ func newGraph(schema *ast.Schema, pkg string) *Graph {
 			if strings.HasPrefix(f.Name, "__") {
 				continue
 			}
-			op := &Operation{Name: f.Name, Kind: root.kind, Command: commandName(root.kind, f), field: f, graph: g, Annotations: Annotations{}}
+			op := &Operation{Name: f.Name, Kind: root.kind, Command: commandName(root.kind, f), Def: f, Annotations: Annotations{}}
 			op.Long = strings.TrimSpace(f.Description)
 			op.Short, _, _ = strings.Cut(op.Long, "\n")
 			if op.Short == "" {
 				op.Short = "Run the " + op.Kind + " " + op.Name
 			}
 			for _, a := range f.Arguments {
-				op.Args = append(op.Args, newArg(op, a, types))
+				op.Args = append(op.Args, newArg(schema, op, a, types))
 			}
-			op.Query = op.build(defaultFields(schema, f.Type, nil))
+			op.Select(defaultFields(schema, f.Type, nil))
 			g.Operations = append(g.Operations, op)
 		}
 	}
 	return g
 }
 
-func newArg(op *Operation, a *ast.ArgumentDefinition, types typegql.TypeMap) *Arg {
+func newArg(schema *ast.Schema, op *Operation, a *ast.ArgumentDefinition, types typegql.TypeMap) *Arg {
 	arg := &Arg{Name: a.Name, Type: a.Type.String(), Flag: kebab(a.Name), Op: op, Annotations: Annotations{},
 		// pflag reads a word in backquotes as the name of the value.
 		Help: strings.ReplaceAll(strings.Join(strings.Fields(a.Description), " "), "`", "'"), Required: a.Type.NonNull && a.DefaultValue == nil}
 	if a.DefaultValue != nil {
 		arg.Default = a.DefaultValue.String()
 	}
-	def, elem := op.graph.Schema.Types[a.Type.Name()], a.Type
+	def, elem := schema.Types[a.Type.Name()], a.Type
 	if elem.Elem != nil {
 		elem = elem.Elem
 	}
@@ -321,183 +304,33 @@ func defaultFields(schema *ast.Schema, t *ast.Type, above []string) string {
 	return "__typename"
 }
 
-// FieldType is the type of a field of the answer by its path below the root
-// field ("rows.owner.name"), read from the operation's Query. A path the
-// query does not ask for is an error: contribs use it to refuse a misspelt
-// column or secret field when generating.
-func (o *Operation) FieldType(path string) (*ast.Type, error) {
-	root, err := o.rootField()
-	if err != nil {
-		return nil, err
-	}
-	set, t := root.SelectionSet, root.Definition.Type
-	for _, key := range strings.Split(path, ".") {
-		f := findField(set, key)
-		if f == nil {
-			return nil, fmt.Errorf("%s: the query does not ask for %q (of %q)", o.Name, key, path)
-		}
-		set, t = f.SelectionSet, f.Definition.Type
-	}
-	return t, nil
-}
-
-// Mask makes a field of the answer a secret. The path is below the root
-// field, by the names of the schema or the aliases of the query; every place
-// where the query asks for that field is masked. A path it does not ask for
-// is an error.
-func (o *Operation) Mask(path string) error {
-	root, err := o.rootField()
-	if err != nil {
-		return err
-	}
-	var asked, named []string // the same field, as the answer and as the schema calls it
-	var walk func(set ast.SelectionSet, answer, schema string)
-	walk = func(set ast.SelectionSet, answer, schema string) {
-		for _, s := range set {
-			switch s := s.(type) {
-			case *ast.Field:
-				asked, named = append(asked, answer+s.Alias), append(named, schema+s.Name)
-				walk(s.SelectionSet, answer+s.Alias+".", schema+s.Name+".")
-			case *ast.InlineFragment:
-				walk(s.SelectionSet, answer, schema)
-			case *ast.FragmentSpread:
-				walk(s.Definition.SelectionSet, answer, schema)
-			}
-		}
-	}
-	walk(root.SelectionSet, "", "")
-	found := false
-	for i := range asked {
-		if asked[i] != path && named[i] != path {
-			continue
-		}
-		found = true
-		for k := range asked {
-			if named[k] == named[i] && !slices.Contains(o.mask, asked[k]) {
-				o.mask = append(o.mask, asked[k])
-			}
-		}
-	}
-	if !found {
-		return fmt.Errorf("%s: the query does not ask for %q", o.Name, path)
-	}
-	return nil
-}
-
-// Masked are the paths in the answer that are secrets.
-func (o *Operation) Masked() []string { return o.mask }
-
-// Hidden names the arguments that are secrets.
-func (o *Operation) Hidden() []string {
-	var names []string
-	for _, a := range o.Args {
-		if a.Hidden {
-			names = append(names, a.Name)
-		}
-	}
-	return names
-}
-
-// LeftOut is what the server takes when the argument is not sent, as JSON:
-// the default in the query, else in the schema; empty when there is none.
-func (a *Arg) LeftOut() (string, error) {
-	def, err := a.Op.parse()
-	if err != nil {
-		return "", err
-	}
-	value := a.Op.field.Arguments.ForName(a.Name).DefaultValue
-	if v := def.VariableDefinitions.ForName(a.Name); v != nil && v.DefaultValue != nil {
-		value = v.DefaultValue
-	}
-	if value == nil {
-		return "", nil
-	}
-	v, _ := value.Value(nil) // only a variable can fail, and a default has none
-	text, err := json.Marshal(v)
-	return string(text), err
-}
-
-func findField(set ast.SelectionSet, key string) *ast.Field {
-	for _, s := range set {
-		var inner ast.SelectionSet
-		switch s := s.(type) {
-		case *ast.Field:
-			if s.Alias == key {
-				return s
-			}
-		case *ast.InlineFragment:
-			inner = s.SelectionSet
-		case *ast.FragmentSpread:
-			inner = s.Definition.SelectionSet
-		}
-		if f := findField(inner, key); f != nil {
-			return f
-		}
-	}
-	return nil
-}
-
-// AnswerKey is the key of the answer in the response's data: the root field,
-// or its alias in a query of the project's own.
-func (o *Operation) AnswerKey() (string, error) {
-	f, err := o.rootField()
-	if err != nil {
-		return "", err
-	}
-	return f.Alias, nil
-}
-
-var goTypes = []string{"string", "bool", "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "float32", "float64"}
-
-// checkNodes refuses what no hook after this one could work with.
-func (g *Graph) checkNodes() error {
-	for _, op := range g.Operations {
-		if op == nil || slices.Contains(op.Args, nil) {
-			return errors.New("a hook put nil among the operations or arguments")
-		}
-		if op.graph == nil {
-			return fmt.Errorf("a hook made the operation %q: only those of the schema can be commands", op.Name)
-		}
-	}
-	return nil
-}
-
-// typeable is a word a person can type as a command or a flag.
-var typeable = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*$`)
-
-// check refuses a graph no command can be generated from.
+// check refuses what the default naming can make of a schema and no program
+// can have: two operations with one name, two flags with one name.
 func (g *Graph) check() error {
 	var errs []error
-	if len(g.Operations) == 0 {
-		return errors.New("no operation to generate a command for: the schema has none, or a hook took them all out")
-	}
 	names, goNames := map[string]*Operation{}, map[string]*Operation{}
 	for _, op := range g.Operations {
-		if other := goNames[op.GoName()]; other != nil && other.Name == op.Name {
-			errs = append(errs, fmt.Errorf("%s %s is in the graph twice: an operation is one command", op.Kind, op.Name))
-		} else if other != nil {
+		if other := goNames[op.GoName()]; other != nil {
 			errs = append(errs, fmt.Errorf("%s and %s are both %s in Go: take one out in a hook", other.Name, op.Name, op.GoName()))
 		}
 		goNames[op.GoName()] = op
-		for _, a := range op.Args {
-			if a.GoType != GoJSON && !slices.Contains(goTypes, a.Elem()) || a.GoType == "[]uint8" {
-				errs = append(errs, fmt.Errorf("%s.%s: GoType %q is none a flag has: string, bool, a number, a list of one of these (not of uint8, which Go sends as text), or %s", op.Name, a.Name, a.GoType, GoJSON))
-			}
-			if !typeable.MatchString(a.Flag) {
-				errs = append(errs, fmt.Errorf("%s: %q, for the argument %s, is no flag name", op.Name, a.Flag, a.Name))
-			}
-		}
-		op.Command = strings.Join(strings.Fields(op.Command), " ")
 		words := strings.Fields(op.Command)
-		if len(words) == 0 || slices.ContainsFunc(words, func(w string) bool { return !typeable.MatchString(w) }) {
-			errs = append(errs, fmt.Errorf("%s: %q is no command name", op.Name, op.Command))
-		} else if words[0] == "help" || words[0] == "completion" {
-			errs = append(errs, fmt.Errorf("%s: %q is cobra's own command", op.Name, words[0]))
+		op.Command = strings.Join(words, " ")
+		if len(words) == 0 || words[0] == "help" || words[0] == "completion" {
+			errs = append(errs, fmt.Errorf("%s: the command %q is empty or cobra's own: set another Command in a hook", op.Name, op.Command))
 		}
 		if other := names[op.Command]; other != nil {
 			errs = append(errs, fmt.Errorf("%s %s and %s %s are both the command %q: set another Command in a hook", other.Kind, other.Name, op.Kind, op.Name, op.Command))
 		}
 		names[op.Command] = op
+		flags := map[string]bool{"help": true, "dry-run": true}
+		for _, a := range op.Args {
+			// One that an extension or a block of the project's fills has no flag.
+			if flags[a.Flag] && len(a.Annotations) == 0 {
+				errs = append(errs, fmt.Errorf("%s: the command has a flag --%s already: set another Flag on the argument %s in a hook", op.Name, a.Flag, a.Name))
+			}
+			flags[a.Flag] = true
+		}
 	}
 	for _, op := range g.Operations {
 		words := strings.Fields(op.Command)

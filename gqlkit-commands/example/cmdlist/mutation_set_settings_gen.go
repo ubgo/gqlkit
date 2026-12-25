@@ -20,29 +20,29 @@ func (c *cli) setSettingsMutation() *cobra.Command {
 		Short: "Run the mutation setSettings",
 	}
 	flags := cmd.Flags()
-	argProjectID := flags.String("project-id", "", "")
+	argProjectID := commands.Value[string](flags, "project-id", "")
 	_ = cmd.MarkFlagRequired("project-id")
-	argSettings := flags.String("settings-json", "", "(JSON, or @file)")
+	argSettings := commands.Value[string](flags, "settings-json", "(JSON, or @file)")
 	_ = cmd.MarkFlagRequired("settings-json")
 	argRatio := commands.Value[float64](flags, "ratio", "")
-	argMatrix := flags.String("matrix-json", "", "(JSON, or @file)")
+	argMatrix := commands.Value[string](flags, "matrix-json", "(JSON, or @file)")
 	commands.DryRunFlag(flags)
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: SetSettingsMutation, Answer: "setSettings", Variables: map[string]any{}}
-		if commands.Given(flags, "project-id") {
+		if flags.Changed("project-id") {
 			request.Variables["projectId"] = *argProjectID
 		}
-		if commands.Given(flags, "settings-json") {
+		if flags.Changed("settings-json") {
 			value, err := c.app.ReadJSON("settings-json", *argSettings)
 			if err != nil {
 				return err
 			}
 			request.Variables["settings"] = value
 		}
-		if commands.Given(flags, "ratio") {
+		if flags.Changed("ratio") {
 			request.Variables["ratio"] = *argRatio
 		}
-		if commands.Given(flags, "matrix-json") {
+		if flags.Changed("matrix-json") {
 			value, err := c.app.ReadJSON("matrix-json", *argMatrix)
 			if err != nil {
 				return err

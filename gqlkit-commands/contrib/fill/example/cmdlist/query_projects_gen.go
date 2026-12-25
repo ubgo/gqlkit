@@ -22,7 +22,7 @@ func (c *cli) projectsQuery() *cobra.Command {
 		Short: "The projects of a workspace.",
 	}
 	flags := cmd.Flags()
-	argSearch := flags.String("search", "", "")
+	argSearch := commands.Value[string](flags, "search", "")
 	commands.DryRunFlag(flags)
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: ProjectsQuery, Answer: "projects", Variables: map[string]any{}}
@@ -33,7 +33,7 @@ func (c *cli) projectsQuery() *cobra.Command {
 			}
 			request.Variables["workspaceId"] = value
 		}
-		if commands.Given(flags, "search") {
+		if flags.Changed("search") {
 			request.Variables["search"] = *argSearch
 		}
 		data, err := c.app.Send(cmd, request)

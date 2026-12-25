@@ -194,17 +194,32 @@ func (c *Client) Do(ctx context.Context, query string, variables map[string]inte
 		}
 	}
 
-	resp, err := c.httpClient.Do(req)
+	// Go repeats a POST as a GET without its body after a 301, 302 or 303.
+	var lost error
+	client := *c.httpClient
+	client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+		if next.Method != http.MethodPost {
+			lost = fmt.Errorf("the server redirects to %s://%s%s, and a redirect of this kind loses the request: use that address", next.URL.Scheme, next.URL.Host, next.URL.Path)
+			return lost
+		}
+		if c.httpClient.CheckRedirect != nil {
+			return c.httpClient.CheckRedirect(next, via)
+		}
+		if len(via) >= 10 {
+			lost = fmt.Errorf("the server redirects without end")
+		}
+		return lost
+	}
+	resp, err := client.Do(req)
+	if lost != nil {
+		return nil, lost
+	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute request: %w", err)
 	}
 	// The body is read in full below; a Close error cannot change what was
 	// already read.
 	defer func() { _ = resp.Body.Close() }()
-	if resp.Request != nil && resp.Request.Method != http.MethodPost {
-		// Go repeats a POST as a GET without its body after a 301, 302 or 303.
-		return nil, fmt.Errorf("the server redirects to %s://%s%s, and a redirect of this kind loses the request: use that address", resp.Request.URL.Scheme, resp.Request.URL.Host, resp.Request.URL.Path)
-	}
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {

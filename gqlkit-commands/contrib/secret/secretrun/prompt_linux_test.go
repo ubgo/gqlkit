@@ -49,6 +49,9 @@ func TestHiddenPrompt(t *testing.T) {
 		{"ctrl-backslash", "se\x1c", 0, "", 2},
 		{"an arrow key", "se\x1b[D\r", 0, "", 2},
 		{"a tab", "s\tk\r", 0, "s\tk", 0},
+		{"a paste of lines", "one\rtwo\r", 0, "", 2},
+		{"a paste of lines, ending without one", "-----BEGIN\nabc", 0, "", 2},
+		{"a paste with an answer", "one\ny\n", 0, "", 2},
 		{"terminated", "se", syscall.SIGTERM, "", 130},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -70,7 +73,7 @@ func TestHiddenPrompt(t *testing.T) {
 			select {
 			case r := <-got:
 				var e *commands.Error
-				if errors.As(r.err, &e) && e.Exit != c.exit && c.exit != 2 || r.text != c.want || c.want == "" && r.err == nil {
+				if errors.As(r.err, &e) && (e.Code == commands.CodeInterrupted) != (c.exit == 130) || r.text != c.want || c.want == "" && r.err == nil {
 					t.Errorf("%q %v", r.text, r.err)
 				}
 			case <-time.After(2 * time.Second):

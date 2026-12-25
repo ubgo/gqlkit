@@ -85,6 +85,12 @@ func (a *App) ReadJSON(flag, value string) (json.RawMessage, error) {
 		}
 	}
 	text = bytes.TrimPrefix(text, []byte("\ufeff"))
+	if len(bytes.TrimSpace(text)) == 0 {
+		return nil, Usage("--%s is empty: it takes JSON", flag)
+	}
+	if !utf8.Valid(text) {
+		return nil, Usage("--%s is not UTF-8 text", flag)
+	}
 	var wrong *json.SyntaxError
 	if errors.As(json.Unmarshal(text, new(any)), &wrong) {
 		return nil, Usage("--%s is not valid JSON: look at character %d of %d", flag, wrong.Offset, len(text))
@@ -106,11 +112,14 @@ func checkVariables(variables map[string]any) error {
 	return nil
 }
 
-// Value adds a flag for a number. It takes a number as JSON writes it: pflag
-// would read 010 as 8, and take NaN, which no request can hold.
+// Value adds a flag for a text, a number, or yes and no. A number is written as
+// JSON writes it: pflag would read 010 as 8, and take NaN, which no request can
+// hold.
 func Value[T any](flags *pflag.FlagSet, name, help string) *T {
 	v := &value[T]{}
-	flags.Var(v, name, help)
+	if f := flags.VarPF(v, name, "", help); v.Type() == "bool" {
+		f.NoOptDefVal = "true"
+	}
 	return &v.to
 }
 
@@ -127,54 +136,47 @@ type value[T any] struct {
 	text string
 }
 
-// Given reports whether a flag has a value to send: the person typed it, or
-// the program set it as the default before the run.
-func Given(flags *pflag.FlagSet, name string) bool {
-	f := flags.Lookup(name)
-	return f != nil && (f.Changed || f.Annotations[programDefault] != nil)
+func (v *value[T]) Set(s string) (err error) {
+	v.to, err = parse[T](s)
+	v.text = s
+	return err
 }
+func (v *value[T]) String() string { return v.text }
+func (v *value[T]) Type() string   { return fmt.Sprintf("%T", v.to) }
 
-const programDefault = "gqlkit-commands/default"
+type values[T any] struct{ to []T }
 
-func (v *value[T]) Set(s string) (err error) { v.text = s; v.to, err = parse[T](s); return err }
-func (v *value[T]) String() string           { return v.text }
-func (v *value[T]) Type() string             { return fmt.Sprintf("%T", v.to) }
-
-type values[T any] struct {
-	to    []T
-	texts []string
-	fresh bool // what is in it is the default, which gives way to what is typed
-}
-
-func (v *values[T]) restart()       { v.fresh = true }
-func (v *values[T]) String() string { return "[" + strings.Join(v.texts, ",") + "]" }
+func (v *values[T]) String() string { return fmt.Sprint(v.to) }
 func (v *values[T]) Type() string   { var one T; return fmt.Sprintf("%TSlice", one) }
 
 func (v *values[T]) Set(s string) error {
+	to, err := parseList[T](s)
+	v.to = append(v.to, to...)
+	return err
+}
+
+func parseList[T any](s string) (to []T, err error) {
 	if s == "" {
-		return errors.New(`an empty value: leave the flag out, or write "" with the quotes for an empty text`)
-	}
-	if v.fresh {
-		v.to, v.texts, v.fresh = nil, nil, false
+		return nil, Usage(`an empty value: leave the flag out, or write "" with the quotes for an empty text`)
 	}
 	if strings.Contains(s+"\n", "\r\n") { // the csv reader would change it
-		return errors.New("a value ends in a carriage return: take it out")
+		return nil, Usage("a value ends in a carriage return: take it out")
 	}
 	lines, err := csv.NewReader(strings.NewReader(s)).ReadAll()
 	if err != nil {
-		return err
+		return nil, Usage("a quote is out of place: write a,b or \"a,b\",c")
 	}
 	if len(lines) != 1 {
-		return errors.New("the values are on several lines: put commas between them")
+		return nil, Usage("the values are on several lines: put commas between them")
 	}
 	for _, text := range lines[0] {
 		one, err := parse[T](text)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		v.to, v.texts = append(v.to, one), append(v.texts, text)
+		to = append(to, one)
 	}
-	return nil
+	return to, nil
 }
 
 func parse[T any](s string) (v T, err error) {
@@ -187,26 +189,26 @@ func parse[T any](s string) (v T, err error) {
 	var tooLarge *json.UnmarshalTypeError
 	switch kind := reflect.TypeFor[T]().Kind(); {
 	case kind == reflect.Bool && (err != nil || s == "null"):
-		return v, errors.New("write true or false")
+		return v, Usage("write true or false")
 	case kind == reflect.Float32 || kind == reflect.Float64:
 		if errors.As(err, &tooLarge) && strings.HasPrefix(tooLarge.Value, "number") {
-			return v, errors.New("the number is too large")
+			return v, Usage("the number is too large")
 		}
 		if err == nil && reflect.ValueOf(v).IsZero() && strings.ContainsAny(digits, "123456789") {
-			return v, errors.New("the number is too small, it would be sent as 0")
+			return v, Usage("the number is too small, it would be sent as 0")
 		}
 		if err != nil || s == "null" {
-			return v, errors.New("write a number as 12, -0.5 or 1e3")
+			return v, Usage("write a number as 12, -0.5 or 1e3")
 		}
 		if f := reflect.ValueOf(v); !f.IsZero() {
 			typed, _ := new(big.Rat).SetString(s)
 			sent, _ := new(big.Rat).SetString(strconv.FormatFloat(f.Float(), 'g', -1, f.Type().Bits()))
 			if typed.Cmp(sent) != 0 {
-				return v, errors.New("the number has more digits than can be sent")
+				return v, Usage("the number has more digits than can be sent")
 			}
 		}
 	case err != nil || s == "null":
-		return v, fmt.Errorf("write a whole number that %T can hold, as 12 or -3", v)
+		return v, Usage("write a whole number that %T can hold, as 12 or -3", v)
 	}
 	return v, nil
 }

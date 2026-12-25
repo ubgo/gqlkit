@@ -164,3 +164,18 @@ func TestWrittenTracksCleanedPaths(t *testing.T) {
 		t.Error("Written reported a file that was never written")
 	}
 }
+
+// TestPruneLeavesCommands: cligen writes the same banner; its files, called
+// *_gen.go, are not the SDK generator's to remove.
+func TestPruneLeavesCommands(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"root_gen.go", "old.go"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(GeneratedHeader+"package x\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	removed, err := NewWriter(dir).Prune(false)
+	if err != nil || len(removed) != 1 || removed[0] != "old.go" {
+		t.Errorf("%v %v", removed, err)
+	}
+}

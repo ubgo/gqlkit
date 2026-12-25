@@ -18,7 +18,6 @@ package fill
 import (
 	"embed"
 	"fmt"
-	"go/token"
 	"slices"
 	"strings"
 
@@ -33,8 +32,6 @@ var files embed.FS
 type Fill struct {
 	// Method is the method of the generated interface Fill.
 	Method string
-
-	every bool // from Every, which leaves the arguments of With alone
 }
 
 // AnnotationName is "Fill".
@@ -56,8 +53,8 @@ func Every(name, method string) cligen.Hook {
 					continue
 				}
 				found = true
-				if have, ok := a.Annotations["Fill"].(Fill); !ok || have.every {
-					a.Annotate(Fill{Method: method, every: true})
+				if a.Annotations["Fill"] == nil {
+					a.Annotate(With(method))
 				}
 			}
 		}
@@ -80,9 +77,7 @@ func (extension) Templates() []*templater.Template {
 	return []*templater.Template{templater.MustParse(cligen.NewTemplate("fill").ParseFS(files, "fill.tmpl"))}
 }
 
-func (x extension) Hooks() []cligen.Hook { return x.hooks }
-
-func (extension) Checks() []func(*cligen.Graph) error { return []func(*cligen.Graph) error{collect} }
+func (x extension) Hooks() []cligen.Hook { return append(x.hooks, cligen.Edit(collect)) }
 
 // Method is one method of the generated interface.
 type Method struct{ Name, GoType, For string }
@@ -102,9 +97,6 @@ func collect(g *cligen.Graph) error {
 			if !ok {
 				continue
 			}
-			if !token.IsIdentifier(f.Method) || !token.IsExported(f.Method) {
-				return fmt.Errorf("fill: %q, for %s of %s, is no method name: it starts with a capital letter", f.Method, a.Name, op.Name)
-			}
 			i := slices.IndexFunc(methods, func(m Method) bool { return m.Name == f.Method })
 			if i < 0 {
 				methods = append(methods, Method{Name: f.Method, GoType: a.GoType, For: a.Name})
@@ -115,7 +107,7 @@ func collect(g *cligen.Graph) error {
 	}
 	slices.SortFunc(methods, func(a, b Method) int { return strings.Compare(a.Name, b.Name) })
 	if len(methods) > 0 {
-		g.Annotations["FillMethods"] = methods
+		g.Annotate(methods)
 	}
 	return nil
 }

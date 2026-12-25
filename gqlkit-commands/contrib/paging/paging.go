@@ -11,6 +11,7 @@ package paging
 
 import (
 	"embed"
+	"encoding/json"
 	"fmt"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/cligen"
@@ -47,43 +48,38 @@ func (extension) Templates() []*templater.Template {
 	return []*templater.Template{templater.MustParse(cligen.NewTemplate("paging").ParseFS(files, "paging.tmpl"))}
 }
 
-func (extension) Checks() []func(*cligen.Graph) error { return []func(*cligen.Graph) error{find} }
+func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(find)} }
 
-// find finds the argument of every paged operation, and refuses one that is
-// not paged in this style: --all would stop after a page, or never.
+// find finds the argument with offset and limit of every paged operation.
 func find(g *cligen.Graph) error {
 	for _, op := range g.Operations {
 		p, ok := op.Annotations["Paged"].(Paged)
 		if !ok {
 			continue
 		}
-		if p.Size < 1 {
-			return fmt.Errorf("paging: %s: a page of %d rows", op.Name, p.Size)
-		}
 		for _, a := range op.Args {
-			for _, def := range g.Schema.Types {
-				if (a.Type == def.Name || a.Type == def.Name+"!") && def.Fields.ForName("offset") != nil && def.Fields.ForName("limit") != nil {
-					if p.Arg != nil {
-						return fmt.Errorf("paging: %s has two arguments with offset and limit, %s and %s", op.Name, p.Arg.Name, a.Name)
-					}
-					p.Arg = a
+			arg := op.Def.Arguments.ForName(a.Name)
+			fields := g.Schema.Types[arg.Type.Name()].Fields
+			if arg.Type.Elem != nil || fields.ForName("offset") == nil || fields.ForName("limit") == nil {
+				continue
+			}
+			p.Arg = a
+			if arg.DefaultValue != nil {
+				value, err := arg.DefaultValue.Value(nil)
+				if err != nil {
+					return err
 				}
+				text, err := json.Marshal(value)
+				if err != nil {
+					return err
+				}
+				p.Default = string(text)
 			}
 		}
 		if p.Arg == nil {
 			return fmt.Errorf("paging: %s has no input argument with offset and limit", op.Name)
 		}
-		var err error
-		if p.Default, err = p.Arg.LeftOut(); err != nil {
-			return err
-		}
-		if t, err := op.FieldType("rows"); err != nil || t.Elem == nil {
-			return fmt.Errorf("paging: the query of %s asks for no list called rows", op.Name)
-		}
-		if _, err := op.FieldType("page.total"); err != nil {
-			return fmt.Errorf("paging: %w", err)
-		}
-		op.Annotations["Paged"] = p
+		op.Annotate(p)
 	}
 	return nil
 }

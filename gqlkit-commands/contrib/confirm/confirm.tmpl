@@ -1,8 +1,11 @@
-{{ define "command/flags+Confirm" }}yes := flags.BoolP("yes", "y", false, "answer yes to the question"){{ end }}
+{{ define "command/flags/additional/confirm" }}{{ if .Annotations.Confirm -}}
+	yes := flags.BoolP("yes", "y", false, "answer yes to the question")
+{{- end }}{{ end }}
 
-{{/* The runtime asks before it sends, whatever other blocks do. */}}
-{{ define "command/guard+Confirm" }}
-	{{- $run := import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/confirm/confirmrun" }}
-	{{- with .Annotations.Confirm -}}
-	Ask: {{ $run }}.Question(c.app, cmd, {{ go .Question }}, func() bool { return *yes{{ with .Condition }} || !({{ . }}){{ end }} }),
+{{ define "command/ask/additional/confirm" }}{{ with .Annotations.Confirm -}}
+	if !*yes{{ with .Condition }} && ({{ . }}){{ end }} {
+		if err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/confirm/confirmrun" }}.Ask(c.app, cmd, {{ go .Question }}, request.Shown()); err != nil {
+			return err
+		}
+	}
 {{- end }}{{ end }}

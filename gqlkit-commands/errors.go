@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -24,6 +24,8 @@ const (
 	// CodeDeclined is a question answered with no (contrib/confirm): exit 1,
 	// always.
 	CodeDeclined = "declined"
+	// CodeInterrupted is Ctrl-C at a hidden prompt (contrib/secret): exit 130.
+	CodeInterrupted = "interrupted"
 )
 
 // Error is a failure of a command. Run writes it to stderr as one JSON line.
@@ -57,24 +59,8 @@ var ErrDryRun = errors.New("dry run: nothing was sent")
 
 // Run runs the command line and returns the program's exit code.
 func (a *App) Run(root *cobra.Command, args []string) int {
-	for code, exit := range a.ExitCodes {
-		if exit < 1 || exit > 255 {
-			panic(fmt.Sprintf("commands: ExitCodes[%q] is %d: an exit code is 1 to 255", code, exit))
-		}
-		if exit == 2 && code != CodeUsage && code != CodeConfirm {
-			panic(fmt.Sprintf("commands: ExitCodes[%q] is 2, which says that nothing was sent: take another", code))
-		}
-	}
-	if root.Annotations[ran] != "" {
-		panic("commands: the root command ran before and still has the flags of that run (a -y too): build a new one for each run")
-	}
-	root.Annotations = map[string]string{ran: "yes"}
-	a.stdinFor, a.printed = "", ""
-	a.Stdin, a.Stdout, a.Stderr = a.In(), a.Out(), a.Err() // blocks may use the fields
-	if a.IsTerminal == nil {
-		a.IsTerminal = isTerminal
-	}
-	root.SetArgs(args)
+	a.stdinFor = ""
+	root.SetArgs(append([]string{}, args...)) // nil would be those of the process
 	root.SetIn(a.In())
 	root.SetOut(a.Out())
 	root.SetErr(a.Err())
@@ -83,30 +69,37 @@ func (a *App) Run(root *cobra.Command, args []string) int {
 	root.InitDefaultCompletionCmd(args...)
 	// What cobra refuses before a command starts is wrong use.
 	started := false
-	a.prepare(root, &started)
-	wrongWord := false // beside --help, which cobra takes for a wish
+	prepare(root, &started)
+	var wrongWord *cobra.Command // beside --help, which cobra takes for a wish
 	help, flagError := root.HelpFunc(), root.FlagErrorFunc()
 	root.SetHelpFunc(func(c *cobra.Command, args []string) {
-		if wrongWord = c.HasSubCommands() && c.Flags().NArg() > 0; !wrongWord {
-			help(c, args)
+		if c.HasSubCommands() && c.Flags().NArg() > 0 {
+			wrongWord = c
+			return
 		}
+		help(c, args)
 	})
 	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
-		if c.HasSubCommands() && (c.Flags().NArg() > 0 || c != root && c.Annotations[group] != "") {
+		var unknown *pflag.NotExistError
+		if c.HasSubCommands() && c.Flags().NArg() > 0 {
 			return noSuchCommand(c)
+		}
+		if c.Annotations[group] != "" && errors.As(err, &unknown) {
+			return Usage("%s holds commands and has no flag --%s: write the command first and its flags behind it; see %s --help", c.CommandPath(), unknown.GetSpecifiedName(), c.CommandPath())
 		}
 		return flagError(c, err)
 	})
 	err := root.Execute()
-	if wrongWord && err == nil {
-		err = noSuchCommand(root)
+	if wrongWord != nil && err == nil {
+		err = noSuchCommand(wrongWord)
 	}
 	if err == nil || errors.Is(err, ErrDryRun) {
 		return 0
 	}
+	err = withoutValue(err)
 	var e *Error
 	if !errors.As(err, &e) {
-		e = &Error{Code: CodeError, Message: withoutValue(err)}
+		e = &Error{Code: CodeError, Message: err.Error()}
 		if e.Message == "" {
 			e.Message = "an error without a message"
 		}
@@ -115,15 +108,15 @@ func (a *App) Run(root *cobra.Command, args []string) int {
 			// cobra repeats the word, which may be a secret pasted by mistake.
 			if strings.HasPrefix(e.Message, "unknown command ") {
 				e.Message = "no such command, or a word too many; see --help"
+				if slices.Contains(args, "true") || slices.Contains(args, "false") {
+					e.Message += " (a yes or no flag is written with a =, as --force=false)"
+				}
 			}
 		}
 	}
 	shown := *e
 	if shown.Exit == 0 {
 		shown.Exit = a.exitCode(shown.Code)
-	}
-	if shown.Exit < 1 || shown.Exit > 255 { // the system would keep a part of it
-		shown.Exit = 1
 	}
 	if shown.Message != "" {
 		line, _ := json.Marshal(shown)
@@ -132,16 +125,10 @@ func (a *App) Run(root *cobra.Command, args []string) int {
 	return shown.Exit
 }
 
-// ran marks a root command that Run ran.
-const ran = "gqlkit-commands/ran"
-
-// prepare walks the commands before a run: it panics on a mistake of the
-// program, and makes a wrong word below any group wrong use, where cobra
-// prints the help and exits with 0.
-func (a *App) prepare(c *cobra.Command, started *bool) {
-	checkHidden(c)
-	c.Flags().VisitAll(takeDefault)
-	c.PersistentFlags().VisitAll(takeDefault)
+// prepare walks the commands before a run: it makes a wrong word below any
+// group wrong use, where cobra prints the help and exits with 0.
+func prepare(c *cobra.Command, started *bool) {
+	c.InitDefaultHelpFlag()                 // else cobra takes the word behind --help for its value
 	if c.Name() == "help" && c.Run != nil { // cobra's own takes any word
 		root := c.Parent()
 		c.Args = func(_ *cobra.Command, args []string) error {
@@ -159,17 +146,13 @@ func (a *App) prepare(c *cobra.Command, started *bool) {
 		c.RunE = func(cmd *cobra.Command, _ []string) error { return cmd.Help() }
 	}
 	if run := c.RunE; run != nil {
-		c.RunE = func(cmd *cobra.Command, args []string) error { *started = true; return run(cmd, args) }
-	}
-	names := map[string]bool{}
-	for _, sub := range c.Commands() {
-		for _, name := range append([]string{sub.Name()}, sub.Aliases...) {
-			if names[name] && name != "help" {
-				panic(fmt.Sprintf("commands: %q has two commands %q, and only one would run", c.CommandPath(), name))
-			}
-			names[name] = true
+		c.RunE = func(cmd *cobra.Command, args []string) error {
+			*started = true
+			return run(cmd, args)
 		}
-		a.prepare(sub, started)
+	}
+	for _, sub := range c.Commands() {
+		prepare(sub, started)
 	}
 }
 
@@ -180,48 +163,35 @@ func noSuchCommand(c *cobra.Command) error {
 	return Usage("%s has no such command; see %s --help", c.CommandPath(), c.CommandPath())
 }
 
-// takeDefault makes the value the program gave a flag before the run its
-// default: the help shows it, it is sent, and what is typed replaces it.
-func takeDefault(f *pflag.Flag) {
-	v := f.Value.String()
-	if v == f.DefValue || v == "[]" {
-		return
-	}
-	f.DefValue, f.Changed = v, false
-	f.Usage, _, _ = strings.Cut(f.Usage, "(left out: ")
-	f.Usage = strings.TrimSpace(f.Usage)
-	if f.Annotations == nil {
-		f.Annotations = map[string][]string{}
-	}
-	f.Annotations[programDefault] = []string{v}
-	delete(f.Annotations, cobra.BashCompOneRequiredFlag)
-	if list, ok := f.Value.(interface{ restart() }); ok {
-		list.restart()
-	}
-}
-
-// withoutValue is the error without what was typed as a value: behind a flag
-// that takes none it may be a secret.
-func withoutValue(err error) string {
+// withoutValue is the error without what was typed as a value: it may be a
+// secret in the wrong place. Only this package's own flags say what is wrong
+// without repeating it.
+func withoutValue(err error) error {
 	var value *pflag.InvalidValueError
 	var unknown *pflag.NotExistError
 	var syntax *pflag.InvalidSyntaxError
+	var ours *Error
 	switch {
+	case errors.As(err, &value) && errors.As(value.Unwrap(), &ours):
+		return Usage("--%s: %s", value.GetFlag().Name, ours.Message)
 	case errors.As(err, &value) && value.GetFlag().Value.Type() == "bool":
-		return "--" + value.GetFlag().Name + ": write true or false"
+		return Usage("--%s: write true or false", value.GetFlag().Name)
 	case errors.As(err, &value):
-		return "--" + value.GetFlag().Name + ": " + strings.ReplaceAll(value.Unwrap().Error(), strconv.Quote(value.GetValue()), "the value")
+		return Usage("--%s: this is no value of the kind it takes (%s)", value.GetFlag().Name, value.GetFlag().Value.Type())
 	case errors.As(err, &unknown) && unknown.GetSpecifiedShortnames() != "":
-		return "unknown flag -" + unknown.GetSpecifiedName()[:1]
+		return Usage("unknown flag -%s", unknown.GetSpecifiedName()[:1])
 	case errors.As(err, &syntax):
-		return "a flag is written as --name or --name=value"
+		return Usage("a flag is written as --name or --name=value")
 	}
-	return err.Error()
+	return err
 }
 
 func (a *App) exitCode(code string) int {
 	if exit := a.ExitCodes[code]; exit != 0 {
 		return exit
+	}
+	if code == CodeInterrupted {
+		return 130
 	}
 	if code == CodeUsage || code == CodeConfirm {
 		return 2

@@ -27,6 +27,8 @@ err := cligen.Generate(config,
 )
 ```
 
+Used as described here, they are tested. With templates of your own beside them, [you test the result](customise.md#who-answers-for-what). An argument whose flag has the name of an extension's (`yes`, `output`, `json`, `all`) makes the program panic when it starts: give it another `Flag` in a hook.
+
 ## confirm
 
 [Example](../../gqlkit-commands/contrib/confirm/example)
@@ -43,7 +45,7 @@ $ acme projects delete --id p1 < /dev/null
 {"code":"confirmation_required","message":"acme projects delete asks before it runs, and there is no terminal to ask on: pass -y","exit":2}
 ```
 
-`{id}` is the value of that argument, `(not given)` without one. `-y` answers yes. `--dry-run` does not ask. An operation has one question. It comes last before the request is sent: wrong use is refused first, and a `command/before/<operation>` block of yours runs before it. What has to wait for the yes goes into `command/ask+<Annotation>`.
+`{id}` is the value of that argument, `(not given)` without one. `-y` answers yes. `--dry-run` does not ask. It is asked last before the request is sent, when wrong use has been refused.
 
 `confirm.Ask("Overwrite {id}?").If("*argForce")` asks only when a Go expression is true. It is code of the generated command: `argForce` is the pointer to the value of `--force`.
 
@@ -56,7 +58,7 @@ g.Op("setVariable").Arg("value").Annotate(secret.Stdin())
 g.Op("variables").Annotate(secret.Fields("value", "history.value"))
 ```
 
-`secret.Stdin` replaces the flag `--value` with `--value-stdin`, so a value is never on the command line. The command reads all of stdin (without the last line end), or asks with a hidden prompt when stdin is a terminal. A required secret is asked for on a terminal without the flag too. Any other control key than those that edit the line is refused, since it would become part of the secret unseen. Ctrl-C and Ctrl-D end the prompt, and the terminal shows again what is typed. `--dry-run` shows it as `****`. Only a text argument can be one.
+`secret.Stdin` replaces the flag `--value` with `--value-stdin`, so a value is never on the command line. The command reads all of stdin (without the last line end), or asks with a hidden prompt when stdin is a terminal. A required secret is asked for on a terminal without the flag too. Any other control key than those that edit the line is refused, since it would become part of the secret unseen, and so is a paste of several lines: give those on stdin. Ctrl-C cancels, Ctrl-D sends what was typed, and the terminal shows again what is typed after it. `--dry-run` shows it as `****`. Only a text argument can be one.
 
 An empty secret is refused, so a failed program before the pipe does not replace a value with nothing. Stdin holds one value a run: two secrets of one command can both be typed on a terminal, but not both be piped.
 
@@ -64,7 +66,7 @@ An empty secret is refused, so a failed program before the pipe does not replace
 $ printf %s "$VALUE" | acme variables set --key TOKEN --value-stdin
 ```
 
-`secret.Fields` prints fields of the answer as `****`, always. Name all of an operation's fields in one call. A path goes through lists (`history.value` is the value of every entry); `null` stays `null`. A path names the fields as the schema or as the query's aliases do, and every place where the query asks for that field is masked. A path the query does not ask for is an error, so a misspelt one cannot leak. Where the answer has another shape than the path, what stands in its place is hidden as well. The fields of a masked answer are printed in alphabetical order.
+`secret.Fields` prints fields of the answer as `****`, always. Name all of an operation's fields in one call. A path is what stands in the answer below the root field, and goes through lists (`history.value` is the value of every entry); `null` stays `null`. An answer that has none of a path's field is not shown and ends with an error, so a misspelt path does not print the secret. Where the answer has another shape than the path, what stands in its place is hidden as well. The fields of a masked answer are printed in alphabetical order.
 
 ## table
 
@@ -83,7 +85,7 @@ ID  NAME  OWNER  ENVIRONMENTS
 p1  Shop  Ann    dev,prod
 ```
 
-The default stays JSON. A column is a path in the row, with its own title as `TITLE=path`. A path through a list joins the values with commas. An answer that is one object is one row. A column the query does not ask for is an error. A `command/print/<operation>` block of yours has to use `*output`; without it the Go does not compile, since `-o` would do nothing.
+The default stays JSON. A column is a path in the row, with its own title as `TITLE=path`. A path through a list joins the values with commas. An answer that is one object is one row. A column has to be in the query: one that is not stays empty.
 
 The root command gets `--json`, which every command inherits, those written by hand too. It is the same as `-o json`, and beside `-o table` it is refused. It is for a program that makes the table its default. Two generated packages on one root share it; a root with a `--json` of its own panics when the program starts.
 
@@ -92,11 +94,11 @@ To make the table the default on a terminal, set the flag in your program, after
 ```go
 list, _, _ := root.Find([]string{"projects", "list"})
 if app.Terminal(os.Stdout) {
-	_ = list.Flags().Lookup("output").Value.Set("table")
+	output := list.Flags().Lookup("output")
+	_ = output.Value.Set("table")
+	output.DefValue = "table" // what the help shows
 }
 ```
-
-The help then shows it as the default.
 
 ## fill
 
@@ -109,7 +111,7 @@ cligen.Extensions(fill.Extension(
 g.Op("exportProject").Arg("project").Annotate(fill.With("Project")) // one argument, in a hook
 ```
 
-A method's name starts with a capital letter. A filled argument has no flag. The generated package has an interface with a method for each, and `AddTo` takes a value of it:
+A filled argument has no flag. The generated package has an interface with a method for each, and `AddTo` takes a value of it:
 
 ```go
 type Fill interface {
@@ -139,4 +141,4 @@ $ acme projects list --all --list-json '{"search":"shop"}'
 {"page":{"limit":200,"offset":200,"total":214},"rows":[{"id":"p1"}, ...]}
 ```
 
-`page` is the last page's. An `offset` or `limit` beside `--all` is refused. What else is in the argument stays, whoever put it there: the person, a block of yours, or the default of the schema, whose own `offset` and `limit` give way. An operation with another style of paging is an error when generating. When the server gives no `total`, `--all` is an error too, not a short list; so is a `total` below the rows that came, or one that falls while the pages are read. A list that grows meanwhile is read to its new end. Where the argument is required, `--all` stands in for it.
+`page` is the last page's. An `offset` or `limit` beside `--all` is refused. What else is in the argument stays, from the person or from the default of the schema, whose own `offset` and `limit` give way. An operation without such an argument is an error when generating. When the server gives no `total`, `--all` is an error too, not a short list; so is a `total` below the rows that came, or one that falls while the pages are read. A list that grows meanwhile is read to its new end. Where the argument is required, `--all` stands in for it.

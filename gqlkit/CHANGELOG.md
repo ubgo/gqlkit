@@ -7,13 +7,14 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 ## [Unreleased]
 
 ### Added
-- `pkg/cligen`: generates a command line from a schema the way ent generates a client. The SDL becomes a Graph (plain data), hooks change it, and templates that a project overrides by name render one Go file per command. `Extension` packs hooks and templates; `QueryFiles` replaces a query; the generated Go is type-checked before it is written; `Stale` is for a freshness test. See [the guide](../docs/commands/README.md).
+- `pkg/cligen`: generates a command line from a schema the way ent generates a client. The SDL becomes a Graph (plain data), hooks change it, and templates that a project overrides by name render one Go file per command. `Extension` packs templates, hooks and options; the generated Go is type-checked before it is written; `Stale` is for a freshness test. What a project's own hooks and templates do is the project's to test, as in ent. See [the guide](../docs/commands/README.md).
 
 ### Removed
 - `pkg/commandgen` and `pkg/commandspec`. They wrote a list of settings that the runner read while the program ran, and settings that met on one command gave wrong results. What a command does is now Go code that `cligen` writes. A project moves by writing its hooks again on the Graph.
 
 ### Fixed
-- `pkg/graphqlclient`, and the client in generated Go SDKs: a redirect 301, 302 or 303 is an error that names the new address. Go repeats the POST as a GET without its body, so the query never arrived and whatever came back was read as the answer.
+- `gqlkit generate --prune` leaves files called `*_gen.go` alone: they are `cligen`'s, which begin with the same line.
+- `pkg/graphqlclient`, and the client in generated Go SDKs: a redirect 301, 302 or 303 is an error that names the new address, whether anything answers there or not. Go repeats the POST as a GET without its body, so the query never arrived and whatever came back was read as the answer.
 - `pkg/schemagql`: the files of a glob are read in name order. They were read in a random one, so code generated from a schema in several files could change from run to run.
 
 ## [0.14.4] — 2026-12-23

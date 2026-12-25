@@ -11,10 +11,6 @@ package confirm
 
 import (
 	"embed"
-	"fmt"
-	"regexp"
-	"slices"
-	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/cligen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/templater"
@@ -49,27 +45,4 @@ func Extension() cligen.Extension { return extension{} }
 
 func (extension) Templates() []*templater.Template {
 	return []*templater.Template{templater.MustParse(cligen.NewTemplate("confirm").ParseFS(files, "confirm.tmpl"))}
-}
-
-func (extension) Checks() []func(*cligen.Graph) error { return []func(*cligen.Graph) error{check} }
-
-var placeholder = regexp.MustCompile(`\{(\w+)\}`)
-
-// check refuses a question that names an argument the operation lacks.
-func check(g *cligen.Graph) error {
-	for _, op := range g.Operations {
-		c, ok := op.Annotations["Confirm"].(Confirm)
-		if !ok {
-			continue
-		}
-		if strings.TrimSpace(c.Question) == "" {
-			return fmt.Errorf("confirm: %s has no question", op.Name)
-		}
-		for _, m := range placeholder.FindAllStringSubmatch(c.Question, -1) {
-			if !slices.ContainsFunc(op.Args, func(a *cligen.Arg) bool { return a.Name == m[1] }) {
-				return fmt.Errorf("confirm: the question of %s names {%s}, which is no argument of it", op.Name, m[1])
-			}
-		}
-	}
-	return nil
 }

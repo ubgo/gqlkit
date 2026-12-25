@@ -21,21 +21,19 @@ func (c *cli) deleteProjectMutation() *cobra.Command {
 		Short: "Delete a project.",
 	}
 	flags := cmd.Flags()
-	argID := flags.String("id", "", "")
+	argID := commands.Value[string](flags, "id", "")
 	_ = cmd.MarkFlagRequired("id")
 	commands.DryRunFlag(flags)
 	yes := flags.BoolP("yes", "y", false, "answer yes to the question")
-	c.app.Guard(cmd, commands.Guard{
-		Document: DeleteProjectMutation, Answer: "deleteProject",
-		Ask: confirmrun.Question(c.app, cmd, "Delete project {id}?", func() bool { return *yes }),
-	})
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: DeleteProjectMutation, Answer: "deleteProject", Variables: map[string]any{}}
-		if commands.Given(flags, "id") {
+		if flags.Changed("id") {
 			request.Variables["id"] = *argID
 		}
-		if err := c.app.Ask(cmd, request); err != nil {
-			return err
+		if !*yes {
+			if err := confirmrun.Ask(c.app, cmd, "Delete project {id}?", request.Shown()); err != nil {
+				return err
+			}
 		}
 		data, err := c.app.Send(cmd, request)
 		if err != nil {

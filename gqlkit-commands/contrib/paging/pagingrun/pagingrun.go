@@ -2,73 +2,66 @@
 package pagingrun
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 
+	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
 
 // Check refuses wrong use before anything is asked or sent: --all beside a
-// page of one's own, or neither where the server needs one.
-func Check(all *bool, arg, flag string, required bool) func(commands.Request) error {
-	return func(r commands.Request) error {
-		fields, err := fieldsOf(r, arg, "")
-		switch {
-		case err != nil:
-			return err
-		case *all && (given(fields["offset"]) || given(fields["limit"])):
-			return commands.Usage("--all reads every row: leave offset and limit out")
-		case !*all && required && r.Variables[arg] == nil:
-			return commands.Usage("give --%s, or --all", flag)
-		}
-		return nil
+// page of one's own, or neither where the server needs one. arg is the
+// variable with offset and limit, flag its flag.
+func Check(r commands.Request, all bool, arg, flag string, required bool) error {
+	fields, err := fieldsOf(r, arg, "")
+	switch {
+	case err != nil:
+		return commands.Usage("--%s must be a JSON object", flag)
+	case all && (fields["offset"] != nil || fields["limit"] != nil):
+		return commands.Usage("--all reads every row: leave offset and limit out")
+	case !all && required && r.Variables[arg] == nil:
+		return commands.Usage("give --%s, or --all", flag)
 	}
+	return nil
 }
 
-func given(field json.RawMessage) bool { return field != nil && string(field) != "null" }
-
-// fieldsOf are the fields of the argument, whoever set it and as what Go
-// type; when nobody did, those the server would take (leftOut).
-func fieldsOf(r commands.Request, arg, leftOut string) (fields map[string]json.RawMessage, err error) {
+// fieldsOf are the fields of the argument; when it was not given, those the
+// server would take (leftOut).
+func fieldsOf(r commands.Request, arg, leftOut string) (fields map[string]any, err error) {
 	text := json.RawMessage(leftOut)
 	if v := r.Variables[arg]; v != nil {
 		if text, err = commands.JSON(v); err != nil {
 			return nil, err
 		}
 	}
-	if len(text) > 0 && json.Unmarshal(text, &fields) != nil {
-		return nil, commands.Usage("%s must be a JSON object", arg)
+	if len(text) > 0 {
+		dec := json.NewDecoder(bytes.NewReader(text))
+		dec.UseNumber()
+		err = dec.Decode(&fields)
 	}
-	return fields, nil
+	if fields == nil {
+		fields = map[string]any{}
+	}
+	return fields, err
 }
 
-// Send sends the request once, or with all once per page: arg is the
-// variable with offset and limit, leftOut what the server takes without it,
-// size the rows of a page. The answer is the last page's with the rows of
-// every page in it.
-func Send(all *bool, arg, leftOut string, size int) func(commands.Request, func(commands.Request) (json.RawMessage, error)) (json.RawMessage, error) {
-	return func(r commands.Request, send func(commands.Request) (json.RawMessage, error)) (json.RawMessage, error) {
-		if !*all {
-			return send(r)
-		}
-		fields, err := fieldsOf(r, arg, leftOut)
-		if err != nil {
-			return nil, err
-		}
-		list := map[string]any{}
-		for name, value := range fields {
-			list[name] = value
-		}
-		return pages(r, send, arg, list, size)
+// Send sends the request once, or with all once per page: leftOut is what the
+// server takes without the argument, size the rows of a page. The answer is
+// the last page's with the rows of every page in it.
+func Send(app *commands.App, cmd *cobra.Command, r commands.Request, all bool, arg, leftOut string, size int) (json.RawMessage, error) {
+	if !all {
+		return app.Send(cmd, r)
 	}
-}
-
-func pages(r commands.Request, send func(commands.Request) (json.RawMessage, error), arg string, list map[string]any, size int) (json.RawMessage, error) {
+	list, err := fieldsOf(r, arg, leftOut)
+	if err != nil {
+		return nil, err
+	}
 	rows, total := []json.RawMessage{}, 0
 	for {
 		list["offset"], list["limit"] = len(rows), size
 		r.Variables[arg] = list
-		data, err := send(r)
+		data, err := app.Send(cmd, r)
 		if err != nil {
 			return nil, err
 		}
@@ -81,11 +74,15 @@ func pages(r commands.Request, send func(commands.Request) (json.RawMessage, err
 			return nil, commands.Exit(0, commands.CodeError, "the answer is not a page of rows")
 		}
 		if page.Page.Total == nil {
-			return nil, commands.Exit(0, commands.CodeError, "the server did not say how many rows there are in all, so --all cannot know when it has them")
+			return nil, commands.Exit(0, commands.CodeError, "the answer has no page.total, so --all cannot know when it has every row")
 		}
 		rows = append(rows, page.Rows...)
+		before := ""
+		if total > 0 {
+			before = fmt.Sprintf(", and %d a page before", total)
+		}
 		if now := *page.Page.Total; len(rows) > now || now < total || len(rows) < now && len(page.Rows) == 0 {
-			return nil, commands.Exit(0, commands.CodeError, fmt.Sprintf("the server gave %d rows and says there are %d in all, after %d: the list changed while it was read, or the server does not count it", len(rows), now, max(total, now)))
+			return nil, commands.Exit(0, commands.CodeError, fmt.Sprintf("the server gave %d rows and says there are %d in all%s: the list changed while it was read, or the server does not count it", len(rows), now, before))
 		}
 		total = *page.Page.Total
 		if len(rows) >= *page.Page.Total {
