@@ -70,3 +70,52 @@ func TestCore(t *testing.T) {
 		}
 	}
 }
+
+// TestValues: a value is sent as it was typed, or refused with exit 2.
+func TestValues(t *testing.T) {
+	s := fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":[]}`), "setSettings": fake.Data(`{"setSettings":{}}`), "createProject": fake.Data(`{"createProject":{"id":"1"}}`)})
+	set := []string{"settings", "set", "--project-id", "p", "--settings-json", "{}", "--ratio"}
+	list := []string{"projects", "list"}
+	for _, c := range []struct {
+		args  []string
+		stdin string
+		code  int
+		sent  string
+	}{
+		{append(list, "--ids", "a\nb,c"), "", 2, ""},
+		{append(list, "--order", "name\ncreated"), "", 2, ""},
+		{append(list, "--ids", "a\n"), "", 0, "map[ids:[a]]"},
+		{append(list, "--ids", "\"a,b\",c"), "", 0, "map[ids:[a,b c]]"},
+		{append(list, "--limit", "010"), "", 2, ""},
+		{append(list, "--limit", "0x10"), "", 2, ""},
+		{append(list, "--limit", "1_0"), "", 2, ""},
+		{append(list, "--limit", "null"), "", 2, ""},
+		{append(list, "--limit", "-3"), "", 0, "map[limit:-3]"},
+		{append(set, "NaN"), "", 2, ""},
+		{append(set, "inf"), "", 2, ""},
+		{append(set, "1e2"), "", 0, "map[projectId:p ratio:100 settings:map[]]"},
+		{[]string{"projects", "create", "--input-json", "@/dev/stdin"}, `{"name":"x"}`, 0, "map[input:map[name:x]]"},
+		{[]string{"settings", "set", "--project-id", "p", "--settings-json", "@/dev/stdin", "--matrix-json", "@/dev/stdin"}, `[]`, 2, ""},
+		{[]string{"help", "nope"}, "", 2, ""},
+		{[]string{"help", "projects", "nope"}, "", 2, ""},
+		{[]string{"help", "projects", "list"}, "", 0, ""},
+	} {
+		s.Requests = nil
+		r := s.Run(run, false, c.stdin, c.args...)
+		sent := ""
+		if len(s.Requests) > 0 {
+			sent = fmt.Sprint(s.Requests[0].Variables)
+		}
+		if r.Code != c.code || sent != c.sent || strings.Contains(r.Err, "nope") {
+			t.Errorf("%q: exit %d, sent %s\n%s", c.args, r.Code, sent, r.Err)
+		}
+	}
+}
+
+// TestHelpShowsNoEmptyDefault: a list flag has no "(default [])".
+func TestHelpShowsNoEmptyDefault(t *testing.T) {
+	s := fake.New(t, nil)
+	if r := s.Run(run, false, "", "projects", "list", "--help"); r.Code != 0 || strings.Contains(r.Out, "(default") {
+		t.Errorf("exit %d\n%s", r.Code, r.Out)
+	}
+}

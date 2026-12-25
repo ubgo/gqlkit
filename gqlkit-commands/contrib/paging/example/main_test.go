@@ -55,3 +55,14 @@ func TestPaging(t *testing.T) {
 		t.Errorf("a list that shrank: exit %d %q", r.Code, r.Out)
 	}
 }
+
+// TestNoTotal: without the server's total --all cannot know that it has every
+// row, so it is an error, not a short list.
+func TestNoTotal(t *testing.T) {
+	for _, page := range []string{`{"offset":0,"limit":2,"total":null}`, `null`} {
+		s := fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[{"id":"1"},{"id":"2"}],"page":` + page + `}}`)})
+		if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || r.Out != "" {
+			t.Errorf("page %s: exit %d %q", page, r.Code, r.Out)
+		}
+	}
+}

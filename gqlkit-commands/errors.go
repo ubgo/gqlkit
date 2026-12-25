@@ -47,11 +47,29 @@ var ErrDryRun = errors.New("dry run: nothing was sent")
 
 // Run runs the command line and returns the program's exit code.
 func (a *App) Run(root *cobra.Command, args []string) int {
+	for code, exit := range a.ExitCodes {
+		if exit < 1 || exit > 255 {
+			panic(fmt.Sprintf("commands: ExitCodes[%q] is %d: an exit code is 1 to 255", code, exit))
+		}
+	}
+	a.stdinFor = ""
 	root.SetArgs(args)
 	root.SetIn(a.In())
 	root.SetOut(a.Out())
 	root.SetErr(a.Err())
 	root.SilenceErrors, root.SilenceUsage = true, true
+	// cobra's own help command takes any word and exits with 0.
+	root.InitDefaultHelpCmd()
+	for _, c := range root.Commands() {
+		if c.Name() == "help" {
+			c.Args = func(_ *cobra.Command, args []string) error {
+				if _, rest, err := root.Find(args); err != nil || len(rest) > 0 {
+					return errors.New("no such command; see --help")
+				}
+				return nil
+			}
+		}
+	}
 	// What cobra refuses before a command starts is wrong use.
 	started := false
 	var watch func(c *cobra.Command)
@@ -82,6 +100,9 @@ func (a *App) Run(root *cobra.Command, args []string) int {
 	shown := *e
 	if shown.Exit == 0 {
 		shown.Exit = a.exitCode(shown.Code)
+	}
+	if shown.Exit < 1 || shown.Exit > 255 { // the system would keep a part of it
+		shown.Exit = 1
 	}
 	if shown.Message != "" {
 		line, _ := json.Marshal(shown)

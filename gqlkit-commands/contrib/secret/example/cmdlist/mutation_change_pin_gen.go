@@ -9,8 +9,8 @@ import (
 )
 
 // ChangePinMutation is the GraphQL that "pins change" sends.
-const ChangePinMutation = `mutation ChangePin($pin: String!) {
-  changePin(pin: $pin)
+const ChangePinMutation = `mutation ChangePin($old: String, $pin: String!) {
+  changePin(old: $old, pin: $pin)
 }`
 
 // changePinMutation is the command "pins change".
@@ -23,6 +23,7 @@ func (c *cli) changePinMutation() *cobra.Command {
 	flags := cmd.Flags()
 
 	argPin := flags.Bool("pin-stdin", false, "The new pin (read from stdin, or asked for on a terminal)")
+	argOld := flags.Bool("old-stdin", false, "The pin you have now (read from stdin, or asked for on a terminal)")
 	commands.DryRunFlag(flags)
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
@@ -34,6 +35,14 @@ func (c *cli) changePinMutation() *cobra.Command {
 			}
 			request.Variables["pin"] = value
 			request.Hidden = append(request.Hidden, "pin")
+		}
+		if *argOld {
+			value, err := secretrun.Read(c.app, "old", *argOld)
+			if err != nil {
+				return err
+			}
+			request.Variables["old"] = value
+			request.Hidden = append(request.Hidden, "old")
 		}
 
 		data, err := c.app.Send(cmd, request)

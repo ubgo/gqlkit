@@ -3,6 +3,8 @@ package cligen
 import (
 	"errors"
 	"fmt"
+	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -54,6 +56,8 @@ type Operation struct {
 
 	field *ast.FieldDefinition
 	graph *Graph
+	file  string // the project's query file, and the query in it
+	query string
 }
 
 // Arg is one argument of an Operation.
@@ -87,20 +91,29 @@ type Annotation interface{ AnnotationName() string }
 // Annotations are a node's annotations by name.
 type Annotations map[string]any
 
-func (a *Annotations) add(list []Annotation) {
+func (a *Annotations) add(node string, list []Annotation) {
 	if *a == nil {
 		*a = Annotations{}
 	}
 	for _, an := range list {
-		(*a)[an.AnnotationName()] = an
+		name := an.AnnotationName()
+		if have, ok := (*a)[name]; ok && !reflect.DeepEqual(have, an) {
+			fail("%s already has the annotation %s: put both into one", node, name)
+		}
+		(*a)[name] = an
 	}
 }
 
-// Annotate adds annotations; one of the same name is replaced.
-func (o *Operation) Annotate(a ...Annotation) *Operation { o.Annotations.add(a); return o }
+// Annotate adds annotations. A second one of the same name ends the
+// generation with an error: it would take the place of the first.
+func (o *Operation) Annotate(a ...Annotation) *Operation { o.Annotations.add(o.Name, a); return o }
 
-// Annotate adds annotations; one of the same name is replaced.
-func (a *Arg) Annotate(an ...Annotation) *Arg { a.Annotations.add(an); return a }
+// Annotate adds annotations. A second one of the same name ends the
+// generation with an error: it would take the place of the first.
+func (a *Arg) Annotate(an ...Annotation) *Arg {
+	a.Annotations.add(a.Op.Name+"."+a.Name, an)
+	return a
+}
 
 // hookError carries a mistake of a hook (a name the schema does not have)
 // out of the chained calls; Render returns it as an error.
@@ -148,8 +161,20 @@ func (o *Operation) Select(fields string) *Operation {
 // GoName is the Go name of the operation: ProjectsQuery, DeleteProjectMutation.
 func (o *Operation) GoName() string { return util.ToPascalCase(o.Name) + util.ToPascalCase(o.Kind) }
 
-// GoName is the Go variable that holds the flag's value: argProjectID.
-func (a *Arg) GoName() string { return "arg" + util.ToPascalCase(a.Name) }
+// GoName is the Go variable that holds the flag's value: argProjectID. The
+// second of two arguments that give one name (fooBar, foo_bar) gets a _.
+func (a *Arg) GoName() string {
+	name := "arg" + util.ToPascalCase(a.Name)
+	for _, before := range a.Op.Args {
+		if before == a {
+			break
+		}
+		if util.ToPascalCase(before.Name) == util.ToPascalCase(a.Name) {
+			name += "_"
+		}
+	}
+	return name
+}
 
 // IsList reports a flag that may be given more than once.
 func (a *Arg) IsList() bool { return strings.HasPrefix(a.GoType, "[]") }
@@ -157,28 +182,8 @@ func (a *Arg) IsList() bool { return strings.HasPrefix(a.GoType, "[]") }
 // IsJSON reports a flag that takes JSON text.
 func (a *Arg) IsJSON() bool { return a.GoType == GoJSON }
 
-// FlagFunc is the pflag function that declares the flag: StringSlice, Int.
-func (a *Arg) FlagFunc() string {
-	elem := strings.TrimPrefix(a.GoType, "[]")
-	f := strings.ToUpper(elem[:1]) + elem[1:]
-	if a.IsList() {
-		f += "Slice"
-	}
-	return f
-}
-
-// Zero is the flag's empty value as Go source.
-func (a *Arg) Zero() string {
-	switch {
-	case a.IsList():
-		return "nil"
-	case a.GoType == "string":
-		return `""`
-	case a.GoType == "bool":
-		return "false"
-	}
-	return "0"
-}
+// Elem is GoType, or the type of a list's values.
+func (a *Arg) Elem() string { return strings.TrimPrefix(a.GoType, "[]") }
 
 // FlagHelp is Help with what the flag takes: an enum's values, or JSON; and
 // what the server takes without it.
@@ -241,9 +246,6 @@ func newGraph(schema *ast.Schema, pkg string) *Graph {
 	return g
 }
 
-// listTypes are the element types pflag has a list flag for.
-var listTypes = []string{"string", "int", "int32", "int64", "float32", "float64", "bool", "uint"}
-
 func newArg(op *Operation, a *ast.ArgumentDefinition, types typegql.TypeMap) *Arg {
 	arg := &Arg{Name: a.Name, Type: a.Type.String(), Flag: kebab(a.Name), Op: op, Annotations: Annotations{},
 		// pflag reads a word in backquotes as the name of the value.
@@ -269,7 +271,7 @@ func newArg(op *Operation, a *ast.ArgumentDefinition, types typegql.TypeMap) *Ar
 		arg.GoType = "string"
 	}
 	if a.Type.Elem != nil && arg.GoType != GoJSON {
-		if elem.Elem != nil || !slices.Contains(listTypes, arg.GoType) {
+		if elem.Elem != nil {
 			arg.GoType, arg.Enum = GoJSON, nil
 		} else {
 			arg.GoType = "[]" + arg.GoType
@@ -359,14 +361,34 @@ func (o *Operation) AnswerKey() (string, error) {
 	return f.Alias, nil
 }
 
+// typeable is a word a person can type as a command or a flag.
+var typeable = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*$`)
+
 // check refuses a graph no command can be generated from.
 func (g *Graph) check() error {
 	var errs []error
-	names := map[string]*Operation{}
+	if len(g.Operations) == 0 {
+		return errors.New("no operation to generate a command for: the schema has none, or a hook took them all out")
+	}
+	names, goNames := map[string]*Operation{}, map[string]*Operation{}
 	for _, op := range g.Operations {
+		if other := goNames[op.GoName()]; other != nil && other.Name == op.Name {
+			errs = append(errs, fmt.Errorf("%s %s is in the graph twice: an operation is one command", op.Kind, op.Name))
+		} else if other != nil {
+			errs = append(errs, fmt.Errorf("%s and %s are both %s in Go: take one out in a hook", other.Name, op.Name, op.GoName()))
+		}
+		goNames[op.GoName()] = op
+		for _, a := range op.Args {
+			if !typeable.MatchString(a.Flag) {
+				errs = append(errs, fmt.Errorf("%s: %q, for the argument %s, is no flag name", op.Name, a.Flag, a.Name))
+			}
+		}
 		op.Command = strings.Join(strings.Fields(op.Command), " ")
-		if op.Command == "" || strings.HasPrefix(op.Command, "-") {
+		words := strings.Fields(op.Command)
+		if len(words) == 0 || slices.ContainsFunc(words, func(w string) bool { return !typeable.MatchString(w) }) {
 			errs = append(errs, fmt.Errorf("%s: %q is no command name", op.Name, op.Command))
+		} else if words[0] == "help" || words[0] == "completion" {
+			errs = append(errs, fmt.Errorf("%s: %q is cobra's own command", op.Name, words[0]))
 		}
 		if other := names[op.Command]; other != nil {
 			errs = append(errs, fmt.Errorf("%s %s and %s %s are both the command %q: set another Command in a hook", other.Kind, other.Name, op.Kind, op.Name, op.Command))

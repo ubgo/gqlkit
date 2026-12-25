@@ -73,7 +73,7 @@ func find(g *cligen.Graph) error {
 		if _, err := op.FieldType("page.total"); err != nil {
 			return fmt.Errorf("paging: %w", err)
 		}
-		op.Annotate(p)
+		op.Annotations["Paged"] = p
 	}
 	return nil
 }

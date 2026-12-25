@@ -27,11 +27,29 @@ func TestSecret(t *testing.T) {
 		t.Errorf("a required secret without its flag: exit %d", r.Code)
 	}
 	r = s.Run(run, false, "hush", "pins", "change", "--pin-stdin", "--dry-run")
-	if r.Code != 0 || r.Out != `{"document":"mutation ChangePin($pin: String!) {\n  changePin(pin: $pin)\n}","variables":{"pin":"****"}}`+"\n" {
+	if r.Code != 0 || r.Out != `{"document":"mutation ChangePin($old: String, $pin: String!) {\n  changePin(old: $old, pin: $pin)\n}","variables":{"pin":"****"}}`+"\n" {
 		t.Errorf("dry run: exit %d %s", r.Code, r.Out)
 	}
 	r = s.Run(run, false, "", "variables", "list")
 	if want := `[{"history":[{"at":"1","value":"****"},{"at":"2","value":null}],"key":"A","value":"****"}]` + "\n"; r.Out != want {
 		t.Errorf("fields: %s", r.Out)
+	}
+}
+
+// TestStdinHoldsOneSecret: two secrets cannot share one pipe, and an empty
+// pipe (the program before it failed) is no secret. Nothing is sent.
+func TestStdinHoldsOneSecret(t *testing.T) {
+	for _, c := range []struct {
+		stdin string
+		args  []string
+	}{
+		{"new\nold\n", []string{"pins", "change", "--pin-stdin", "--old-stdin"}},
+		{"", []string{"pins", "change", "--pin-stdin"}},
+		{"\n", []string{"variables", "set", "--key", "A", "--value-stdin"}},
+	} {
+		s := fake.New(t, map[string]func(map[string]any) string{"setVariable": fake.Data(`{"setVariable":true}`), "changePin": fake.Data(`{"changePin":true}`)})
+		if r := s.Run(run, false, c.stdin, c.args...); r.Code != 2 || len(s.Requests) != 0 {
+			t.Errorf("%v with %q: exit %d, sent %v", c.args, c.stdin, r.Code, s.Requests)
+		}
 	}
 }

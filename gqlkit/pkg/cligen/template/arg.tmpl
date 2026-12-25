@@ -3,7 +3,15 @@
 	{{- if .IsJSON }}
 	{{ .GoName }} := flags.String({{ go .Flag }}, "", {{ go .FlagHelp }})
 	{{- else }}
-	{{ .GoName }} := flags.{{ .FlagFunc }}({{ go .Flag }}, {{ .Zero }}, {{ go .FlagHelp }})
+	{{ .GoName }} := {{ if .IsList -}}
+		{{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Values[{{ .Elem }}](flags, {{ go .Flag }}, {{ go .FlagHelp }})
+	{{- else if eq .GoType "string" -}}
+		flags.String({{ go .Flag }}, "", {{ go .FlagHelp }})
+	{{- else if eq .GoType "bool" -}}
+		flags.Bool({{ go .Flag }}, false, {{ go .FlagHelp }})
+	{{- else -}}
+		{{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Value[{{ .GoType }}](flags, {{ go .Flag }}, {{ go .FlagHelp }})
+	{{- end }}
 	{{- end }}
 	{{- if .Required }}
 	_ = cmd.MarkFlagRequired({{ go .Flag }})
@@ -13,7 +21,7 @@
 {{/* Puts the flag's value into request.Variables, when it was given. */}}
 {{ define "arg/value" }}if flags.Changed({{ go .Flag }}) {
 		{{- if .IsJSON }}
-		value, err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.ReadJSON({{ go .Flag }}, *{{ .GoName }})
+		value, err := c.app.ReadJSON({{ go .Flag }}, *{{ .GoName }})
 		if err != nil {
 			return err
 		}

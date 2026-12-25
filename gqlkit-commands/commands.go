@@ -31,7 +31,7 @@ type App struct {
 	// ExitCodes maps error codes to the program's exit code: the server's
 	// (extensions.code), and those of this package (the Code constants, and
 	// "http_401" for an HTTP status). A code not in it exits with 1, wrong
-	// use with 2.
+	// use with 2. An exit code is 1 to 255; Run panics on any other.
 	ExitCodes map[string]int
 	// Stdin, Stdout and Stderr are the process's own when nil.
 	Stdin          io.Reader
@@ -39,6 +39,8 @@ type App struct {
 	// IsTerminal tells whether Stdin (or Stdout, Stderr) is a terminal; nil
 	// asks the system. Tests set it.
 	IsTerminal func(stream any) bool
+
+	stdinFor string // the flag that read stdin in this run
 }
 
 // In is the App's stdin.
@@ -193,6 +195,9 @@ func (a *App) write(v any) error {
 // meaning on one command.
 func Add(root *cobra.Command, path string, cmd *cobra.Command) {
 	words := strings.Fields(path)
+	if len(words) == 0 || words[len(words)-1] != cmd.Name() {
+		panic(fmt.Sprintf("commands: the command %q cannot be added as %q: its Use must start with the last word", cmd.Name(), path))
+	}
 	parent := root
 	for _, word := range words[:len(words)-1] {
 		var group *cobra.Command

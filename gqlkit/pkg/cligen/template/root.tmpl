@@ -14,6 +14,9 @@ func AddTo(root *{{ $cobra }}.Command, app *{{ $commands }}.App
 	{{- range blocks "cli/field" }}{{ with render . $ }}, {{ . }}{{ end }}{{ end }}) {
 	c := &cli{app: app
 		{{- range blocks "cli/field" }}{{ with render . $ }}, {{ index (fields .) 0 }}: {{ index (fields .) 0 }}{{ end }}{{ end }}}
+	{{- range blocks "cli/setup" }}
+	{{ render . $ }}
+	{{- end }}
 	{{- range .Operations }}
 	{{ $commands }}.Add(root, {{ go .Command }}, c.{{ camel .GoName }}())
 	{{- end }}

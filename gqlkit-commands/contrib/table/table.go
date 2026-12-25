@@ -6,7 +6,8 @@
 //
 //	cligen.Extensions(table.Extension())
 //
-// The default stays JSON.
+// The default stays JSON. The root command gets --json, the same as -o json,
+// for a program that makes the table its default.
 package table
 
 import (
@@ -56,6 +57,11 @@ func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(check)
 // for: it would be empty on every row.
 func check(g *cligen.Graph) error {
 	for _, op := range g.Operations {
+		for _, a := range op.Args {
+			if a.Flag == "json" {
+				return fmt.Errorf("table: %s of %s has the flag --json, which this extension gives every command: set another Flag", a.Name, op.Name)
+			}
+		}
 		t, ok := op.Annotations["Table"].(Table)
 		if !ok {
 			continue
@@ -78,7 +84,7 @@ func check(g *cligen.Graph) error {
 				return fmt.Errorf("table: %w", err)
 			}
 		}
-		op.Annotate(Rows(t.Path, titled...))
+		op.Annotations["Table"] = Rows(t.Path, titled...)
 	}
 	return nil
 }

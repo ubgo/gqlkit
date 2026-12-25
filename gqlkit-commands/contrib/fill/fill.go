@@ -18,6 +18,7 @@ package fill
 import (
 	"embed"
 	"fmt"
+	"go/token"
 	"slices"
 	"strings"
 
@@ -94,6 +95,9 @@ func collect(g *cligen.Graph) error {
 			f, ok := a.Annotations["Fill"].(Fill)
 			if !ok {
 				continue
+			}
+			if !token.IsIdentifier(f.Method) || !token.IsExported(f.Method) {
+				return fmt.Errorf("fill: %q, for %s of %s, is no method name: it starts with a capital letter", f.Method, a.Name, op.Name)
 			}
 			i := slices.IndexFunc(methods, func(m Method) bool { return m.Name == f.Method })
 			if i < 0 {

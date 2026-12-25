@@ -58,6 +58,8 @@ An error is one JSON line on stderr, and nothing on stdout:
 | `usage` | wrong use: exit 2 |
 | `confirmation_required`, `declined` | [confirm](contrib.md#confirm) |
 
+An exit code is 1 to 255; the program panics when it starts with any other in `ExitCodes`.
+
 `App.ExitCodes` may give any of them another exit code, except `declined`, which is always 1. An answer that has both data and errors is an error.
 
 ## Commands written by hand
@@ -88,13 +90,13 @@ root.AddCommand(open)
 - `app.Query(cmd, document, variables, &out)` sends a query of your own, on a dry run too, and decodes the whole `data` into `out`.
 - `app.Print(v)` prints anything as the generated commands print.
 - `commands.Usage("give a name")` is an error with exit 2; `commands.Exit(4, "refused", "...")` one with a code of your own. An `Exit` with an empty message ends the program without a word, for a command that ran another program.
-- `commands.Add(root, "projects open", open)` puts the command into a generated group.
+- `commands.Add(root, "projects open", open)` puts the command into a generated group; its `Use` starts with the last word.
 
 A generated command is reached with `root.Find([]string{"projects", "list"})`, to give it an alias or another default.
 
 ## Tests
 
-`App` takes its streams, so a test runs the program without a process:
+`App` takes its streams (`@/dev/stdin` reads its `Stdin`), so a test runs the program without a process:
 
 ```go
 var out, errOut bytes.Buffer

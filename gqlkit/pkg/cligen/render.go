@@ -7,6 +7,7 @@ import (
 	"go/format"
 	"maps"
 	"path"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -42,9 +43,12 @@ func (r *renderer) funcs() template.FuncMap {
 		"render": r.render,
 		"blocks": r.blocks,
 		"go":     goLiteral,
-		"camel":  func(s string) string { return strings.ToLower(s[:1]) + s[1:] },
-		"fields": strings.Fields,
-		"last":   func(words []string) string { return words[len(words)-1] },
+		// gqlkit's names for the words of a schema: hivePage is HivePage.
+		"pascalCase": util.ToPascalCase,
+		"camelCase":  util.ToCamelCase,
+		"camel":      func(s string) string { return strings.ToLower(s[:1]) + s[1:] },
+		"fields":     strings.Fields,
+		"last":       func(words []string) string { return words[len(words)-1] },
 	}
 }
 
@@ -97,8 +101,9 @@ func (r *renderer) blocks(prefix string) []string {
 //  2. "<block>@<Annotation>": an extension's, for the nodes it annotates
 //  3. "<block>": the project's, else the default
 //
-// After 2 or 3 come the "<block>+<Annotation>" blocks of the node's
-// annotations, by name; 1 is alone. Two of kind 2 on one node are an error:
+// After it come the "<block>+<Annotation>" blocks of the node's annotations,
+// by name: a block of the project's never takes away a question or a mask.
+// Two of kind 2 on one node are an error:
 // extensions do not know each other, so the project decides, with 1.
 func (r *renderer) render(block string, node any) (string, error) {
 	name, annotations := "", Annotations(nil)
@@ -108,9 +113,7 @@ func (r *renderer) render(block string, node any) (string, error) {
 	case *Arg:
 		name, annotations = n.Op.Name+"."+n.Name, n.Annotations
 	}
-	if own := block + "/" + name; r.project[own] && !r.defaults[own] {
-		return r.execute(own, node)
-	}
+	own := block + "/" + name
 	run, added := []string(nil), []string(nil)
 	for _, a := range slices.Sorted(maps.Keys(annotations)) {
 		if r.templates.Lookup(block+"@"+a) != nil {
@@ -119,6 +122,9 @@ func (r *renderer) render(block string, node any) (string, error) {
 		if r.templates.Lookup(block+"+"+a) != nil {
 			added = append(added, block+"+"+a)
 		}
+	}
+	if r.project[own] && !r.defaults[own] {
+		run = []string{own}
 	}
 	if len(run) > 1 {
 		return "", fmt.Errorf("%s: both %s: define %q in a template of your own to say what happens", name, strings.Join(run, " and "), block+"/"+name)
@@ -249,41 +255,78 @@ func (g *generator) render(graph *Graph) (Files, error) {
 	return files, nil
 }
 
-// checkBlocks refuses what would be ignored in silence: an annotation no
-// template reads (its extension was not added), and a block of the project's
-// for an operation or argument the graph does not have.
+// checkBlocks refuses what would be ignored in silence: an annotation that no
+// template reads where it stands, and a block of the project's that nothing
+// renders.
 func (r *renderer) checkBlocks(g *Graph) error {
-	var text strings.Builder
+	texts := map[string]string{}
+	var all strings.Builder
 	for _, t := range r.templates.Templates() {
 		if t.Tree != nil {
-			text.WriteString("\n" + t.Name() + " " + t.Root.String())
+			texts[t.Name()] = t.Root.String()
+			all.WriteString(texts[t.Name()])
 		}
 	}
-	nodes := map[string]bool{}
-	add := func(node string, annotations Annotations) error {
-		nodes[node] = true
+	// Two kinds of node: operations, and arguments (true).
+	nodes, annotated := map[bool]map[string]int{false: {}, true: {}}, map[bool]map[string]bool{false: {}, true: {}}
+	add := func(isArg bool, node string, annotations Annotations) error {
+		nodes[isArg][node]++
 		for name := range annotations {
-			if !strings.Contains(text.String(), name) {
-				return fmt.Errorf("%s has the annotation %s, and no template reads it: add its extension", node, name)
+			annotated[isArg][name] = true
+			if !reads(texts, name, isArg) {
+				return fmt.Errorf("%s has the annotation %s, and no template reads it there: add its extension, or annotate what it is for (an operation, or an argument)", node, name)
 			}
 		}
 		return nil
 	}
 	for _, op := range g.Operations {
-		if err := add(op.Name, op.Annotations); err != nil {
+		if err := add(false, op.Name, op.Annotations); err != nil {
 			return err
 		}
 		for _, a := range op.Args {
-			if err := add(op.Name+"."+a.Name, a.Annotations); err != nil {
+			if err := add(true, op.Name+"."+a.Name, a.Annotations); err != nil {
 				return err
 			}
 		}
 	}
-	for name := range r.project {
-		i := strings.LastIndex(name, "/")
-		if i > 0 && r.defaults[name[:i]] && !r.defaults[name] && !strings.ContainsAny(name[i:], "@+") && !nodes[name[i+1:]] {
-			return fmt.Errorf("the block %q is for %q, which the graph does not have", name, name[i+1:])
+	for _, name := range slices.Sorted(maps.Keys(r.project)) {
+		if r.defaults[name] || strings.HasPrefix(name, "file/") || strings.HasPrefix(name, "cli/field/") || strings.HasPrefix(name, "cli/setup/") || strings.Contains(all.String(), strconv.Quote(name)) {
+			continue
+		}
+		base := ""
+		for d := range r.defaults {
+			if len(d) > len(base) && strings.HasPrefix(name, d) && strings.ContainsAny(name[len(d):len(d)+1], "/@+") {
+				base = d
+			}
+		}
+		if base == "" {
+			return fmt.Errorf("nothing renders the block %q", name)
+		}
+		isArg, rest := strings.HasPrefix(base, "arg/"), name[len(base)+1:]
+		switch on := nodes[isArg][rest]; {
+		case name[len(base)] != '/' && !annotated[isArg][rest]:
+			return fmt.Errorf("the block %q is for an annotation that nothing has", name)
+		case name[len(base)] == '/' && on == 0:
+			return fmt.Errorf("the block %q is for %q, which the graph does not have", name, rest)
+		case name[len(base)] == '/' && on > 1:
+			return fmt.Errorf("the block %q is for a query and a mutation: annotate the one you mean and name the block %q", name, base+"@<Annotation>")
 		}
 	}
 	return nil
+}
+
+// reads reports whether a template reads an annotation on this kind of node:
+// a block named for it, or one that has its name in the text.
+func reads(texts map[string]string, annotation string, isArg bool) bool {
+	inText := regexp.MustCompile(`\.` + regexp.QuoteMeta(annotation) + `\b|"` + regexp.QuoteMeta(annotation) + `"`)
+	for block, text := range texts {
+		if strings.HasSuffix(block, "@"+annotation) || strings.HasSuffix(block, "+"+annotation) {
+			if strings.HasPrefix(block, "arg/") == isArg {
+				return true
+			}
+		} else if inText.MatchString(text) {
+			return true
+		}
+	}
+	return false
 }

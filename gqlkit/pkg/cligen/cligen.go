@@ -165,7 +165,8 @@ func Generate(cfg Config, opts ...Option) error {
 	return err
 }
 
-// Stale names the files in cfg.Output that Generate would change, for a test
+// Stale names the files in cfg.Output that Generate would write, change or
+// remove, for a test
 // that fails when the generated code is out of date.
 func Stale(cfg Config, opts ...Option) ([]string, error) {
 	files, err := Render(cfg, opts...)
@@ -175,6 +176,19 @@ func Stale(cfg Config, opts ...Option) ([]string, error) {
 	var stale []string
 	for _, name := range slices.Sorted(maps.Keys(files)) {
 		if have, err := os.ReadFile(filepath.Join(cfg.Output, name)); err != nil || !bytes.Equal(have, files[name]) {
+			stale = append(stale, name)
+		}
+	}
+	have, err := filepath.Glob(filepath.Join(cfg.Output, "*.go"))
+	if err != nil {
+		return nil, err
+	}
+	for _, path := range have {
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		if name := filepath.Base(path); files[name] == nil && bytes.HasPrefix(src, []byte(writer.BannerLine)) {
 			stale = append(stale, name)
 		}
 	}
@@ -222,6 +236,9 @@ func Render(cfg Config, opts ...Option) (files Files, err error) {
 		gen = h(gen)
 	}
 	if files, err = gen.Generate(graph); err != nil {
+		return nil, err
+	}
+	if err := checkFiles(files); err != nil {
 		return nil, err
 	}
 	if err := checkGo(cfg.Output, cfg.Package, files); err != nil {

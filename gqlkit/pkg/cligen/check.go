@@ -47,7 +47,12 @@ func (g *Graph) readQueries(files []string) error {
 		if i < 0 {
 			return fmt.Errorf("%s: the schema has no %s %s", file, kind, root.Name)
 		}
-		g.Operations[i].Query = strings.TrimSpace(string(text))
+		op := g.Operations[i]
+		if op.file != "" {
+			return fmt.Errorf("%s and %s are two query files for %s", op.file, file, op.Name)
+		}
+		op.file, op.query = file, strings.TrimSpace(string(text))
+		op.Query = op.query
 	}
 	return nil
 }
@@ -77,6 +82,9 @@ func (o *Operation) rootField() (*gql.Field, error) {
 // checkQuery refuses a query that does not fit the arguments: a flag whose
 // value the server would never see, or a variable that nothing sets.
 func (o *Operation) checkQuery() error {
+	if o.file != "" && o.Query != o.query {
+		return fmt.Errorf("%s has the query file %s, and a hook or a block sets its query too: keep one", o.Name, o.file)
+	}
 	def, err := o.parse()
 	if err != nil {
 		return err
@@ -91,6 +99,20 @@ func (o *Operation) checkQuery() error {
 	for _, v := range def.VariableDefinitions {
 		if !args[v.Variable] && v.Type.NonNull && v.DefaultValue == nil {
 			return fmt.Errorf("the query of %s needs $%s, and no argument sets it", o.Name, v.Variable)
+		}
+	}
+	return nil
+}
+
+// checkFiles refuses a file a hook made that the next run could not know as
+// its own: it would take it for one the project wrote.
+func checkFiles(files Files) error {
+	for name, src := range files {
+		if filepath.Base(name) != name || filepath.Ext(name) != ".go" {
+			return fmt.Errorf("%s: only Go files, in no folder of their own, can be generated", name)
+		}
+		if !bytes.HasPrefix(src, []byte(writer.GeneratedHeader[:len(writer.BannerLine)+1])) {
+			return fmt.Errorf("%s: the first line must stay %q: it tells the next run that the file is generated", name, writer.BannerLine)
 		}
 	}
 	return nil
@@ -192,7 +214,9 @@ func goImporter(fset *token.FileSet, dir string, files []*ast.File) (types.Impor
 
 // checkFlags refuses a command that declares a flag twice: an argument called
 // output beside a table's --output. pflag would panic when the program
-// starts. It reads the calls flags.<Type>("name", ...) of the file.
+// starts. It reads the calls flags.<Type>("name", ...) and
+// <function>(flags, "name", ...) of the file; a function whose name ends in P
+// takes the short name next, as pflag's do.
 func checkFlags(fset *token.FileSet, f *ast.File) (err error) {
 	for _, decl := range f.Decls {
 		seen := map[string]bool{"--help": true, "-h": true}
@@ -201,12 +225,17 @@ func checkFlags(fset *token.FileSet, f *ast.File) (err error) {
 			if !ok {
 				return true
 			}
-			sel, ok := call.Fun.(*ast.SelectorExpr)
+			fun := call.Fun
+			if generic, ok := fun.(*ast.IndexExpr); ok {
+				fun = generic.X
+			}
+			sel, ok := fun.(*ast.SelectorExpr)
 			if !ok {
 				return true
 			}
+			isFlags := func(e ast.Expr) bool { x, ok := e.(*ast.Ident); return ok && x.Name == "flags" }
 			var names []string
-			if x, ok := sel.X.(*ast.Ident); ok && x.Name == "flags" && !slices.Contains([]string{"Changed", "Lookup"}, sel.Sel.Name) {
+			if (isFlags(sel.X) || len(call.Args) > 0 && isFlags(call.Args[0])) && !slices.Contains([]string{"Changed", "Lookup"}, sel.Sel.Name) {
 				for _, arg := range call.Args {
 					if lit, ok := arg.(*ast.BasicLit); ok && lit.Kind == token.STRING {
 						s, _ := strconv.Unquote(lit.Value)

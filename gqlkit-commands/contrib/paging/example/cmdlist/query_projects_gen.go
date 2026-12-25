@@ -31,7 +31,7 @@ func (c *cli) projectsQuery() *cobra.Command {
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: ProjectsQuery, Answer: "projects", Variables: map[string]any{}}
 		if flags.Changed("list-json") {
-			value, err := commands.ReadJSON("list-json", *argList)
+			value, err := c.app.ReadJSON("list-json", *argList)
 			if err != nil {
 				return err
 			}

@@ -14,10 +14,10 @@ Requires the `github.com/ubgo/gqlkit/gqlkit` release with `pkg/cligen`. Everythi
 - A paged list prints the server's answer, `{"rows": ..., "page": ...}`, and one answer with `--all`.
 
 ### Added
-- `contrib/confirm`, `contrib/secret`, `contrib/table`, `contrib/fill` and `contrib/paging`: opt-in extensions, each with an example.
+- `contrib/confirm`, `contrib/secret`, `contrib/table`, `contrib/fill` and `contrib/paging`: opt-in extensions, each with an example. `contrib/table` also gives the root command `--json`, the same as `-o json`.
 
 ### Removed
-- `-o yaml`, `-o template`, `--jq`, `--select`, `--json`, `--show-secrets`, `describe`, `llms.txt`, `api graphql`, flags for the fields of an input object, relay, cursor and page-number paging, wrappers, and values from settings. A project that needs one writes it as a template or a command of its own.
+- `-o yaml`, `-o template`, `--jq`, `--select`, `--show-secrets`, `describe`, `llms.txt`, `api graphql`, flags for the fields of an input object, relay, cursor and page-number paging, wrappers, and values from settings. A project that needs one writes it as a template or a command of its own.
 
 ## [0.1.2] — 2026-12-23
 

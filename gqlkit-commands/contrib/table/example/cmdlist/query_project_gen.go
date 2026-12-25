@@ -27,7 +27,7 @@ func (c *cli) projectQuery() *cobra.Command {
 	argID := flags.String("id", "", "")
 	_ = cmd.MarkFlagRequired("id")
 	commands.DryRunFlag(flags)
-	output := flags.StringP("output", "o", "json", "print the answer as json or table")
+	output := tablerun.FlagP(flags, "output", "o")
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: ProjectQuery, Answer: "project", Variables: map[string]any{}}
@@ -35,7 +35,7 @@ func (c *cli) projectQuery() *cobra.Command {
 			request.Variables["id"] = *argID
 		}
 
-		if err := tablerun.Check(*output); err != nil {
+		if err := tablerun.ReadJSONFlag(cmd, "output"); err != nil {
 			return err
 		}
 

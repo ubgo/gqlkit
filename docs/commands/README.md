@@ -85,7 +85,7 @@ Run `go mod tidy` now, commit `cmdlist`, and run `go run ./gen` again when the s
 A test that fails when the generated code is out of date:
 
 ```go
-stale, err := cligen.Stale(config, options...) // the names of the files that would change
+stale, err := cligen.Stale(config, options...) // the names of the files that would be written, changed or removed
 ```
 
 ## What you get
@@ -113,18 +113,18 @@ $ acme projects create --input-json @project.json --dry-run
 {"document":"mutation CreateProject($input: ProjectInput!) {\n  createProject(input: $input) {\n    id name kind\n  }\n}","variables":{"input":{"name":"Docs"}}}
 ```
 
-**Names.** A mutation starts with its verb: `deleteProject` is `projects delete`. A query for a list is `projects list`; one for an object is `projects get`. A field of one word without arguments that answers no list keeps its name: `ping`. A hook sets any other name. Two commands with one name are an error.
+**Names.** A mutation starts with its verb: `deleteProject` is `projects delete`. A query for a list is `projects list`; one for an object is `projects get`. A query for one plain value is a `get` too (`openCount` is `open-counts get`). A mutation of one word (`login`), and a query of one word without arguments that answers no list (`ping`), keep their name. A hook sets any other name. Two commands with one name are an error.
 
 **Flags.** The argument's name in kebab case. A flag you do not give is not sent.
 
 | GraphQL type | Flag |
 |---|---|
 | `String`, `ID`, `Time`, any scalar gqlkit does not know | text |
-| `Int`, `Float` | number |
+| `Int`, `Float` | a decimal number: `10`, `-0.5`, `1e3`; `010`, `0x10` and `NaN` are refused |
 | `Boolean` | `--archived`, or `--archived=false` (with the `=`) |
 | an enum | one of its values, upper or lower case |
-| a list of these | `--ids a,b` or `--ids a --ids b`; a value with a comma in it goes in double quotes: `--ids '"a,b",c'` |
-| an input object, a list of them, a list of lists, the scalar `JSON` | `--<name>-json`: JSON text, or `@file` (`@/dev/stdin` reads a pipe) |
+| a list of these | `--ids a,b` or `--ids a --ids b`; a value with a comma in it goes in double quotes: `--ids '"a,b",c'`. Values on several lines are refused: put commas between them (`--ids "$(paste -sd, ids.txt)"`) |
+| an input object, a list of them, a list of lists, the scalar `JSON` | `--<name>-json`: JSON text, or `@file` (`@/dev/stdin` reads stdin; one flag a run can) |
 
 An argument that is `!` and has no default is required.
 

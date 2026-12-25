@@ -39,16 +39,19 @@ func Send(app *commands.App, cmd *cobra.Command, r commands.Request, all bool, a
 		var answer map[string]json.RawMessage
 		var page struct {
 			Rows []json.RawMessage
-			Page struct{ Total int }
+			Page struct{ Total *int }
 		}
 		if json.Unmarshal(data, &answer) != nil || json.Unmarshal(data, &page) != nil || answer == nil {
 			return nil, commands.Exit(0, commands.CodeError, "the answer is not a page of rows")
 		}
+		if page.Page.Total == nil {
+			return nil, commands.Exit(0, commands.CodeError, "the server did not say how many rows there are in all, so --all cannot know when it has them")
+		}
 		rows = append(rows, page.Rows...)
-		if len(rows) < page.Page.Total && len(page.Rows) == 0 {
+		if len(rows) < *page.Page.Total && len(page.Rows) == 0 {
 			return nil, commands.Exit(0, commands.CodeError, "the list changed while it was read: run the command again")
 		}
-		if len(rows) >= page.Page.Total {
+		if len(rows) >= *page.Page.Total {
 			if answer["rows"], err = json.Marshal(rows); err != nil {
 				return nil, err
 			}

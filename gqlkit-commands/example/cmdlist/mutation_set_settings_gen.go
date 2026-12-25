@@ -25,7 +25,7 @@ func (c *cli) setSettingsMutation() *cobra.Command {
 	_ = cmd.MarkFlagRequired("project-id")
 	argSettings := flags.String("settings-json", "", "(JSON, or @file)")
 	_ = cmd.MarkFlagRequired("settings-json")
-	argRatio := flags.Float64("ratio", 0, "")
+	argRatio := commands.Value[float64](flags, "ratio", "")
 	argMatrix := flags.String("matrix-json", "", "(JSON, or @file)")
 	commands.DryRunFlag(flags)
 
@@ -35,7 +35,7 @@ func (c *cli) setSettingsMutation() *cobra.Command {
 			request.Variables["projectId"] = *argProjectID
 		}
 		if flags.Changed("settings-json") {
-			value, err := commands.ReadJSON("settings-json", *argSettings)
+			value, err := c.app.ReadJSON("settings-json", *argSettings)
 			if err != nil {
 				return err
 			}
@@ -45,7 +45,7 @@ func (c *cli) setSettingsMutation() *cobra.Command {
 			request.Variables["ratio"] = *argRatio
 		}
 		if flags.Changed("matrix-json") {
-			value, err := commands.ReadJSON("matrix-json", *argMatrix)
+			value, err := c.app.ReadJSON("matrix-json", *argMatrix)
 			if err != nil {
 				return err
 			}

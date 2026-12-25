@@ -43,7 +43,7 @@ $ acme projects delete --id p1 < /dev/null
 {"code":"confirmation_required","message":"acme projects delete asks before it runs, and there is no terminal to ask on: pass -y","exit":2}
 ```
 
-`{id}` is the value of that argument, `(not given)` without one. `-y` answers yes. `--dry-run` does not ask.
+`{id}` is the value of that argument, `(not given)` without one. `-y` answers yes. `--dry-run` does not ask. An operation has one question. A `command/before/<operation>` block of yours runs before it.
 
 `confirm.Ask("Overwrite {id}?").If("*argForce")` asks only when a Go expression is true. It is code of the generated command: `argForce` is the pointer to the value of `--force`.
 
@@ -58,11 +58,13 @@ g.Op("variables").Annotate(secret.Fields("value", "history.value"))
 
 `secret.Stdin` replaces the flag `--value` with `--value-stdin`, so a value is never on the command line. The command reads all of stdin (without the last line end), or asks with a hidden prompt when stdin is a terminal. A required secret is asked for on a terminal without the flag too. `--dry-run` shows it as `****`. Only a text argument can be one.
 
+An empty secret is refused, so a failed program before the pipe does not replace a value with nothing. Stdin holds one value a run: two secrets of one command can both be typed on a terminal, but not both be piped.
+
 ```console
 $ printf %s "$VALUE" | acme variables set --key TOKEN --value-stdin
 ```
 
-`secret.Fields` prints fields of the answer as `****`, always. A path goes through lists (`history.value` is the value of every entry); `null` stays `null`. A path the query does not ask for is an error, so a misspelt one cannot leak. The fields of a masked answer are printed in alphabetical order.
+`secret.Fields` prints fields of the answer as `****`, always. Name all of an operation's fields in one call. A path goes through lists (`history.value` is the value of every entry); `null` stays `null`. A path the query does not ask for is an error, so a misspelt one cannot leak. The fields of a masked answer are printed in alphabetical order.
 
 ## table
 
@@ -81,14 +83,16 @@ ID  NAME  OWNER  ENVIRONMENTS
 p1  Shop  Ann    dev,prod
 ```
 
-The default stays JSON. A column is a path in the row, with its own title as `TITLE=path`. A path through a list joins the values with commas. An answer that is one object is one row. A column the query does not ask for is an error.
+The default stays JSON. A column is a path in the row, with its own title as `TITLE=path`. A path through a list joins the values with commas. An answer that is one object is one row. A column the query does not ask for is an error. A `command/print/<operation>` block of yours has to use `*output`; without it the Go does not compile, since `-o` would do nothing.
+
+The root command gets `--json`, which every command inherits, those written by hand too. It is the same as `-o json`, and beside `-o table` it is refused. It is for a program that makes the table its default.
 
 To make the table the default on a terminal, set the flag in your program, after `AddTo`:
 
 ```go
 list, _, _ := root.Find([]string{"projects", "list"})
 if app.Terminal(os.Stdout) {
-	_ = list.Flags().Set("output", "table")
+	_ = list.Flags().Lookup("output").Value.Set("table")
 }
 ```
 
@@ -103,7 +107,7 @@ cligen.Extensions(fill.Extension(
 g.Op("exportProject").Arg("project").Annotate(fill.With("Project")) // one argument, in a hook
 ```
 
-A filled argument has no flag. The generated package has an interface with a method for each, and `AddTo` takes a value of it:
+A method's name starts with a capital letter. A filled argument has no flag. The generated package has an interface with a method for each, and `AddTo` takes a value of it:
 
 ```go
 type Fill interface {
@@ -133,4 +137,4 @@ $ acme projects list --all --list-json '{"search":"shop"}'
 {"page":{"limit":200,"offset":200,"total":214},"rows":[{"id":"p1"}, ...]}
 ```
 
-`page` is the last page's. An `offset` or `limit` beside `--all` is refused. An operation with another style of paging is an error when generating.
+`page` is the last page's. An `offset` or `limit` beside `--all` is refused. An operation with another style of paging is an error when generating. When the server gives no `total`, `--all` is an error too, not a short list.

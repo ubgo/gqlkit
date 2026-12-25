@@ -7,7 +7,9 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
-func kebab(s string) string { return strings.ReplaceAll(util.ToSnakeCase(s), "_", "-") }
+func kebab(s string) string {
+	return strings.Trim(strings.ReplaceAll(util.ToSnakeCase(s), "_", "-"), "-")
+}
 
 // commandName is the default command of a root field: "<things> <verb>".
 // A mutation starts with its verb (deleteProject is "projects delete"); a

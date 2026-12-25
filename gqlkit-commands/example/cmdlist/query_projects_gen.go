@@ -27,9 +27,9 @@ Archived ones are left out.`,
 	flags := cmd.Flags()
 
 	argKind := flags.String("kind", "", "Only this 'kind'. (APP|GROUP)")
-	argIds := flags.StringSlice("ids", nil, "Only these ids.")
-	argOrder := flags.StringSlice("order", nil, "(NAME|CREATED)")
-	argLimit := flags.Int("limit", 0, "(left out: 20)")
+	argIds := commands.Values[string](flags, "ids", "Only these ids.")
+	argOrder := commands.Values[string](flags, "order", "(NAME|CREATED)")
+	argLimit := commands.Value[int](flags, "limit", "(left out: 20)")
 	argSince := flags.String("since", "", "")
 	commands.DryRunFlag(flags)
 

@@ -1,9 +1,15 @@
 package commands
 
 import (
+	"encoding/csv"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"os"
 	"strings"
+
+	"github.com/spf13/pflag"
 )
 
 // Enum is the enum value a flag was given, upper or lower case, as the
@@ -35,18 +41,102 @@ func Enums(flag string, given []string, values ...string) ([]string, error) {
 	return out, nil
 }
 
+// ReadStdin is all of stdin, for one flag (its name) a run: a second one
+// would find nothing left, so it is wrong use.
+func (a *App) ReadStdin(flag string) ([]byte, error) {
+	if a.stdinFor != "" {
+		return nil, Usage("--%s and --%s both read stdin: give one of them another way", a.stdinFor, flag)
+	}
+	a.stdinFor = flag
+	return io.ReadAll(a.In())
+}
+
 // ReadJSON is the JSON a flag was given, or that of the file it names with
-// @file. The error never repeats the text: it may hold a secret.
-func ReadJSON(flag, value string) (json.RawMessage, error) {
+// @file; @/dev/stdin is the App's stdin. The error never repeats the text: it
+// may hold a secret.
+func (a *App) ReadJSON(flag, value string) (json.RawMessage, error) {
 	text := []byte(value)
 	if file, ok := strings.CutPrefix(value, "@"); ok {
 		var err error
-		if text, err = os.ReadFile(file); err != nil {
-			return nil, Usage("--%s: %v", flag, err)
+		if file == "/dev/stdin" {
+			text, err = a.ReadStdin(flag)
+		} else if text, err = os.ReadFile(file); err != nil {
+			err = Usage("--%s: %v", flag, err)
+		}
+		if err != nil {
+			return nil, err
 		}
 	}
 	if !json.Valid(text) {
 		return nil, Usage("--%s is not valid JSON", flag)
 	}
 	return text, nil
+}
+
+// Value adds a flag for a number. It takes a number as JSON writes it: pflag
+// would read 010 as 8, and take NaN, which no request can hold.
+func Value[T any](flags *pflag.FlagSet, name, help string) *T {
+	v := &value[T]{}
+	flags.Var(v, name, help)
+	return &v.to
+}
+
+// Values adds a flag for a list, given as a,b or more than once.
+func Values[T any](flags *pflag.FlagSet, name, help string) *[]T {
+	v := &values[T]{}
+	flags.Var(v, name, help)
+	flags.Lookup(name).DefValue = "" // the help would show "(default [])"
+	return &v.to
+}
+
+type value[T any] struct {
+	to   T
+	text string
+}
+
+func (v *value[T]) Set(s string) (err error) { v.text = s; v.to, err = parse[T](s); return err }
+func (v *value[T]) String() string           { return v.text }
+func (v *value[T]) Type() string             { return fmt.Sprintf("%T", v.to) }
+
+type values[T any] struct {
+	to    []T
+	texts []string
+}
+
+func (v *values[T]) String() string { return "[" + strings.Join(v.texts, ",") + "]" }
+func (v *values[T]) Type() string   { var one T; return fmt.Sprintf("%TSlice", one) }
+
+func (v *values[T]) Set(s string) error {
+	if v.to == nil {
+		v.to = []T{}
+	}
+	if s == "" {
+		return nil
+	}
+	lines, err := csv.NewReader(strings.NewReader(s)).ReadAll()
+	if err != nil {
+		return err
+	}
+	if len(lines) != 1 {
+		return errors.New("the values are on several lines: put commas between them")
+	}
+	for _, text := range lines[0] {
+		one, err := parse[T](text)
+		if err != nil {
+			return err
+		}
+		v.to, v.texts = append(v.to, one), append(v.texts, text)
+	}
+	return nil
+}
+
+func parse[T any](s string) (v T, err error) {
+	if text, ok := any(&v).(*string); ok {
+		*text = s
+		return v, nil
+	}
+	if s == "null" || json.Unmarshal([]byte(s), &v) != nil {
+		return v, fmt.Errorf("not a plain %T, or too large (no leading zeros)", v)
+	}
+	return v, nil
 }

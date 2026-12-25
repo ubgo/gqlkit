@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 	"strings"
 
@@ -26,16 +25,22 @@ func Read(app *commands.App, flag string, given bool) (string, error) {
 		}
 		b, err := term.ReadPassword(int(f.Fd()))
 		_, _ = fmt.Fprintln(app.Err())
-		return string(b), err
+		return notEmpty(flag, string(b), err)
 	}
 	if !given {
 		return "", commands.Usage("give the %s on stdin with --%s-stdin", flag, flag)
 	}
-	b, err := io.ReadAll(app.In())
-	if err != nil {
-		return "", err
+	b, err := app.ReadStdin(flag + "-stdin")
+	return notEmpty(flag, strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r"), err)
+}
+
+// notEmpty refuses an empty secret: the program before the pipe failed, and
+// nobody means to replace a secret with nothing.
+func notEmpty(flag, secret string, err error) (string, error) {
+	if err == nil && secret == "" {
+		err = commands.Usage("the %s given is empty: nothing was sent", flag)
 	}
-	return strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r"), nil
+	return secret, err
 }
 
 // Mask replaces the values at the paths of a JSON answer with ****; null
