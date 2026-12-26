@@ -22,6 +22,9 @@ import (
 // on a pipe nobody meant. One line end at the end is not part of it.
 func Read(app *commands.App, flag string, given bool) (string, error) {
 	if app.Terminal(app.In()) {
+		if !app.Terminal(app.Err()) {
+			return "", commands.Usage("the %s is asked for on stderr, and that is no terminal: give it on stdin with --%s-stdin", flag, flag)
+		}
 		_, _ = fmt.Fprintf(app.Err(), "%s (hidden): ", flag)
 		secret, err := typed(app.In())
 		_, _ = fmt.Fprintln(app.Err())
@@ -70,7 +73,8 @@ func typed(in io.Reader) (string, error) {
 	}()
 	select {
 	case r := <-read:
-		if ok && r.err == nil && more(f) {
+		// What is left of a paste would end in the shell, seen and run.
+		if ok && more(f) && r.err == nil {
 			return "", commands.Usage("several lines were pasted, and the prompt takes one: nothing was sent, give the text on stdin")
 		}
 		return r.line, r.err

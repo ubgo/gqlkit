@@ -48,6 +48,9 @@ func TestHiddenPrompt(t *testing.T) {
 		{"ctrl-z", "se\x1a", 0, "", 2},
 		{"ctrl-backslash", "se\x1c", 0, "", 2},
 		{"an arrow key", "se\x1b[D\r", 0, "", 2},
+		{"a paste with an arrow key", "hun\x1b[Dter2;echo RAN\n", 0, "", 2},
+		{"a paste with ctrl-c", "hun\x03ter2\n", 0, "", 130},
+		{"a paste with a key and more lines", "hun\x17\nter2\nmore\n", 0, "", 2},
 		{"a tab", "s\tk\r", 0, "s\tk", 0},
 		{"a paste of lines", "one\rtwo\r", 0, "", 2},
 		{"a paste of lines, ending without one", "-----BEGIN\nabc", 0, "", 2},
@@ -62,7 +65,7 @@ func TestHiddenPrompt(t *testing.T) {
 			}
 			got := make(chan result, 1)
 			go func() {
-				text, err := Read(&commands.App{Stdin: tty, Stderr: io.Discard}, "key", true)
+				text, err := Read(&commands.App{Stdin: tty, Stderr: io.Discard, IsTerminal: func(any) bool { return true }}, "key", true)
 				got <- result{text, err}
 			}()
 			time.Sleep(100 * time.Millisecond) // the prompt is up
@@ -81,6 +84,9 @@ func TestHiddenPrompt(t *testing.T) {
 			}
 			if state, err := unix.IoctlGetTermios(int(tty.Fd()), unix.TCGETS); err != nil || state.Lflag&unix.ECHO == 0 {
 				t.Errorf("the terminal does not echo: %v", err)
+			}
+			if c.signal == 0 && more(tty) {
+				t.Error("a part of what was typed is left for the shell")
 			}
 		})
 	}

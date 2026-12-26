@@ -24,7 +24,7 @@ app := &commands.App{
 }
 ```
 
-`Client` is asked once per request. The server's address, the sign-in, headers and a timeout (`graphqlclient.WithHTTPClient`) are yours. A persistent flag of the root command (`--host`) is read from `cmd`; a generated command with a flag of the same name makes the program panic when it starts, so the two are never confused. Declare the root's flags before `AddTo`.
+`Client` is asked once per request. The server's address, the sign-in, headers and a timeout (`graphqlclient.WithHTTPClient`) are yours. A persistent flag of the root command (`--host`) is read from `cmd`; a generated command with a flag of the same name or the same letter makes the program panic when it starts, so the two are never confused. Declare the root's flags before `AddTo`.
 
 ## Output
 
@@ -53,7 +53,7 @@ An error is one JSON line on stderr, and nothing on stdout:
 |---|---|
 | the server's | `extensions.code` of the first GraphQL error |
 | `error` | an error without a code, or an answer that is no GraphQL response |
-| `unavailable` | the server was not reached, or the client's timeout ended. The message names the host only, since an address may carry a password or a token |
+| `unavailable` | no answer came: the server was not reached, the connection ended, the client's timeout ended, or the server redirects (below). "The request was sent and may have been carried out" in the message says that the server may have acted on it: look before you send a mutation again. The message names the host only, since an address may carry a password or a token |
 | `http_502` | the server answered with that HTTP status and no GraphQL |
 | `usage` | wrong use: exit 2 |
 | `interrupted` | Ctrl-C at a hidden prompt: exit 130 |
@@ -61,11 +61,11 @@ An error is one JSON line on stderr, and nothing on stdout:
 
 `App.ExitCodes` may give any of them another exit code, 1 to 255, except `declined`, which is always 1, and an error of your own that names its exit code (`commands.Exit(4, ...)`). Leave 2 to wrong use. An answer that has both data and errors is an error.
 
-An error never repeats a value typed behind a flag: it may be a secret in the wrong place.
+An error of the program never repeats a value typed behind a flag: it may be a secret in the wrong place. The message of a GraphQL error is the server's and is printed as it came, whatever it quotes, but for the value of a [`secret.Stdin`](contrib.md#secret) argument: that is shown as `****` (one of fewer than four characters only where it stands alone, not inside a word).
 
-A server that answers with a redirect 301, 302 or 303 is an error that names the new address: such a redirect loses the request. 307 and 308 are followed.
+A server that answers with a redirect 301, 302 or 303 is an error with the code `unavailable` that names the new address: such a redirect loses the request, and trying again does not help. 307 and 308 are followed.
 
-A wrong word is exit 2 below every group, those you made too. A server that uses `usage`, `confirmation_required`, `declined` or `unavailable` as a code of its own gets exit 1, whatever `ExitCodes` says.
+A wrong word is exit 2 below every group, those you made too. A server that uses `usage`, `confirmation_required`, `declined`, `interrupted` or `unavailable` as a code of its own gets exit 1, whatever `ExitCodes` says.
 
 ## Commands written by hand
 

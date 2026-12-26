@@ -3,7 +3,6 @@ package confirmrun
 
 import (
 	"bufio"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -21,7 +20,7 @@ func Ask(app *commands.App, cmd *cobra.Command, question string, values map[stri
 	if commands.DryRun(cmd) {
 		return nil
 	}
-	if !app.Terminal(app.In()) {
+	if !app.Terminal(app.In()) || !app.Terminal(app.Err()) { // a question in a file is seen by nobody
 		return commands.Exit(0, commands.CodeConfirm, cmd.CommandPath()+" asks before it runs, and there is no terminal to ask on: pass -y")
 	}
 	_, _ = fmt.Fprint(app.Err(), Fill(question, values)+" [y/N] ")
@@ -38,20 +37,33 @@ func Ask(app *commands.App, cmd *cobra.Command, question string, values map[stri
 	return commands.Exit(1, commands.CodeDeclined, "not confirmed: nothing was sent")
 }
 
-// Fill puts values into a question. A value with control characters, which
-// could rewrite the line the person reads, is quoted; an argument that was
-// not given shows as (not given).
+// Fill puts values into a question: a list or JSON as the JSON that is sent, a
+// text as it is. A text that is empty, ends in a space or has control
+// characters, which could rewrite the line the person reads, is quoted. An
+// argument that was not given shows as (not given).
 func Fill(question string, values map[string]any) string {
 	return placeholder.ReplaceAllStringFunc(question, func(name string) string {
 		v, ok := values[strings.Trim(name, "{}")]
 		if !ok {
 			return "(not given)"
 		}
-		text := fmt.Sprint(v)
-		if raw, ok := v.(json.RawMessage); ok {
-			text = string(raw)
+		text, ok := v.(string)
+		if !ok {
+			raw, err := commands.JSON(v)
+			if err != nil {
+				return strconv.Quote(fmt.Sprint(v))
+			}
+			var line strings.Builder
+			for _, r := range string(raw) {
+				if strconv.IsPrint(r) {
+					line.WriteRune(r)
+				} else {
+					line.WriteString(strings.Trim(strconv.QuoteRune(r), "'"))
+				}
+			}
+			return line.String()
 		}
-		if quoted := strconv.Quote(text); quoted != `"`+text+`"` {
+		if quoted := strconv.Quote(text); quoted != `"`+text+`"` || strings.TrimSpace(text) != text || text == "" {
 			return quoted
 		}
 		return text

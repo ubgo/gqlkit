@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -87,4 +88,17 @@ func TestDirection(t *testing.T) {
 	if r := s.Run(run, false, "", "projects", "get", "--id", "1", "-o", "table"); !strings.Contains(r.Out, "a b c d") || !strings.Contains(r.Out, "\u05d0 \U0001f468\u200d\U0001f4bb") {
 		t.Errorf("%q", r.Out)
 	}
+}
+
+// TestRootShortFlag: -o belongs to the table; a root that has it too is told
+// when the program starts.
+func TestRootShortFlag(t *testing.T) {
+	defer func() {
+		if r := fmt.Sprint(recover()); !strings.Contains(r, "--org of the root") || !strings.Contains(r, "--output") {
+			t.Error(r)
+		}
+	}()
+	root := &cobra.Command{Use: "acme"}
+	root.PersistentFlags().StringP("org", "o", "", "")
+	cmdlist.AddTo(root, &commands.App{})
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -11,13 +12,16 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/confirm/confirmrun"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/secret"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/secret/secretrun"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/cligen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/graphqlclient"
@@ -528,5 +532,183 @@ func TestMessages(t *testing.T) {
 	code, _, errOut := program(func(cmd *cobra.Command) { cmd.Args = cobra.NoArgs; cmd.Flags().Bool("force", false, "") }, func(*commands.App, *cobra.Command) error { return nil }, "g", "a", "--force", "false")
 	if code != 2 || !strings.Contains(errOut, "=false") {
 		t.Errorf("exit %d %s", code, errOut)
+	}
+}
+
+// TestSpaceBesideNumber: JSON allows a space beside a number, so every kind of
+// number does, alone and in a list.
+func TestSpaceBesideNumber(t *testing.T) {
+	for _, line := range []string{"1.5, 2.5", " 1.5,2.5 ", "1.5,\t2.5"} {
+		var list *[]float64
+		var small *[]float32
+		code, _, errOut := program(func(cmd *cobra.Command) {
+			list, small = commands.Values[float64](cmd.Flags(), "n", ""), commands.Values[float32](cmd.Flags(), "m", "")
+		}, func(*commands.App, *cobra.Command) error { return nil }, "g", "a", "--n="+line, "--m="+line)
+		if want := "[1.5 2.5]"; code != 0 || fmt.Sprint(*list) != want || fmt.Sprint(*small) != want {
+			t.Errorf("%q: exit %d %v %v %s", line, code, *list, *small, errOut)
+		}
+	}
+	for _, one := range []string{" 5", "5 ", "\t5", "5\n"} {
+		var v *float64
+		if code, _, errOut := program(func(cmd *cobra.Command) { v = commands.Value[float64](cmd.Flags(), "n", "") }, func(*commands.App, *cobra.Command) error { return nil }, "g", "a", "--n="+one); code != 0 || *v != 5 {
+			t.Errorf("%q: exit %d %v %s", one, code, *v, errOut)
+		}
+	}
+}
+
+// TestServerRepeatsSecret: a server that quotes a hidden variable in its error
+// does not put it on the screen, however it writes it.
+func TestServerRepeatsSecret(t *testing.T) {
+	for _, key := range []string{"hunter2", `hun"ter\2`, "hunter<2>\nline", ""} {
+		plain, _ := json.Marshal(key)
+		loose, _ := commands.JSON(key)
+		for _, quoted := range []string{key, string(plain), string(loose), fmt.Sprintf("%q", key)} {
+			body, _ := json.Marshal(map[string]any{"errors": []any{map[string]any{"message": "$key got invalid value " + quoted + "; it is too short, " + quoted}}})
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(body) }))
+			app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(srv.URL), nil }}
+			_, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ a }", Answer: "a", Hidden: []string{"key", "other"}, Variables: map[string]any{"key": key, "id": "too short"}})
+			srv.Close()
+			if err == nil || strings.Contains(err.Error(), "hun") || !strings.Contains(err.Error(), "too short") || (key == "") == strings.Contains(err.Error(), commands.Mask) {
+				t.Errorf("%s: %v", quoted, err)
+			}
+		}
+	}
+}
+
+// TestShortSecret: a secret of a few letters is hidden where it stands alone,
+// and the words of the server that have it in them stay readable.
+func TestShortSecret(t *testing.T) {
+	for _, c := range []struct{ key, message, want string }{
+		{"v", `this key only reads this environment: "v" (v)`, `this key only reads this environment: "****" (****)`},
+		{"12", "12 is no pin, 512 is", "**** is no pin, 512 is"},
+		{"!a", "got !a, or x!a", "got ****, or x****"},
+		{"hunt", "xhunty", "x****y"},
+	} {
+		body, _ := commands.JSON(map[string]any{"errors": []any{map[string]any{"message": c.message}}})
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(body) }))
+		app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(srv.URL), nil }}
+		_, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ a }", Answer: "a", Hidden: []string{"key"}, Variables: map[string]any{"key": c.key}})
+		srv.Close()
+		if err == nil || err.Error() != c.want {
+			t.Errorf("%s: %v", c.key, err)
+		}
+	}
+}
+
+// TestSentWithoutAnswer: a request that left is never called one that did not
+// reach the server: a mutation may have been carried out.
+func TestSentWithoutAnswer(t *testing.T) {
+	var got atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		got.Add(1)
+		if r.URL.Path == "/slow" {
+			time.Sleep(300 * time.Millisecond)
+		}
+		c, _, _ := w.(http.Hijacker).Hijack()
+		_ = c.Close()
+	}))
+	defer srv.Close()
+	for _, c := range []struct {
+		url  string
+		sent bool
+	}{{srv.URL + "/close", true}, {srv.URL + "/slow", true}, {"http://127.0.0.1:1", false}, {"http://nowhere.invalid", false}} {
+		got.Store(0)
+		app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) {
+			return graphqlclient.NewClient(c.url, graphqlclient.WithHTTPClient(&http.Client{Timeout: 100 * time.Millisecond})), nil
+		}}
+		_, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ a }", Answer: "a"})
+		var e *commands.Error
+		if !errors.As(err, &e) || e.Code != commands.CodeUnavailable || (got.Load() > 0) != c.sent || strings.Contains(e.Message, "was not reached") == c.sent || strings.Contains(e.Message, "may have been carried out") != c.sent {
+			t.Errorf("%s: %d sent, %v", c.url, got.Load(), err)
+		}
+	}
+}
+
+// TestNoGoTypes: an error about an answer says nothing of Go's own types.
+func TestNoGoTypes(t *testing.T) {
+	for _, body := range []string{`[]`, `7`, `{"data":[]}`, `{"data":7}`, `{"errors":["x"]}`, `{"errors":{}}`, `{"data":{"a":"text"}}`} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, body) }))
+		app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(srv.URL), nil }}
+		var out struct{ A struct{ B int } }
+		err := app.Query(&cobra.Command{}, "{ a }", nil, &out)
+		srv.Close()
+		if err == nil || strings.Contains(err.Error(), "Go ") || strings.Contains(err.Error(), "json") || strings.Contains(err.Error(), "interface") {
+			t.Errorf("%s: %v", body, err)
+		}
+	}
+}
+
+// TestShortFlagTwice: a short flag of the root's and one of a command's end
+// the program when it starts, and both are named.
+func TestShortFlagTwice(t *testing.T) {
+	for _, short := range []string{"o", "y"} {
+		func() {
+			defer func() {
+				if r := fmt.Sprint(recover()); !strings.Contains(r, "--org") || !strings.Contains(r, "-"+short) || !strings.Contains(r, "--mine") || !strings.Contains(r, "boats sink") {
+					t.Errorf("-%s: %s", short, r)
+				}
+			}()
+			root, cmd := &cobra.Command{Use: "x"}, &cobra.Command{Use: "sink"}
+			root.PersistentFlags().StringP("org", short, "", "")
+			cmd.Flags().BoolP("mine", short, false, "")
+			commands.Add(root, "boats sink", cmd)
+		}()
+	}
+}
+
+// TestJSONCharacter: characters count from 1.
+func TestJSONCharacter(t *testing.T) {
+	if _, err := (&commands.App{}).ReadJSON("in-json", "-"); err == nil || !strings.Contains(err.Error(), "character 1 of 1") {
+		t.Error(err)
+	}
+}
+
+// TestAskedUnseen: a question and a hidden prompt are written to stderr; when
+// that goes to a file nobody sees them, so nobody is asked.
+func TestAskedUnseen(t *testing.T) {
+	var errOut strings.Builder
+	in := strings.NewReader("y\n")
+	app := &commands.App{Stdin: in, Stderr: &errOut, IsTerminal: func(stream any) bool { return stream == any(in) }}
+	var e *commands.Error
+	if err := confirmrun.Ask(app, &cobra.Command{Use: "x"}, "Sink it?", nil); !errors.As(err, &e) || e.Code != commands.CodeConfirm {
+		t.Error(err)
+	}
+	for _, given := range []bool{true, false} {
+		if _, err := secretrun.Read(app, "key", given); !errors.As(err, &e) || e.Code != commands.CodeUsage || !strings.Contains(e.Message, "stderr") {
+			t.Error(err)
+		}
+	}
+	if errOut.Len() > 0 || in.Len() != 2 {
+		t.Errorf("asked: %q", errOut.String())
+	}
+}
+
+// TestQuestionValues: the question shows a value as it is sent.
+func TestQuestionValues(t *testing.T) {
+	for _, c := range []struct {
+		v    any
+		want string
+	}{
+		{"p1", "p1"}, {"two words", "two words"}, {"", `""`}, {" ", `" "`}, {"p1 ", `"p1 "`}, {7, "7"}, {true, "true"}, {nil, "null"},
+		{[]string{"b1 b2"}, `["b1 b2"]`}, {[]string{"b1", "b2"}, `["b1","b2"]`}, {[]string{""}, `[""]`}, {[]int{1, 2}, "[1,2]"},
+		{json.RawMessage("{\"limit\": 1}\n"), `{"limit":1}`}, {json.RawMessage("[\"a\u202eb\"]"), `["a\u202eb"]`}, {map[string]any{"a": "<\r>"}, `{"a":"<\r>"}`},
+	} {
+		if got := confirmrun.Fill("{v}", map[string]any{"v": c.v}); got != c.want {
+			t.Errorf("%#v: %s, want %s", c.v, got, c.want)
+		}
+	}
+}
+
+// TestTableWidth: columns line up on the screen: a wide letter takes two
+// places, an accent of its own none.
+func TestTableWidth(t *testing.T) {
+	var out strings.Builder
+	rows := `[{"a":"한글","b":"1"},{"a":"abcd","b":"2"},{"a":"e\u0301e\u0301","b":"3"},{"a":"\ud83d\udc68\u200d\ud83d\udcbb","b":"4"},{"a":null,"b":"5"}]`
+	if err := tablerun.Print(&commands.App{Stdout: &out}, "table", []byte(rows), "", "A=a", "B=b"); err != nil {
+		t.Fatal(err)
+	}
+	if want := "A     B\n한글  1\nabcd  2\néé    3\n👨‍💻    4\n      5\n"; out.String() != want {
+		t.Errorf("%s\nwant\n%s", out.String(), want)
 	}
 }

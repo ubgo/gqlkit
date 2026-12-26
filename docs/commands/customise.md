@@ -186,11 +186,13 @@ A block `<block>/Audit` replaces the block where the annotation is. An `addition
 
 ```
 {{ define "command/ask/additional/zz_audit" }}{{ with .Annotations.Audit }}
-	{{ import "log" }}.Print({{ go .Reason }})
+	if !{{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.DryRun(cmd) {
+		{{ import "log" }}.Print({{ go .Reason }})
+	}
 {{ end }}{{ end }}
 ```
 
-It comes after confirm's block `command/ask/additional/confirm`, so it runs when the question was answered with yes.
+It comes after confirm's block `command/ask/additional/confirm`, so it runs when the question was answered with yes. A dry run asks nothing and goes on to every block, so one that acts looks at `DryRun` itself.
 
 An operation or argument has one annotation of a name: a second one replaces the first.
 

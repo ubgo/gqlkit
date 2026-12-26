@@ -93,7 +93,7 @@ func (a *App) ReadJSON(flag, value string) (json.RawMessage, error) {
 	}
 	var wrong *json.SyntaxError
 	if errors.As(json.Unmarshal(text, new(any)), &wrong) {
-		return nil, Usage("--%s is not valid JSON: look at character %d of %d", flag, wrong.Offset, len(text))
+		return nil, Usage("--%s is not valid JSON: look at character %d of %d", flag, max(wrong.Offset, 1), len(text))
 	}
 	return text, nil
 }
@@ -201,7 +201,7 @@ func parse[T any](s string) (v T, err error) {
 			return v, Usage("write a number as 12, -0.5 or 1e3")
 		}
 		if f := reflect.ValueOf(v); !f.IsZero() {
-			typed, _ := new(big.Rat).SetString(s)
+			typed, _ := new(big.Rat).SetString(strings.TrimSpace(s)) // JSON allows the space
 			sent, _ := new(big.Rat).SetString(strconv.FormatFloat(f.Float(), 'g', -1, f.Type().Bits()))
 			if typed.Cmp(sent) != 0 {
 				return v, Usage("the number has more digits than can be sent")

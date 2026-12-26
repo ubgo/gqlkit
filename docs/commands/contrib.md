@@ -27,7 +27,7 @@ err := cligen.Generate(config,
 )
 ```
 
-Used as described here, they are tested. With templates of your own beside them, [you test the result](customise.md#who-answers-for-what). An argument whose flag has the name of an extension's (`yes`, `output`, `json`, `all`) makes the program panic when it starts: give it another `Flag` in a hook.
+Used as described here, they are tested. With templates of your own beside them, [you test the result](customise.md#who-answers-for-what). An argument whose flag has the name of an extension's (`yes`, `output`, `json`, `all`) makes the program panic when it starts: give it another `Flag` in a hook. The same goes for a persistent flag of the root with such a name, or with the letter `-y` (confirm) or `-o` (table).
 
 ## confirm
 
@@ -45,7 +45,7 @@ $ acme projects delete --id p1 < /dev/null
 {"code":"confirmation_required","message":"acme projects delete asks before it runs, and there is no terminal to ask on: pass -y","exit":2}
 ```
 
-`{id}` is the value of that argument, `(not given)` without one. `-y` answers yes. `--dry-run` does not ask. It is asked last before the request is sent, when wrong use has been refused.
+`{id}` is the value of that argument, `(not given)` without one. A list and JSON are shown as the JSON that is sent (`["a","b"]`), an empty text as `""`. The question is written to stderr: where stdin or stderr is no terminal, nobody can be asked. `-y` answers yes. `--dry-run` does not ask. It is asked last before the request is sent, when wrong use has been refused.
 
 `confirm.Ask("Overwrite {id}?").If("*argForce")` asks only when a Go expression is true. It is code of the generated command: `argForce` is the pointer to the value of `--force`.
 
@@ -58,7 +58,7 @@ g.Op("setVariable").Arg("value").Annotate(secret.Stdin())
 g.Op("variables").Annotate(secret.Fields("value", "history.value"))
 ```
 
-`secret.Stdin` replaces the flag `--value` with `--value-stdin`, so a value is never on the command line. The command reads all of stdin (without the last line end), or asks with a hidden prompt when stdin is a terminal. A required secret is asked for on a terminal without the flag too. Any other control key than those that edit the line is refused, since it would become part of the secret unseen, and so is a paste of several lines: give those on stdin. Ctrl-C cancels, Ctrl-D sends what was typed, and the terminal shows again what is typed after it. `--dry-run` shows it as `****`. Only a text argument can be one.
+`secret.Stdin` replaces the flag `--value` with `--value-stdin`, so a value is never on the command line. The command reads all of stdin (without the last line end), or asks with a hidden prompt when stdin is a terminal (stderr has to be one too, since the prompt is written there). A required secret is asked for on a terminal without the flag too. Any other control key than those that edit the line is refused, since it would become part of the secret unseen, and so is a paste of several lines: give those on stdin. What is left of a refused paste is thrown away, so it does not end in the shell. (On Windows neither is done: a paste of several lines is taken up to its first line end, and the rest goes to the next question or the shell.) Ctrl-C cancels, Ctrl-D sends what was typed, and the terminal shows again what is typed after it. `--dry-run` shows it as `****`, and so does an error of the server that quotes it. Only a text argument can be one.
 
 An empty secret is refused, so a failed program before the pipe does not replace a value with nothing. Stdin holds one value a run: two secrets of one command can both be typed on a terminal, but not both be piped.
 
@@ -85,7 +85,7 @@ ID  NAME  OWNER  ENVIRONMENTS
 p1  Shop  Ann    dev,prod
 ```
 
-The default stays JSON. A column is a path in the row, with its own title as `TITLE=path`. A path through a list joins the values with commas. An answer that is one object is one row. A column has to be in the query: one that is not stays empty.
+The default stays JSON. A column is a path in the row, with its own title as `TITLE=path`. A path through a list joins the values with commas. Columns line up for wide letters and combining accents too. An answer that is one object is one row. A column has to be in the query: one that is not stays empty.
 
 The root command gets `--json`, which every command inherits, those written by hand too. It is the same as `-o json`, and beside `-o table` it is refused. It is for a program that makes the table its default. Two generated packages on one root share it; a root with a `--json` of its own panics when the program starts.
 

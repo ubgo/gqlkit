@@ -4,11 +4,11 @@ package tablerun
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
+	"io"
 	"strings"
-	"text/tabwriter"
 	"unicode"
 
+	"github.com/rivo/uniseg"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
@@ -76,13 +76,12 @@ func Print(app *commands.App, format string, data json.RawMessage, path string, 
 		return err
 	}
 	rows := at(answer, strings.FieldsFunc(path, func(r rune) bool { return r == '.' }))
-	w := tabwriter.NewWriter(app.Out(), 0, 0, 2, ' ', 0)
 	titles, paths := make([]string, len(columns)), make([][]string, len(columns))
 	for i, col := range columns {
 		title, p, _ := strings.Cut(col, "=")
 		titles[i], paths[i] = title, strings.Split(p, ".")
 	}
-	_, _ = fmt.Fprintln(w, strings.Join(titles, "\t"))
+	lines := [][]string{titles}
 	for _, row := range rows {
 		line := make([]string, len(paths))
 		for i, p := range paths {
@@ -92,9 +91,32 @@ func Print(app *commands.App, format string, data json.RawMessage, path string, 
 			}
 			line[i] = strings.Join(cells, ",")
 		}
-		_, _ = fmt.Fprintln(w, strings.Join(line, "\t"))
+		lines = append(lines, line)
 	}
-	return w.Flush()
+	_, err := io.WriteString(app.Out(), aligned(lines))
+	return err
+}
+
+// aligned puts the columns below each other, two spaces apart, by the places
+// a text takes on the screen: a wide letter two, a combining accent none.
+func aligned(lines [][]string) string {
+	widths := make([]int, len(lines[0]))
+	for _, line := range lines {
+		for i, text := range line {
+			widths[i] = max(widths[i], uniseg.StringWidth(text))
+		}
+	}
+	var out strings.Builder
+	for _, line := range lines {
+		for i, text := range line {
+			out.WriteString(text)
+			if i < len(line)-1 {
+				out.WriteString(strings.Repeat(" ", widths[i]-uniseg.StringWidth(text)+2))
+			}
+		}
+		out.WriteString("\n")
+	}
+	return out.String()
 }
 
 // at are the values at a path; a list on the way or at the end gives each of

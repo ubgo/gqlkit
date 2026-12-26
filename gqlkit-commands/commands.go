@@ -16,10 +16,13 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"net/http/httptrace"
 	"net/url"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
+	"sync/atomic"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -90,6 +93,40 @@ func (r Request) Shown() map[string]any {
 	return shown
 }
 
+// masked is an error without the secrets of the request: a server may quote a
+// variable it refuses, as it is or as JSON. One of a few letters is hidden
+// where it stands alone.
+func (r Request) masked(err error) error {
+	var e *Error
+	if !errors.As(err, &e) {
+		return err
+	}
+	shown := *e
+	for _, name := range r.Hidden {
+		secret, _ := r.Variables[name].(string)
+		if secret == "" {
+			continue
+		}
+		plain, _ := json.Marshal(secret)
+		loose, _ := JSON(secret)
+		for _, text := range []string{string(plain[1 : len(plain)-1]), string(loose[1 : len(loose)-1]), secret} {
+			find := regexp.QuoteMeta(text)
+			if len(secret) < 4 { // else the "v" of every word would go
+				if edge.MatchString(text[:1]) {
+					find = `\b` + find
+				}
+				if edge.MatchString(text[len(text)-1:]) {
+					find += `\b`
+				}
+			}
+			shown.Message = regexp.MustCompile(find).ReplaceAllLiteralString(shown.Message, Mask)
+		}
+	}
+	return &shown
+}
+
+var edge = regexp.MustCompile(`^\w`)
+
 const dryRunFlag = "dry-run"
 
 // DryRunFlag adds --dry-run to a command's flags. Every generated command has
@@ -115,7 +152,7 @@ func (a *App) Send(cmd *cobra.Command, r Request) (json.RawMessage, error) {
 	}
 	var data map[string]json.RawMessage
 	if err := a.Query(cmd, r.Document, r.Variables, &data); err != nil {
-		return nil, err
+		return nil, r.masked(err)
 	}
 	answer, ok := data[r.Answer]
 	if !ok {
@@ -135,7 +172,10 @@ func (a *App) Query(cmd *cobra.Command, document string, variables map[string]an
 	if err != nil {
 		return err
 	}
-	ctx := cmp.Or(cmd.Context(), context.Background())
+	var sent atomic.Bool
+	ctx := httptrace.WithClientTrace(cmp.Or(cmd.Context(), context.Background()), &httptrace.ClientTrace{
+		WroteRequest: func(w httptrace.WroteRequestInfo) { sent.Store(w.Err == nil) },
+	})
 	resp, err := client.Do(ctx, document, variables)
 	var status *graphqlclient.HTTPError
 	var own *Error
@@ -147,11 +187,11 @@ func (a *App) Query(cmd *cobra.Command, document string, variables map[string]an
 	case errors.As(err, &status): // its body is left out: it may be anything
 		return Exit(0, fmt.Sprintf("http_%d", status.StatusCode), fmt.Sprintf("the server answered with HTTP %d and no GraphQL", status.StatusCode))
 	case errors.As(err, &shape):
-		return Exit(0, CodeError, "the server's answer is JSON, but no GraphQL response: "+shape.Error())
+		return Exit(0, CodeError, "the server's answer is JSON, but no GraphQL response")
 	case err != nil && resp != nil:
 		return Exit(0, CodeError, "the server's answer is not JSON")
 	case errors.As(err, &address):
-		return Exit(0, CodeUnavailable, "the server was not reached"+unreached(address))
+		return Exit(0, CodeUnavailable, unreached(address, sent.Load()))
 	case err != nil:
 		return Exit(0, CodeUnavailable, err.Error())
 	case len(resp.Errors) > 0:
@@ -173,23 +213,31 @@ func (a *App) Query(cmd *cobra.Command, document string, variables map[string]an
 	case len(resp.Data) == 0 || string(resp.Data) == "null":
 		return Exit(0, CodeError, "the server's answer has neither data nor errors")
 	}
-	if err := json.Unmarshal(resp.Data, out); err != nil {
+	if err := json.Unmarshal(resp.Data, out); errors.As(err, &shape) { // its text names Go types
+		return Exit(0, CodeError, strings.TrimSuffix("the server's answer has another shape than asked for: "+shape.Field, ": "))
+	} else if err != nil {
 		return Exit(0, CodeError, "the server's answer has another shape than asked for: "+err.Error())
 	}
 	return nil
 }
 
-// unreached says why, with the host only: an address may carry a password or a
+// unreached says why no answer came, and whether the request had left: a
+// mutation may have been carried out then. It names the host only: an address may carry a password or a
 // token, and a password with a / in it makes a part of it look like the host.
-func unreached(e *url.Error) string {
+func unreached(e *url.Error, sent bool) string {
+	const not = "the server was not reached"
 	u, err := url.Parse(e.URL)
 	switch {
 	case strings.TrimSpace(e.URL) == "":
-		return ": its address is empty"
+		return not + ": its address is empty"
 	case err != nil || u.Host == "" || strings.Contains(u.Path+u.RawQuery+u.Fragment, "@"):
-		return ": its address is not right (it starts with https://, and a / # ? or @ in a password is written as %2F %23 %3F %40)"
+		return not + ": its address is not right (it starts with https://, and a / # ? or @ in a password is written as %2F %23 %3F %40)"
 	}
-	return " at " + u.Host + ": " + strings.ReplaceAll(e.Err.Error(), e.URL, "it")
+	why := u.Host + ": " + strings.ReplaceAll(e.Err.Error(), e.URL, "it")
+	if sent {
+		return "the request was sent and may have been carried out, but no answer came from " + why
+	}
+	return not + " at " + why
 }
 
 // Print writes an answer to stdout as JSON: indented on a terminal, else on
@@ -206,7 +254,7 @@ func (a *App) Print(v any) error {
 // Add puts cmd under root at its command path ("projects list"), making the
 // groups on the way. A flag of cmd that root already has as a persistent
 // flag would hide it, so that is a panic: the person's --host would change
-// meaning on one command.
+// meaning on one command. So is a short flag that both have.
 func Add(root *cobra.Command, path string, cmd *cobra.Command) {
 	words := strings.Fields(path)
 	parent := root
@@ -227,6 +275,12 @@ func Add(root *cobra.Command, path string, cmd *cobra.Command) {
 	cmd.Flags().VisitAll(func(f *pflag.Flag) {
 		if root.PersistentFlags().Lookup(f.Name) != nil {
 			panic(fmt.Sprintf("commands: %q and the root command both have the flag --%s: set another Flag on the argument in a hook", path, f.Name))
+		}
+		if f.Shorthand == "" {
+			return
+		}
+		if own := root.PersistentFlags().ShorthandLookup(f.Shorthand); own != nil {
+			panic(fmt.Sprintf("commands: -%s is short for --%s of the root command and for --%s of %q: take another letter for the root's", f.Shorthand, own.Name, f.Name, path))
 		}
 	})
 }

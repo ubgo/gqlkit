@@ -287,8 +287,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -328,7 +330,7 @@ func main() {
 		_, _ = io.WriteString(w, ANSWER)
 	}))
 	url = srv.URL
-	_ = nothing
+	_, _, _ = nothing, os.Stdout, log.Print
 SCENARIO
 }
 `
@@ -424,4 +426,31 @@ func TestMaskedFieldMissing(t *testing.T) {
 			t.Errorf("%s: %s %v", c.answer, got, err)
 		}
 	}
+}
+
+type audit struct{ Reason string }
+
+func (audit) AnnotationName() string { return "Audit" }
+
+// TestAuditOfTheDocs: the block of customise.md, as it stands there, runs after
+// a yes and not on a dry run, which sends nothing.
+func TestAuditOfTheDocs(t *testing.T) {
+	page, err := os.ReadFile("../docs/commands/customise.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, block, _ := strings.Cut(string(page), "```\n{{ define \"command/ask/additional/zz_audit\"")
+	block, _, _ = strings.Cut(block, "```")
+	out := programOf(t, portSDL, `{"data":{"sink":{"id":"1"}}}`, `
+	log.SetFlags(0)
+	log.SetOutput(os.Stdout)
+	run(nothing, "", "boats", "sink", "--id", "1", "--dry-run")
+	run(nothing, "y\n", "boats", "sink", "--id", "1")
+	run(nothing, "n\n", "boats", "sink", "--id", "1")`,
+		edit(func(g *cligen.Graph) {
+			op := g.Op("sink")
+			op.Command = "boats sink"
+			op.Annotate(confirm.Ask("Sink {id}?"), audit{Reason: "AUDIT"})
+		}), allExtensions, blocks(`{{ define "command/ask/additional/zz_audit"`+block))
+	expect(t, out, []string{"=> 0", "--dry-run"}, []string{"AUDIT"}, []string{"=> 0"}, []string{"=> 1", "declined"})
 }
