@@ -110,7 +110,7 @@ Twelve steps from a first query to a production setup. Each step names what you 
 |---|---|
 | [Overview and first steps](commands/README.md) | from a schema to a running program; names, flags and fields |
 | [Customise](commands/customise.md) | hooks, your own queries, template blocks, annotations, your own extension |
-| [Extensions](commands/contrib.md) | confirm, secret, table, fill, paging |
+| [Extensions](commands/contrib.md) | confirm, dryrun, secret, table, fill, paging |
 | [Runtime](commands/runtime.md) | output, errors, exit codes, commands written by hand |
 
 ## Choosing guides

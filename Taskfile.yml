@@ -192,7 +192,7 @@ tasks:
   commands:generate:
     desc: "Regenerate the example command lines (gqlkit-commands/example and contrib/*/example, each cmdlist) after a change to cligen, a template or an extension; read the difference, it is the golden test"
     cmds:
-      - for: [example, contrib/confirm/example, contrib/secret/example, contrib/table/example, contrib/fill/example, contrib/paging/example]
+      - for: [example, contrib/confirm/example, contrib/dryrun/example, contrib/secret/example, contrib/table/example, contrib/fill/example, contrib/paging/example]
         cmd: cd gqlkit-commands/{{.ITEM}} && GOWORK=off go run ./gen
 
   commands:test:

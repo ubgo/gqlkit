@@ -1,5 +1,5 @@
 // Package paging adds --all to a paged list: the command then reads every
-// page and prints one answer with all the rows.
+// page and prints the server's answer of each, one after the other.
 //
 //	g.Op("projects").Annotate(paging.All(200))
 //

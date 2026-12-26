@@ -156,13 +156,13 @@ Full guide: [docs/getting-started-typescript.md](./docs/getting-started-typescri
 `cligen` generates a command line for any GraphQL API: one cobra command per query and mutation, one flag per argument, the server's answer out as it was sent, and an exit code that says whether it worked. It works as [ent](https://entgo.io) does: the schema becomes plain data, your hooks change it, and templates that you can override by name render Go files that your program compiles.
 
 ```console
-$ acme projects list --kind app
-[{"id":"p1","name":"Shop","kind":"APP"}]
+$ acme projects list --kind APP
+{"data":{"projects":[{"id":"p1","name":"Shop","kind":"APP"}]}}
 $ acme projects delete --id p1 < /dev/null
 {"code":"confirmation_required","message":"acme projects delete asks before it runs, and there is no terminal to ask on: pass -y","exit":2}
 ```
 
-The server's address and the sign-in stay your code. Asking before a command runs, secrets, tables, filled arguments and `--all` paging are extensions, each a package of its own.
+The server's address and the sign-in stay your code. Asking before a command runs, `--dry-run`, secrets, tables, filled arguments and `--all` paging are extensions, each a package of its own.
 
 Start with [the overview and first steps](./docs/commands/README.md), then [customise](./docs/commands/customise.md), [extensions](./docs/commands/contrib.md) and [runtime](./docs/commands/runtime.md). The smallest program is [`gqlkit-commands/example`](./gqlkit-commands/example).
 

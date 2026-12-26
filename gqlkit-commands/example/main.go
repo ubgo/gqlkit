@@ -1,7 +1,7 @@
 // Command example is the smallest command line cligen makes: the schema's
 // queries and mutations, and nothing of its own.
 //
-//	ACME_URL=http://localhost:8080/graphql go run . projects list --kind app
+//	ACME_URL=http://localhost:8080/graphql go run . projects list --kind APP
 package main
 
 import (
