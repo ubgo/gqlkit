@@ -11,6 +11,9 @@ package confirm
 
 import (
 	"embed"
+	"fmt"
+	"regexp"
+	"slices"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/cligen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/templater"
@@ -45,4 +48,22 @@ func Extension() cligen.Extension { return extension{} }
 
 func (extension) Templates() []*templater.Template {
 	return []*templater.Template{templater.MustParse(cligen.NewTemplate("confirm").ParseFS(files, "confirm.tmpl"))}
+}
+
+func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(check)} }
+
+var placeholder = regexp.MustCompile(`\{(\w+)\}`)
+
+// check refuses a {name} that is no argument: the question would say "(not
+// given)" whatever the person typed.
+func check(g *cligen.Graph) error {
+	for _, op := range g.Operations {
+		c, _ := op.Annotations["Confirm"].(Confirm)
+		for _, name := range placeholder.FindAllStringSubmatch(c.Question, -1) {
+			if !slices.ContainsFunc(op.Args, func(a *cligen.Arg) bool { return a.Name == name[1] }) {
+				return fmt.Errorf("confirm: %s has no argument %q for the question %q", op.Name, name[1], c.Question)
+			}
+		}
+	}
+	return nil
 }

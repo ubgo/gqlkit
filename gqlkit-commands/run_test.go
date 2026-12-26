@@ -410,7 +410,7 @@ func TestLists(t *testing.T) {
 	} {
 		var v *[]string
 		code, _, errOut := program(func(c *cobra.Command) { v = commands.Values[string](c.Flags(), "n", "") }, func(*commands.App, *cobra.Command) error { return nil }, "g", "a", "--n="+given)
-		if got, _ := commands.JSON(*v); want != "" && (code != 0 || string(got) != want) || want == "" && (code != 2 || !strings.Contains(errOut, "quote")) {
+		if got, _ := commands.JSON(*v); want != "" && (code != 0 || string(got) != want) || want == "" && (code != 2 || !strings.Contains(errOut, `\"say \"\"hi\"\"\"`) && !strings.Contains(errOut, `say \"\"hi`)) {
 			t.Errorf("%q: exit %d %s %s", given, code, got, errOut)
 		}
 	}
@@ -495,6 +495,27 @@ func TestFirstPage(t *testing.T) {
 		err := pagingrun.First(r, "list", "list-json", c.leftOut, 9)
 		if got, _ := commands.JSON(r.Variables["list"]); (err != nil) != (c.want == "") || err == nil && string(got) != c.want {
 			t.Errorf("%v: %s %v", c.given, got, err)
+		}
+	}
+}
+
+// TestSameCommandTwice: the second command of a name would never be reached,
+// so it is a mistake that is named. One in another place is none.
+func TestSameCommandTwice(t *testing.T) {
+	leaf := func(use string) *cobra.Command {
+		return &cobra.Command{Use: use, RunE: func(*cobra.Command, []string) error { return nil }}
+	}
+	root := &cobra.Command{Use: "x"}
+	commands.Add(root, "boats list", leaf("list"))
+	if panics(func() {
+		commands.Add(root, "ports list", leaf("list"))
+		commands.Add(root, "boats sink", leaf("sink ID"))
+	}) {
+		t.Error("other names")
+	}
+	for path, use := range map[string]string{"boats list": "list ID", "boats": "boats", "boats list all": "all"} {
+		if !panics(func() { commands.Add(root, path, leaf(use)) }) {
+			t.Errorf("%s twice", path)
 		}
 	}
 }

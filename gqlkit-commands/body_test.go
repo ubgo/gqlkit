@@ -58,6 +58,10 @@ func TestBodyAsSent(t *testing.T) {
 		{200, "<html>login</html>", 0, ""},
 		{200, `{"data":{"a"`, 0, ""},
 		{200, "", 0, ""},
+		{200, "\xef\xbb\xbf" + `{"errors":[{"message":"m"}]}`, 1, "error"},
+		{200, `{"errors":[{"message":"m"}]} bye`, 1, "error"},
+		{200, `{"data":{"a":1}}` + "\n" + `{"errors":[{"message":"m"}]}`, 1, "error"},
+		{200, "\xef\xbb\xbf" + `{"data":{"a":1}} bye`, 0, ""},
 		{200, `[1, 2]`, 0, ""},
 	} {
 		exit, out, errOut := ask(t, func(w http.ResponseWriter, _ *http.Request) {

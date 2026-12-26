@@ -9,4 +9,5 @@
 	}
 {{- end }}{{ end }}
 
-{{ define "command/send/Paged" }}	body, err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun" }}.Send(c.app, cmd, request, *all, {{ go .Name }}, {{ go .Annotations.Paged.Arg.Name }}){{ end }}
+{{/* The else is for an operation called Paged without the annotation. */}}
+{{ define "command/send/Paged" }}{{ if .Annotations.Paged }}	body, err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun" }}.Send(c.app, cmd, request, *all, {{ go .Name }}, {{ go .Annotations.Paged.Arg.Name }}){{ else }}{{ xtemplate "command/send" . }}{{ end }}{{ end }}

@@ -104,7 +104,7 @@ func (a *App) Send(cmd *cobra.Command, r Request) ([]byte, error) {
 	if resp.StatusCode/100 != 2 {
 		fail.Code = fmt.Sprintf("http_%d", resp.StatusCode)
 		fail.Message = fmt.Sprintf("the server answered with HTTP %d", resp.StatusCode)
-	} else if errs := string(member(resp.Body, "errors")); errs == "" || errs == "null" || errs == "[]" {
+	} else if !hasErrors(resp.Body) {
 		return resp.Body, nil
 	}
 	// The server's code is read for App.ExitCodes. One not in it is exit 1,
@@ -118,15 +118,21 @@ func (a *App) Send(cmd *cobra.Command, r Request) ([]byte, error) {
 	return nil, fail
 }
 
-// member is one member of a JSON object, nil when there is none.
-func member(body []byte, name string) json.RawMessage {
-	var all map[string]json.RawMessage
-	_ = json.Unmarshal(body, &all)
-	var compact bytes.Buffer
-	if json.Compact(&compact, all[name]) != nil {
-		return nil
+// hasErrors reports whether a body has a member errors that says something. It
+// is read as far as it is JSON: a server may begin it with a byte order mark,
+// or send more behind it.
+func hasErrors(body []byte) bool {
+	for dec := json.NewDecoder(bytes.NewReader(bytes.TrimPrefix(body, []byte("\ufeff")))); ; {
+		var value json.RawMessage
+		if dec.Decode(&value) != nil {
+			return false
+		}
+		var members map[string]json.RawMessage
+		_ = json.Unmarshal(value, &members) // no object has no members
+		if errs := strings.Join(strings.Fields(string(members["errors"])), ""); errs != "" && errs != "null" && errs != "[]" {
+			return true
+		}
 	}
-	return compact.Bytes()
 }
 
 // PrintBody writes what the server sent to stdout, byte for byte. On a
@@ -164,7 +170,8 @@ func (a *App) Print(v any) error {
 // Add puts cmd under root at its command path ("projects list"), making the
 // groups on the way. A flag of cmd that root already has as a persistent
 // flag would hide it, so that is a panic: the person's --host would change
-// meaning on one command. So is a short flag that both have.
+// meaning on one command. So is a short flag that both have, and a second
+// command of one name, which cobra would never reach.
 func Add(root *cobra.Command, path string, cmd *cobra.Command) {
 	words := strings.Fields(path)
 	parent := root
@@ -180,6 +187,14 @@ func Add(root *cobra.Command, path string, cmd *cobra.Command) {
 			parent.AddCommand(group)
 		}
 		parent = group
+	}
+	for _, c := range parent.Commands() {
+		if c.Name() == cmd.Name() {
+			panic(fmt.Sprintf("commands: there are two commands %q: give one another Command in a hook, or another place", path))
+		}
+	}
+	if parent.Runnable() && parent != root {
+		panic(fmt.Sprintf("commands: %q is below a command that does something itself: give one another Command in a hook, or another place", path))
 	}
 	parent.AddCommand(cmd)
 	cmd.Flags().VisitAll(func(f *pflag.Flag) {

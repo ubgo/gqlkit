@@ -126,7 +126,7 @@ $ acme projects create
 | `Int`, `Float` | a decimal number: `10`; for a `Float` also `-0.5` and `1e3`. Written as JSON writes it: `010`, `0x10`, `.5` and `NaN` are no number, and one too large for the type is refused. A `Float` is sent as the nearest 64-bit number, so `1e-400` is 0 |
 | `Boolean` | `--archived`, or `--archived=false` (with the `=`) |
 | an enum | text, sent as typed; the help lists the values |
-| a list of these | `--ids a,b` or `--ids a --ids b`; a value with a comma in it goes in double quotes: `--ids '"a,b",c'`. `--ids ''` is the empty list, and `--ids '""'` a list of one empty text. All else is part of the value, spaces and line ends too: a file with an id a line goes in as `--ids "$(paste -sd, ids.txt)"` |
+| a list of these | `--ids a,b` or `--ids a --ids b`; a value with a comma in it goes in double quotes: `--ids '"a,b",c'`. `--ids ''` is the empty list, and `--ids '""'` a list of one empty text. A value that begins with a double quote is written in quotes too, with each quote doubled: `--names '"say ""hi""",b'` sends `say "hi"` and `b`. All else is part of the value, spaces and line ends too. A file with an id a line, none of them with a comma or a quote, goes in as `--ids "$(paste -sd, ids.txt)"` |
 | an input object, a list of them, a list of lists, the scalar `JSON` | `--<name>-json`: JSON text, or `@file` (`@/dev/stdin` reads stdin) |
 
 An argument that is `!` and has no default is shown as `(required)` in the help. The command sends the request without it too, and prints what the server says.

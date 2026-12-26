@@ -19,6 +19,11 @@ func TestSecret(t *testing.T) {
 	if r.Code != 0 || last()["value"] != "two\nlines" {
 		t.Errorf("stdin: exit %d %s, sent %q", r.Code, r.Err, last())
 	}
+	for given, want := range map[string]any{"abc\r": "abc\r", "abc\r\n": "abc", "abc\n": "abc", "abc\n\n": "abc\n"} { // one line end, no more
+		if r := s.Run(run, false, given, "variables", "set", "--key", "A", "--value-stdin"); r.Code != 0 || last()["value"] != want {
+			t.Errorf("%q: exit %d, sent %q", given, r.Code, last())
+		}
+	}
 	r = s.Run(run, false, "ignored", "variables", "set", "--key", "A", "--note", "n")
 	if _, given := last()["value"]; r.Code != 0 || given {
 		t.Errorf("not given: exit %d, sent %v", r.Code, last())

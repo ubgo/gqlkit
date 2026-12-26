@@ -47,7 +47,11 @@ func Read(app *commands.App, flag string) (string, error) {
 		return checked(flag, secret, err)
 	}
 	b, err := io.ReadAll(app.In())
-	return checked(flag, strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r"), err)
+	secret := string(b)
+	if line, ok := strings.CutSuffix(secret, "\n"); ok {
+		secret = strings.TrimSuffix(line, "\r")
+	}
+	return checked(flag, secret, err)
 }
 
 // checked refuses an empty secret (the program before the pipe failed, and

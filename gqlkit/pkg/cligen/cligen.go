@@ -130,7 +130,7 @@ func Extensions(extensions ...Extension) Option {
 
 // Generate writes the generated package to cfg.Output and removes files an
 // earlier run generated and this one did not. Nothing is written when the
-// generated Go does not compile. Files called *_gen.go there are cligen's.
+// generated Go does not compile, or a file cannot be written. Files called *_gen.go there are cligen's.
 func Generate(cfg Config, opts ...Option) error {
 	files, err := Render(cfg, opts...)
 	if err != nil {
@@ -143,13 +143,32 @@ func Generate(cfg Config, opts ...Option) error {
 	if err := os.MkdirAll(cfg.Output, 0o755); err != nil {
 		return err
 	}
-	for _, name := range changed {
-		if err := os.WriteFile(filepath.Join(cfg.Output, name), files[name], 0o644); err != nil { //nolint:gosec // source code, for everyone to read
-			return err
-		}
+	if err := write(cfg.Output, files, changed); err != nil {
+		return err
 	}
 	for _, name := range gone {
 		if err := os.Remove(filepath.Join(cfg.Output, name)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// write writes the named files, all of them or none: first beside the old ones,
+// then in their place.
+func write(dir string, files Files, names []string) error {
+	temp, err := os.MkdirTemp(dir, ".cligen-")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(temp) }()
+	for _, name := range names {
+		if err := os.WriteFile(filepath.Join(temp, name), files[name], 0o644); err != nil { //nolint:gosec // source code, for everyone to read
+			return err
+		}
+	}
+	for _, name := range names {
+		if err := os.Rename(filepath.Join(temp, name), filepath.Join(dir, name)); err != nil {
 			return err
 		}
 	}

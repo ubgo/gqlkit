@@ -109,6 +109,8 @@ func (v *values[T]) Set(s string) error {
 	return nil
 }
 
+const quoting = `write a,b or "a,b",c, and for a value with quotes "say ""hi"""`
+
 // split takes a list apart at its commas. A value that begins with a quote
 // goes to the next one and may hold commas; "" in it is a quote. All else in a
 // value, line ends too, is the value's. Nothing at all is no value.
@@ -119,7 +121,7 @@ func split(s string) (list []string, err error) {
 			for {
 				part, rest, closed := strings.Cut(quoted, `"`)
 				if !closed {
-					return nil, errors.New(`a quote is not closed: write a,b or "a,b",c`)
+					return nil, errors.New("a quote is not closed: " + quoting)
 				}
 				text += part
 				if quoted, ok = strings.CutPrefix(rest, `"`); !ok {
@@ -129,7 +131,7 @@ func split(s string) (list []string, err error) {
 				text += `"`
 			}
 			if s, more = strings.CutPrefix(s, ","); !more && s != "" {
-				return nil, errors.New(`text follows a closed quote: write a,b or "a,b",c`)
+				return nil, errors.New("text follows a closed quote: " + quoting)
 			}
 		} else {
 			text, s, more = strings.Cut(s, ",")

@@ -15,6 +15,7 @@ Requires the `github.com/ubgo/gqlkit/gqlkit` release with `pkg/cligen`. Everythi
 - `--all` of a paged list prints the answer of every page, one after the other.
 - A flag's text is turned into its JSON value, and the server judges the value: a required argument that is left out, or a word that is no value of an enum, is sent, and the server's answer is printed. An enum value is sent as typed, so write it as the schema has it. Wrong use is refused by cobra, in cobra's words.
 - `--dry-run` is the extension `contrib/dryrun`.
+- Two commands of one name on a root panic when the program starts, as two flags do: cobra would never reach the second.
 
 ### Added
 - `contrib/confirm`, `contrib/dryrun`, `contrib/secret`, `contrib/table`, `contrib/fill` and `contrib/paging`: opt-in extensions, each with an example. Each is templates, an annotation where it applies to some commands only, and a small Go package. `contrib/table` also gives the root command `--json`, the same as `-o json`.

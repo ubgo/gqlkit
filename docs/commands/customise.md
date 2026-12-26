@@ -165,7 +165,7 @@ Blocks with other names are yours: call them with `{{ template "name" . }}`.
 
 Go files you write by hand may live in the output folder too, so a template can call a function that stands beside it. They are type-checked with the generated ones and never removed. Do not call one `*_gen.go`.
 
-An operation that is named like a part of a block (`run`, `flags`, `use`, `send`, `print`) has no `command/<operation>` override: that name is the block for every command.
+An operation that is named like a part of a block (`run`, `flags`, `use`, `send`, `print`) has no `command/<operation>` override: that name is the block for every command. A query and a mutation of one name share `<block>/<operation>`: annotate one of them to give it a block of its own.
 
 ## Annotations
 
@@ -181,7 +181,7 @@ func (Audit) AnnotationName() string { return "Audit" }
 g.Op("deleteProject").Annotate(Audit{Reason: "projects hold customer data"})
 ```
 
-A block `<block>/Audit` replaces the block where the annotation is. An `additional` block reads the annotation itself:
+A block `<block>/Audit` replaces the block where the annotation is. An operation called `Audit` gets it as well; when the schema has one, let the block render the usual one there: `{{ if .Annotations.Audit }}...{{ else }}{{ xtemplate "command/print" . }}{{ end }}`. An `additional` block reads the annotation itself:
 
 ```
 {{ define "command/before/additional/audit" }}{{ with .Annotations.Audit }}
@@ -217,7 +217,9 @@ A generated command does what an HTTP client does: it turns the flags into a req
 
 What a hook, a template block, a query or an extension of your own does is yours to test. The generator does not look into it and does not warn. A `command/run` of your own that leaves out the `additional` points leaves out the question with them; a flag you add must not have the name of another one, or the program panics when it starts.
 
-Two things end the generation, and nothing is written:
+These end the generation, and nothing is written:
 
-- names that clash in the schema or after your hooks: two commands with one name, a command that is also a group, two arguments with one flag, a name in `g.Op` or `Arg` that the schema does not have;
+- no operation at all, in the schema or after your hooks;
+- names that clash in the schema or after your hooks: two commands with one name, a command that is also a group, two arguments with one flag, two operations with one name in Go (`fooBar` and `foo_bar`: a hook takes one out), a name in `g.Op` or `Arg` that the schema does not have;
+- an annotation of an extension that does not fit its operation, as a question about an argument there is not;
 - Go that does not compile, with the line.

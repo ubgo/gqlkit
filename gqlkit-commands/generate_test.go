@@ -188,6 +188,65 @@ func TestSchemas(t *testing.T) {
 	}
 }
 
+// TestNamedAsAnnotation: an operation may have the name of an annotation. It
+// then has what every command has, the project's own block for all too.
+func TestNamedAsAnnotation(t *testing.T) {
+	const names = `type Row { id: ID! } type Query { Table(id: ID!): Row Paged: Row Confirm: Row Fill: Row Secret: Row SecretStdin: Row }`
+	for _, own := range []bool{false, true} {
+		opts, want := []cligen.Option{allExtensions}, "c.app.PrintBody(body)"
+		if own {
+			opts, want = append(opts, blocks(`{{ define "command/print" }}return mine(body){{ end }}{{ define "file/mine" }}func mine([]byte) error { return nil }{{ end }}`)), "mine(body)"
+		}
+		files, err := renderSDL(t, names, opts...)
+		if err != nil || !inOrder(string(files["query_table_gen.go"]), "c.app.Send", want) || !inOrder(string(files["query_paged_gen.go"]), "c.app.Send", want) {
+			t.Errorf("%v\n%s\n%s", err, files["query_table_gen.go"], files["query_paged_gen.go"])
+		}
+	}
+}
+
+// TestNotWritten: when one file cannot be written the folder stays as it was,
+// and a read-only file of an earlier run is replaced as the others.
+func TestNotWritten(t *testing.T) {
+	cfg := folder(t, map[string]string{})
+	generate := func(sdl string, opts ...cligen.Option) error {
+		if err := os.WriteFile(cfg.Schema[0], []byte(sdl), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return cligen.Generate(cfg, opts...)
+	}
+	state := func() (all string) {
+		entries, _ := os.ReadDir(cfg.Output)
+		for _, e := range entries {
+			if e.Name() != filepath.Base(cfg.Schema[0]) {
+				b, _ := os.ReadFile(filepath.Join(cfg.Output, e.Name()))
+				all += e.Name() + "\n" + string(b)
+			}
+		}
+		return all
+	}
+	const old, changed = `type Query { a: Int b: Int }`, `type Query { a(new: Int): Int c: Int }`
+	if err := generate(old); err != nil {
+		t.Fatal(err)
+	}
+	before := state()
+	noPlace := cligen.Hooks(func(next cligen.Generator) cligen.Generator {
+		return cligen.GenerateFunc(func(g *cligen.Graph) (cligen.Files, error) {
+			files, err := next.Generate(g)
+			files["z/late_gen.go"] = []byte("package port\n") // there is no folder z
+			return files, err
+		})
+	})
+	if err := generate(changed, noPlace); err == nil || !strings.Contains(err.Error(), "late_gen.go") || state() != before {
+		t.Errorf("%v\n%s", err, state())
+	}
+	if err := os.Chmod(filepath.Join(cfg.Output, "root_gen.go"), 0o400); err != nil {
+		t.Fatal(err)
+	}
+	if err := generate(changed); err != nil || strings.Contains(state(), "query_b") || !strings.Contains(state(), "query_c") {
+		t.Errorf("%v\n%s", err, state())
+	}
+}
+
 // TestRefused: a schema whose default names clash, a name that a hook asks for
 // and the schema does not have, and Go that does not compile.
 func TestRefused(t *testing.T) {
@@ -208,6 +267,9 @@ func TestRefused(t *testing.T) {
 		{"a query and a mutation", `type Query { ping: Int } type Mutation { ping: Int }`, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("ping") })}, "a query and a mutation"},
 		{"Go that does not compile", sdl, []cligen.Option{noHelp, blocks(`{{ define "command/print/run" }}return body{{ end }}`)}, "does not compile"},
 		{"no Go", sdl, []cligen.Option{noHelp, blocks(`{{ define "command/print/run" }}this is no Go{{ end }}`)}, "this is no Go"},
+		{"a schema without operations", `type Foo { a: Int }`, nil, "no query and no mutation"},
+		{"every operation taken out", sdl, []cligen.Option{edit(func(g *cligen.Graph) { g.Operations = nil })}, "no query and no mutation"},
+		{"confirm: a name that is no argument", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(confirm.Ask("Run {idd}?")) }), allExtensions}, `run has no argument "idd"`},
 		{"confirm: a condition that is no Go", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(confirm.Ask("Run?").If("argForce")) }), allExtensions}, "undefined: argForce"},
 		{"paging: not paged", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("projects").Annotate(paging.All(10)) }), allExtensions}, "no input argument"},
 		{"fill: no such argument", sdl, []cligen.Option{noHelp, cligen.Extensions(fill.Extension(fill.Every("workspaceId", "W")))}, `no operation has an argument "workspaceId"`},

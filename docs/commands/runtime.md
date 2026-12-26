@@ -65,7 +65,7 @@ The first line is stdout, the second stderr. A script looks at the exit code bef
 | `usage` | wrong use, in the words of [cobra](https://github.com/spf13/cobra) where cobra found it: exit 2 |
 | an extension's | [confirm](contrib.md#confirm) and [secret](contrib.md#secret) have codes of their own |
 
-`App.ExitCodes` may give any of them another exit code, 1 to 255, except an error of your own that names its exit code (`commands.Exit(4, ...)`). Leave 2 to wrong use. An answer that has both data and errors is an error; an empty list of errors is none.
+`App.ExitCodes` may give any of them another exit code, 1 to 255, except an error of your own that names its exit code (`commands.Exit(4, ...)`). Leave 2 to wrong use. An answer that has both data and errors is an error; an empty list of errors is none. A body that is no JSON has no errors that can be read, so with a 2xx status it is exit 0, as with curl; more text behind the JSON, or a byte order mark before it, does not hide its errors.
 
 What the server sent is printed as it came, whatever it quotes ([who answers for what](customise.md#who-answers-for-what)). cobra's words repeat what was typed: for a secret there is [an extension](contrib.md#secret).
 
@@ -101,7 +101,7 @@ root.AddCommand(open)
 - An error of `Send` is a `*commands.Error` with the server's `Body`, and `Run` prints that to stdout. To give it other words and keep the body, return `&commands.Error{Code: e.Code, Message: "...", Body: e.Body}`.
 - An error of a command that is no `*commands.Error` is exit 1 with the code `error`.
 - `commands.Usage("give a name")` is an error with exit 2; `commands.Exit(4, "refused", "...")` one with a code of your own. An `Exit` with an empty message ends the program without a word, for a command that ran another program.
-- `commands.Add(root, "projects open", open)` puts the command into a generated group; its `Use` starts with the last word.
+- `commands.Add(root, "projects open", open)` puts the command into a generated group; its `Use` starts with the last word. A second command of one name makes the program panic when it starts, also when two generated packages share a root.
 
 A generated command is reached with `root.Find([]string{"projects", "list"})`, to give it an alias or [another output](contrib.md#table).
 

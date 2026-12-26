@@ -11,6 +11,7 @@
 	}
 {{- end }}{{ end }}
 
+{{/* The else is for an operation called Table without the annotation. */}}
 {{ define "command/print/Table" }}{{ with .Annotations.Table -}}
 	return {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun" }}.Print(c.app, *output, body, {{ go $.Name }}, {{ go .Path }}{{ range .Cols }}, {{ go . }}{{ end }})
-{{- end }}{{ end }}
+{{- else }}{{ xtemplate "command/print" . }}{{ end }}{{ end }}

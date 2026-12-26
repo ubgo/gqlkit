@@ -311,6 +311,9 @@ func defaultFields(schema *ast.Schema, t *ast.Type, above []string) string {
 // can have: two operations with one name, two flags with one name.
 func (g *Graph) check() error {
 	var errs []error
+	if len(g.Operations) == 0 {
+		return errors.New("there is no query and no mutation to make a command of: the schema's files have none, or a hook took them out")
+	}
 	names, goNames := map[string]*Operation{}, map[string]*Operation{}
 	for _, op := range g.Operations {
 		if other := goNames[op.GoName()]; other != nil {
