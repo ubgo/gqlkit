@@ -22,7 +22,7 @@ func (c *cli) changePinMutation() *cobra.Command {
 	}
 	flags := cmd.Flags()
 	_ = flags // a command may have none
-	argPin := commands.Value[bool](flags, "pin-stdin", "The new pin (read from stdin, or asked for on a terminal)")
+	argPin := commands.Value[bool](flags, "pin-stdin", "The new pin (read from stdin, or asked for on a terminal) (required)")
 	argOld := commands.Value[bool](flags, "old-stdin", "The pin you have now (read from stdin, or asked for on a terminal)")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: ChangePinMutation, Variables: map[string]any{}}

@@ -432,7 +432,11 @@ func TestJSONFlags(t *testing.T) {
 			t.Errorf("%q: %q %v", value, got, err)
 		}
 	}
-	for _, value := range []string{"", " ", `{"a":`, "{a}", "[1] [2]", "@", "@/no/file", "@/dev/stdin"} { // read above
+	latin := filepath.Join(t.TempDir(), "latin.json")
+	if err := os.WriteFile(latin, []byte("{\"a\":\"caf\xe9\"}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, value := range []string{"@" + latin, "", " ", `{"a":`, "{a}", "[1] [2]", "@", "@/no/file", "@/dev/stdin"} { // read above
 		if _, err := app.ReadJSON("in-json", value); err == nil || !strings.HasPrefix(err.Error(), "--in-json") {
 			t.Errorf("%q: %v", value, err)
 		}

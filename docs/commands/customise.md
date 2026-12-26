@@ -17,7 +17,7 @@ err := cligen.Generate(config,
 )
 ```
 
-They count in this order. Your hooks come before the extensions, whose own hooks read what you annotated; your templates come after them, since of two blocks with one name the later one is used.
+Write them in this order: they count as they are written. Your hooks come before the extensions, whose own hooks read what you annotated; your templates come after them, since of two blocks with one name the later one is used.
 
 ## Hooks: change the Graph
 

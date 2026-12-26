@@ -28,7 +28,7 @@ err := cligen.Generate(config,
 )
 ```
 
-Used as described here, they are tested. With templates of your own beside them, [you test the result](customise.md#who-answers-for-what). An argument whose flag has the name of an extension's (`yes`, `dry-run`, `output`, `json`, `all`) makes the program panic when it starts: give it another `Flag` in a hook. The same goes for a persistent flag of the root with such a name, or with the letter `-y` (confirm) or `-o` (table).
+Used as described here, they are tested. With templates of your own beside them, [you test the result](customise.md#who-answers-for-what). An argument whose flag has the name of an extension's (`yes`, `dry-run`, `output`, `json`, `all`, and `value-stdin` for a secret `value`) makes the program panic when it starts: give it another `Flag` in a hook. The same goes for a persistent flag of the root with such a name, or with the letter `-y` (confirm) or `-o` (table).
 
 ## confirm
 
@@ -79,7 +79,7 @@ if dryrunrun.On(cmd) {
 g.Op("setVariable").Arg("value").Annotate(secret.Stdin())
 ```
 
-`secret.Stdin` replaces the flag `--value` with `--value-stdin`, so a value is never on the command line. The command reads all of stdin (without the last line end), or asks with a hidden prompt when stdin is a terminal (stderr has to be one too, since the prompt is written there). A required secret is asked for on a terminal without the flag too; in a pipe it takes the flag. Any other control key than those that edit the line, Tab too, is refused when the line ends (Ctrl-U starts it again), since it would become part of the secret unseen, and so is a paste of several lines: give those on stdin. What is left of a refused paste is thrown away, so it does not end in the shell. (On Windows neither is done: a paste of several lines is taken up to its first line end, and the rest goes to the next question or the shell.) Ctrl-C cancels (code `interrupted`, exit 130 or what `App.ExitCodes` gives it), Ctrl-D sends what was typed, and the terminal shows again what is typed after it. `--dry-run` of [dryrun](#dryrun) and the question of [confirm](#confirm) show it as `****`. Only a text argument can be one.
+`secret.Stdin` replaces the flag `--value` with `--value-stdin`, so a value is never on the command line. The command reads all of stdin (without the last line end), or asks with a hidden prompt when stdin is a terminal (stderr has to be one too, since the prompt is written there). A required secret is asked for on a terminal without the flag too; in a pipe it takes the flag. Any other control key than those that edit the line, Tab too, is refused when the line ends (Ctrl-U starts it again), since it would become part of the secret unseen, and so is a paste of several lines: give those on stdin. What is left of a refused paste is thrown away, so it does not end in the shell. (On Windows neither is done: a paste of several lines is taken up to its first line end, and the rest goes to the next question or the shell.) Ctrl-C cancels (code `interrupted`, exit 130 or what `App.ExitCodes` gives it), Ctrl-D sends what was typed, and the terminal shows again what is typed after it. `--dry-run` of [dryrun](#dryrun) and the question of [confirm](#confirm) show it as `****`. The help says `(required)` of one that is. Only a text argument can be a secret.
 
 An empty secret is refused, so a failed program before the pipe does not replace a value with nothing. Stdin holds one value a run: two secrets of one command can both be typed on a terminal, but not both be piped.
 
@@ -97,7 +97,7 @@ The value is hidden where the program shows what it sends. What the server answe
 g.Op("projects").
 	Select("id name owner { name } environments { slug }").
 	Annotate(table.Columns("id", "name", "OWNER=owner.name", "ENVIRONMENTS=environments.slug"))
-g.Op("search").Annotate(table.Rows("hits", "id", "name")) // the rows are in the field hits
+g.Op("search").Select("hits { id name }").Annotate(table.Rows("hits", "id", "name")) // the rows are in the field hits
 ```
 
 ```console
@@ -106,7 +106,7 @@ ID  NAME  OWNER  ENVIRONMENTS
 p1  Shop  Ann    dev,prod
 ```
 
-The default stays JSON: the server's whole answer, as without the extension. An error is printed as the server sent it, with `-o table` too. A column is a path in the row, with its own title as `TITLE=path`. A path through a list joins the values with commas. Columns line up for wide letters and combining accents too. An answer that is one object is one row. A column has to be in the query: one that is not stays empty. A command written by hand prints a table of a JSON list with `tablerun.Table(app, rows, "ID=id")`.
+The default stays JSON: the server's whole answer, as without the extension. An error is printed as the server sent it, with `-o table` too. A column is a path in the row, with its own title as `TITLE=path`. A path through a list joins the values with commas. Columns line up for wide letters and combining accents too. An answer that is one object is one row. Rows and columns have to be in the query ([Select](customise.md#change-the-graphql) asks for them): a column that is not stays empty, and without the rows `-o table` is an error. A command written by hand prints a table of a JSON list with `tablerun.Table(app, rows, "ID=id")`.
 
 The root command gets `--json`, which every command inherits, those written by hand too. It is the same as `-o json`, and beside `-o table` it is refused. It is for a program that makes the table its default. Two generated packages on one root share it; a root with a `--json` of its own panics when the program starts.
 
@@ -152,7 +152,9 @@ A method reads your own flags (`cmd.Flags().GetString("project")` for a persiste
 [Example](../../gqlkit-commands/contrib/paging/example)
 
 ```go
-g.Op("projects").Annotate(paging.All(200)) // 200: the largest page the server gives
+op := g.Op("projects")
+op.Command = "projects list" // it answers one object, so its name would be "projects get"
+op.Annotate(paging.All(200)) // 200: the largest page the server gives
 ```
 
 `--all` reads every page and prints the body of each, one after the other, as the server sent them. It is for one style of paging: an input argument with `offset` and `limit`, and an answer `{ rows page { total } }`.

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -76,13 +77,12 @@ func Print(app *commands.App, format string, body []byte, root, path string, col
 		var answer struct{ Data map[string]any }
 		err := dec.Decode(&answer)
 		if err == io.EOF && len(answers) > 0 {
-			return table(app, answers, path, columns)
+			return table(app, answers, strings.TrimSuffix(root+"."+path, "."), columns)
 		}
-		value, ok := answer.Data[root]
-		if err != nil || !ok {
-			return &commands.Error{Code: commands.CodeError, Message: "the server's answer has no " + root + " to make a table of", Body: body}
+		if err != nil || !has(answer.Data, strings.Split(root+"."+path, ".")) {
+			return &commands.Error{Code: commands.CodeError, Message: "the server's answer has no " + strings.TrimSuffix(root+"."+path, ".") + " to make a table of: the query has to ask for it", Body: body}
 		}
-		answers = append(answers, value)
+		answers = append(answers, answer.Data)
 	}
 }
 
@@ -147,6 +147,20 @@ func aligned(lines [][]string) string {
 	return out.String()
 }
 
+// has reports whether every object on the way has the field of the path. null
+// and an empty list have no rows, which is an answer.
+func has(v any, path []string) bool {
+	if len(path) == 0 || path[0] == "" || v == nil {
+		return true
+	}
+	if list, ok := v.([]any); ok {
+		return !slices.ContainsFunc(list, func(e any) bool { return !has(e, path) })
+	}
+	object, _ := v.(map[string]any)
+	next, ok := object[path[0]]
+	return ok && has(next, path[1:])
+}
+
 // at are the values at a path; a list on the way or at the end gives each of
 // its elements, and null gives none.
 func at(v any, path []string) []any {
@@ -171,7 +185,7 @@ func at(v any, path []string) []any {
 func cell(v any) string {
 	text, ok := v.(string)
 	if !ok {
-		b, _ := json.Marshal(v)
+		b, _ := commands.JSON(v)
 		text = string(b)
 	}
 	return strings.Map(func(r rune) rune {

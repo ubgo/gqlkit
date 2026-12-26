@@ -102,3 +102,23 @@ func TestRootShortFlag(t *testing.T) {
 	root.PersistentFlags().StringP("org", "o", "", "")
 	cmdlist.AddTo(root, &commands.App{})
 }
+
+// TestRowsNotAsked: rows that the query did not ask for are an
+// error with the server's answer, never an empty table.
+func TestRowsNotAsked(t *testing.T) {
+	for answer, code := range map[string]int{`{"search":{"total":2}}`: 1, `{}`: 1, `{"search":null}`: 0, `{"search":{"hits":null}}`: 0, `{"search":{"hits":[]}}`: 0} {
+		s := fake.New(t, map[string]func(map[string]any) string{"search": fake.Data(answer)})
+		r := s.Run(run, false, "", "searches", "get", "--text", "s", "-o", "table")
+		if r.Code != code || code == 1 && r.Out != `{"data":`+answer+`}` || code == 0 && r.Out != "ID  NAME\n" {
+			t.Errorf("%s: exit %d %q %s", answer, r.Code, r.Out, r.Err)
+		}
+	}
+}
+
+// TestJSONCell: JSON in a cell has its characters as they are.
+func TestJSONCell(t *testing.T) {
+	s := fake.New(t, map[string]func(map[string]any) string{"project": fake.Data(`{"project":{"id":{"z":"<b>&"},"name":"n"}}`)})
+	if r := s.Run(run, false, "", "projects", "get", "--id", "1", "-o", "table"); !strings.Contains(r.Out, `{"z":"<b>&"}`) {
+		t.Errorf("%q", r.Out)
+	}
+}

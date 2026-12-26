@@ -38,6 +38,9 @@ func (a *App) ReadJSON(flag, value string) (json.RawMessage, error) {
 			return nil, Usage("--%s: %v", flag, err)
 		}
 	}
+	if !utf8.Valid(text) {
+		return nil, Usage("--%s is not valid JSON: it is not UTF-8 text", flag)
+	}
 	if err := json.Unmarshal(text, new(json.RawMessage)); err != nil { // any would refuse 1e400
 		return nil, Usage("--%s is not valid JSON: %v", flag, err)
 	}
