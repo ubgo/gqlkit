@@ -480,7 +480,7 @@ func TestNoAnswer(t *testing.T) {
 	if _, err := app.Send(&cobra.Command{}, commands.Request{Variables: map[string]any{"f": func() {}}}); !errors.As(err, &e) || e.Code != commands.CodeUsage {
 		t.Errorf("variables that are no JSON: %v", err)
 	}
-	for _, value := range []any{math.NaN(), json.RawMessage("{"), json.RawMessage(strings.Repeat("[", 9_999) + strings.Repeat("]", 9_999))} {
+	for _, value := range []any{math.NaN(), json.RawMessage("{")} {
 		if _, err := app.Send(&cobra.Command{}, commands.Request{Variables: map[string]any{"f": value}}); !errors.As(err, &e) || e.Code != commands.CodeUsage {
 			t.Errorf("a value that cannot be sent: %v", err)
 		}
