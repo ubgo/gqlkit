@@ -20,9 +20,10 @@ func (c *cli) exportProjectQuery() *cobra.Command {
 		Short: "Everything in a project, as text.",
 	}
 	flags := cmd.Flags()
-	commands.DryRunFlag(flags)
+	_ = flags // a command may have none
+
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		request := commands.Request{Document: ExportProjectQuery, Answer: "exportProject", Variables: map[string]any{}}
+		request := commands.Request{Document: ExportProjectQuery, Variables: map[string]any{}}
 		{
 			value, err := c.fill.WorkspaceID(cmd)
 			if err != nil {
@@ -37,11 +38,11 @@ func (c *cli) exportProjectQuery() *cobra.Command {
 			}
 			request.Variables["project"] = value
 		}
-		response, err := c.app.Send(cmd, request)
+		body, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return c.app.PrintBody(response.Body)
+		return c.app.PrintBody(body)
 	}
 	return cmd
 }

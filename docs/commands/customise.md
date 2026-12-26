@@ -45,7 +45,7 @@ func names(g *cligen.Graph) error {
 |---|---|
 | `Graph` | `Operations`, `Annotations`; `Schema` (the parsed SDL) to read |
 | `Operation` | `Command`, `Short`, `Long`, `Example`, `Query`, `Args`, `Annotations`; `Def` (the field in the schema) to read |
-| `Arg` | `Flag`, `Help`, `Required`, `Enum` (the values a text flag takes), `GoType`, `Annotations` |
+| `Arg` | `Flag`, `Help`, `GoType`, `Annotations`, and `Required`, `Enum` and `Default`, which the help shows |
 
 `GoType` is the Go type of the value sent: `string`, `bool`, a number type such as `int64` or `float64`, `[]` of one of these, or `json.RawMessage` for a flag that takes JSON. A scalar gqlkit does not know is a `string`; set `"float64"` for a scalar that is a number.
 
@@ -94,15 +94,15 @@ templates := templater.MustParse(cligen.NewTemplate("acme").ParseGlob("gen/templ
 
 ```
 {{/* Every command prints with our own function. */}}
-{{ define "command/print" }}return {{ import "example.com/acme/internal/show" }}.Answer(response){{ end }}
+{{ define "command/print" }}return {{ import "example.com/acme/internal/show" }}.Answer(body){{ end }}
 
 {{/* Only deleteProject: it prints its name. */}}
-{{ define "command/print/deleteProject" }}return {{ import "example.com/acme/internal/show" }}.Name(response){{ end }}
+{{ define "command/print/deleteProject" }}return {{ import "example.com/acme/internal/show" }}.Name(body){{ end }}
 
 {{/* Only the argument id of deleteProject. */}}
 {{ define "arg/flag/deleteProject.id" }}
 	argID := flags.StringP({{ go .Flag }}, "i", "", "the project's id")
-	_ = cmd.MarkFlagRequired({{ go .Flag }})
+	_ = cmd.MarkFlagRequired({{ go .Flag }}) // your program may ask for more than the library does
 {{ end }}
 ```
 
@@ -119,10 +119,10 @@ A block is looked up by three names, and the first one that is defined is used:
 | `command` | `*Operation` | the whole file of a command |
 | `query` | `*Operation` | the GraphQL text |
 | `command/use` | `*Operation` | `Use:` and `Args:` of the cobra command |
-| `command/flags` | `*Operation` | the flags: `arg/flag` for each argument, then `--dry-run` |
+| `command/flags` | `*Operation` | the flags: `arg/flag` for each argument |
 | `command/run` | `*Operation` | the body of the command: `arg/value` for each argument, `command/send`, `command/print`, and the points below |
-| `command/send` | `*Operation` | `response, err := c.app.Send(cmd, request)` |
-| `command/print` | `*Operation` | `return c.app.PrintBody(response.Body)` |
+| `command/send` | `*Operation` | `body, err := c.app.Send(cmd, request)` |
+| `command/print` | `*Operation` | `return c.app.PrintBody(body)` |
 | `arg/flag` | `*Arg` | declares the flag |
 | `arg/value` | `*Arg` | puts its value into `request.Variables` |
 | `root` | `*Graph` | `root_gen.go`: the type `cli` and `AddTo` |
@@ -132,10 +132,9 @@ Other blocks are added, not replaced. Each block of such a name is rendered, in 
 | Block | Its dot | Where it stands |
 |---|---|---|
 | `command/flags/additional/<name>` | `*Operation` | after the flags |
-| `command/check/additional/<name>` | `*Operation` | first in the command, before anything is read |
-| `command/before/additional/<name>` | `*Operation` | when `request` is filled, before the question |
-| `command/ask/additional/<name>` | `*Operation` | last before the request is sent; confirm asks here |
-| `command/answer/additional/<name>` | `*Operation` | after the answer came, before it is printed; `response` holds it |
+| `command/start/additional/<name>` | `*Operation` | first in the command, before a flag is read |
+| `command/before/additional/<name>` | `*Operation` | when `request` is filled, before it is sent |
+| `command/after/additional/<name>` | `*Operation` | after the answer came, before it is printed; `body` holds it |
 | `cli/field/<name>` | `*Graph` | a field `<name> <Type>` of `cli`, and a parameter of `AddTo` |
 | `cli/setup/<name>` | `*Graph` | code in `AddTo` before the commands are added; `root` is the root command |
 | `file/<name>` | `*Graph` | a file of your own, `<name>_gen.go` |
@@ -144,15 +143,15 @@ The `additional` ones are rendered for every command, and say themselves which o
 
 ```
 {{ define "command/before/additional/backup" }}{{ if eq .Name "deleteProject" }}
-	if !{{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.DryRun(cmd) {
-		if err := {{ import "example.com/acme/internal/backup" }}.Save(cmd, *argID); err != nil {
-			return err
-		}
+	if err := {{ import "example.com/acme/internal/backup" }}.Save(cmd, *argID); err != nil {
+		return err
 	}
 {{ end }}{{ end }}
 ```
 
-The names in the generated code are yours to use: `cmd`, `args`, `flags`, `request`, `response` ([its `Body` and `Data`](runtime.md#commands-written-by-hand)), `err`, `c.app` (with `c.app.Out()`, `c.app.Err()` and `c.app.In()`), and for the argument `projectId` the variable `argProjectID`, a pointer to the flag's value. [The default templates](../../gqlkit/pkg/cligen/template) are the reference. What a block may call:
+The extensions number their `before` blocks, since the order counts: `1_paging` completes the request, `2_dryrun` prints it and ends the command, `3_confirm` asks. A block with a letter comes after them, so `backup` runs when the question was answered with yes, and not on a dry run. `0_backup` would run before all three.
+
+The names in the generated code are yours to use: `cmd`, `args`, `flags`, `request`, `body`, `err`, `c.app` (with `c.app.Out()`, `c.app.Err()` and `c.app.In()`), and for the argument `projectId` the variable `argProjectID`, a pointer to the flag's value. [The default templates](../../gqlkit/pkg/cligen/template) are the reference. What a block may call:
 
 | Function | |
 |---|---|
@@ -185,20 +184,16 @@ g.Op("deleteProject").Annotate(Audit{Reason: "projects hold customer data"})
 A block `<block>/Audit` replaces the block where the annotation is. An `additional` block reads the annotation itself:
 
 ```
-{{ define "command/ask/additional/zz_audit" }}{{ with .Annotations.Audit }}
-	if !{{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.DryRun(cmd) {
-		{{ import "log" }}.Print({{ go .Reason }})
-	}
+{{ define "command/before/additional/audit" }}{{ with .Annotations.Audit }}
+	{{ import "log" }}.Print({{ go .Reason }})
 {{ end }}{{ end }}
 ```
-
-It comes after confirm's block `command/ask/additional/confirm`, so it runs when the question was answered with yes. A dry run asks nothing and goes on to every block, so one that acts looks at `DryRun` itself.
 
 An operation or argument has one annotation of a name: a second one replaces the first.
 
 ## Write an extension
 
-An extension is templates, hooks and options in a package, with a small Go package for what the generated code calls. The five in [contrib](contrib.md) are written this way and no other: they use the hooks, blocks and exported functions described here, the code they call lives in their own packages, and the core has nothing that is there for one of them. So your extension, or your program without one, can do whatever they do. [confirm](../../gqlkit-commands/contrib/confirm) is a good one to copy.
+An extension is templates, hooks and options in a package, with a small Go package for what the generated code calls. The six in [contrib](contrib.md) are written this way and no other: they use the hooks, blocks and exported functions described here, the code they call lives in their own packages, and the core has nothing that is there for one of them. So your extension, or your program without one, can do whatever they do. [confirm](../../gqlkit-commands/contrib/confirm) is a good one to copy.
 
 ```go
 type extension struct{ cligen.DefaultExtension }
@@ -216,7 +211,7 @@ Extensions do not know about each other. When two of them replace the same block
 
 ## Who answers for what
 
-The rule is ent's. The default templates, and the five extensions used as their page says, are tested: a question is asked before anything is sent, a value typed at a hidden prompt is not shown, `--all` reads every page.
+The rule is ent's. The default templates, and the six extensions used as their page says, are tested: a question is asked before anything is sent, a value typed at a hidden prompt is not shown, `--all` reads every page.
 
 A generated command does what an HTTP client does: it turns the flags into a request, sends it, and prints the server's answer and errors as they came. What a server may say, and to whom, is the server's to decide: the library does not look for secrets in an answer or in an error, and hides nothing in them.
 

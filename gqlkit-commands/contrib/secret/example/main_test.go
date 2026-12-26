@@ -23,13 +23,8 @@ func TestSecret(t *testing.T) {
 	if _, given := last()["value"]; r.Code != 0 || given {
 		t.Errorf("not given: exit %d, sent %v", r.Code, last())
 	}
-	sent := len(s.Requests)
-	if r = s.Run(run, false, "pw", "pins", "change"); r.Code != 2 || len(s.Requests) != sent {
-		t.Errorf("a required secret without its flag: exit %d", r.Code)
-	}
-	r = s.Run(run, false, "hush", "pins", "change", "--pin-stdin", "--dry-run")
-	if r.Code != 0 || r.Out != `{"document":"mutation ChangePin($old: String, $pin: String!) {\n  changePin(old: $old, pin: $pin)\n}","variables":{"pin":"****"}}`+"\n" {
-		t.Errorf("dry run: exit %d %s", r.Code, r.Out)
+	if r = s.Run(run, false, "pw", "pins", "change"); r.Code != 0 || len(last()) != 0 {
+		t.Errorf("a required secret without its flag: exit %d, sent %v", r.Code, last())
 	}
 	r = s.Run(run, false, "", "variables", "list")
 	if want := `{"data":{"variables":[{"key":"A","value":"hush","history":[{"value":"older","at":"1"},{"value":null,"at":"2"}]}]}}`; r.Out != want {
@@ -73,16 +68,5 @@ func TestPromptFromStream(t *testing.T) {
 	}
 	if r := s.Run(run, true, "", "pins", "change"); r.Code != 2 {
 		t.Errorf("nothing typed: exit %d", r.Code)
-	}
-}
-
-// TestErrorKeepsSecret (29): a value behind the flag that takes none is not
-// repeated, in any way to write it.
-func TestErrorKeepsSecret(t *testing.T) {
-	s := fake.New(t, nil)
-	for _, args := range [][]string{{"--pin-stdin=xSECRETx"}, {"--pin-stdin", "xSECRETx"}, {"-pxSECRETx"}, {"--=xSECRETx"}, {"--dry-run=xSECRETx"}, {"--pin=xSECRETx"}, {"--pin-stdin=\"xSECRETx\""}} {
-		if r := s.Run(run, false, "", append([]string{"pins", "change"}, args...)...); r.Code != 2 || strings.Contains(r.Err, "SECRET") {
-			t.Errorf("%q: exit %d %s", args, r.Code, r.Err)
-		}
 	}
 }

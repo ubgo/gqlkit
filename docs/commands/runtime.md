@@ -35,8 +35,6 @@ $ acme projects get --id p1 | jq .data.project.name
 "Shop"
 ```
 
-`--dry-run` prints the request, `{"document": ..., "variables": ...}`, and sends nothing.
-
 ## Errors and exit codes
 
 What the server sent is on stdout, whole, also when it is an error. Beside it one line on stderr says in the program's own words what went wrong, and the exit code is not 0:
@@ -51,9 +49,9 @@ The first line is stdout, the second stderr. A script looks at the exit code bef
 
 | Exit | When |
 |---|---|
-| 0 | the HTTP status is 2xx and the body has no `errors`; `--dry-run` too |
+| 0 | the HTTP status is 2xx and the body has no `errors` |
 | 1 | the status is not 2xx, the body has `errors`, or no whole answer came |
-| 2 | the command was used wrongly; nothing was sent |
+| 2 | the command was used wrongly: an unknown flag, a value that is no number or no JSON; nothing was sent |
 | yours | the error's code is in `App.ExitCodes` |
 
 `code` is one of:
@@ -61,19 +59,19 @@ The first line is stdout, the second stderr. A script looks at the exit code bef
 | Code | |
 |---|---|
 | the server's | `extensions.code` of the first GraphQL error, read for the exit code. The rest of the errors is only on stdout |
-| `error` | errors without a code, or an answer without the data a table or your own Go needs |
-| `unavailable` | no whole answer came: the server was not reached, the connection ended, the client's timeout ended, or the server redirects (below). "The request was sent and may have been carried out" in the message says that the server may have acted on it: look before you send a mutation again. What did come of a cut answer is on stdout. The message names the host only, since an address may carry a password or a token |
+| `error` | errors without a code, or an answer without the data a table needs, or an error of your own Go |
+| `unavailable` | no whole answer came: the server was not reached, the connection ended, the client's timeout ended, or the server redirects (below). The message is the network's own (`EOF`, `connection refused`). The server may have acted on a request whose answer was lost: look before you send a mutation again. What did come of a cut answer is on stdout. The message names the host only, since an address may carry a password or a token |
 | `http_502` | the server answered with that HTTP status, and with no code of its own |
-| `usage` | wrong use: exit 2 |
+| `usage` | wrong use, in the words of [cobra](https://github.com/spf13/cobra) where cobra found it: exit 2 |
 | an extension's | [confirm](contrib.md#confirm) and [secret](contrib.md#secret) have codes of their own |
 
 `App.ExitCodes` may give any of them another exit code, 1 to 255, except an error of your own that names its exit code (`commands.Exit(4, ...)`). Leave 2 to wrong use. An answer that has both data and errors is an error; an empty list of errors is none.
 
-An error of the program never repeats a value typed behind a flag: it may be a secret in the wrong place. What the server sent is printed as it came, whatever it quotes ([who answers for what](customise.md#who-answers-for-what)).
+What the server sent is printed as it came, whatever it quotes ([who answers for what](customise.md#who-answers-for-what)). cobra's words repeat what was typed: for a secret there is [an extension](contrib.md#secret).
 
 A server that answers with a redirect 301, 302 or 303 is an error with the code `unavailable` that names the new address: such a redirect loses the request, and trying again does not help. 307 and 308 are followed.
 
-A wrong word is exit 2 below every group, those you made too. A server that uses `usage` or `unavailable` as a code of its own gets exit 1, or what `ExitCodes` gives that code.
+A wrong word after the program's name (`acme nope`) or after a command is exit 2. After a group (`acme projects nope`) cobra prints the help of the group and the exit code is 0. A server that uses `usage` or `unavailable` as a code of its own gets exit 1, or what `ExitCodes` gives that code.
 
 ## Commands written by hand
 
@@ -84,26 +82,24 @@ open := &cobra.Command{
 	Use:  "open ID",
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		response, err := app.Send(cmd, commands.Request{
+		body, err := app.Send(cmd, commands.Request{
 			Document:  cmdlist.ProjectQuery,
 			Variables: map[string]any{"id": args[0]},
-			Answer:    "project",
 		})
 		if err != nil {
 			return err
 		}
-		return app.PrintBody(response.Body)
+		return app.PrintBody(body)
 	},
 }
-commands.DryRunFlag(open.Flags()) // optional: Send then knows --dry-run
 root.AddCommand(open)
 ```
 
-- `app.Send` sends one request and returns the response: `Body`, every byte the server sent, and `Data`, the value of the root field `Answer`. `response.Decode(&project)` reads `Data` into Go of your own. With `--dry-run` it prints the request and returns `commands.ErrDryRun`: pass that on, wrapped or not, and the command ends with exit 0.
+- `app.Send` sends one request, a generated query or one of your own, and returns the body of the response, every byte the server sent. Read it into Go of your own with `json.Unmarshal`.
 - Questions belong to the generated command. A command of your own that sends the same query does not ask.
-- `app.Query(cmd, document, variables, &out)` sends a query of your own, on a dry run too, and decodes the whole `data` into `out`.
 - `app.PrintBody(body)` prints what the server sent, as the generated commands do; `app.Print(v)` prints a value of your own as JSON.
-- An error of `Send` or `Query` is a `*commands.Error` with the server's `Body`, and `Run` prints that to stdout. To give it other words and keep the body, return `&commands.Error{Code: e.Code, Message: "...", Body: e.Body}`.
+- An error of `Send` is a `*commands.Error` with the server's `Body`, and `Run` prints that to stdout. To give it other words and keep the body, return `&commands.Error{Code: e.Code, Message: "...", Body: e.Body}`.
+- An error of a command that is no `*commands.Error` is exit 1 with the code `error`.
 - `commands.Usage("give a name")` is an error with exit 2; `commands.Exit(4, "refused", "...")` one with a code of your own. An `Exit` with an empty message ends the program without a word, for a command that ran another program.
 - `commands.Add(root, "projects open", open)` puts the command into a generated group; its `Use` starts with the last word.
 

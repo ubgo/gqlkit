@@ -24,8 +24,7 @@ func TestFill(t *testing.T) {
 		t.Errorf("exit %d %s, sent %v", r.Code, r.Err, v)
 	}
 	t.Setenv("ACME_PROJECT", "")
-	sent := len(s.Requests)
-	if r := s.Run(run, false, "", "projects", "export", "--dry-run"); r.Code != 2 || len(s.Requests) != sent {
-		t.Errorf("no project: exit %d, %d sent", r.Code, len(s.Requests)-sent)
+	if r := s.Run(run, false, "", "projects", "export"); r.Code != 2 || s.Requests[len(s.Requests)-1].Variables != nil {
+		t.Errorf("no project: exit %d, sent %v", r.Code, s.Requests)
 	}
 }

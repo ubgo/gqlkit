@@ -21,14 +21,13 @@ func (c *cli) moveProjectMutation() *cobra.Command {
 		Short: "Move a project to another workspace.",
 	}
 	flags := cmd.Flags()
-	argID := commands.Value[string](flags, "id", "")
-	_ = cmd.MarkFlagRequired("id")
+	_ = flags // a command may have none
+	argID := commands.Value[string](flags, "id", "(required)")
 	argTo := commands.Value[string](flags, "to", "")
 	argDrop := commands.Value[bool](flags, "drop", "")
-	commands.DryRunFlag(flags)
 	yes := flags.BoolP("yes", "y", false, "answer yes to the question")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		request := commands.Request{Document: MoveProjectMutation, Answer: "moveProject", Variables: map[string]any{}}
+		request := commands.Request{Document: MoveProjectMutation, Variables: map[string]any{}}
 		if flags.Changed("id") {
 			request.Variables["id"] = *argID
 		}
@@ -43,11 +42,11 @@ func (c *cli) moveProjectMutation() *cobra.Command {
 				return err
 			}
 		}
-		response, err := c.app.Send(cmd, request)
+		body, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return c.app.PrintBody(response.Body)
+		return c.app.PrintBody(body)
 	}
 	return cmd
 }

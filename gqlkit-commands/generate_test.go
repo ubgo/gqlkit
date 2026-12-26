@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/confirm"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/dryrun"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/fill"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/secret"
@@ -43,7 +44,7 @@ type Boats { rows: [Boat!]! page: Total! }
 type Query { boat(id: ID!, ids: [Int!]): Boat fleet(list: List): Boats! ping(port: String): String! }
 type Mutation { sink(id: ID!, port: String, key: String): Boat! }`
 
-var allExtensions = cligen.Extensions(confirm.Extension(), secret.Extension(), table.Extension(), fill.Extension(), paging.Extension())
+var allExtensions = cligen.Extensions(confirm.Extension(), secret.Extension(), table.Extension(), fill.Extension(), paging.Extension(), dryrun.Extension())
 
 func renderSDL(t *testing.T, sdl string, opts ...cligen.Option) (cligen.Files, error) {
 	t.Helper()
@@ -118,25 +119,25 @@ func TestChange(t *testing.T) {
 		want []string // in this order
 		gone string
 	}{
-		{"a block for every command", []cligen.Option{blocks(`{{ define "command/print" }}return {{ import "fmt" }}.Errorf("%s", response.Body){{ end }}`)}, del, []string{`return fmt.Errorf("%s", response.Body)`}, "app.Print"},
-		{"a block for one operation", []cligen.Option{blocks(`{{ define "command/print/deleteProject" }}println("mine", response)
-			return nil{{ end }}`)}, del, []string{`println("mine", response)`}, "app.Print"},
-		{"and not for the others", []cligen.Option{blocks(`{{ define "command/print/deleteProject" }}return json(response){{ end }}{{ define "file/json" }}func json(any) error { return nil }{{ end }}`)}, list, []string{"app.Print"}, ""},
+		{"a block for every command", []cligen.Option{blocks(`{{ define "command/print" }}return {{ import "fmt" }}.Errorf("%s", body){{ end }}`)}, del, []string{`return fmt.Errorf("%s", body)`}, "app.Print"},
+		{"a block for one operation", []cligen.Option{blocks(`{{ define "command/print/deleteProject" }}println("mine", body)
+			return nil{{ end }}`)}, del, []string{`println("mine", body)`}, "app.Print"},
+		{"and not for the others", []cligen.Option{blocks(`{{ define "command/print/deleteProject" }}return json(body){{ end }}{{ define "file/json" }}func json(any) error { return nil }{{ end }}`)}, list, []string{"app.Print"}, ""},
 		{"a block for one argument", []cligen.Option{blocks(`{{ define "arg/flag/deleteProject.id" }}
 			argID := flags.StringP("id", "i", "me", "mine"){{ end }}`)}, del, []string{`flags.StringP("id", "i", "me", "mine")`}, "MarkFlagRequired"},
 		{"a block by annotation", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Annotate(note{"hello"}) }),
-			blocks(`{{ define "command/print/Note" }}_ = response
+			blocks(`{{ define "command/print/Note" }}_ = body
 			return {{ import "errors" }}.New({{ go .Annotations.Note.Text }}){{ end }}`)}, del, []string{`errors.New("hello")`}, "app.Print"},
 		{"a whole command", []cligen.Option{blocks(`{{ define "command/deleteProject" }}func (c *cli) {{ camel .GoName }}() *{{ import "github.com/spf13/cobra" }}.Command { return nil }{{ end }}`)}, del, []string{"return nil"}, "RunE"},
 		{"the query, by template", []cligen.Option{blocks(`{{ define "query/deleteProject" }}mutation($id: ID!) { deleteProject(id: $id) { owner { id } } }{{ end }}`)}, del, []string{"owner { id }"}, "query DeleteProject"},
 		{"the fields, by hook", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Select("owner { id }") })}, del, []string{"owner { id }"}, "name"},
 		{"the additional points, in order", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Annotate(confirm.Ask("Sure?")) }), allExtensions,
-			blocks(`{{ define "command/flags/additional/x" }}println("flags") // a comment{{ end }}{{ define "command/check/additional/x" }}println("check"){{ end }}
-				{{ define "command/before/additional/x" }}println("before") // a comment{{ end }}{{ define "command/answer/additional/x" }}println("answer"){{ end }}`)},
-			del, []string{`println("flags")`, `println("check")`, `Variables["id"]`, `println("before")`, "confirmrun.Ask", "app.Send", `println("answer")`, "app.Print"}, ""},
+			blocks(`{{ define "command/flags/additional/x" }}println("flags") // a comment{{ end }}{{ define "command/start/additional/x" }}println("start"){{ end }}
+				{{ define "command/before/additional/x" }}println("before") // a comment{{ end }}{{ define "command/after/additional/x" }}println("after"){{ end }}`)},
+			del, []string{`println("flags")`, `println("start")`, `Variables["id"]`, "dryrunrun.Print", "confirmrun.Ask", `println("before")`, "app.Send", `println("after")`, "app.Print"}, ""},
 		{"a file of its own", []cligen.Option{blocks(`{{ define "file/extra" }}const Count = {{ len .Operations }}{{ end }}`)}, "extra_gen.go", []string{"const Count = 4"}, "import"},
-		{"of two blocks the later", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Annotate(table.Columns("id")) }), allExtensions, blocks(`{{ define "command/print/Table" }}_, _ = output, response
-			return nil{{ end }}`)}, del, []string{"_, _ = output, response"}, "tablerun.Print"},
+		{"of two blocks the later", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Annotate(table.Columns("id")) }), allExtensions, blocks(`{{ define "command/print/Table" }}_, _ = output, body
+			return nil{{ end }}`)}, del, []string{"_, _ = output, body"}, "tablerun.Print"},
 		{"an operation called as a block", nil, "query_run_gen.go", []string{`Variables["id"]`, "app.Send"}, ""},
 		{"an argument without a flag", []cligen.Option{edit(func(g *cligen.Graph) { op := g.Op("deleteProject"); op.Args = op.Args[:1] })}, del, []string{`"id"`}, `"force"`},
 		{"an extension with options", []cligen.Option{cligen.Extensions(withOptions{})}, del, []string{`confirmrun.Ask(c.app, cmd, "Sure?"`}, ""},
@@ -150,7 +151,7 @@ func TestChange(t *testing.T) {
 				return files, err
 			})
 		})}, "late_gen.go", []string{"Late"}, ""},
-		{"two extensions on one command", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("pages").Annotate(paging.All(10), table.Rows("rows", "id")) }), allExtensions}, "query_pages_gen.go", []string{"pagingrun.Send", `tablerun.Print(c.app, *output, response, "rows"`}, ""},
+		{"two extensions on one command", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("pages").Annotate(paging.All(10), table.Rows("rows", "id")) }), allExtensions}, "query_pages_gen.go", []string{"pagingrun.First", "pagingrun.Send", `tablerun.Print(c.app, *output, body, "pages", "rows"`}, ""},
 		{"fill: With wins over Every", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("run").Arg("id").Annotate(fill.With("Mine")) }), cligen.Extensions(fill.Extension(fill.Every("id", "ID")))}, "query_run_gen.go", []string{"c.fill.Mine(cmd)"}, ""},
 		{"fill: Every takes the rest", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("run").Arg("id").Annotate(fill.With("Mine")) }), cligen.Extensions(fill.Extension(fill.Every("id", "ID")))}, del, []string{"c.fill.ID(cmd)"}, ""},
 		{"gqlkit's names", []cligen.Option{blocks(`{{ define "file/extra" }}const {{ pascalCase "hivePage" }}, {{ camelCase "HivePage" }} = 1, 2{{ end }}`)}, "extra_gen.go", []string{"HivePage, hivePage"}, ""},
@@ -197,7 +198,6 @@ func TestRefused(t *testing.T) {
 		want      string
 	}{
 		{"a flag called help", sdl, nil, "--help"},
-		{"a flag called dry-run", `type Query { f(dryRun: Boolean): Int }`, nil, "--dry-run"},
 		{"two flags of one name", `type Query { f(fooBar: Int, foo_bar: Int): Int }`, nil, "--foo-bar"},
 		{"one name for two commands", `type Query { ping: Int } type Mutation { ping: Int }`, nil, "both the command"},
 		{"a command that is a group", `type Query { sync: [Int!] } type Mutation { sync: Int }`, nil, "and the group of"},
@@ -206,7 +206,7 @@ func TestRefused(t *testing.T) {
 		{"an operation that is not there", sdl, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProjekt") })}, `no operation "deleteProjekt"`},
 		{"an argument that is not there", sdl, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Arg("ID") })}, `no argument "ID"`},
 		{"a query and a mutation", `type Query { ping: Int } type Mutation { ping: Int }`, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("ping") })}, "a query and a mutation"},
-		{"Go that does not compile", sdl, []cligen.Option{noHelp, blocks(`{{ define "command/print/run" }}return response{{ end }}`)}, "does not compile"},
+		{"Go that does not compile", sdl, []cligen.Option{noHelp, blocks(`{{ define "command/print/run" }}return body{{ end }}`)}, "does not compile"},
 		{"no Go", sdl, []cligen.Option{noHelp, blocks(`{{ define "command/print/run" }}this is no Go{{ end }}`)}, "this is no Go"},
 		{"confirm: a condition that is no Go", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(confirm.Ask("Run?").If("argForce")) }), allExtensions}, "undefined: argForce"},
 		{"paging: not paged", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("projects").Annotate(paging.All(10)) }), allExtensions}, "no input argument"},
@@ -269,7 +269,7 @@ func TestSDKFiles(t *testing.T) {
 // TestProgramLinksNoGenerator: a generated program carries none of what only
 // the generator needs.
 func TestProgramLinksNoGenerator(t *testing.T) {
-	out, err := exec.Command("go", "list", "-deps", "./contrib/confirm/example", "./contrib/fill/example", "./contrib/paging/example", "./contrib/secret/example", "./contrib/table/example").CombinedOutput()
+	out, err := exec.Command("go", "list", "-deps", "./contrib/confirm/example", "./contrib/dryrun/example", "./contrib/fill/example", "./contrib/paging/example", "./contrib/secret/example", "./contrib/table/example").CombinedOutput()
 	if err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
@@ -374,7 +374,7 @@ func expect(t *testing.T, out string, want ...[]string) {
 	}
 }
 
-// TestAllContribs: the five extensions on one command: a secret that was
+// TestAllContribs: the six extensions on one command: a secret that was
 // typed is not shown, nothing is sent without a yes, and --all reads every page.
 func TestAllContribs(t *testing.T) {
 	const answer = `{"data":{"rows":{"rows":[{"id":"1","code":"SENTINEL-OUT"}],"page":{"total":1}}}}`
@@ -389,6 +389,7 @@ type Query { rows(list: L = {owner: "me", limit: 1}, key: String): Rows! typo: R
 	run(nothing, "SENTINEL-IN\nn\n", "rows", "list", "--key-stdin")
 	run(nothing, "SENTINEL-IN\ny\n", "rows", "list", "--key-stdin")
 	run(nothing, "", "rows", "list", "-y", "--all")
+	run(nothing, "", "rows", "list", "--all", "--dry-run")
 	run(nothing, "", "rows", "list", "-y", "--all", "--list-json", "{\"limit\":3}")
 	run(nothing, "", "rows", "list", "-y", "-o", "table")
 	run(nothing, "", "rows", "list", "-y", "-o", "table", "--json")
@@ -405,6 +406,7 @@ type Query { rows(list: L = {owner: "me", limit: 1}, key: String): Rows! typo: R
 		[]string{"=> 1", "declined", "Read ****?", "!SENTINEL"},
 		[]string{"=> 0", `"code": "SENTINEL-OUT"`, `{"key":"SENTINEL-IN"}`},
 		[]string{"=> 0", `"code":"SENTINEL-OUT"`, `{"list":{"limit":2,"offset":0,"owner":"me"}}`},
+		[]string{"=> 0", `{"list":{"limit":2,"offset":0,"owner":"me"}}`, "!SENTINEL"},
 		[]string{"=> 2", "leave offset and limit out"},
 		[]string{"=> 0", "ID  CODE~1   SENTINEL-OUT"},
 		[]string{"=> 2", "contradict"},
@@ -422,7 +424,7 @@ func TestAuditOfTheDocs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, block, _ := strings.Cut(string(page), "```\n{{ define \"command/ask/additional/zz_audit\"")
+	_, block, _ := strings.Cut(string(page), "```\n{{ define \"command/before/additional/audit\"")
 	block, _, _ = strings.Cut(block, "```")
 	out := programOf(t, portSDL, `{"data":{"sink":{"id":"1"}}}`, `
 	log.SetFlags(0)
@@ -434,7 +436,7 @@ func TestAuditOfTheDocs(t *testing.T) {
 			op := g.Op("sink")
 			op.Command = "boats sink"
 			op.Annotate(confirm.Ask("Sink {id}?"), audit{Reason: "AUDIT"})
-		}), allExtensions, blocks(`{{ define "command/ask/additional/zz_audit"`+block))
+		}), allExtensions, blocks(`{{ define "command/before/additional/audit"`+block))
 	expect(t, out, []string{"=> 0", "--dry-run"}, []string{"AUDIT"}, []string{"=> 0"}, []string{"=> 1", "declined"})
 }
 

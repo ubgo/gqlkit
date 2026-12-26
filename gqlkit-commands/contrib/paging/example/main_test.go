@@ -65,9 +65,6 @@ func TestPaging(t *testing.T) {
 	if r := s.Run(run, false, "", "projects", "list", "--all", "--list-json", `{"limit":1}`); r.Code != 2 || len(s.Requests) != 1 {
 		t.Errorf("--all with a limit: exit %d", r.Code)
 	}
-	if r := s.Run(run, false, "", "projects", "list", "--all", "--dry-run"); r.Code != 0 || len(s.Requests) != 1 {
-		t.Errorf("--all --dry-run: exit %d", r.Code)
-	}
 	// Rows that vanish while the list is read end the command, not the list.
 	s = fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[],"page":{"offset":0,"limit":2,"total":3}}}`)})
 	if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || !strings.HasPrefix(r.Out, `{"data":{"projects":`) {
@@ -97,7 +94,8 @@ func TestTotalContradictsRows(t *testing.T) {
 	}
 }
 
-// TestRequiredList (blind 2, 18): --all needs no list, though one page does.
+// TestRequiredList (blind 2, 18): --all needs no list. Without --all the
+// request goes out as it was typed: the server says what it needs.
 func TestRequiredList(t *testing.T) {
 	s := fake.New(t, map[string]func(map[string]any) string{"logs": pages(3, 2)["projects"]})
 	s.Answers["logs"] = func(vars map[string]any) string {
@@ -107,7 +105,7 @@ func TestRequiredList(t *testing.T) {
 		t.Errorf("--all: exit %d %s %s", r.Code, r.Out, r.Err)
 	}
 	sent := len(s.Requests)
-	if r := s.Run(run, false, "", "logs", "list"); r.Code != 2 || len(s.Requests) != sent {
+	if r := s.Run(run, false, "", "logs", "list"); r.Code != 0 || len(s.Requests) != sent+1 || len(s.Requests[sent].Variables) != 0 {
 		t.Errorf("one page without the list: exit %d %s", r.Code, r.Err)
 	}
 	if r := s.Run(run, false, "", "logs", "list", "--list-json", "{}"); r.Code != 0 {

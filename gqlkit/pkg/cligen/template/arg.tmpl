@@ -3,9 +3,6 @@
 	{{ .GoName }} := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.
 	{{- if .IsJSON }}Value[string]{{ else if .IsList }}Values[{{ .Elem }}]{{ else }}Value[{{ .GoType }}]{{ end -}}
 	(flags, {{ go .Flag }}, {{ go .FlagHelp }})
-	{{- if .Required }}
-	_ = cmd.MarkFlagRequired({{ go .Flag }})
-	{{- end }}
 {{ end }}
 
 {{/* Puts the flag's value into request.Variables, when it was given. */}}
@@ -13,12 +10,6 @@
 	if flags.Changed({{ go .Flag }}) {
 		{{- if .IsJSON }}
 		value, err := c.app.ReadJSON({{ go .Flag }}, *{{ .GoName }})
-		if err != nil {
-			return err
-		}
-		request.Variables[{{ go .Name }}] = value
-		{{- else if .Enum }}
-		value, err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.{{ if .IsList }}Enums{{ else }}Enum{{ end }}({{ go .Flag }}, *{{ .GoName }}{{ range .Enum }}, {{ go . }}{{ end }})
 		if err != nil {
 			return err
 		}

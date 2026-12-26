@@ -9,13 +9,16 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 Requires the `github.com/ubgo/gqlkit/gqlkit` release with `pkg/cligen`. Everything but the name of the module is new; code written for 0.1.2 does not compile against it.
 
 ### Changed
-- The module is a small runtime for the commands `cligen` writes: `App` (`Send`, `Query`, `Print`, `Run`), errors with exit codes, and `--dry-run`. A generated command is a Go file of the project's own; no list of settings is read while the program runs.
+- The module is a small runtime for the commands `cligen` writes: `App` (`Send`, `PrintBody`, `Print`, `Run`) and errors with exit codes. A generated command is a Go file of the project's own; no list of settings is read while the program runs.
 - Exit codes are 0, 1 (an error) and 2 (wrong use). `App.ExitCodes` gives an error code any other, the server's codes included.
 - The whole body of the server's response is printed on stdout, byte for byte in a pipe and indented on a terminal: `data` with the field around it, every error with all its fields, `extensions`, or a body that is no JSON. A script that read the bare answer reads `.data.<field>`. Beside an error, one line on stderr names it in the program's own words; it no longer repeats the server's message. The exit code is not 0 when the HTTP status is not 2xx or the body has `errors`.
 - `--all` of a paged list prints the answer of every page, one after the other.
 
+- A flag's text is turned into its JSON value, and the server judges the value: a required argument that is left out, or a word that is no value of an enum, is sent, and the server's answer is printed. An enum value is written as the schema has it. Wrong use is refused by cobra, in cobra's words.
+- `--dry-run` is the extension `contrib/dryrun`.
+
 ### Added
-- `contrib/confirm`, `contrib/secret`, `contrib/table`, `contrib/fill` and `contrib/paging`: opt-in extensions, each with an example. Each is templates, an annotation and a small Go package. `contrib/table` also gives the root command `--json`, the same as `-o json`.
+- `contrib/confirm`, `contrib/dryrun`, `contrib/secret`, `contrib/table`, `contrib/fill` and `contrib/paging`: opt-in extensions, each with an example. Each is templates, an annotation and a small Go package. `contrib/table` also gives the root command `--json`, the same as `-o json`.
 
 ### Removed
 - `-o yaml`, `-o template`, `--jq`, `--select`, `--show-secrets`, `describe`, `llms.txt`, `api graphql`, flags for the fields of an input object, relay, cursor and page-number paging, wrappers, values from settings, and masked secret fields in answers. A project that needs one writes it as a template or a command of its own.

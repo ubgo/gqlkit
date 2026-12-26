@@ -8,6 +8,6 @@ go get github.com/ubgo/gqlkit/gqlkit-commands
 
 - [Overview and first steps](../docs/commands/README.md)
 - [Customise](../docs/commands/customise.md): hooks and templates
-- [Extensions](../docs/commands/contrib.md): `contrib/confirm`, `contrib/secret`, `contrib/table`, `contrib/fill`, `contrib/paging`
+- [Extensions](../docs/commands/contrib.md): `contrib/confirm`, `contrib/dryrun`, `contrib/secret`, `contrib/table`, `contrib/fill`, `contrib/paging`
 - [Runtime](../docs/commands/runtime.md): output, errors, exit codes, commands written by hand
 - [`example`](example): the smallest program

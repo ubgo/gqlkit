@@ -23,23 +23,22 @@ func (c *cli) searchQuery() *cobra.Command {
 		Short: "Search the projects.",
 	}
 	flags := cmd.Flags()
-	argText := commands.Value[string](flags, "text", "")
-	_ = cmd.MarkFlagRequired("text")
-	commands.DryRunFlag(flags)
+	_ = flags // a command may have none
+	argText := commands.Value[string](flags, "text", "(required)")
 	output := tablerun.FlagP(flags, "output", "o")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		if err := tablerun.ReadJSONFlag(cmd, "output"); err != nil {
 			return err
 		}
-		request := commands.Request{Document: SearchQuery, Answer: "search", Variables: map[string]any{}}
+		request := commands.Request{Document: SearchQuery, Variables: map[string]any{}}
 		if flags.Changed("text") {
 			request.Variables["text"] = *argText
 		}
-		response, err := c.app.Send(cmd, request)
+		body, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return tablerun.Print(c.app, *output, response, "hits", "ID=id", "NAME=name")
+		return tablerun.Print(c.app, *output, body, "search", "hits", "ID=id", "NAME=name")
 	}
 	return cmd
 }

@@ -4,6 +4,7 @@ package tablerun
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"strings"
 	"unicode"
@@ -57,34 +58,51 @@ func (f *format) Type() string   { return "string" }
 
 func (f *format) Set(s string) error {
 	if s != "json" && s != "table" {
-		return commands.Usage("json or table")
+		return errors.New("write json or table")
 	}
 	*f = format(s)
 	return nil
 }
 
 // Print prints what the server sent, or a table of it when the person asked
-// for one (Table).
-func Print(app *commands.App, format string, response *commands.Response, path string, columns ...string) error {
+// for one: a row for each value at path below the root field in data. A body
+// that holds several answers, as the pages of a list, gives one table.
+func Print(app *commands.App, format string, body []byte, root, path string, columns ...string) error {
 	if format != "table" {
-		return app.PrintBody(response.Body)
+		return app.PrintBody(body)
 	}
-	var data json.RawMessage
-	if err := response.Decode(&data); err != nil {
-		return err
+	var answers []any
+	for dec := decoder(body); ; {
+		var answer struct{ Data map[string]any }
+		err := dec.Decode(&answer)
+		if err == io.EOF && len(answers) > 0 {
+			return table(app, answers, path, columns)
+		}
+		value, ok := answer.Data[root]
+		if err != nil || !ok {
+			return &commands.Error{Code: commands.CodeError, Message: "the server's answer has no " + root + " to make a table of", Body: body}
+		}
+		answers = append(answers, value)
 	}
-	return Table(app, data, path, columns...)
 }
 
-// Table prints a table of the rows at path in data, with the columns
+// Table prints a table of the rows in data, a JSON list, with the columns
 // "TITLE=path".
-func Table(app *commands.App, data json.RawMessage, path string, columns ...string) error {
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.UseNumber()
-	var answer any
-	if err := dec.Decode(&answer); err != nil {
+func Table(app *commands.App, data []byte, columns ...string) error {
+	var rows any
+	if err := decoder(data).Decode(&rows); err != nil {
 		return err
 	}
+	return table(app, rows, "", columns)
+}
+
+func decoder(text []byte) *json.Decoder {
+	dec := json.NewDecoder(bytes.NewReader(text))
+	dec.UseNumber() // each digit as the server sent it
+	return dec
+}
+
+func table(app *commands.App, answer any, path string, columns []string) error {
 	rows := at(answer, strings.FieldsFunc(path, func(r rune) bool { return r == '.' }))
 	titles, paths := make([]string, len(columns)), make([][]string, len(columns))
 	for i, col := range columns {

@@ -16,13 +16,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
-	"net/http/httptrace"
 	"net/url"
 	"os"
 	"strings"
-	"sync/atomic"
-	"syscall"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -46,8 +42,6 @@ type App struct {
 	// IsTerminal tells whether Stdin (or Stdout, Stderr) is a terminal; nil
 	// asks the system. Tests set it.
 	IsTerminal func(stream any) bool
-
-	stdinFor string // the flag that read stdin in this run
 }
 
 // In is the App's stdin.
@@ -73,113 +67,39 @@ type Request struct {
 	// Document is the GraphQL text, Variables its variables.
 	Document  string
 	Variables map[string]any
-	// Answer is the root field: its key in the response's data.
-	Answer string
 }
 
-const dryRunFlag = "dry-run"
-
-// DryRunFlag adds --dry-run to a command's flags. Every generated command has
-// it.
-func DryRunFlag(flags *pflag.FlagSet) {
-	flags.Bool(dryRunFlag, false, "print the request, send nothing")
-}
-
-// DryRun reports whether the command was given --dry-run.
-func DryRun(cmd *cobra.Command) bool {
-	on, err := cmd.Flags().GetBool(dryRunFlag)
-	return err == nil && on
-}
-
-// Response is what came back for a request.
-type Response struct {
-	// Body is what the server sent, byte for byte.
-	Body []byte
-	// Data is the value of the request's root field, for a table or Go of
-	// the project's own; nil when the body has none.
-	Data json.RawMessage
-}
-
-// Decode decodes Data into out.
-func (r *Response) Decode(out any) error { return decode(r.Data, r.Body, out) }
-
-func decode(data json.RawMessage, body []byte, out any) error {
-	text := "the server's answer has no data to read"
-	if data != nil {
-		if json.Unmarshal(data, out) == nil {
-			return nil
-		}
-		text = "the server's answer has another shape than asked for"
-	}
-	return &Error{Code: CodeError, Message: text, Body: body}
-}
-
-// Send sends a request and returns what came back. A status that is not 2xx
-// and an answer with errors are an Error, whose Body Run prints. With
-// --dry-run it prints the request instead and returns ErrDryRun, which ends
-// the command with exit 0.
-func (a *App) Send(cmd *cobra.Command, r Request) (*Response, error) {
-	if err := checkVariables(r.Variables); err != nil {
-		return nil, err
-	}
-	if DryRun(cmd) {
-		return nil, cmp.Or(a.Print(map[string]any{"document": r.Document, "variables": r.Variables}), ErrDryRun)
-	}
-	body, err := a.post(cmd, r.Document, r.Variables)
-	if err != nil {
-		return nil, err
-	}
-	var data map[string]json.RawMessage
-	_ = json.Unmarshal(member(body, "data"), &data)
-	return &Response{Body: body, Data: data[r.Answer]}, nil
-}
-
-// Query sends a GraphQL text of the project's own, --dry-run or not, and
-// decodes the response's data into out. A fill function looks things up with
-// it.
-func (a *App) Query(cmd *cobra.Command, document string, variables map[string]any, out any) error {
-	if err := checkVariables(variables); err != nil {
-		return err
-	}
-	body, err := a.post(cmd, document, variables)
-	if err != nil {
-		return err
-	}
-	data := member(body, "data")
-	if string(data) == "null" {
-		data = nil
-	}
-	return decode(data, body, out)
-}
-
-// post sends a request and returns the body of the answer.
-func (a *App) post(cmd *cobra.Command, document string, variables map[string]any) ([]byte, error) {
+// Send sends a request and returns the body of the response, byte for byte. A
+// status that is not 2xx and a body with errors are an Error, whose Body Run
+// prints.
+func (a *App) Send(cmd *cobra.Command, r Request) ([]byte, error) {
 	client, err := a.Client(cmd)
 	if err != nil {
 		return nil, err
 	}
-	var reached, sent atomic.Bool
-	ctx := httptrace.WithClientTrace(cmp.Or(cmd.Context(), context.Background()), &httptrace.ClientTrace{
-		GotConn:      func(httptrace.GotConnInfo) { reached.Store(true) },
-		WroteRequest: func(w httptrace.WroteRequestInfo) { sent.Store(w.Err == nil) },
-	})
-	resp, err := client.Do(ctx, document, variables)
+	resp, err := client.Do(cmp.Or(cmd.Context(), context.Background()), r.Document, r.Variables)
 	if resp == nil {
 		resp = &graphqlclient.Response{}
 	}
 	fail := &Error{Message: "the server answered with errors", Body: resp.Body}
 	var own *Error
-	var address *url.Error
 	var status *graphqlclient.HTTPError
+	var network *url.Error
 	switch {
 	case errors.As(err, &own):
 		return nil, own
-	case errors.As(err, &address):
-		fail.Code, fail.Message = CodeUnavailable, unreached(address, reached.Load(), sent.Load())
+	case errors.As(err, &status):
+	case errors.As(err, &network): // the host only: an address may hold a password or a token
+		fail.Code, fail.Message = CodeUnavailable, "the server's address is no URL"
+		if u, err := url.Parse(network.URL); err == nil {
+			fail.Message = strings.TrimPrefix(u.Host+": "+network.Err.Error(), ": ")
+		}
 		return nil, fail
-	case err != nil && (resp.StatusCode == 0 || resp.StatusCode/100 == 3) && !errors.As(err, &status): // a redirect too
+	case err != nil && resp.StatusCode/100 == 3:
 		fail.Code, fail.Message = CodeUnavailable, err.Error()
 		return nil, fail
+	case err != nil && resp.StatusCode == 0: // the variables are no JSON
+		return nil, err
 	}
 	if resp.StatusCode/100 != 2 {
 		fail.Code = fmt.Sprintf("http_%d", resp.StatusCode)
@@ -209,56 +129,21 @@ func member(body []byte, name string) json.RawMessage {
 	return compact.Bytes()
 }
 
-// unreached says why no answer came, and how far the request came: a mutation
-// that was sent may have been carried out. It names the host only: an address
-// may carry a password or a token, and a password with a / in it makes a part
-// of it look like the host.
-func unreached(e *url.Error, reached, sent bool) string {
-	const not = "the server was not reached"
-	u, err := url.Parse(e.URL)
-	switch {
-	case strings.TrimSpace(e.URL) == "":
-		return not + ": its address is empty"
-	case err != nil || u.Host == "" || strings.Contains(u.Path+u.RawQuery+u.Fragment, "@"):
-		return not + ": its address is not right (it starts with https://, and a / # ? or @ in a password is written as %2F %23 %3F %40)"
-	case sent:
-		return "the request was sent and may have been carried out, but no complete answer came from " + u.Host + ": " + why(e)
-	case reached:
-		return "the server at " + u.Host + " was reached, but stopped before it had the whole request, which may be too large for it: " + why(e)
-	}
-	return not + " at " + u.Host + ": " + why(e)
-}
-
-// why is an error of the network in plain words, where Go names its own parts.
-func why(e *url.Error) string {
-	var dns *net.DNSError
-	var system syscall.Errno
-	text := e.Err.Error()
-	switch {
-	case e.Timeout():
-		return "the client's timeout ended"
-	case errors.Is(e, io.EOF) || errors.Is(e, io.ErrUnexpectedEOF) || errors.Is(e, net.ErrClosed):
-		return "the connection ended"
-	case errors.As(e, &dns):
-		return dns.Err
-	case errors.As(e, &system):
-		return system.Error()
-	case strings.Contains(text, ": malformed "):
-		return "what came back is not HTTP, or was cut off"
-	}
-	if i := strings.LastIndex(text, ": "); strings.Contains(text, " tcp ") { // from which port to which
-		return text[i+2:]
-	}
-	return strings.TrimPrefix(strings.ReplaceAll(text, e.URL, "it"), "http: ")
-}
-
 // PrintBody writes what the server sent to stdout, byte for byte. On a
 // terminal JSON is indented, and nothing else about it changes.
 func (a *App) PrintBody(body []byte) error {
 	if a.Terminal(a.Out()) {
 		var out bytes.Buffer
-		if json.Indent(&out, bytes.TrimSpace(body), "", "  ") == nil {
-			body = append(out.Bytes(), '\n')
+		for dec := json.NewDecoder(bytes.NewReader(body)); ; { // a body may hold several values
+			var value json.RawMessage
+			err := dec.Decode(&value)
+			if err == io.EOF && out.Len() > 0 {
+				body = out.Bytes()
+			}
+			if err != nil || json.Indent(&out, value, "", "  ") != nil {
+				break
+			}
+			out.WriteByte('\n')
 		}
 	}
 	_, err := a.Out().Write(body)

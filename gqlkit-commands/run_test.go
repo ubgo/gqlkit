@@ -8,11 +8,9 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -20,10 +18,8 @@ import (
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/confirm/confirmrun"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun"
-	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/secret"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/secret/secretrun"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/cligen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/graphqlclient"
 )
 
@@ -44,14 +40,6 @@ func program(flags func(cmd *cobra.Command), run func(app *commands.App, cmd *co
 }
 
 func nothing(*cobra.Command) {}
-
-func words(use ...string) *cobra.Command {
-	root := &cobra.Command{Use: "x"}
-	for _, u := range use {
-		root.AddCommand(&cobra.Command{Use: u, RunE: func(*cobra.Command, []string) error { return nil }})
-	}
-	return root
-}
 
 func panics(f func()) (yes bool) {
 	defer func() { yes = recover() != nil }()
@@ -81,17 +69,6 @@ func TestRootFlag(t *testing.T) {
 	}
 }
 
-// TestEmptyMessage: only Exit is silent.
-func TestEmptyMessage(t *testing.T) {
-	var errOut strings.Builder
-	root := &cobra.Command{Use: "x", RunE: func(*cobra.Command, []string) error { return errors.New("") }}
-	code := (&commands.App{Stderr: &errOut}).Run(root, []string{})
-	var line commands.Error
-	if err := json.Unmarshal([]byte(errOut.String()), &line); err != nil || code != 1 || line.Message == "" {
-		t.Errorf("exit %d %q", code, errOut.String())
-	}
-}
-
 // TestJSONFlagTwice: two packages with the table extension share one
 // --json; the program's own is a mistake that is named.
 func TestJSONFlagTwice(t *testing.T) {
@@ -111,32 +88,8 @@ func TestJSONFlagTwice(t *testing.T) {
 	}()
 }
 
-// TestWrongWordBelowGroup: exit 2 below every group, whoever made it.
-func TestWrongWordBelowGroup(t *testing.T) {
-	for _, line := range []string{"nope", "api nope", "api deep nope", "gen nope", "completion nope", "help nope", "help api nope"} {
-		root := words("a")
-		api, deep := &cobra.Command{Use: "api"}, words("b")
-		deep.Use = "deep"
-		api.AddCommand(deep)
-		root.AddCommand(api)
-		commands.Add(root, "gen c", &cobra.Command{Use: "c", RunE: func(*cobra.Command, []string) error { return nil }})
-		var out, errOut strings.Builder
-		if code := (&commands.App{Stdout: &out, Stderr: &errOut}).Run(root, strings.Fields(line)); code != 2 || strings.Contains(errOut.String(), "nope") {
-			t.Errorf("%s: exit %d %s", line, code, errOut.String())
-		}
-	}
-	root := &cobra.Command{Use: "x"}
-	api := words("b")
-	api.Use = "api"
-	root.AddCommand(api)
-	var out strings.Builder
-	if code := (&commands.App{Stdout: &out}).Run(root, []string{"api"}); code != 0 || !strings.Contains(out.String(), "Usage:") {
-		t.Errorf("the group alone: exit %d %s", code, out.String())
-	}
-}
-
-// TestNumbers: the error says how to write it, and nothing is
-// rounded away.
+// TestNumbers: a number is what JSON calls one, and the error says how to
+// write it.
 func TestNumbers(t *testing.T) {
 	try := func(add func(cmd *cobra.Command) func() any, value string) (int, string, any) {
 		root := &cobra.Command{Use: "x"}
@@ -168,265 +121,13 @@ func TestNumbers(t *testing.T) {
 		says  string // a part of the error
 	}{
 		{float, "0", 0.0, ""}, {float, "0e-400", 0.0, ""}, {float, "-0.5", -0.5, ""}, {float, "1e-300", 1e-300, ""},
-		{float, "1e-400", nil, "too small"}, {float, "-0.001e-400", nil, "too small"}, {float, "1e400", nil, "too large"},
-		{float, ".5", nil, "0.5"}, {float, "5.", nil, "0.5"}, {float, "+5", nil, "0.5"}, {float, "x", nil, "0.5"},
-		{whole, "-3", int32(-3), ""}, {whole, "1.5", nil, "whole"}, {whole, "3000000000", nil, "whole"}, {whole, "010", nil, "whole"},
+		{float, "1e400", nil, "float64"}, {float, ".5", nil, "0.5"}, {float, "+5", nil, "0.5"}, {float, "x", nil, "0.5"}, {float, "NaN", nil, "0.5"}, {float, "null", nil, "0.5"},
+		{whole, "-3", int32(-3), ""}, {whole, "1.5", nil, "whole"}, {whole, "3000000000", nil, "int32"}, {whole, "010", nil, "whole"}, {whole, " null ", nil, "whole"},
 		{flags, "true,false", "[true false]", ""}, {flags, "T", nil, "true or false"}, {flags, "1", nil, "true or false"},
 	} {
 		code, says, got := try(c.add, c.value)
 		if c.want != nil && (code != 0 || got != c.want) || c.want == nil && (code != 2 || !strings.Contains(says, c.says)) {
 			t.Errorf("%s: exit %d, %v, %s", c.value, code, got, says)
-		}
-	}
-}
-
-// TestAnswers: what is wrong with an answer is said as it is,
-// and the address never shows what it carries.
-func TestAnswers(t *testing.T) {
-	ask := func(url string) commands.Error {
-		app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(url), nil }}
-		response, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ ping }", Answer: "ping"})
-		if err == nil {
-			err = response.Decode(new(int))
-		}
-		var e *commands.Error
-		if b, _ := json.Marshal(err); err == nil || json.Unmarshal(b, &e) != nil {
-			t.Fatalf("%v", err)
-		}
-		return *e
-	}
-	for _, c := range []struct{ body, says, not string }{
-		{`{"errors":"boom"}`, "with errors", ""},
-		{`{"errors":{"message":"m"}}`, "with errors", ""},
-		{`[1]`, "no data", "JSON"},
-		{`{}`, "no data", "JSON"},
-		{`{"data":null}`, "no data", "JSON"},
-		{`<html>`, "no data", ""},
-		{`{"data":{"ping"`, "no data", ""},
-		{`{"data":{}}`, "no data", ""},
-		{`{"data":[1]}`, "no data", ""},
-		{`{"data":{"ping":"text"}}`, "another shape", "Go"},
-	} {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(c.body)) }))
-		if e := ask(srv.URL); e.Code != commands.CodeError || !strings.Contains(e.Message, c.says) || c.not != "" && strings.Contains(e.Message, c.not) {
-			t.Errorf("%s: %+v", c.body, e)
-		}
-		srv.Close()
-	}
-	full := url.URL{Scheme: "http", User: url.UserPassword("user", "SECRET"), Host: "127.0.0.1:1", Path: "/SECRET", RawQuery: "token=SECRET", Fragment: "SECRET"}
-	broken := full
-	broken.Host = "h\x7f"
-	for _, url := range []string{full.String(), "http://127.0.0.1:1/?a=SECRET", "ftp://SECRET@h/SECRET", broken.String(), "://SECRET"} {
-		if e := ask(url); e.Code != commands.CodeUnavailable || strings.Contains(e.Message, "SECRET") {
-			t.Errorf("%s: %+v", url, e)
-		}
-	}
-	for _, status := range []int{301, 302, 303, 307, 308} {
-		got := ""
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path != "/new" {
-				http.Redirect(w, r, "/new", status)
-				return
-			}
-			got = r.Method
-			_, _ = w.Write([]byte(`{"data":{"pong":1}}`))
-		}))
-		e := ask(srv.URL)
-		if lost := status < 307; lost != strings.Contains(e.Message, "redirect") || !lost && got != "POST" {
-			t.Errorf("%d: %s %+v", status, got, e)
-		}
-		srv.Close()
-	}
-}
-
-// TestEnumCase: a value that fits two in other cases is refused.
-func TestEnumCase(t *testing.T) {
-	for given, want := range map[string]string{"ab": "ab", "AB": "AB", "aB": "", "c": "C", "d": ""} {
-		if got, err := commands.Enum("kind", given, "ab", "AB", "C"); got != want || (err != nil) != (want == "") {
-			t.Errorf("%s: %q %v", given, got, err)
-		}
-	}
-}
-
-// TestTextAtAnyDepth: other bytes than UTF-8 are refused wherever they stand,
-// and what is text passes.
-func TestTextAtAnyDepth(t *testing.T) {
-	app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) { return nil, commands.Exit(9, "asked", "asked") }}
-	const bad = "\xe4"
-	for i, v := range []any{bad, []string{"a", bad}, map[string]any{"a": []any{1, bad}}, map[string]any{bad: 1}, json.RawMessage(`{"a":"` + bad + `"}`), map[string]any{"a": json.RawMessage(`"` + bad + `"`)}} {
-		if err := app.Query(&cobra.Command{}, "", map[string]any{"v": v}, nil); err == nil || !strings.Contains(err.Error(), "UTF-8") {
-			t.Errorf("%d: %v", i, err)
-		}
-	}
-	for i, v := range []any{"\ufffd\u00e4%s", 1, 1.5, true, nil, []int{1}, json.RawMessage(`"\\ufffd"`), map[string]any{"a": nil}} {
-		if err := app.Query(&cobra.Command{}, "", map[string]any{"v": v}, nil); err == nil || err.Error() != "asked" {
-			t.Errorf("text %d: %v", i, err)
-		}
-	}
-}
-
-// TestDigits: a number is sent as typed, or refused.
-func TestDigits(t *testing.T) {
-	for text, ok := range map[string]bool{"0.1": true, "1.10": true, "1e3": true, "123456789.125": true, "9007199254740992": true, "1.7976931348623157e308": true, "0e999999999": true, "-0.3": true,
-		"9007199254740993": false, "12345678901234567890": false, "0.1000000000000000055": false, "3.14159265358979323846": false} {
-		code, _, errOut := program(func(cmd *cobra.Command) { commands.Value[float64](cmd.Flags(), "n", "") }, func(*commands.App, *cobra.Command) error { return nil }, "g", "a", "--n="+text)
-		if (code == 0) != ok || !ok && code != 2 {
-			t.Errorf("%s: exit %d %s", text, code, errOut)
-		}
-	}
-	code, _, _ := program(func(cmd *cobra.Command) { commands.Value[float32](cmd.Flags(), "n", "") }, func(*commands.App, *cobra.Command) error { return nil }, "g", "a", "--n=16777217")
-	if code != 2 {
-		t.Errorf("float32: exit %d", code)
-	}
-}
-
-// TestJSONErrors: the error of a JSON flag says where, and never
-// what.
-func TestJSONErrors(t *testing.T) {
-	bom := filepath.Join(t.TempDir(), "bom.json")
-	if err := os.WriteFile(bom, []byte("\ufeff{\"a\":1}"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	app := &commands.App{}
-	for _, value := range []string{`@{"p":"SECRET"}`, `@SECRET`, "@SECRET\n", `@["SECRET"]`, `{"p":"SECRET"`, `{"p":SECRET}`, `SECRET`} {
-		if _, err := app.ReadJSON("in-json", value); err == nil || strings.Contains(err.Error(), "SECRET") || !strings.Contains(err.Error(), "--in-json") {
-			t.Errorf("%s: %v", value, err)
-		}
-	}
-	if _, err := app.ReadJSON("in-json", `{"a": 1, b}`); err == nil || !strings.Contains(err.Error(), "character 10") {
-		t.Errorf("%v", err)
-	}
-	if got, err := app.ReadJSON("in-json", "@"+bom); err != nil || string(got) != `{"a":1}` {
-		t.Errorf("a byte order mark: %q %v", got, err)
-	}
-}
-
-// TestEmptyInList: an empty value is never dropped.
-func TestEmptyInList(t *testing.T) {
-	for line, want := range map[string]string{`--n=a --n= --n=b`: "", `--n=`: "", `--n=a,,b`: `["a","","b"]`, `--n=""`: `[""]`, `--n=a --n="" --n=b`: `["a","","b"]`} {
-		var v *[]string
-		got := ""
-		code, _, errOut := program(func(cmd *cobra.Command) { v = commands.Values[string](cmd.Flags(), "n", "") }, func(*commands.App, *cobra.Command) error {
-			b, _ := json.Marshal(*v)
-			got = string(b)
-			return nil
-		}, append([]string{"g", "a"}, strings.Fields(line)...)...)
-		if got != want || (code == 2) != (want == "") {
-			t.Errorf("%s: exit %d %s %s", line, code, got, errOut)
-		}
-	}
-}
-
-// TestAddress: an address that is empty is called that.
-func TestAddress(t *testing.T) {
-	for _, url := range []string{"", " ", "host/graphql", "http://"} {
-		app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(url), nil }}
-		if _, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ a }", Answer: "a"}); err == nil || len(err.Error()) > 160 || strings.Count(err.Error(), "the address") > 1 {
-			t.Errorf("%q: %v", url, err)
-		}
-	}
-}
-
-// TestWrongWords: a wrong word is exit 2 and called that, with
-// flags beside it, --help too, at every level.
-func TestWrongWords(t *testing.T) {
-	for _, line := range []string{"nope", "nope --n 5", "g nope", "g nope --n 5", "g nope --help", "g --help nope", "nope --help", "own nope", "own nope --help", "own deep nope --x", "g a nope", "completion nope --help"} {
-		var errOut, out strings.Builder
-		root := &cobra.Command{Use: "x"}
-		commands.Add(root, "g a", &cobra.Command{Use: "a", Args: cobra.NoArgs, RunE: func(*cobra.Command, []string) error { return nil }})
-		own := &cobra.Command{Use: "own", Run: func(*cobra.Command, []string) {}}
-		deep := &cobra.Command{Use: "deep"}
-		deep.AddCommand(&cobra.Command{Use: "b", Run: func(*cobra.Command, []string) {}})
-		own.AddCommand(deep)
-		root.AddCommand(own)
-		if code := (&commands.App{Stdout: &out, Stderr: &errOut}).Run(root, strings.Fields(line)); code != 2 || !strings.Contains(errOut.String(), "no such command") || strings.Contains(errOut.String(), "nope") {
-			t.Errorf("%s: exit %d %s", line, code, errOut.String())
-		}
-	}
-	for _, args := range [][]string{{""}, {"-"}, {"g", ""}, {"g", "-"}} {
-		root := &cobra.Command{Use: "x"}
-		commands.Add(root, "g a", &cobra.Command{Use: "a", RunE: func(*cobra.Command, []string) error { return nil }})
-		if code := (&commands.App{Stdout: &strings.Builder{}, Stderr: &strings.Builder{}}).Run(root, args); code != 2 {
-			t.Errorf("%q: exit %d", args, code)
-		}
-	}
-	for _, line := range []string{"", "--help", "g", "g --help", "g a", "g a --help", "help", "help g", "help g a", "own"} {
-		root := &cobra.Command{Use: "x"}
-		commands.Add(root, "g a", &cobra.Command{Use: "a", RunE: func(*cobra.Command, []string) error { return nil }})
-		own := &cobra.Command{Use: "own", Run: func(*cobra.Command, []string) {}}
-		own.AddCommand(&cobra.Command{Use: "b", Run: func(*cobra.Command, []string) {}})
-		root.AddCommand(own)
-		if code := (&commands.App{Stdout: &strings.Builder{}, Stderr: &strings.Builder{}}).Run(root, strings.Fields(line)); code != 0 {
-			t.Errorf("%q: exit %d", line, code)
-		}
-	}
-}
-
-// TestWording: messages as meant.
-func TestWording(t *testing.T) {
-	usage := commands.Usage // by a variable, since vet warns of the first line
-	if err := usage("100% of it"); err.Error() != "100% of it" {
-		t.Error(err)
-	}
-	if err := commands.Usage("%d of %s", 1, "x"); err.Error() != "1 of x" {
-		t.Error(err)
-	}
-	if _, _, errOut := program(func(cmd *cobra.Command) { cmd.Flags().Bool("b", false, "") }, func(*commands.App, *cobra.Command) error { return nil }, "g", "a", "--b=maybe"); !strings.Contains(errOut, "--b: write true or false") {
-		t.Error(errOut)
-	}
-	_, _, errOut := program(nothing, func(app *commands.App, cmd *cobra.Command) error {
-		_, err := app.Send(cmd, commands.Request{Document: "{ a }", Variables: map[string]any{"f": func() {}}})
-		return err
-	}, "g", "a")
-	if !strings.Contains(errOut, `"code":"error"`) {
-		t.Error(errOut)
-	}
-}
-
-// TestPagedArgument: a value that is no object is refused.
-func TestPagedArgument(t *testing.T) {
-	for _, all := range []bool{false, true} {
-		for _, v := range []any{"text", 7, []string{"a"}, json.RawMessage(`[1]`)} {
-			err := pagingrun.Check(commands.Request{Variables: map[string]any{"list": v}}, all, "list", "list-json", false)
-			if err == nil || !strings.HasPrefix(err.Error(), "--list-json must be") {
-				t.Errorf("%v: %v", v, err)
-			}
-		}
-	}
-}
-
-// TestAddressSecrets: no part of a password shows, whatever is in it.
-func TestAddressSecrets(t *testing.T) {
-	for _, password := range []string{"SECRET/x", "SECRET#x", "SECRET?x", "7071/x", "SECRET%zz", "SECRET x", "SECRET\\x", "SEC@RET", "SECRET:x", "[SECRET"} {
-		for _, host := range []string{"127.0.0.1:1", "nowhere.invalid"} {
-			app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) {
-				return graphqlclient.NewClient("http://ann" + ":" + password + "@" + host + "/graphql"), nil
-			}}
-			_, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ a }", Answer: "a"})
-			var e *commands.Error
-			if !errors.As(err, &e) || strings.Contains(e.Message, "SEC") || strings.Contains(e.Message, "RET") || strings.Contains(e.Message, "7071") {
-				t.Errorf("%s: %v", password, err)
-			}
-		}
-	}
-}
-
-// TestNoValueInErrors: of every kind of flag a program can have.
-func TestNoValueInErrors(t *testing.T) {
-	kinds := map[string]func(cmd *cobra.Command){
-		"string to string": func(c *cobra.Command) { c.Flags().StringToString("n", nil, "") }, "string to int": func(c *cobra.Command) { c.Flags().StringToInt("n", nil, "") },
-		"ints": func(c *cobra.Command) { c.Flags().IntSlice("n", nil, "") }, "bools": func(c *cobra.Command) { c.Flags().BoolSlice("n", nil, "") }, "duration": func(c *cobra.Command) { c.Flags().Duration("n", 0, "") },
-		"durations": func(c *cobra.Command) { c.Flags().DurationSlice("n", nil, "") }, "ip": func(c *cobra.Command) { c.Flags().IP("n", net.IP{}, "") }, "net": func(c *cobra.Command) { c.Flags().IPNet("n", net.IPNet{}, "") },
-		"hex": func(c *cobra.Command) { c.Flags().BytesHex("n", nil, "") }, "base64": func(c *cobra.Command) { c.Flags().BytesBase64("n", nil, "") }, "count": func(c *cobra.Command) { c.Flags().Count("n", "") },
-		"float": func(c *cobra.Command) { c.Flags().Float64("n", 0, "") }, "time": func(c *cobra.Command) { c.Flags().Time("n", time.Time{}, []string{time.RFC3339}, "") }, "strings": func(c *cobra.Command) { c.Flags().StringSlice("n", nil, "") },
-		"ours": func(c *cobra.Command) { commands.Value[int](c.Flags(), "n", "") }, "ours, a list": func(c *cobra.Command) { commands.Values[float64](c.Flags(), "n", "") }, "ours, yes or no": func(c *cobra.Command) { commands.Value[bool](c.Flags(), "n", "") },
-	}
-	for kind, add := range kinds {
-		for _, value := range []string{"TOPSECRET", "1,TOPSECRET", "a b=TOPSECRET\"", "Bearer TOPSECRET"} {
-			code, _, errOut := program(add, func(*commands.App, *cobra.Command) error { return nil }, "g", "a", "--n="+value)
-			if strings.Contains(errOut, "SECRET") || code == 2 && !strings.Contains(errOut, "--n") {
-				t.Errorf("%s: exit %d %s", kind, code, errOut)
-			}
 		}
 	}
 }
@@ -476,7 +177,7 @@ func TestRedirects(t *testing.T) {
 				}
 				return graphqlclient.NewClient(srv.URL + path), nil
 			}}
-			if _, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ a }", Answer: "a"}); err == nil || !strings.Contains(err.Error(), "redirect") || !strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "SECRET") {
+			if _, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ a }"}); err == nil || !strings.Contains(err.Error(), "redirect") || !strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "SECRET") {
 				t.Errorf("%s: %v", path, err)
 			}
 		}
@@ -484,54 +185,8 @@ func TestRedirects(t *testing.T) {
 	app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) {
 		return graphqlclient.NewClient(srv.URL + "/loop"), nil
 	}}
-	if _, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ a }", Answer: "a"}); err == nil || !strings.Contains(err.Error(), "redirect") {
+	if _, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ a }"}); err == nil || !strings.Contains(err.Error(), "redirect") {
 		t.Errorf("/loop: %v", err)
-	}
-}
-
-// TestFlagBeforeWord: a flag before the command is not a wrong word.
-func TestFlagBeforeWord(t *testing.T) {
-	for line, want := range map[string]string{
-		"--help g a": "", "g --help a": "", "-h g a": "", "g --n 5 a": "", "g -n 5 a": "",
-		"g --dry-run a": "--dry-run", "g --nope": "--nope", "g --nope a": "--nope", "g nope --help": "x g has no such command", "g deep nope --help": "x g deep has no such command", "nope --help": "no such command",
-	} {
-		root := &cobra.Command{Use: "x"}
-		a := &cobra.Command{Use: "a", RunE: func(*cobra.Command, []string) error { return nil }}
-		a.Flags().IntP("n", "n", 0, "")
-		commands.Add(root, "g a", a)
-		commands.Add(root, "g deep b", &cobra.Command{Use: "b", RunE: a.RunE})
-		var out, errOut strings.Builder
-		code := (&commands.App{Stdout: &out, Stderr: &errOut}).Run(root, strings.Fields(line))
-		if (code == 0) != (want == "") || !strings.Contains(errOut.String(), want) {
-			t.Errorf("%s: exit %d %s", line, code, errOut.String())
-		}
-	}
-}
-
-// TestMessages: messages and output as meant.
-func TestMessages(t *testing.T) {
-	app := &commands.App{}
-	empty, latin := filepath.Join(t.TempDir(), "empty.json"), filepath.Join(t.TempDir(), "latin.json")
-	if err := errors.Join(os.WriteFile(empty, nil, 0o600), os.WriteFile(latin, []byte("{\"a\":\"\xe4\"}"), 0o600)); err != nil {
-		t.Fatal(err)
-	}
-	for value, want := range map[string]string{"@" + empty: "--data-json is empty", "": "--data-json is empty", " ": "--data-json is empty", "@" + latin: "--data-json is not UTF-8"} {
-		if _, err := app.ReadJSON("data-json", value); err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("%q: %v", value, err)
-		}
-	}
-	files, err := renderSDL(t, portSDL, allExtensions, edit(func(g *cligen.Graph) { g.Op("sink").Arg("key").Annotate(secret.Stdin()) }))
-	if err != nil || !strings.Contains(string(files["mutation_sink_gen.go"]), `"(read from stdin`) {
-		t.Errorf("%v %s", err, files["mutation_sink_gen.go"])
-	}
-	ran := false
-	(&commands.App{Stdout: &strings.Builder{}, Stderr: &strings.Builder{}}).Run(&cobra.Command{Use: "x", Args: cobra.NoArgs, RunE: func(*cobra.Command, []string) error { ran = true; return nil }}, nil)
-	if !ran {
-		t.Error("Run(root, nil) read the arguments of the test")
-	}
-	code, _, errOut := program(func(cmd *cobra.Command) { cmd.Args = cobra.NoArgs; cmd.Flags().Bool("force", false, "") }, func(*commands.App, *cobra.Command) error { return nil }, "g", "a", "--force", "false")
-	if code != 2 || !strings.Contains(errOut, "=false") {
-		t.Errorf("exit %d %s", code, errOut)
 	}
 }
 
@@ -556,50 +211,6 @@ func TestSpaceBesideNumber(t *testing.T) {
 	}
 }
 
-// TestSentWithoutAnswer: a request that left is never called one that did not
-// reach the server: a mutation may have been carried out.
-func TestSentWithoutAnswer(t *testing.T) {
-	var got atomic.Int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = io.Copy(io.Discard, r.Body)
-		got.Add(1)
-		if r.URL.Path == "/slow" {
-			time.Sleep(300 * time.Millisecond)
-		}
-		c, _, _ := w.(http.Hijacker).Hijack()
-		_ = c.Close()
-	}))
-	defer srv.Close()
-	for _, c := range []struct {
-		url  string
-		sent bool
-	}{{srv.URL + "/close", true}, {srv.URL + "/slow", true}, {"http://127.0.0.1:1", false}, {"http://nowhere.invalid", false}} {
-		got.Store(0)
-		app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) {
-			return graphqlclient.NewClient(c.url, graphqlclient.WithHTTPClient(&http.Client{Timeout: 100 * time.Millisecond})), nil
-		}}
-		_, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ a }", Answer: "a"})
-		var e *commands.Error
-		if !errors.As(err, &e) || e.Code != commands.CodeUnavailable || (got.Load() > 0) != c.sent || strings.Contains(e.Message, "was not reached") == c.sent || strings.Contains(e.Message, "may have been carried out") != c.sent {
-			t.Errorf("%s: %d sent, %v", c.url, got.Load(), err)
-		}
-	}
-}
-
-// TestNoGoTypes: an error about an answer says nothing of Go's own types.
-func TestNoGoTypes(t *testing.T) {
-	for _, body := range []string{`[]`, `7`, `{"data":[]}`, `{"data":7}`, `{"errors":["x"]}`, `{"errors":{}}`, `{"data":{"a":"text"}}`} {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, body) }))
-		app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(srv.URL), nil }}
-		var out struct{ A struct{ B int } }
-		err := app.Query(&cobra.Command{}, "{ a }", nil, &out)
-		srv.Close()
-		if err == nil || strings.Contains(err.Error(), "Go ") || strings.Contains(err.Error(), "json") || strings.Contains(err.Error(), "interface") {
-			t.Errorf("%s: %v", body, err)
-		}
-	}
-}
-
 // TestShortFlagTwice: a short flag of the root's and one of a command's end
 // the program when it starts, and both are named.
 func TestShortFlagTwice(t *testing.T) {
@@ -618,13 +229,6 @@ func TestShortFlagTwice(t *testing.T) {
 	}
 }
 
-// TestJSONCharacter: characters count from 1.
-func TestJSONCharacter(t *testing.T) {
-	if _, err := (&commands.App{}).ReadJSON("in-json", "-"); err == nil || !strings.Contains(err.Error(), "character 1 of 1") {
-		t.Error(err)
-	}
-}
-
 // TestAskedUnseen: a question and a hidden prompt are written to stderr; when
 // that goes to a file nobody sees them, so nobody is asked.
 func TestAskedUnseen(t *testing.T) {
@@ -635,8 +239,8 @@ func TestAskedUnseen(t *testing.T) {
 	if err := confirmrun.Ask(app, &cobra.Command{Use: "x"}, "Sink it?", nil); !errors.As(err, &e) || e.Code != confirmrun.CodeRequired {
 		t.Error(err)
 	}
-	for _, given := range []bool{true, false} {
-		if _, err := secretrun.Read(app, "key", given); !errors.As(err, &e) || e.Code != commands.CodeUsage || !strings.Contains(e.Message, "stderr") || !strings.Contains(e.Message, "pipe") {
+	{
+		if _, err := secretrun.Read(app, "key"); !errors.As(err, &e) || e.Code != commands.CodeUsage || !strings.Contains(e.Message, "stderr") || !strings.Contains(e.Message, "pipe") {
 			t.Error(err)
 		}
 	}
@@ -666,142 +270,11 @@ func TestQuestionValues(t *testing.T) {
 func TestTableWidth(t *testing.T) {
 	var out strings.Builder
 	rows := `[{"a":"한글","b":"1"},{"a":"abcd","b":"2"},{"a":"e\u0301e\u0301","b":"3"},{"a":"\ud83d\udc68\u200d\ud83d\udcbb","b":"4"},{"a":null,"b":"5"}]`
-	if err := tablerun.Print(&commands.App{Stdout: &out}, "table", &commands.Response{Data: []byte(rows)}, "", "A=a", "B=b"); err != nil {
+	if err := tablerun.Table(&commands.App{Stdout: &out}, []byte(rows), "A=a", "B=b"); err != nil {
 		t.Fatal(err)
 	}
 	if want := "A     B\n한글  1\nabcd  2\néé    3\n👨‍💻    4\n      5\n"; out.String() != want {
 		t.Errorf("%s\nwant\n%s", out.String(), want)
-	}
-}
-
-// TestHalfAnswer: what the error says of the request is true wherever the
-// connection ends, and it names the host.
-func TestHalfAnswer(t *testing.T) {
-	for _, c := range []struct {
-		name, answer string
-		read         int // bytes, before the answer
-		slow         bool
-		says         string
-	}{
-		{"cut", "HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\n{\"da", 1 << 20, false, "may have been carried out"},
-		{"cut 502", "HTTP/1.1 502 Bad\r\nContent-Length: 500\r\n\r\n<ht", 1 << 20, false, "may have been carried out"},
-		{"chunk", "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\n{\"d", 1 << 20, false, "may have been carried out"},
-		{"slow body", "HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\n{\"da", 1 << 20, true, "may have been carried out"},
-		{"slow", "", 1 << 20, true, "may have been carried out"},
-		{"no HTTP", "SSH-2.0 this is no web server\r\n", 1 << 20, false, "not HTTP, or was cut off"},
-		{"cut in a header", "HTTP/1.1 200 OK\r\nContent-Le", 1 << 20, false, "or was cut off"},
-		{"part of the request", "", 4096, false, "before it had the whole request"},
-	} {
-		l, err := net.Listen("tcp", "127.0.0.1:0")
-		if err != nil {
-			t.Fatal(err)
-		}
-		go func() {
-			conn, err := l.Accept()
-			if err != nil {
-				return
-			}
-			defer func() { _ = conn.Close() }()
-			b := make([]byte, 4096)
-			for n := 0; n < c.read; {
-				_ = conn.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
-				m, err := conn.Read(b)
-				if n += m; err != nil {
-					break
-				}
-			}
-			_, _ = io.WriteString(conn, c.answer)
-			if c.slow {
-				time.Sleep(500 * time.Millisecond)
-			}
-		}()
-		note := "x"
-		if c.read == 4096 {
-			note = strings.Repeat("x", 20<<20)
-		}
-		app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) {
-			return graphqlclient.NewClient("http://"+l.Addr().String(), graphqlclient.WithHTTPClient(&http.Client{Timeout: 400 * time.Millisecond})), nil
-		}}
-		_, err = app.Send(&cobra.Command{}, commands.Request{Document: "{ a }", Answer: "a", Variables: map[string]any{"note": note}})
-		_ = l.Close()
-		var e *commands.Error
-		if !errors.As(err, &e) || e.Code != commands.CodeUnavailable || !strings.Contains(e.Message, c.says) || !strings.Contains(e.Message, l.Addr().String()) || strings.Contains(e.Message, "not reached") {
-			t.Errorf("%s: %v", c.name, err)
-		}
-		for _, word := range []string{"context", "Client.", "net/http", "EOF", "tcp", "transport", "MIME"} {
-			if err != nil && strings.Contains(err.Error(), word) {
-				t.Errorf("%s: %q in %v", c.name, word, err)
-			}
-		}
-		if c.slow && !strings.Contains(err.Error(), "timeout") {
-			t.Errorf("%s: %v", c.name, err)
-		}
-	}
-}
-
-// TestJSONPlace: the place of a fault counts characters as a person does, and
-// in a text of several lines it names the line.
-func TestJSONPlace(t *testing.T) {
-	for text, want := range map[string]string{
-		`{"a":"o",x}`: "character 10 of 11", `{"ä":"ö",x}`: "character 10 of 11", `{"é":"😀",x}`: "character 10 of 11", `{"a":ö}`: "character 6 of 7",
-		"\ufeff[1,]": "character 4 of 4", "{\n  \"ä\": 1,\n  x\n}\n": "line 3, character 3", "{\r\n  x\r\n}": "line 2, character 3", "[1,\n": "line 2, character 1", "[x]\n": "character 2 of 4",
-	} {
-		file := filepath.Join(t.TempDir(), "a.json")
-		if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		for _, value := range []string{text, "@" + file} {
-			if _, err := (&commands.App{}).ReadJSON("in-json", value); err == nil || !strings.HasSuffix(err.Error(), want) {
-				t.Errorf("%q: %v, want %s", text, err, want)
-			}
-		}
-	}
-}
-
-// TestListErrors: what is wrong with a list is what the error says, for every
-// kind of list; a space beside an enum is no fault.
-func TestListErrors(t *testing.T) {
-	for given, want := range map[string]string{"LOW, HIGH": "[LOW HIGH]", " low ,HIGH ": "[LOW HIGH]"} {
-		one, _ := commands.Enums("n", strings.Split(given, ","), "LOW", "HIGH")
-		if fmt.Sprint(one) != want {
-			t.Errorf("%q: %v", given, one)
-		}
-	}
-	if one, err := commands.Enum("n", " radio\t", "RADIO", "TV"); one != "RADIO" {
-		t.Error(err)
-	}
-	lists := map[string]func(c *cobra.Command){
-		"texts": func(c *cobra.Command) { commands.Values[string](c.Flags(), "n", "") }, "whole": func(c *cobra.Command) { commands.Values[int](c.Flags(), "n", "") },
-		"numbers": func(c *cobra.Command) { commands.Values[float64](c.Flags(), "n", "") }, "yes": func(c *cobra.Command) { commands.Values[bool](c.Flags(), "n", "") },
-	}
-	for kind, add := range lists {
-		for value, c := range map[string]struct{ says, not string }{
-			"1,\n2": {"several lines", "quote"}, "1\n2": {"several lines", "quote"}, "1,\n2,3\n4": {"several lines", "quote"}, "\"a\"b,c": {"quote", "lines"},
-			"\"a\r\nb\"": {"carriage return", "value ends in"}, "a\r": {"carriage return", "quote"}, "": {"list of texts", "for an empty text"},
-		} {
-			code, _, errOut := program(add, func(*commands.App, *cobra.Command) error { return nil }, "g", "a", "--n="+value)
-			if code != 2 || !strings.Contains(errOut, c.says) || strings.Contains(errOut, c.not) {
-				t.Errorf("%s %q: exit %d %s", kind, value, code, errOut)
-			}
-		}
-	}
-}
-
-// TestNoGoWords: a person who knows no Go reads the help and the errors.
-func TestNoGoWords(t *testing.T) {
-	add := func(c *cobra.Command) {
-		commands.Values[float64](c.Flags(), "floats", "")
-		commands.Values[int](c.Flags(), "ints", "")
-		commands.Value[int32](c.Flags(), "small", "")
-		commands.Value[int](c.Flags(), "whole", "")
-	}
-	if _, out, _ := program(add, nil, "g", "a", "--help"); strings.Contains(out, "64") || strings.Contains(out, "Slice") {
-		t.Error(out)
-	}
-	for flag, want := range map[string]string{"--small=3000000000": "-2147483648 to 2147483647", "--whole=1.5": "-9223372036854775808 to 9223372036854775807", "--ints=x": "whole number"} {
-		if code, _, errOut := program(add, nil, "g", "a", flag); code != 2 || !strings.Contains(errOut, want) || strings.Contains(errOut, "int can") || strings.Contains(errOut, "int32 can") {
-			t.Errorf("%s: exit %d %s", flag, code, errOut)
-		}
 	}
 }
 
@@ -829,34 +302,8 @@ func TestNotUTF8First(t *testing.T) {
 		}
 	}
 	in := strings.NewReader("p\xe4ss")
-	if _, err := secretrun.Read(&commands.App{Stdin: in, IsTerminal: func(any) bool { return false }}, "pin", true); err == nil || !strings.Contains(err.Error(), "UTF-8") || strings.Contains(err.Error(), "ss ") {
+	if _, err := secretrun.Read(&commands.App{Stdin: in, IsTerminal: func(any) bool { return false }}, "pin"); err == nil || !strings.Contains(err.Error(), "UTF-8") || strings.Contains(err.Error(), "ss ") {
 		t.Error(err)
-	}
-}
-
-// TestUnsignedLimits: the limits in the error are those of the number.
-func TestUnsignedLimits(t *testing.T) {
-	small := func(c *cobra.Command) { commands.Value[uint8](c.Flags(), "n", "") }
-	large := func(c *cobra.Command) { commands.Values[uint64](c.Flags(), "n", "") }
-	for _, c := range []struct {
-		add         func(*cobra.Command)
-		value, says string
-	}{{small, "256", "from 0 to 255"}, {small, "-1", "from 0 to 255"}, {large, "-1", "from 0 to 18446744073709551615"}} {
-		if code, _, errOut := program(c.add, nil, "g", "a", "--n="+c.value); code != 2 || !strings.Contains(errOut, c.says) || strings.Contains(errOut, "-3") {
-			t.Errorf("%s: exit %d %s", c.value, code, errOut)
-		}
-	}
-}
-
-// TestJSONLineEnd: a fault that is the end of a line is in that line.
-func TestJSONLineEnd(t *testing.T) {
-	for text, want := range map[string]string{
-		"{\n \"a\": \"Shop\n \"b\": 1\n}": "line 2, character 12", "{\r\n \"a\": \"Shop\r\n}": "line 2, character 12", "{\n\"a\": tru\n}": "line 2, character 9",
-		"{\n\"é\": -\n}": "line 2, character 7", "[\n1 2\n]": "line 2, character 3", "{\"a\": tru\n}": "character 10 of 11",
-	} {
-		if _, err := (&commands.App{}).ReadJSON("in-json", text); err == nil || !strings.HasSuffix(err.Error(), want) {
-			t.Errorf("%q: %v, want %s", text, err, want)
-		}
 	}
 }
 
@@ -879,7 +326,7 @@ func TestUpgrade(t *testing.T) {
 		return graphqlclient.NewClient("http://"+l.Addr().String(), graphqlclient.WithHTTPClient(&http.Client{Timeout: 200 * time.Millisecond})), nil
 	}}
 	start := time.Now()
-	_, err = app.Send(&cobra.Command{}, commands.Request{Document: "{ a }", Answer: "a"})
+	_, err = app.Send(&cobra.Command{}, commands.Request{Document: "{ a }"})
 	var e *commands.Error
 	if !errors.As(err, &e) || e.Code != "http_101" || time.Since(start) > 2*time.Second {
 		t.Errorf("%v after %s", err, time.Since(start))
@@ -915,7 +362,7 @@ func TestOddErrors(t *testing.T) {
 		body := `{"errors":[` + errs + `]}`
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, body) }))
 		app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(srv.URL), nil }}
-		_, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ a }", Answer: "a"})
+		_, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ a }"})
 		srv.Close()
 		var e *commands.Error
 		if !errors.As(err, &e) || e.Code != code || string(e.Body) != body {
@@ -924,11 +371,126 @@ func TestOddErrors(t *testing.T) {
 	}
 }
 
-// TestTwoStdin: the advice helps for two secrets too.
-func TestTwoStdin(t *testing.T) {
-	app := &commands.App{Stdin: strings.NewReader("x")}
-	_, _ = secretrun.Read(app, "pin", true)
-	if _, err := secretrun.Read(app, "old", true); err == nil || !strings.Contains(err.Error(), "terminal") {
-		t.Error(err)
+// TestCobraErrors: what cobra refuses is exit 2, in cobra's own words, and
+// nothing runs.
+func TestCobraErrors(t *testing.T) {
+	for line, want := range map[string]string{
+		"nope": `unknown command "nope" for "x"`, "g a nope": `unknown command "nope" for "x g a"`, "g a --nope": "unknown flag: --nope", "g a --n": "flag needs an argument: --n",
+		"g a --n=x": `invalid argument "x" for "--n" flag: write a whole number`,
+	} {
+		code, out, errOut := program(func(c *cobra.Command) { c.Args = cobra.NoArgs; commands.Value[int](c.Flags(), "n", "") }, func(*commands.App, *cobra.Command) error { t.Error("it ran"); return nil }, strings.Fields(line)...)
+		var e commands.Error
+		if err := json.Unmarshal([]byte(errOut), &e); err != nil || code != 2 || out != "" || e.Code != commands.CodeUsage || !strings.HasPrefix(e.Message, want) {
+			t.Errorf("%s: exit %d %s", line, code, errOut)
+		}
+	}
+	if code, out, _ := program(nothing, nil, "g"); code != 0 || !strings.Contains(out, "Available Commands") {
+		t.Errorf("a group alone: exit %d %s", code, out)
+	}
+	ran := false
+	(&commands.App{Stdout: io.Discard, Stderr: io.Discard}).Run(&cobra.Command{Use: "x", Args: cobra.NoArgs, RunE: func(*cobra.Command, []string) error { ran = true; return nil }}, nil)
+	if !ran {
+		t.Error("Run(root, nil) read the arguments of the test")
+	}
+	// An error of the project's own before a command starts keeps its code.
+	root := &cobra.Command{Use: "x", PersistentPreRunE: func(*cobra.Command, []string) error { return commands.Exit(4, "own", "m") }, RunE: func(*cobra.Command, []string) error { return nil }}
+	if code := (&commands.App{Stderr: io.Discard}).Run(root, nil); code != 4 {
+		t.Errorf("PersistentPreRunE: exit %d", code)
+	}
+}
+
+// TestLists: every value of a list arrives as it was typed, or the list is
+// refused.
+func TestLists(t *testing.T) {
+	for given, want := range map[string]string{
+		"a,b": `["a","b"]`, "": `[]`, ",": `["",""]`, "a,,b": `["a","","b"]`, "a,": `["a",""]`, `""`: `[""]`, `"",""`: `["",""]`, "a, b ": `["a"," b "]`,
+		`"a,b",c`: `["a,b","c"]`, `"say ""hi""",c`: `["say \"hi\"","c"]`, `a"b,c`: `["a\"b","c"]`, `""""`: `["\""]`,
+		"a\nb,c": `["a\nb","c"]`, "\"a\r\nb\",c\r": `["a\r\nb","c\r"]`, "a\n": `["a\n"]`,
+		`"a`: "", `"a"b`: "", `"a" ,b`: "", `a,"b`: "",
+	} {
+		var v *[]string
+		code, _, errOut := program(func(c *cobra.Command) { v = commands.Values[string](c.Flags(), "n", "") }, func(*commands.App, *cobra.Command) error { return nil }, "g", "a", "--n="+given)
+		if got, _ := commands.JSON(*v); want != "" && (code != 0 || string(got) != want) || want == "" && (code != 2 || !strings.Contains(errOut, "quote")) {
+			t.Errorf("%q: exit %d %s %s", given, code, got, errOut)
+		}
+	}
+	var v *[]int
+	if code, _, _ := program(func(c *cobra.Command) { v = commands.Values[int](c.Flags(), "n", "") }, func(*commands.App, *cobra.Command) error { return nil }, "g", "a", "--n=1,2", "--n", "3"); code != 0 || fmt.Sprint(*v) != "[1 2 3]" {
+		t.Errorf("given twice: exit %d %v", code, *v)
+	}
+}
+
+// TestJSONFlags: JSON is sent as it was typed, and what is none is refused.
+func TestJSONFlags(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "in.json")
+	if err := os.WriteFile(file, []byte("{\"a\": 1.50}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	app := &commands.App{Stdin: strings.NewReader("[1]")}
+	for value, want := range map[string]string{`{"a":1e400}`: `{"a":1e400}`, "null": "null", "@" + file: "{\"a\": 1.50}\n", "@/dev/stdin": "[1]"} {
+		if got, err := app.ReadJSON("in-json", value); err != nil || string(got) != want {
+			t.Errorf("%q: %q %v", value, got, err)
+		}
+	}
+	for _, value := range []string{"", " ", `{"a":`, "{a}", "[1] [2]", "@", "@/no/file", "@/dev/stdin"} { // read above
+		if _, err := app.ReadJSON("in-json", value); err == nil || !strings.HasPrefix(err.Error(), "--in-json") {
+			t.Errorf("%q: %v", value, err)
+		}
+	}
+}
+
+// TestNoAnswer: what the network says, with the host and nothing else of the
+// address, which may hold a password or a token.
+func TestNoAnswer(t *testing.T) {
+	stop := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/slow" {
+			_, _ = io.Copy(io.Discard, r.Body)
+			<-stop
+		}
+		c, _, _ := w.(http.Hijacker).Hijack()
+		_ = c.Close()
+	}))
+	defer srv.Close()
+	defer close(stop)
+	host := strings.TrimPrefix(srv.URL, "http://")
+	for address, want := range map[string]string{
+		srv.URL + "/slow?token=SECRET": host + ": ", srv.URL + "/SECRET": host + ": ", "http://ann:SECRET@127.0.0.1:1/SECRET?a=SECRET#SECRET": "127.0.0.1:1: ", "http://nowhere.invalid": "nowhere.invalid: ",
+		"": "unsupported protocol scheme", "ftp://SECRET@h/SECRET": "h: unsupported protocol scheme", "http://ann:SECRET/x@h": "the server's address is no URL", "http://h\x7f/SECRET": "the server's address is no URL",
+	} {
+		app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) {
+			return graphqlclient.NewClient(address, graphqlclient.WithHTTPClient(&http.Client{Timeout: 200 * time.Millisecond})), nil
+		}}
+		_, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ a }"})
+		var e *commands.Error
+		if !errors.As(err, &e) || e.Code != commands.CodeUnavailable || !strings.HasPrefix(e.Message, want) || strings.Contains(e.Message, "SECRET") {
+			t.Errorf("%q: %v", address, err)
+		}
+	}
+	app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(srv.URL), nil }}
+	var e *commands.Error
+	if _, err := app.Send(&cobra.Command{}, commands.Request{Variables: map[string]any{"f": func() {}}}); err == nil || errors.As(err, &e) {
+		t.Errorf("variables that are no JSON: %v", err)
+	}
+}
+
+// TestFirstPage: --all sets the page, and only that, of what was given.
+func TestFirstPage(t *testing.T) {
+	for _, c := range []struct {
+		given   any
+		leftOut string
+		want    string
+	}{
+		{nil, "", `{"limit":9,"offset":0}`}, {nil, `{"owner":"me","limit":1}`, `{"limit":9,"offset":0,"owner":"me"}`}, {json.RawMessage(`{"n":1.50}`), `{"owner":"me"}`, `{"limit":9,"n":1.50,"offset":0}`},
+		{json.RawMessage(`null`), "", `{"limit":9,"offset":0}`}, {json.RawMessage(`[1]`), "", ""}, {"text", "", ""}, {json.RawMessage(`{"limit":3}`), "", ""},
+	} {
+		r := commands.Request{Variables: map[string]any{}}
+		if c.given != nil {
+			r.Variables["list"] = c.given
+		}
+		err := pagingrun.First(r, "list", "list-json", c.leftOut, 9)
+		if got, _ := commands.JSON(r.Variables["list"]); (err != nil) != (c.want == "") || err == nil && string(got) != c.want {
+			t.Errorf("%v: %s %v", c.given, got, err)
+		}
 	}
 }

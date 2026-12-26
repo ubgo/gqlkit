@@ -66,7 +66,7 @@ func TestHiddenPrompt(t *testing.T) {
 			}
 			got := make(chan result, 1)
 			go func() {
-				text, err := Read(&commands.App{Stdin: tty, Stderr: io.Discard, IsTerminal: func(any) bool { return true }}, "key", true)
+				text, err := Read(&commands.App{Stdin: tty, Stderr: io.Discard, IsTerminal: func(any) bool { return true }}, "key")
 				got <- result{text, err}
 			}()
 			time.Sleep(100 * time.Millisecond) // the prompt is up
@@ -99,7 +99,7 @@ func TestTypedOnAfterKey(t *testing.T) {
 	master, tty := pty(t)
 	got := make(chan error, 1)
 	go func() {
-		_, err := Read(&commands.App{Stdin: tty, Stderr: io.Discard, IsTerminal: func(any) bool { return true }}, "key", true)
+		_, err := Read(&commands.App{Stdin: tty, Stderr: io.Discard, IsTerminal: func(any) bool { return true }}, "key")
 		got <- err
 	}()
 	time.Sleep(100 * time.Millisecond)

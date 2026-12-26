@@ -1,8 +1,9 @@
 # Extensions
 
-Five extensions come with gqlkit. Each is a package of its own, [made of what every project has](customise.md#write-an-extension); a program that does not add one has none of its code. Each has a runnable example beside it.
+Six extensions come with gqlkit. Each is a package of its own, [made of what every project has](customise.md#write-an-extension); a program that does not add one has none of its code. Each has a runnable example beside it.
 
 - [confirm](#confirm): ask before a command runs
+- [dryrun](#dryrun): `--dry-run`
 - [secret](#secret): take a value from stdin or a hidden prompt
 - [table](#table): `-o table`
 - [fill](#fill): an argument filled by your Go function
@@ -27,7 +28,7 @@ err := cligen.Generate(config,
 )
 ```
 
-Used as described here, they are tested. With templates of your own beside them, [you test the result](customise.md#who-answers-for-what). An argument whose flag has the name of an extension's (`yes`, `output`, `json`, `all`) makes the program panic when it starts: give it another `Flag` in a hook. The same goes for a persistent flag of the root with such a name, or with the letter `-y` (confirm) or `-o` (table).
+Used as described here, they are tested. With templates of your own beside them, [you test the result](customise.md#who-answers-for-what). An argument whose flag has the name of an extension's (`yes`, `dry-run`, `output`, `json`, `all`) makes the program panic when it starts: give it another `Flag` in a hook. The same goes for a persistent flag of the root with such a name, or with the letter `-y` (confirm) or `-o` (table).
 
 ## confirm
 
@@ -45,9 +46,30 @@ $ acme projects delete --id p1 < /dev/null
 {"code":"confirmation_required","message":"acme projects delete asks before it runs, and there is no terminal to ask on: pass -y","exit":2}
 ```
 
-`{id}` is the value of that argument, `(not given)` without one. A list and JSON are shown as the JSON that is sent (`["a","b"]`), an empty text as `""`. The question is written to stderr: where stdin or stderr is no terminal, nobody can be asked. `-y` answers yes. `--dry-run` does not ask. It is asked last before the request is sent, when wrong use has been refused. `App.ExitCodes` may give `confirmation_required` another exit code; `declined` is always 1.
+`{id}` is the value of that argument, `(not given)` without one. A list and JSON are shown as the JSON that is sent (`["a","b"]`), an empty text as `""`. The question is written to stderr: where stdin or stderr is no terminal, nobody can be asked. `-y` answers yes. It is asked last before the request is sent, when wrong use has been refused; `--dry-run` of [dryrun](#dryrun) does not ask. `App.ExitCodes` may give `confirmation_required` another exit code; `declined` is always 1.
 
 `confirm.Ask("Overwrite {id}?").If("*argForce")` asks only when a Go expression is true. It is code of the generated command: `argForce` is the pointer to the value of `--force`.
+
+## dryrun
+
+[Example](../../gqlkit-commands/contrib/dryrun/example)
+
+```go
+cligen.Extensions(dryrun.Extension()) // every command, no annotation
+```
+
+```console
+$ acme projects get --id p1 --dry-run
+{"document":"query Project($id: ID!) {\n  project(id: $id) {\n    id name\n  }\n}","variables":{"id":"p1"}}
+```
+
+`--dry-run` prints the request and does not send it. Your own blocks after it do not run. What makes the request complete does: a method of [fill](#fill) that asks the server asks it. A command written by hand has the same with `dryrunrun.Flag(cmd.Flags())`, and before it sends:
+
+```go
+if dryrunrun.On(cmd) {
+	return dryrunrun.Print(app, request)
+}
+```
 
 ## secret
 
@@ -57,7 +79,7 @@ $ acme projects delete --id p1 < /dev/null
 g.Op("setVariable").Arg("value").Annotate(secret.Stdin())
 ```
 
-`secret.Stdin` replaces the flag `--value` with `--value-stdin`, so a value is never on the command line. The command reads all of stdin (without the last line end), or asks with a hidden prompt when stdin is a terminal (stderr has to be one too, since the prompt is written there). A required secret is asked for on a terminal without the flag too. Any other control key than those that edit the line, Tab too, is refused when the line ends (Ctrl-U starts it again), since it would become part of the secret unseen, and so is a paste of several lines: give those on stdin. What is left of a refused paste is thrown away, so it does not end in the shell. (On Windows neither is done: a paste of several lines is taken up to its first line end, and the rest goes to the next question or the shell.) Ctrl-C cancels (code `interrupted`, exit 130 or what `App.ExitCodes` gives it), Ctrl-D sends what was typed, and the terminal shows again what is typed after it. `--dry-run` and the question of [confirm](#confirm) show it as `****`. Only a text argument can be one.
+`secret.Stdin` replaces the flag `--value` with `--value-stdin`, so a value is never on the command line. The command reads all of stdin (without the last line end), or asks with a hidden prompt when stdin is a terminal (stderr has to be one too, since the prompt is written there). A required secret is asked for on a terminal without the flag too; in a pipe it takes the flag. Any other control key than those that edit the line, Tab too, is refused when the line ends (Ctrl-U starts it again), since it would become part of the secret unseen, and so is a paste of several lines: give those on stdin. What is left of a refused paste is thrown away, so it does not end in the shell. (On Windows neither is done: a paste of several lines is taken up to its first line end, and the rest goes to the next question or the shell.) Ctrl-C cancels (code `interrupted`, exit 130 or what `App.ExitCodes` gives it), Ctrl-D sends what was typed, and the terminal shows again what is typed after it. `--dry-run` of [dryrun](#dryrun) and the question of [confirm](#confirm) show it as `****`. Only a text argument can be one.
 
 An empty secret is refused, so a failed program before the pipe does not replace a value with nothing. Stdin holds one value a run: two secrets of one command can both be typed on a terminal, but not both be piped.
 
@@ -84,7 +106,7 @@ ID  NAME  OWNER  ENVIRONMENTS
 p1  Shop  Ann    dev,prod
 ```
 
-The default stays JSON: the server's whole answer, as without the extension. An error is printed as the server sent it, with `-o table` too. A column is a path in the row, with its own title as `TITLE=path`. A path through a list joins the values with commas. Columns line up for wide letters and combining accents too. An answer that is one object is one row. A column has to be in the query: one that is not stays empty.
+The default stays JSON: the server's whole answer, as without the extension. An error is printed as the server sent it, with `-o table` too. A column is a path in the row, with its own title as `TITLE=path`. A path through a list joins the values with commas. Columns line up for wide letters and combining accents too. An answer that is one object is one row. A column has to be in the query: one that is not stays empty. A command written by hand prints a table of a JSON list with `tablerun.Table(app, rows, "ID=id")`.
 
 The root command gets `--json`, which every command inherits, those written by hand too. It is the same as `-o json`, and beside `-o table` it is refused. It is for a program that makes the table its default. Two generated packages on one root share it; a root with a `--json` of its own panics when the program starts.
 
@@ -123,7 +145,7 @@ type Fill interface {
 cmdlist.AddTo(root, app, values{app})
 ```
 
-A method reads your own flags (`cmd.Flags().GetString("project")` for a persistent flag of the root), the environment, a file, or the server with `app.Query`. It runs on every run of the command, `--dry-run` included; when it asks the server, check `commands.DryRun(cmd)` first if a dry run should send nothing at all.
+A method reads your own flags (`cmd.Flags().GetString("project")` for a persistent flag of the root), the environment, a file, or the server with [`app.Send`](runtime.md#commands-written-by-hand). It runs on every run of the command, `--dry-run` included; when it asks the server, check `dryrunrun.On(cmd)` first if a dry run should send nothing at all.
 
 ## paging
 

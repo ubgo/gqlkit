@@ -20,14 +20,15 @@ func (c *cli) pingQuery() *cobra.Command {
 		Short: "Run the query ping",
 	}
 	flags := cmd.Flags()
-	commands.DryRunFlag(flags)
+	_ = flags // a command may have none
+
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		request := commands.Request{Document: PingQuery, Answer: "ping", Variables: map[string]any{}}
-		response, err := c.app.Send(cmd, request)
+		request := commands.Request{Document: PingQuery, Variables: map[string]any{}}
+		body, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return c.app.PrintBody(response.Body)
+		return c.app.PrintBody(body)
 	}
 	return cmd
 }

@@ -23,11 +23,11 @@ func (c *cli) projectsQuery() *cobra.Command {
 		Short: "The projects, a page at a time.",
 	}
 	flags := cmd.Flags()
+	_ = flags // a command may have none
 	argList := commands.Value[string](flags, "list-json", "Which page, and what to search (JSON, or @file)")
-	commands.DryRunFlag(flags)
 	all := flags.Bool("all", false, "read every page and print the answer of each")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		request := commands.Request{Document: ProjectsQuery, Answer: "projects", Variables: map[string]any{}}
+		request := commands.Request{Document: ProjectsQuery, Variables: map[string]any{}}
 		if flags.Changed("list-json") {
 			value, err := c.app.ReadJSON("list-json", *argList)
 			if err != nil {
@@ -35,14 +35,16 @@ func (c *cli) projectsQuery() *cobra.Command {
 			}
 			request.Variables["list"] = value
 		}
-		if err := pagingrun.Check(request, *all, "list", "list-json", false); err != nil {
-			return err
+		if *all {
+			if err := pagingrun.First(request, "list", "list-json", "", 2); err != nil {
+				return err
+			}
 		}
-		response, err := pagingrun.Send(c.app, cmd, request, *all, "list", "", 2)
+		body, err := pagingrun.Send(c.app, cmd, request, *all, "projects", "list")
 		if err != nil {
 			return err
 		}
-		return c.app.PrintBody(response.Body)
+		return c.app.PrintBody(body)
 	}
 	return cmd
 }

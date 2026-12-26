@@ -2,6 +2,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 
 	"github.com/spf13/cobra"
@@ -19,15 +20,17 @@ func main() {
 // values are the arguments that need no flag.
 type values struct{ app *commands.App }
 
-// WorkspaceID asks the server which workspace the key is for. A dry run asks
-// nothing.
+// WorkspaceID asks the server which workspace the key is for.
 func (v values) WorkspaceID(cmd *cobra.Command) (string, error) {
-	if commands.DryRun(cmd) {
-		return "(asked of the server)", nil
+	body, err := v.app.Send(cmd, commands.Request{Document: "query { me { workspaceId } }"})
+	if err != nil {
+		return "", err
 	}
-	var me struct{ Me struct{ WorkspaceID string } }
-	err := v.app.Query(cmd, "query { me { workspaceId } }", nil, &me)
-	return me.Me.WorkspaceID, err
+	var answer struct {
+		Data struct{ Me struct{ WorkspaceID string } }
+	}
+	err = json.Unmarshal(body, &answer)
+	return answer.Data.Me.WorkspaceID, err
 }
 
 // Project is the root command's --project, else ACME_PROJECT.

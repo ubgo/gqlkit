@@ -19,6 +19,7 @@ func (c *cli) {{ camel .GoName }}() *{{ $cobra }}.Command {
 		{{- end }}
 	}
 	flags := cmd.Flags()
+	_ = flags // a command may have none
 	{{ render "command/flags" . }}
 	{{- range matchTemplate "command/flags/additional/*" }}{{ with xtemplate . $ }}
 	{{ . }}
@@ -39,43 +40,38 @@ func (c *cli) {{ camel .GoName }}() *{{ $cobra }}.Command {
 		Args: {{ import "github.com/spf13/cobra" }}.NoArgs,
 {{ end }}
 
-{{/* Every flag: one per argument, then --dry-run. */}}
+{{/* Every flag: one per argument. */}}
 {{ define "command/flags" }}
 	{{- range .Args }}{{ with render "arg/flag" . }}
 	{{ . }}
 	{{- end }}{{ end }}
-	{{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.DryRunFlag(flags)
 {{ end }}
 
-{{/* What the command does. The additional points, in order: check refuses
-wrong use before anything is read; before has the whole request; ask asks the
-question; answer sees the response before it is printed. */}}
+{{/* What the command does. The additional points: start comes before a flag is
+read; before has the whole request; after has the body of the answer. */}}
 {{ define "command/run" }}
-	{{- range matchTemplate "command/check/additional/*" }}{{ with xtemplate . $ }}
+	{{- range matchTemplate "command/start/additional/*" }}{{ with xtemplate . $ }}
 	{{ . }}
 	{{- end }}{{ end }}
-	request := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Request{Document: {{ .GoName }}, Answer: {{ go .Name }}, Variables: map[string]any{}}
+	request := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Request{Document: {{ .GoName }}, Variables: map[string]any{}}
 	{{- range .Args }}{{ with render "arg/value" . }}
 	{{ . }}
 	{{- end }}{{ end }}
 	{{- range matchTemplate "command/before/additional/*" }}{{ with xtemplate . $ }}
 	{{ . }}
 	{{- end }}{{ end }}
-	{{- range matchTemplate "command/ask/additional/*" }}{{ with xtemplate . $ }}
-	{{ . }}
-	{{- end }}{{ end }}
 	{{ render "command/send" . }}
 	if err != nil {
 		return err
 	}
-	{{- range matchTemplate "command/answer/additional/*" }}{{ with xtemplate . $ }}
+	{{- range matchTemplate "command/after/additional/*" }}{{ with xtemplate . $ }}
 	{{ . }}
 	{{- end }}{{ end }}
 	{{ render "command/print" . }}
 {{ end }}
 
-{{/* Sets response (*commands.Response) and err. */}}
-{{ define "command/send" }}response, err := c.app.Send(cmd, request){{ end }}
+{{/* Sets body, what the server sent, and err. */}}
+{{ define "command/send" }}body, err := c.app.Send(cmd, request){{ end }}
 
-{{/* Prints what the server sent and returns. */}}
-{{ define "command/print" }}return c.app.PrintBody(response.Body){{ end }}
+{{/* Prints body and returns. */}}
+{{ define "command/print" }}return c.app.PrintBody(body){{ end }}

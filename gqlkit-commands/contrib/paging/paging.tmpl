@@ -1,15 +1,12 @@
 {{ define "command/flags/additional/paging" }}{{ with .Annotations.Paged -}}
-	all := flags.Bool("all", false, "read every page and print the answer of each")
-{{- if .Arg.Required }}
-	_ = flags.SetAnnotation({{ go .Arg.Flag }}, {{ import "github.com/spf13/cobra" }}.BashCompOneRequiredFlag, []string{"false"}) // not beside --all
-{{- end }}{{ end }}{{ end }}
+	all := flags.Bool("all", false, "read every page and print the answer of each"){{ end }}{{ end }}
 
-{{ define "command/before/additional/paging" }}{{ with .Annotations.Paged -}}
-	if err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun" }}.Check(request, *all, {{ go .Arg.Name }}, {{ go .Arg.Flag }}, {{ .Arg.Required }}); err != nil {
-		return err
+{{ define "command/before/additional/1_paging" }}{{ with .Annotations.Paged -}}
+	if *all {
+		if err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun" }}.First(request, {{ go .Arg.Name }}, {{ go .Arg.Flag }}, {{ go .Default }}, {{ .Size }}); err != nil {
+			return err
+		}
 	}
 {{- end }}{{ end }}
 
-{{ define "command/send/Paged" }}{{ with .Annotations.Paged -}}
-	response, err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun" }}.Send(c.app, cmd, request, *all, {{ go .Arg.Name }}, {{ go .Default }}, {{ .Size }})
-{{- end }}{{ end }}
+{{ define "command/send/Paged" }}	body, err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun" }}.Send(c.app, cmd, request, *all, {{ go .Name }}, {{ go .Annotations.Paged.Arg.Name }}){{ end }}

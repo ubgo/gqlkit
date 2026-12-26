@@ -13,7 +13,6 @@ import (
 	"syscall"
 	"unicode/utf8"
 
-	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 	"golang.org/x/term"
 )
@@ -25,26 +24,16 @@ const CodeInterrupted = "interrupted"
 // Mask is what a secret is shown as.
 const Mask = "****"
 
-// Secret is sent as its text and shown as the Mask: Go's log/slog and the
-// question of contrib/confirm ask it for its LogValue.
+// Secret is sent as its text and shown as the Mask: what shows a
+// request asks a slog.LogValuer for its LogValue.
 type Secret string
 
 // LogValue is the Mask.
 func (Secret) LogValue() slog.Value { return slog.StringValue(Mask) }
 
-// Variable is a secret as the variable of a request. A dry run prints the
-// variables and sends nothing, so there it is the Mask.
-func Variable(cmd *cobra.Command, secret string) any {
-	if commands.DryRun(cmd) {
-		return Mask
-	}
-	return Secret(secret)
-}
-
 // Read reads the secret of a flag: hidden from the person's terminal, else
-// all of stdin, which needs --<flag>-stdin (given), so that no command waits
-// on a pipe nobody meant. One line end at the end is not part of it.
-func Read(app *commands.App, flag string, given bool) (string, error) {
+// all of stdin. One line end at the end is not part of it.
+func Read(app *commands.App, flag string) (string, error) {
 	if app.Terminal(app.In()) {
 		if !app.Terminal(app.Err()) {
 			return "", commands.Usage("the %s is typed at a prompt on stderr, and that is no terminal: pipe it into --%s-stdin, or leave stderr on the terminal", flag, flag)
@@ -57,14 +46,7 @@ func Read(app *commands.App, flag string, given bool) (string, error) {
 		}
 		return checked(flag, secret, err)
 	}
-	if !given {
-		return "", commands.Usage("give the %s on stdin with --%s-stdin", flag, flag)
-	}
-	b, err := app.ReadStdin(flag + "-stdin")
-	var twice *commands.Error
-	if errors.As(err, &twice) {
-		err = commands.Usage("%s (secrets can be typed on a terminal, one after the other)", twice.Message)
-	}
+	b, err := io.ReadAll(app.In())
 	return checked(flag, strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r"), err)
 }
 
@@ -74,7 +56,7 @@ func checked(flag, secret string, err error) (string, error) {
 	switch {
 	case err != nil:
 	case secret == "":
-		err = commands.Usage("the %s given is empty: nothing was sent", flag)
+		err = commands.Usage("the %s given is empty: nothing was sent (stdin holds one value: two secrets are typed on a terminal, one after the other)", flag)
 	case !utf8.ValidString(secret):
 		err = commands.Usage("the %s given is not UTF-8 text: nothing was sent", flag)
 	}

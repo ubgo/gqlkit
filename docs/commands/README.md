@@ -13,7 +13,7 @@ The library has no settings for what a command does. To change something you cha
 - [Get started](#get-started)
 - [What you get](#what-you-get)
 - [Customise](customise.md): hooks, templates, your own queries, your own extension
-- [Extensions](contrib.md): confirm, secret, table, fill, paging
+- [Extensions](contrib.md): confirm, dryrun, secret, table, fill, paging
 - [Runtime](runtime.md): output, errors, exit codes, and commands written by hand
 
 | Piece | Where |
@@ -107,27 +107,28 @@ type Mutation {
 ```
 
 ```console
-$ acme projects list --kind app --ids p1,p2
+$ acme projects list --kind APP --ids p1,p2
 {"data":{"projects":[{"id":"p1","name":"Shop","kind":"APP"},{"id":"p2","name":"Blog","kind":"APP"}]}}
 $ acme projects create --input-json '{"name":"Docs"}'
 {"data":{"createProject":{"id":"p3","name":"Docs","kind":"APP"}}}
-$ acme projects create --input-json @project.json --dry-run
-{"document":"mutation CreateProject($input: ProjectInput!) {\n  createProject(input: $input) {\n    id name kind\n  }\n}","variables":{"input":{"name":"Docs"}}}
+$ acme projects create
+{"errors":[{"message":"Variable \"$input\" of required type \"ProjectInput!\" was not provided."}]}
+{"code":"error","message":"the server answered with errors","exit":1}
 ```
 
-**Names.** A mutation starts with its verb: `deleteProject` is `projects delete`. A usual verb at its end counts too: `projectCreate` is `projects create`. A query for a list is `projects list`; one for an object is `projects get`. A query for one plain value is a `get` too (`openCount` is `open-counts get`). A mutation of one word (`login`), and a query of one word without arguments that answers no list (`ping`), keep their name. A hook sets any other name. Two commands with one name are an error, and so is an argument called `help` or `dryRun`, whose flag is taken: a hook sets another `Flag`.
+**Names.** A mutation starts with its verb: `deleteProject` is `projects delete`. A usual verb at its end counts too: `projectCreate` is `projects create`. A query for a list is `projects list`; one for an object is `projects get`. A query for one plain value is a `get` too (`openCount` is `open-counts get`). A mutation of one word (`login`), and a query of one word without arguments that answers no list (`ping`), keep their name. A hook sets any other name. Two commands with one name are an error, and so is an argument called `help`, whose flag is taken: a hook sets another `Flag`.
 
-**Flags.** The argument's name in kebab case. A flag you do not give is not sent. Of a flag given twice the last value counts, but for a list, which takes them all; in the help a flag that takes a list is `string,...`. Text has to be UTF-8, since JSON cannot carry anything else: other bytes are refused.
+**Flags.** The argument's name in kebab case. A flag's text is turned into the value its type has in JSON; whether the server takes that value is for the server to say, as with curl. A flag you do not give is not sent. Of a flag given twice the last value counts, but for a list, which takes them all; in the help a flag that takes a list is `string,...`. Text has to be UTF-8, since JSON cannot carry anything else: other bytes are refused.
 
 | GraphQL type | Flag |
 |---|---|
 | `String`, `ID`, `Time`, any scalar gqlkit does not know | text |
-| `Int`, `Float` | a decimal number: `10`; for a `Float` also `-0.5` and `1e3`; `010`, `0x10`, `.5`, `+5` and `NaN` are refused, and so is a number too large, too small or with too many digits to be sent as typed |
+| `Int`, `Float` | a decimal number: `10`; for a `Float` also `-0.5` and `1e3`. Written as JSON writes it: `010`, `0x10`, `.5` and `NaN` are no number, and one that does not fit the type is refused |
 | `Boolean` | `--archived`, or `--archived=false` (with the `=`) |
-| an enum | one of its values, upper or lower case (as the schema writes it, where two differ only in that) |
-| a list of these | `--ids a,b` or `--ids a --ids b`; a value with a comma in it goes in double quotes: `--ids '"a,b",c'`. An empty value (`--ids ''`) is refused: write `--ids '""'` for an empty text. A space beside a number, an enum value or `true` is ignored; one beside a text is part of it. A list flag cannot send an empty list. Values on several lines are refused: write them on one, with commas between them (`--ids "$(paste -sd, ids.txt)"`) |
-| an input object, a list of them, a list of lists, the scalar `JSON` | `--<name>-json`: JSON text, or `@file` (`@/dev/stdin` reads stdin; one flag a run can) |
+| an enum | text, sent as typed; the help lists the values |
+| a list of these | `--ids a,b` or `--ids a --ids b`; a value with a comma in it goes in double quotes: `--ids '"a,b",c'`. `--ids ''` is the empty list, and `--ids '""'` a list of one empty text. All else is part of the value, spaces and line ends too: a file with an id a line goes in as `--ids "$(paste -sd, ids.txt)"` |
+| an input object, a list of them, a list of lists, the scalar `JSON` | `--<name>-json`: JSON text, or `@file` (`@/dev/stdin` reads stdin) |
 
-An argument that is `!` and has no default is required.
+An argument that is `!` and has no default is shown as `(required)` in the help. The command sends the request without it too, and prints what the server says.
 
 **Fields.** A command asks for the plain fields (scalars and enums) of the type it answers. A type that has none is asked for the plain fields of its objects. A union is asked for `__typename`. A field that needs an argument is left out. [Select or a query of your own](customise.md#change-the-graphql) asks for anything else.

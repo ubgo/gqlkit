@@ -26,11 +26,8 @@ const (
 )
 
 // Ask asks question on stderr and returns nil on yes. {name} in the question
-// is values[name]. It does not ask with --dry-run, which sends nothing.
+// is values[name].
 func Ask(app *commands.App, cmd *cobra.Command, question string, values map[string]any) error {
-	if commands.DryRun(cmd) {
-		return nil
-	}
 	if !app.Terminal(app.In()) || !app.Terminal(app.Err()) { // a question in a file is seen by nobody
 		return commands.Exit(cmp.Or(app.ExitCodes[CodeRequired], 2), CodeRequired, cmd.CommandPath()+" asks before it runs, and there is no terminal to ask on: pass -y")
 	}

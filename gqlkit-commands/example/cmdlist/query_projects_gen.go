@@ -25,30 +25,22 @@ func (c *cli) projectsQuery() *cobra.Command {
 Archived ones are left out.`,
 	}
 	flags := cmd.Flags()
+	_ = flags // a command may have none
 	argKind := commands.Value[string](flags, "kind", "Only this 'kind'. (APP|GROUP)")
 	argIds := commands.Values[string](flags, "ids", "Only these ids.")
 	argOrder := commands.Values[string](flags, "order", "(NAME|CREATED)")
 	argLimit := commands.Value[int](flags, "limit", "(left out: 20)")
 	argSince := commands.Value[string](flags, "since", "")
-	commands.DryRunFlag(flags)
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		request := commands.Request{Document: ProjectsQuery, Answer: "projects", Variables: map[string]any{}}
+		request := commands.Request{Document: ProjectsQuery, Variables: map[string]any{}}
 		if flags.Changed("kind") {
-			value, err := commands.Enum("kind", *argKind, "APP", "GROUP")
-			if err != nil {
-				return err
-			}
-			request.Variables["kind"] = value
+			request.Variables["kind"] = *argKind
 		}
 		if flags.Changed("ids") {
 			request.Variables["ids"] = *argIds
 		}
 		if flags.Changed("order") {
-			value, err := commands.Enums("order", *argOrder, "NAME", "CREATED")
-			if err != nil {
-				return err
-			}
-			request.Variables["order"] = value
+			request.Variables["order"] = *argOrder
 		}
 		if flags.Changed("limit") {
 			request.Variables["limit"] = *argLimit
@@ -56,11 +48,11 @@ Archived ones are left out.`,
 		if flags.Changed("since") {
 			request.Variables["since"] = *argSince
 		}
-		response, err := c.app.Send(cmd, request)
+		body, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return c.app.PrintBody(response.Body)
+		return c.app.PrintBody(body)
 	}
 	return cmd
 }

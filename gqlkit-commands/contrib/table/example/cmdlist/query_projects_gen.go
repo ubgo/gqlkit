@@ -23,18 +23,19 @@ func (c *cli) projectsQuery() *cobra.Command {
 		Short: "The projects.",
 	}
 	flags := cmd.Flags()
-	commands.DryRunFlag(flags)
+	_ = flags // a command may have none
+
 	output := tablerun.FlagP(flags, "output", "o")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		if err := tablerun.ReadJSONFlag(cmd, "output"); err != nil {
 			return err
 		}
-		request := commands.Request{Document: ProjectsQuery, Answer: "projects", Variables: map[string]any{}}
-		response, err := c.app.Send(cmd, request)
+		request := commands.Request{Document: ProjectsQuery, Variables: map[string]any{}}
+		body, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return tablerun.Print(c.app, *output, response, "", "ID=id", "NAME=name", "SIZE=size", "OWNER=owner.name", "ENVIRONMENTS=environments.slug")
+		return tablerun.Print(c.app, *output, body, "projects", "", "ID=id", "NAME=name", "SIZE=size", "OWNER=owner.name", "ENVIRONMENTS=environments.slug")
 	}
 	return cmd
 }

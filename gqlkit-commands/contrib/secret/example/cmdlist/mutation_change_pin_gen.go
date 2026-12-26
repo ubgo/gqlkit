@@ -21,30 +21,30 @@ func (c *cli) changePinMutation() *cobra.Command {
 		Short: "Change your pin.",
 	}
 	flags := cmd.Flags()
+	_ = flags // a command may have none
 	argPin := commands.Value[bool](flags, "pin-stdin", "The new pin (read from stdin, or asked for on a terminal)")
 	argOld := commands.Value[bool](flags, "old-stdin", "The pin you have now (read from stdin, or asked for on a terminal)")
-	commands.DryRunFlag(flags)
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		request := commands.Request{Document: ChangePinMutation, Answer: "changePin", Variables: map[string]any{}}
-		{
-			value, err := secretrun.Read(c.app, "pin", *argPin)
+		request := commands.Request{Document: ChangePinMutation, Variables: map[string]any{}}
+		if *argPin || c.app.Terminal(c.app.In()) {
+			value, err := secretrun.Read(c.app, "pin")
 			if err != nil {
 				return err
 			}
-			request.Variables["pin"] = secretrun.Variable(cmd, value)
+			request.Variables["pin"] = secretrun.Secret(value)
 		}
 		if *argOld {
-			value, err := secretrun.Read(c.app, "old", *argOld)
+			value, err := secretrun.Read(c.app, "old")
 			if err != nil {
 				return err
 			}
-			request.Variables["old"] = secretrun.Variable(cmd, value)
+			request.Variables["old"] = secretrun.Secret(value)
 		}
-		response, err := c.app.Send(cmd, request)
+		body, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return c.app.PrintBody(response.Body)
+		return c.app.PrintBody(body)
 	}
 	return cmd
 }

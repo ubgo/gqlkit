@@ -23,11 +23,11 @@ func ask(t *testing.T, handler http.HandlerFunc, terminal bool, exits map[string
 	app := &commands.App{Stdout: &out, Stderr: &errOut, ExitCodes: exits, IsTerminal: func(any) bool { return terminal },
 		Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(srv.URL), nil }}
 	exit := app.Run(&cobra.Command{Use: "x", RunE: func(cmd *cobra.Command, _ []string) error {
-		response, err := app.Send(cmd, commands.Request{Document: "{ a }", Answer: "a"})
+		body, err := app.Send(cmd, commands.Request{Document: "{ a }"})
 		if err != nil {
 			return err
 		}
-		return app.PrintBody(response.Body)
+		return app.PrintBody(body)
 	}}, nil)
 	return exit, out.String(), errOut.String()
 }
@@ -82,6 +82,7 @@ func TestBodyAsSent(t *testing.T) {
 func TestBodyOnTerminal(t *testing.T) {
 	for body, want := range map[string]string{
 		`{"b":1.50,"a":["\u003c<",1e400],"errors":[]}`: "{\n  \"b\": 1.50,\n  \"a\": [\n    \"\\u003c<\",\n    1e400\n  ],\n  \"errors\": []\n}\n",
+		"{\"a\":1}[2]": "{\n  \"a\": 1\n}\n[\n  2\n]\n", "{\"a\":1}x": "{\"a\":1}x",
 		"<html>\n": "<html>\n", `{"a":`: `{"a":`, "": "",
 	} {
 		_, out, _ := ask(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(body)) }, true, nil)
@@ -118,8 +119,8 @@ func TestLookupShowsBody(t *testing.T) {
 	var out strings.Builder
 	app := &commands.App{Stdout: &out, Stderr: &strings.Builder{}, Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(srv.URL), nil }}
 	exit := app.Run(&cobra.Command{Use: "x", RunE: func(cmd *cobra.Command, _ []string) error {
-		var data struct{ A string }
-		return fmt.Errorf("wrapped: %w", app.Query(cmd, "{ a }", nil, &data))
+		_, err := app.Send(cmd, commands.Request{Document: "{ a }"})
+		return fmt.Errorf("wrapped: %w", err)
 	}}, nil)
 	if exit != 1 || out.String() != body {
 		t.Errorf("exit %d %q", exit, out.String())

@@ -1,0 +1,11 @@
+{{ define "command/flags/additional/dryrun" }}
+	{{- import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/dryrun/dryrunrun" }}.Flag(flags)
+{{- end }}
+
+{{/* Behind what completes the request (1_paging), before the question (3_confirm). */}}
+{{ define "command/before/additional/2_dryrun" }}
+{{- $run := import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/dryrun/dryrunrun" -}}
+	if {{ $run }}.On(cmd) {
+		return {{ $run }}.Print(c.app, request)
+	}
+{{- end }}

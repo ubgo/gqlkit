@@ -2,7 +2,7 @@
 	yes := flags.BoolP("yes", "y", false, "answer yes to the question")
 {{- end }}{{ end }}
 
-{{ define "command/ask/additional/confirm" }}{{ with .Annotations.Confirm -}}
+{{ define "command/before/additional/3_confirm" }}{{ with .Annotations.Confirm -}}
 	if !*yes{{ with .Condition }} && ({{ . }}){{ end }} {
 		if err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/confirm/confirmrun" }}.Ask(c.app, cmd, {{ go .Question }}, request.Variables); err != nil {
 			return err

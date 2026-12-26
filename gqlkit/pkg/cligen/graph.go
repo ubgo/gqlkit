@@ -72,7 +72,7 @@ type Arg struct {
 	// Default is what the server takes when the flag is left out, as GraphQL
 	// text; the help shows it.
 	Default string
-	// Required: the command refuses to run without the flag.
+	// Required: the server refuses the request without it; the help says so.
 	Required    bool
 	Annotations Annotations
 	// Op is the operation the argument belongs to.
@@ -175,7 +175,7 @@ func (a *Arg) IsJSON() bool { return a.GoType == GoJSON }
 func (a *Arg) Elem() string { return strings.TrimPrefix(a.GoType, "[]") }
 
 // FlagHelp is Help with what the flag takes: an enum's values, or JSON; and
-// what the server takes without it.
+// whether the server needs it, or what it takes without it.
 func (a *Arg) FlagHelp() string {
 	help := a.Help
 	if a.IsJSON() {
@@ -183,6 +183,9 @@ func (a *Arg) FlagHelp() string {
 	}
 	if len(a.Enum) > 0 {
 		help += " (" + strings.Join(a.Enum, "|") + ")"
+	}
+	if a.Required {
+		help += " (required)"
 	}
 	if a.Default != "" {
 		help += " (left out: " + a.Default + ")"
@@ -323,10 +326,9 @@ func (g *Graph) check() error {
 			errs = append(errs, fmt.Errorf("%s %s and %s %s are both the command %q: set another Command in a hook", other.Kind, other.Name, op.Kind, op.Name, op.Command))
 		}
 		names[op.Command] = op
-		flags := map[string]bool{"help": true, "dry-run": true}
+		flags := map[string]bool{"help": true}
 		for _, a := range op.Args {
-			// One that an extension or a block of the project's fills has no flag.
-			if flags[a.Flag] && len(a.Annotations) == 0 {
+			if flags[a.Flag] {
 				errs = append(errs, fmt.Errorf("%s: the command has a flag --%s already: set another Flag on the argument %s in a hook", op.Name, a.Flag, a.Name))
 			}
 			flags[a.Flag] = true
