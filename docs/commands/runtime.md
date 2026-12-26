@@ -50,8 +50,8 @@ The first line is stdout, the second stderr. A script looks at the exit code bef
 | Exit | When |
 |---|---|
 | 0 | the HTTP status is 2xx and the body has no `errors` |
-| 1 | the status is not 2xx, the body has `errors`, or no whole answer came |
-| 2 | the command was used wrongly: an unknown flag, a value that is no number or no JSON; nothing was sent |
+| 1 | the status is not 2xx, the body has `errors`, no whole answer came, or it could not be written to stdout; an error of your own Go too |
+| 2 | the command was used wrongly: an unknown flag, a value that is no number or no JSON, a file or a stdin that cannot be read; nothing was sent |
 | yours | the error's code is in `App.ExitCodes` |
 
 `code` is one of:

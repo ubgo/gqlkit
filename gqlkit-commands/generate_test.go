@@ -18,6 +18,8 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/table"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/cligen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/templater"
+	"github.com/vektah/gqlparser/v2"
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // What is generated: the defaults, the contribs, and the ways to change them.
@@ -309,6 +311,14 @@ func TestRefused(t *testing.T) {
 			g.Op("drop").Arg("levels").Annotate(fill.With("Levels"))
 		}), allExtensions}, "[]byte"},
 		{"a flag without a name", extraSDL, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("drop").Arg("levels").Flag = "" })}, "set another Flag"},
+		{"a file that is there: root", extraSDL, []cligen.Option{blocks(`{{ define "file/root" }}var N = 1{{ end }}`)}, "file/root"},
+		{"a file that is there: a command", extraSDL, []cligen.Option{blocks(`{{ define "file/query_extra" }}var N = 1{{ end }}`)}, "file/query_extra"},
+		{"a file that is there on a Mac", extraSDL, []cligen.Option{blocks(`{{ define "file/Root" }}var N = 1{{ end }}`)}, "file/Root"},
+		{"two files that are one on a Mac", extraSDL, []cligen.Option{blocks(`{{ define "file/ab" }}var N = 1{{ end }}{{ define "file/AB" }}var M = 1{{ end }}`)}, "file/ab"},
+		{"a file Go does not read: _", extraSDL, []cligen.Option{blocks(`{{ define "file/_x" }}var N = 1{{ end }}`)}, "file/_x"},
+		{"a file Go does not read: .", extraSDL, []cligen.Option{blocks(`{{ define "file/.x" }}var N = 1{{ end }}`)}, "file/.x"},
+		{"paging: a block that does not ask", extraSDL, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("extra").Select("rows { id } page { total }").Annotate(paging.All(5)) }), allExtensions, blocks(`{{ define "query/extra" }}query($l: L) { extra(l: $l) { tookMs } }{{ end }}`)}, "does not ask for"},
+		{"confirm before the hooks", extraSDL, []cligen.Option{allExtensions, asked("Drop {nope}?")}, "{nope}"},
 		{"a file in a folder", extraSDL, []cligen.Option{blocks(`{{ define "file/sub/x" }}var x int{{ end }}`)}, "file/sub/x"},
 		{"a file above", extraSDL, []cligen.Option{blocks(`{{ define "file/../x" }}var x int{{ end }}`)}, "file/../x"},
 		{"a field with a slash", extraSDL, []cligen.Option{blocks(`{{ define "cli/field/a/b" }}x int{{ end }}`)}, "cli/field/a/b"},
@@ -513,8 +523,8 @@ type Query { rows(list: L = {owner: "me", limit: 1, ids: [], big: 12345678901234
 		[]string{"=> 2", "confirmation_required", "!SENTINEL"},
 		[]string{"=> 1", "declined", "Read ****?", "!SENTINEL"},
 		[]string{"=> 0", `"code": "SENTINEL-OUT"`, `{"key":"SENTINEL-IN"}`},
-		[]string{"=> 0", `"code":"SENTINEL-OUT"`, `{"list":{"limit":2,"offset":0}}`},
-		[]string{"=> 0", `{"list":{"limit":2,"offset":0}}`, "!SENTINEL"},
+		[]string{"=> 0", `"code":"SENTINEL-OUT"`, `{"list":{"offset":0,"limit":2}}`},
+		[]string{"=> 0", `{"list":{"offset":0,"limit":2}}`, "!SENTINEL"},
 		[]string{"=> 2", "leave offset and limit out"},
 		[]string{"=> 0", "ID  CODE~1   SENTINEL-OUT"},
 		[]string{"=> 2", "contradict"},
@@ -655,4 +665,171 @@ func TestOddNamesRun(t *testing.T) {
 	run(nothing, "", "2fas", "get", "--_", "5", "--9=6")
 	run(nothing, "", "_")`)
 	expect(t, out, []string{"=> 0", `{"_":5,"_9":6}`}, []string{"=> 0"})
+}
+
+// selects is an extension that changes a query.
+type selects struct{ cligen.DefaultExtension }
+
+func (selects) Hooks() []cligen.Hook {
+	return []cligen.Hook{cligen.Edit(func(g *cligen.Graph) error { g.Op("extra").Select("rows { id } page { total }"); return nil })}
+}
+
+// TestPagedQuery: what counts for paging is the query that is sent, whoever
+// wrote it: a block, or an extension that is added later.
+func TestPagedQuery(t *testing.T) {
+	for name, opts := range map[string][]cligen.Option{
+		"a block for one":   {paged("extra", 5), allExtensions, blocks(`{{ define "query/extra" }}query($l: L) { extra(l: $l) { rows { id } page { total } } }{{ end }}`)},
+		"a later one":       {paged("extra", 5), allExtensions, cligen.Extensions(selects{})},
+		"an earlier one":    {paged("extra", 5), cligen.Extensions(selects{}), allExtensions},
+		"a file of its own": {paged("extra", 5), allExtensions, blocks(`{{ define "command/extra" }}func (c *cli) extraQuery() *{{ import "github.com/spf13/cobra" }}.Command { return nil }{{ end }}`)},
+	} {
+		if _, err := renderSDL(t, extraSDL, opts...); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// TestAnyOrder: hooks, extensions and templates may be written in any order.
+func TestAnyOrder(t *testing.T) {
+	all := []cligen.Option{
+		edit(func(g *cligen.Graph) {
+			g.Op("extra").Select("rows { id } page { total }").Annotate(paging.All(5), table.Rows("rows", "id"))
+			g.Op("drop").Annotate(confirm.Ask("Drop {projectId}?"))
+			g.Op("drop").Arg("levels").Annotate(fill.With("Levels"))
+			g.Op("drop").Arg("projectId").Annotate(secret.Stdin())
+		}),
+		allExtensions,
+		blocks(`{{ define "command/print/Table" }}return c.app.PrintBody(body) // own{{ end }}`),
+	}
+	want, err := renderSDL(t, extraSDL, all...)
+	if err != nil || !strings.Contains(string(want["query_extra_gen.go"]), "// own") {
+		t.Fatalf("%v\n%s", err, want["query_extra_gen.go"])
+	}
+	for _, order := range [][]int{{0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}} {
+		got, err := renderSDL(t, extraSDL, all[order[0]], all[order[1]], all[order[2]])
+		if err != nil || !maps.EqualFunc(got, want, func(a, b []byte) bool { return string(a) == string(b) }) {
+			t.Errorf("%v: %v", order, err)
+		}
+	}
+}
+
+// TestOwnBlocksBeside: a block of one's own beside an extension need not use
+// the extension's flag.
+func TestOwnBlocksBeside(t *testing.T) {
+	everything := edit(func(g *cligen.Graph) {
+		g.Op("extra").Select("rows { id } page { total }").Annotate(note{}, confirm.Ask("Sure?"), paging.All(5), table.Rows("rows", "id"))
+	})
+	for _, block := range []string{
+		`{{ define "command/print/extra" }}return c.app.PrintBody(body){{ end }}`,
+		`{{ define "command/print/Note" }}return c.app.PrintBody(body){{ end }}`,
+		`{{ define "command/send/extra" }}body, err := c.app.Send(cmd, request){{ end }}`,
+		`{{ define "command/run/extra" }}_ = argL; return nil{{ end }}`,
+	} {
+		if _, err := renderSDL(t, extraSDL, everything, allExtensions, blocks(block)); err != nil {
+			t.Errorf("%s: %v", block, err)
+		}
+	}
+}
+
+// TestDocHooks: the hooks for many operations that customise.md shows, word
+// for word, give queries that a server takes.
+func TestDocHooks(t *testing.T) {
+	const shop = `
+type Boat { id: ID! } type UserError { field: [String!] message: String! } union Any = Boat | UserError
+type Payload { ok: Boolean photo(size: Int!): String big(boat: Int!): Boat small(size: Int = 1): String boat: Boat any: Any userErrors: [UserError!]! }
+type Info { hasNextPage: Boolean! endCursor: String }
+type BoatEdge { node: Boat } type BoatConnection { edges: [BoatEdge] pageInfo: Info! total: Int }
+type AnyEdge { node: Any } type AnyConnection { edges: [AnyEdge] pageInfo: Info! }
+type ErrorEdge { node: UserError } type ErrorConnection { edges: [ErrorEdge] pageInfo: Info! } type OddConnection { total: Int }
+type Query { boats(first: Int): BoatConnection! anies: AnyConnection errs: ErrorConnection odd: OddConnection boat(id: ID!): Boat }
+type Mutation { addBoat(name: String): Payload ping: Int }`
+	docs, err := os.ReadFile("../docs/commands/customise.md")
+	own, err2 := os.ReadFile("generate_test.go")
+	if err != nil || err2 != nil {
+		t.Fatal(err, err2)
+	}
+	for _, name := range []string{"connections", "payloads"} {
+		_, code, _ := strings.Cut(string(own), "func "+name+"(g *cligen.Graph) error {\n")
+		code, _, _ = strings.Cut(code, "\treturn nil\n}\n")
+		if code = strings.ReplaceAll("\n"+code, "\n\t", "\n"); len(code) < 100 || !strings.Contains(string(docs), code) {
+			t.Errorf("customise.md has not the hook\n%s", code)
+		}
+	}
+	queries := map[string]string{}
+	if _, err := renderSDL(t, shop, cligen.Hooks(cligen.Edit(connections), cligen.Edit(payloads), cligen.Edit(func(g *cligen.Graph) error {
+		for _, op := range g.Operations {
+			queries[op.Command] = strings.Join(strings.Fields(op.Query), " ")
+			if _, err := gqlparser.LoadQueryWithRules(g.Schema, op.Query, nil); err != nil {
+				t.Errorf("%s: %v", op.Query, err)
+			}
+		}
+		return nil
+	}))); err != nil {
+		t.Fatal(err)
+	}
+	for command, want := range map[string]string{"boats list": "edges { node { id } }", "anies list": "edges { node { __typename } }", "errs list": "edges { node { __typename } }", "boats add": "userErrors { field message } ok small boat { id }"} {
+		if !strings.Contains(queries[command], want) {
+			t.Errorf("%s: %q", command, queries[command])
+		}
+	}
+}
+
+func connections(g *cligen.Graph) error {
+	for _, op := range g.Operations {
+		edges := g.Schema.Types[op.Def.Type.Name()].Fields.ForName("edges")
+		if edges == nil || !strings.HasSuffix(op.Def.Type.Name(), "Connection") {
+			continue
+		}
+		op.Command = strings.TrimSuffix(op.Command, " get") + " list"
+		node := g.Schema.Types[g.Schema.Types[edges.Type.Name()].Fields.ForName("node").Type.Name()]
+		fields := "__typename" // of a union, or a node without an id
+		if node.Fields.ForName("id") != nil {
+			fields = "id"
+		}
+		op.Select("edges { node { " + fields + " } } pageInfo { hasNextPage endCursor }")
+	}
+	return nil
+}
+
+func payloads(g *cligen.Graph) error {
+	for _, op := range g.Operations {
+		answer := g.Schema.Types[op.Def.Type.Name()]
+		if op.Kind != cligen.Mutation || answer.Fields.ForName("userErrors") == nil {
+			continue
+		}
+		fields := "userErrors { field message }" // the fields that your schema's errors have
+		for _, f := range answer.Fields {
+			needsArg := slices.ContainsFunc(f.Arguments, func(a *ast.ArgumentDefinition) bool { return a.Type.NonNull && a.DefaultValue == nil })
+			switch t := g.Schema.Types[f.Type.Name()]; {
+			case needsArg:
+			case t.IsLeafType():
+				fields += " " + f.Name
+			case t.Fields.ForName("id") != nil:
+				fields += " " + f.Name + " { id }"
+			}
+		}
+		op.Select(fields)
+	}
+	return nil
+}
+
+// TestDefaultInQuestion: the condition of contrib.md for an argument with a
+// default of true, and the default of a secret in the help.
+func TestDefaultInQuestion(t *testing.T) {
+	out := programOf(t, `type Query { x: Int } type Mutation { drop(purge: Boolean = true, pin: String! = "0000"): Int }`, `{"data":{"drop":1}}`, `
+	run(nothing, "", "drop")
+	run(nothing, "", "drop", "--purge")
+	run(nothing, "", "drop", "--purge=false")`,
+		edit(func(g *cligen.Graph) {
+			g.Op("drop").Annotate(confirm.Ask("Purge?").If(`*argPurge || !flags.Changed("purge")`))
+			g.Op("drop").Arg("pin").Annotate(secret.Stdin())
+		}), allExtensions)
+	expect(t, out, []string{"=> 2", "confirmation_required"}, []string{"=> 2", "confirmation_required"}, []string{"=> 0", `{"purge":false}`})
+	files, err := renderSDL(t, `type Query { a(pin: String! = "0000", key: String!): Int }`, edit(func(g *cligen.Graph) {
+		g.Op("a").Arg("pin").Annotate(secret.Stdin())
+		g.Op("a").Arg("key").Annotate(secret.Stdin())
+	}), allExtensions)
+	if src := string(files["query_a_gen.go"]); err != nil || !strings.Contains(src, `(left out: \"0000\")`) || !strings.Contains(src, "(required)") {
+		t.Errorf("%v\n%s", err, src)
+	}
 }

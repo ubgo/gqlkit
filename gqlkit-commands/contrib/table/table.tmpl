@@ -1,5 +1,6 @@
 {{ define "command/flags/additional/table" }}{{ if .Annotations.Table -}}
 	output := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun" }}.FlagP(flags, "output", "o")
+	_ = output // a block of your own may print without it
 {{- end }}{{ end }}
 
 {{/* --json of the root command, the same as -o json. */}}

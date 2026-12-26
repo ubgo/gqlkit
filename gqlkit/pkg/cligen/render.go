@@ -47,8 +47,8 @@ func (r *renderer) funcs() template.FuncMap {
 		"matchTemplate": r.matchTemplate,
 		"go":            goLiteral,
 		// gqlkit's names for the words of a schema: hivePage is HivePage.
-		"pascalCase": util.ToPascalCase,
-		"camelCase":  util.ToCamelCase,
+		"pascalCase": pascal,
+		"camelCase":  func(s string) string { return util.ToCamelCase(pascal(s)) },
 		"camel":      func(s string) string { _, n := utf8.DecodeRuneInString(s); return strings.ToLower(s[:n]) + s[n:] },
 		"fields":     strings.Fields,
 		"last":       func(words []string) string { return strings.Join(words[max(0, len(words)-1):], "") },
@@ -179,7 +179,7 @@ func (g *generator) load() (*renderer, error) {
 	for _, t := range base.Templates() {
 		r.defaults[t.Name()] = true
 	}
-	for _, t := range g.templates {
+	for _, t := range slices.Concat(g.extensions.templates, g.templates) {
 		base.Funcs(t.FuncMap)
 		for _, b := range t.Templates() {
 			if b.Tree == nil {
@@ -225,8 +225,17 @@ func (g *generator) render(graph *Graph) (Files, error) {
 		return nil, err
 	}
 	for _, block := range blocks {
-		if err := r.file(files, strings.TrimPrefix(block, "file/")+suffix, block, graph, graph); err != nil {
+		name, before := strings.TrimPrefix(block, "file/"), maps.Clone(files)
+		if err := r.file(files, name+suffix, block, graph, graph); err != nil {
 			return nil, err
+		}
+		for other := range before { // some systems do not tell capitals apart
+			if strings.EqualFold(other, name+suffix) {
+				return nil, fmt.Errorf("the block %q is the file %s, and there is %s already: give the block another name", block, name+suffix, other)
+			}
+		}
+		if name[0] == '_' || name[0] == '.' {
+			return nil, fmt.Errorf("the block %q is the file %s, and Go does not read a file that begins with %c: give the block another name", block, name+suffix, name[0])
 		}
 	}
 	return files, nil

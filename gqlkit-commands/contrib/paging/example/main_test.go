@@ -174,7 +174,7 @@ func TestTotalMessage(t *testing.T) {
 
 // TestTotalKind: a total that is no whole number is what the error names.
 func TestTotalKind(t *testing.T) {
-	for _, total := range []string{`"4"`, "4.5", "true", "[]"} {
+	for _, total := range []string{`"4"`, "4.5", "true", "[]", "1e300"} {
 		s := fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[],"page":{"offset":0,"limit":2,"total":` + total + `}}}`)})
 		if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || !strings.Contains(r.Err, "page.total") {
 			t.Errorf("%s: %s", total, r.Err)
@@ -190,12 +190,22 @@ func TestListAsTyped(t *testing.T) {
 	if err := pagingrun.First(commands.Request{Variables: list}, "list", "list-json", 2); err != nil {
 		t.Fatal(err)
 	}
-	if text, err := commands.JSON(list["list"]); err != nil || string(text) != `{"limit":2,"n":1e400,"offset":0,"search":"\ud800"}` {
+	if text, err := commands.JSON(list["list"]); err != nil || string(text) != `{"search":"\ud800","n":1e400,"offset":0,"limit":2}` {
 		t.Errorf("%v %s", err, text)
 	}
 	for _, text := range []string{`{"limit":null}`, `{"offset":null}`, `{"offset":0}`} {
 		if r := s.Run(run, false, "", "projects", "list", "--all", "--list-json", text); r.Code != 2 || len(s.Requests) > 0 {
 			t.Errorf("%s: exit %d, %d sent", text, r.Code, len(s.Requests))
+		}
+	}
+}
+
+// TestTotalOfFloat: a whole number is one however the server writes it.
+func TestTotalOfFloat(t *testing.T) {
+	for _, total := range []string{"2.0", "2e0", "0.2e1"} {
+		s := fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[{"id":"1"},{"id":"2"}],"page":{"offset":0,"limit":2,"total":` + total + `}}}`)})
+		if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 0 || len(s.Requests) != 1 {
+			t.Errorf("%s: exit %d %s", total, r.Code, r.Err)
 		}
 	}
 }

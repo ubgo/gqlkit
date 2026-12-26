@@ -79,7 +79,7 @@ func TestPromptFromStream(t *testing.T) {
 // TestRequiredInHelp: the help says which secret is needed.
 func TestRequiredInHelp(t *testing.T) {
 	r := fake.New(t, nil).Run(run, false, "", "pins", "change", "--help")
-	if strings.Count(r.Out, "(required)") != 1 || !strings.Contains(r.Out, "on a terminal) (required)") {
+	if strings.Count(r.Out, "(required)") != 1 || !strings.Contains(r.Out, "(required) (read from stdin") {
 		t.Error(r.Out)
 	}
 }

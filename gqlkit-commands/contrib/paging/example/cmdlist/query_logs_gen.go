@@ -26,6 +26,7 @@ func (c *cli) logsQuery() *cobra.Command {
 	_ = flags // a command may have none
 	argList := commands.Value[string](flags, "list-json", "(JSON, or @file) (required)")
 	all := flags.Bool("all", false, "read every page and print the answer of each")
+	_ = all // a block of your own may leave the pages out
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: LogsQuery, Variables: map[string]any{}}
 		if flags.Changed("list-json") {

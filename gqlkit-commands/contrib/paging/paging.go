@@ -12,7 +12,11 @@ package paging
 import (
 	"embed"
 	"fmt"
+	goast "go/ast"
+	"go/parser"
+	"go/token"
 	"slices"
+	"strconv"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/cligen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/templater"
@@ -47,7 +51,7 @@ func (extension) Templates() []*templater.Template {
 	return []*templater.Template{templater.MustParse(cligen.NewTemplate("paging").ParseFS(files, "paging.tmpl"))}
 }
 
-func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(find)} }
+func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(find), asked} }
 
 // number reports a field that can hold a whole number: an Int, or a scalar of
 // the schema's own.
@@ -55,10 +59,52 @@ func number(schema *ast.Schema, f *ast.FieldDefinition) bool {
 	return f != nil && f.Type.Elem == nil && schema.Types[f.Type.Name()].Kind == ast.Scalar && !slices.Contains([]string{"String", "ID", "Boolean"}, f.Type.Name())
 }
 
+// asked refuses a paged operation whose query does not ask for the page. It
+// reads the generated files, since a block or a later hook may write the query.
+func asked(next cligen.Generator) cligen.Generator {
+	return cligen.GenerateFunc(func(g *cligen.Graph) (cligen.Files, error) {
+		files, err := next.Generate(g)
+		queries := constants(files)
+		for _, op := range g.Operations {
+			p, paged := op.Annotations["Paged"].(Paged)
+			if paged && p.Arg == nil {
+				return nil, fmt.Errorf("paging: %s was annotated after paging looked for the pages: add the extension that does so before paging's", op.Name)
+			}
+			if query, ok := queries[op.GoName()]; paged && ok && !asksForPage(g.Schema, op, query) {
+				return nil, fmt.Errorf("paging: the query of %s does not ask for rows and page { total }, which --all reads: ask for them in a hook, as with Select(\"rows { id } page { total }\")", op.Name)
+			}
+		}
+		return files, err
+	})
+}
+
+// constants are the texts of the constants in the files, by name.
+func constants(files cligen.Files) map[string]string {
+	texts := map[string]string{}
+	for _, src := range files {
+		file, err := parser.ParseFile(token.NewFileSet(), "", src, parser.SkipObjectResolution)
+		if err != nil {
+			continue // the generator says so
+		}
+		for _, decl := range file.Decls {
+			if d, ok := decl.(*goast.GenDecl); ok && d.Tok == token.CONST {
+				for _, spec := range d.Specs {
+					if s := spec.(*goast.ValueSpec); len(s.Values) == 1 {
+						if text, ok := s.Values[0].(*goast.BasicLit); ok && text.Kind == token.STRING {
+							texts[s.Names[0].Name], _ = strconv.Unquote(text.Value)
+						}
+					}
+				}
+			}
+		}
+	}
+	return texts
+}
+
 // asksForPage reports whether the query of an operation asks for the rows and
 // the total. A query the schema does not allow is for the server to refuse.
-func asksForPage(schema *ast.Schema, op *cligen.Operation) bool {
-	doc, err := gqlparser.LoadQueryWithRules(schema, op.Query, nil)
+func asksForPage(schema *ast.Schema, op *cligen.Operation, query string) bool {
+	doc, err := gqlparser.LoadQueryWithRules(schema, query, nil)
 	if err != nil {
 		return true
 	}
@@ -83,7 +129,7 @@ func asks(set ast.SelectionSet, path ...string) bool {
 }
 
 // find finds the argument with offset and limit of every paged operation, and
-// refuses one that answers no page, or does not ask for it.
+// refuses one that answers no page.
 func find(g *cligen.Graph) error {
 	for _, op := range g.Operations {
 		for _, a := range op.Args {
@@ -116,9 +162,6 @@ func find(g *cligen.Graph) error {
 		rows, page := answer.ForName("rows"), answer.ForName("page")
 		if op.Def.Type.Elem != nil || rows == nil || rows.Type.Elem == nil || page == nil || page.Type.Elem != nil || !number(g.Schema, g.Schema.Types[page.Type.Name()].Fields.ForName("total")) {
 			return fmt.Errorf("paging: %s answers %s, which is no page { rows page { total } } with a list and a number", op.Name, op.Def.Type)
-		}
-		if !asksForPage(g.Schema, op) {
-			return fmt.Errorf("paging: the query of %s does not ask for rows and page { total }, which --all reads: ask for them in a hook, as with Select(\"rows { id } page { total }\")", op.Name)
 		}
 		op.Annotate(p)
 	}

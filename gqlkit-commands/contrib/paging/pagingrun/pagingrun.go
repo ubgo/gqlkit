@@ -2,10 +2,12 @@
 package pagingrun
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
@@ -14,10 +16,9 @@ import (
 // First makes the request that of the first page. arg is the variable with
 // offset and limit, flag its flag; size is the rows of a page.
 func First(r commands.Request, arg, flag string, size int) error {
-	var typed map[string]json.RawMessage // each as it was typed
+	var typed map[string]json.RawMessage
 	text := json.RawMessage("{}")
-	given := r.Variables[arg] != nil
-	if given {
+	if r.Variables[arg] != nil {
 		var err error
 		if text, err = commands.JSON(r.Variables[arg]); err != nil {
 			return err
@@ -26,16 +27,29 @@ func First(r commands.Request, arg, flag string, size int) error {
 	if err := json.Unmarshal(text, &typed); err != nil {
 		return commands.Usage("--%s is no JSON object: --all sets its offset and limit", flag)
 	}
-	list := map[string]any{}
-	for name, value := range typed {
-		if given && (name == "offset" || name == "limit") {
+	for name := range typed {
+		if name == "offset" || name == "limit" {
 			return commands.Usage("--all reads every row: leave offset and limit out")
 		}
-		list[name] = value
 	}
-	list["offset"], list["limit"] = 0, size
+	list := page{limit: size}
+	if len(typed) > 0 {
+		list.typed = string(bytes.TrimSuffix(bytes.TrimPrefix(bytes.TrimSpace(text), []byte("{")), []byte("}"))) + ","
+	}
 	r.Variables[arg] = list
 	return nil
+}
+
+// page is the argument with offset and limit: typed is what the person gave
+// beside them, as it was typed.
+type page struct {
+	typed         string
+	offset, limit int
+}
+
+// MarshalJSON is the object that is sent.
+func (p page) MarshalJSON() ([]byte, error) {
+	return fmt.Appendf(nil, `{%s"offset":%d,"limit":%d}`, p.typed, p.offset, p.limit), nil
 }
 
 // Send sends the request once, or with all once per page, from the request that
@@ -50,7 +64,7 @@ func Send(app *commands.App, cmd *cobra.Command, r commands.Request, all bool, r
 		return &commands.Error{Code: commands.CodeError, Message: fmt.Sprintf(format, args...), Body: body}
 	}
 	for {
-		page, err := app.Send(cmd, r)
+		answered, err := app.Send(cmd, r)
 		var e *commands.Error
 		if errors.As(err, &e) {
 			failed := *e
@@ -60,35 +74,38 @@ func Send(app *commands.App, cmd *cobra.Command, r commands.Request, all bool, r
 		if err != nil {
 			return nil, err
 		}
-		body = append(body, page...)
+		body = append(body, answered...)
 		var answer struct {
 			Data map[string]*struct {
 				Rows []json.RawMessage
 				Page struct{ Total json.RawMessage }
 			}
 		}
-		if json.Unmarshal(page, &answer) != nil || answer.Data[root] == nil {
+		if json.Unmarshal(answered, &answer) != nil || answer.Data[root] == nil {
 			return nil, fail("the answer is not a page of rows")
 		}
 		list := answer.Data[root]
-		var count *int
-		if err := json.Unmarshal([]byte(cmp.Or(string(list.Page.Total), "null")), &count); err != nil {
+		var number *float64 // a Float may come as 2.0
+		if err := json.Unmarshal([]byte(cmp.Or(string(list.Page.Total), "null")), &number); err != nil || number != nil && (*number != math.Trunc(*number) || math.Abs(*number) > 1<<53) {
 			return nil, fail("the page.total of the answer is no whole number, so --all cannot know when it has every row")
 		}
-		if count == nil {
+		if number == nil {
 			return nil, fail("the answer has no page.total, so --all cannot know when it has every row")
 		}
+		count := int(*number)
 		rows += len(list.Rows)
 		before := ""
 		if total > 0 {
 			before = fmt.Sprintf(", and %d a page before", total)
 		}
-		if rows > *count || *count < total || rows < *count && len(list.Rows) == 0 {
-			return nil, fail("the server gave %d rows and says there are %d in all%s: the list changed while it was read, or the server does not count it", rows, *count, before)
+		if rows > count || count < total || rows < count && len(list.Rows) == 0 {
+			return nil, fail("the server gave %d rows and says there are %d in all%s: the list changed while it was read, or the server does not count it", rows, count, before)
 		}
-		if total = *count; rows == total {
+		if total = count; rows == total {
 			return body, nil
 		}
-		r.Variables[arg].(map[string]any)["offset"] = rows
+		next := r.Variables[arg].(page)
+		next.offset = rows
+		r.Variables[arg] = next
 	}
 }

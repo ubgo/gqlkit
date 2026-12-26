@@ -48,7 +48,7 @@ $ acme projects delete --id p1 < /dev/null
 
 `{id}` is the value of that argument, `(not given)` without one. It is the name in the schema (`{projectId}`), not that of the flag. A name that is no argument of the operation ends the generation, and so does any other `{` or `}`. A list and JSON are shown as the JSON that is sent (`["a","b"]`), an empty text as `""`. The question is written to stderr: where stdin or stderr is no terminal, nobody can be asked. `-y` answers yes. It is asked last before the request is sent, when wrong use has been refused; `--dry-run` of [dryrun](#dryrun) does not ask. `App.ExitCodes` may give `confirmation_required` another exit code; `declined` is always 1.
 
-`confirm.Ask("Overwrite {id}?").If("*argForce")` asks only when a Go expression is true. It is code of the generated command: `argForce` is the pointer to the value of `--force`.
+`confirm.Ask("Overwrite {id}?").If("*argForce")` asks only when a Go expression is true. It is code of the generated command: `argForce` is the pointer to the value of `--force`, and `false`, `0` or an empty text when the flag is not given, also where the schema has a default. The server applies that default without a question, so name it: for `purge: Boolean = true` write `.If("*argPurge || !flags.Changed(\"purge\")")`.
 
 ## dryrun
 

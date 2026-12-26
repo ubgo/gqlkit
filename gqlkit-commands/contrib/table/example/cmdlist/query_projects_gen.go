@@ -26,6 +26,7 @@ func (c *cli) projectsQuery() *cobra.Command {
 	_ = flags // a command may have none
 
 	output := tablerun.FlagP(flags, "output", "o")
+	_ = output // a block of your own may print without it
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		if err := tablerun.ReadJSONFlag(cmd, "output"); err != nil {
 			return err

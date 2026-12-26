@@ -17,7 +17,7 @@ err := cligen.Generate(config,
 )
 ```
 
-Write them in this order: they count as they are written. Your hooks come before the extensions, whose own hooks read what you annotated; your templates come after them, since of two blocks with one name the later one is used.
+Your hooks run before those of the extensions, which read what you annotated, and a block of your templates replaces one of an extension, in whatever order the options stand. Of several hooks the first one runs first, and of two templates with one block the later one counts.
 
 ## Hooks: change the Graph
 
@@ -57,10 +57,17 @@ A hook can go over many operations. Relay connections are objects, so `project` 
 
 ```go
 for _, op := range g.Operations {
-	if strings.HasSuffix(op.Def.Type.Name(), "Connection") {
-		op.Command = strings.TrimSuffix(op.Command, " get") + " list"
-		op.Select("nodes { id } pageInfo { hasNextPage endCursor }")
+	edges := g.Schema.Types[op.Def.Type.Name()].Fields.ForName("edges")
+	if edges == nil || !strings.HasSuffix(op.Def.Type.Name(), "Connection") {
+		continue
 	}
+	op.Command = strings.TrimSuffix(op.Command, " get") + " list"
+	node := g.Schema.Types[g.Schema.Types[edges.Type.Name()].Fields.ForName("node").Type.Name()]
+	fields := "__typename" // of a union, or a node without an id
+	if node.Fields.ForName("id") != nil {
+		fields = "id"
+	}
+	op.Select("edges { node { " + fields + " } } pageInfo { hasNextPage endCursor }")
 }
 ```
 
@@ -88,7 +95,7 @@ Ask for other fields and keep the rest of the query:
 g.Op("projects").Select("id name owner { id name }")
 ```
 
-A mutation in the style of Relay or of a shop tells what went wrong in a field of its answer (`userErrors`), and the server's response has no `errors`: the exit code is 0. When the answer has a plain field beside it, the default query asks for that field only, so nobody would see why a mutation was refused. Ask for both, for all such mutations in one hook:
+A mutation in the style of Relay or of a shop tells what went wrong in a field of its answer (`userErrors`), and the server's response has no `errors`: the exit code is 0. When the answer has a plain field beside it, the default query asks for that field only, so nobody would see why a mutation was refused. Ask for both, for all such mutations in one hook (`ast` is `github.com/vektah/gqlparser/v2/ast`):
 
 ```go
 for _, op := range g.Operations {
@@ -96,9 +103,11 @@ for _, op := range g.Operations {
 	if op.Kind != cligen.Mutation || answer.Fields.ForName("userErrors") == nil {
 		continue
 	}
-	fields := "userErrors { field message }"
+	fields := "userErrors { field message }" // the fields that your schema's errors have
 	for _, f := range answer.Fields {
+		needsArg := slices.ContainsFunc(f.Arguments, func(a *ast.ArgumentDefinition) bool { return a.Type.NonNull && a.DefaultValue == nil })
 		switch t := g.Schema.Types[f.Type.Name()]; {
+		case needsArg:
 		case t.IsLeafType():
 			fields += " " + f.Name
 		case t.Fields.ForName("id") != nil:
@@ -171,7 +180,7 @@ Other blocks are added, not replaced. Each block of such a name is rendered, in 
 | `command/after/additional/<name>` | `*Operation` | after the answer came, before it is printed; `body` holds it |
 | `cli/field/<name>` | `*Graph` | a field `<name> <Type>` of `cli`, and a parameter of `AddTo` |
 | `cli/setup/<name>` | `*Graph` | code in `AddTo` before the commands are added; `root` is the root command |
-| `file/<name>` | `*Graph` | a file of your own, `<name>_gen.go` in the output folder |
+| `file/<name>` | `*Graph` | a file of your own, `<name>_gen.go` in the output folder; not the name of a generated one (`root`, `query_projects`), nor one that begins with `_` or `.` |
 
 The `additional` ones are rendered for every command, and say themselves which ones they are for:
 
@@ -185,7 +194,7 @@ The `additional` ones are rendered for every command, and say themselves which o
 
 The extensions number their `before` blocks, since the order counts: `1_paging` completes the request, `2_dryrun` prints it and ends the command, `3_confirm` asks. A block with a letter comes after them, so `backup` runs when the question was answered with yes, and not on a dry run. `0_backup` would run before all three.
 
-The names in the generated code are yours to use: `cmd`, `args`, `flags`, `request`, `body`, `err`, `c.app` (with `c.app.Out()`, `c.app.Err()` and `c.app.In()`), and for the argument `projectId` the variable `argProjectID`, a pointer to the flag's value. [The default templates](../../gqlkit/pkg/cligen/template) are the reference. What a block may call:
+The names in the generated code are yours to use: `cmd`, `args`, `flags`, `request`, `body`, `err`, `c.app` (with `c.app.Out()`, `c.app.Err()` and `c.app.In()`), and for the argument `projectId` the variable `argProjectID`, a pointer to the flag's value. Go refuses a variable that nothing uses (`declared and not used: argProjectID`): when a block of yours does not need it, write `_ = argProjectID`. [The default templates](../../gqlkit/pkg/cligen/template) are the reference. What a block may call:
 
 | Function | |
 |---|---|
@@ -244,7 +253,7 @@ func (extension) Templates() []*templater.Template {
 func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(prepare)} } // if it has to look something up
 ```
 
-Extensions do not know about each other. Their hooks run in the order the extensions are added, so one whose hook annotates for another (`op.Annotate(paging.All(200))`) is added before that one. When two of them replace the same block of one operation or argument, the annotation that comes first by name is used; define `<block>/<operation>` to say what happens there.
+Extensions do not know about each other. Their hooks run in the order the extensions are added, so one whose hook annotates for another (`op.Annotate(paging.All(200))`) is added before that one. When two of them replace the same block of one operation or argument, the annotation that comes first by name is used; define `<block>/<operation>` to say what happens there. A `command/print` of your own beside [table](contrib.md#table) prints what you say, also with `-o table`: the variable `output` has what the person asked for (`*output == "table"`).
 
 ## Who answers for what
 

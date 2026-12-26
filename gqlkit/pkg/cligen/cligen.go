@@ -92,22 +92,31 @@ func (DefaultExtension) Hooks() []Hook { return nil }
 // Options returns none.
 func (DefaultExtension) Options() []Option { return nil }
 
-type generator struct {
+type parts struct {
 	hooks     []Hook
 	templates []*templater.Template
+}
+
+// generator has the project's own parts and those of the extensions apart:
+// an extension's hooks read what the project's annotated, and a block of the
+// project's replaces an extension's, in whatever order the options stand.
+type generator struct {
+	parts
+	extensions parts
 }
 
 // Option adds hooks, templates or extensions to a generation.
 type Option func(*generator) error
 
-// Hooks adds hooks. The first one sees the Graph first; an extension's hooks
-// come where Extensions stands among the options, so put yours before it.
+// Hooks adds hooks. The first one sees the Graph first; those of extensions
+// come after them all.
 func Hooks(hooks ...Hook) Option {
 	return func(g *generator) error { g.hooks = append(g.hooks, hooks...); return nil }
 }
 
 // Templates adds templates (see NewTemplate). A block they define replaces the
-// default one of the same name; of two that are added the later one counts.
+// default one of the same name, and an extension's; of two that are added the
+// later one counts.
 func Templates(templates ...*templater.Template) Option {
 	return func(g *generator) error { g.templates = append(g.templates, templates...); return nil }
 }
@@ -116,8 +125,8 @@ func Templates(templates ...*templater.Template) Option {
 func Extensions(extensions ...Extension) Option {
 	return func(g *generator) error {
 		for _, x := range extensions {
-			g.templates = append(g.templates, x.Templates()...)
-			g.hooks = append(g.hooks, x.Hooks()...)
+			g.extensions.templates = append(g.extensions.templates, x.Templates()...)
+			g.extensions.hooks = append(g.extensions.hooks, x.Hooks()...)
 			for _, opt := range x.Options() {
 				if err := opt(g); err != nil {
 					return err
@@ -242,7 +251,7 @@ func Render(cfg Config, opts ...Option) (files Files, err error) {
 		return nil, err
 	}
 	var gen Generator = GenerateFunc(g.render)
-	for _, h := range slices.Backward(g.hooks) {
+	for _, h := range slices.Backward(slices.Concat(g.hooks, g.extensions.hooks)) {
 		gen = h(gen)
 	}
 	if files, err = gen.Generate(newGraph(schema, cfg.Package)); err != nil {

@@ -216,10 +216,10 @@ func TestOddNames(t *testing.T) {
 func TestFunctions(t *testing.T) {
 	var out strings.Builder
 	tmpl := NewTemplate("t")
-	if _, err := tmpl.Parse(`{{ camel "" }}|{{ last (fields "") }}|{{ camel "Éa" }}|{{ camelCase "" }}{{ pascalCase "" }}|{{ camel "ID" }}`); err != nil {
+	if _, err := tmpl.Parse(`{{ camel "" }}|{{ last (fields "") }}|{{ camel "Éa" }}|{{ camelCase "" }}{{ pascalCase "" }}|{{ camel "ID" }}|{{ camelCase "_" }}|{{ pascalCase "_" }}|{{ camelCase "_2fa" }}|{{ camelCase "project_id" }}|{{ camelCase "ID" }}{{ upper (camelCase " -") }}`); err != nil {
 		t.Fatal(err)
 	}
-	if err := tmpl.Execute(&out, nil); err != nil || out.String() != "||éa||iD" {
+	if err := tmpl.Execute(&out, nil); err != nil || out.String() != "||éa||iD|x|X|x2fa|projectID|iDX" {
 		t.Errorf("%v %q", err, out.String())
 	}
 }

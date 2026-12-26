@@ -122,6 +122,9 @@ func ToCamelCase(s string) string {
 	}
 	// Reuse pascalization on separators, then just lower-case the first rune.
 	p := ToPascalCase(s)
+	if p == "" { // separators only
+		return p
+	}
 	runes := []rune(p)
 	runes[0] = unicode.ToLower(runes[0])
 	return string(runes)

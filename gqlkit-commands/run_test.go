@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/confirm/confirmrun"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun"
@@ -485,8 +486,9 @@ func TestFirstPage(t *testing.T) {
 		given any
 		want  string
 	}{
-		{nil, `{"limit":9,"offset":0}`}, {json.RawMessage(`{"n":1.50,"l":[]}`), `{"l":[],"limit":9,"n":1.50,"offset":0}`},
-		{json.RawMessage(`null`), `{"limit":9,"offset":0}`}, {json.RawMessage(`[1]`), ""}, {"text", ""}, {json.RawMessage(`{"limit":3}`), ""},
+		{nil, `{"offset":0,"limit":9}`}, {json.RawMessage(`{ "n":1.50,"l":[] , "a":{"b":1,"b":2}, "n":1e400 }`), `{"n":1.50,"l":[],"a":{"b":1,"b":2},"n":1e400,"offset":0,"limit":9}`},
+		{json.RawMessage(` {  } `), `{"offset":0,"limit":9}`}, {map[string]any{"q": "}"}, `{"q":"}","offset":0,"limit":9}`}, {json.RawMessage(`{"\u006fffset":3}`), ""}, {json.RawMessage(`{"limit":null}`), ""},
+		{json.RawMessage(`null`), `{"offset":0,"limit":9}`}, {json.RawMessage(`[1]`), ""}, {"text", ""}, {json.RawMessage(`{"limit":3}`), ""},
 	} {
 		r := commands.Request{Variables: map[string]any{}}
 		if c.given != nil {
@@ -609,6 +611,54 @@ func TestQuestionJSON(t *testing.T) {
 		var back []string
 		if err := json.Unmarshal([]byte(shown), &back); err != nil || back[0] != text || strings.ContainsFunc(shown, func(r rune) bool { return !strconv.IsPrint(r) }) {
 			t.Errorf("%q: %q %v", text, shown, err)
+		}
+	}
+}
+
+// TestTooLarge: a number that is written right and does not fit is told so.
+func TestTooLarge(t *testing.T) {
+	flags := pflag.NewFlagSet("x", pflag.ContinueOnError)
+	commands.Value[int](flags, "int", "")
+	commands.Value[int8](flags, "int8", "")
+	commands.Value[uint64](flags, "uint64", "")
+	commands.Value[float64](flags, "float", "")
+	commands.Values[int](flags, "ints", "")
+	commands.Values[float32](flags, "floats", "")
+	for flag, texts := range map[string][2][]string{ // too large, and written wrongly
+		"int": {{"99999999999999999999", "-99999999999999999999"}, {"1.5", "1e3", "x", "", "010", "null", "true", `"1"`}}, "int8": {{"128", "-129"}, {"1.0"}},
+		"uint64": {{"-1", "18446744073709551616"}, {"-1.5", "-"}}, "float": {{"1e999", "-1e999"}, {"NaN", ".5", "1,5"}}, "ints": {{"1,99999999999999999999"}, {"1,x"}}, "floats": {{"1e39"}, {"1.0.0"}},
+	} {
+		for i, list := range texts {
+			for _, text := range list {
+				if err := flags.Set(flag, text); err == nil || strings.Contains(err.Error(), "does not fit") != (i == 0) || strings.Contains(err.Error(), "write a") != (i == 1) {
+					t.Errorf("--%s %s: %v", flag, text, err)
+				}
+			}
+		}
+	}
+}
+
+// TestNoStdin: a stdin that cannot be read is wrong use wherever it is read:
+// nothing was sent.
+func TestNoStdin(t *testing.T) {
+	folder, err := os.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = folder.Close() }()
+	for _, terminal := range []bool{false, true} {
+		app := &commands.App{Stdin: folder, Stderr: io.Discard, IsTerminal: func(any) bool { return terminal }}
+		_, secret := secretrun.Read(app, "pin")
+		_, flag := app.ReadJSON("j-json", "@/dev/stdin")
+		errs := []error{secret, flag}
+		if terminal {
+			errs = append(errs, confirmrun.Ask(app, &cobra.Command{}, "Sure?", nil))
+		}
+		for i, err := range errs {
+			var e *commands.Error
+			if !errors.As(err, &e) || e.Code != commands.CodeUsage {
+				t.Errorf("%v %d: %v", terminal, i, err)
+			}
 		}
 	}
 }

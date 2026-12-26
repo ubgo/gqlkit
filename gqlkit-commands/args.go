@@ -152,10 +152,14 @@ func parse[T any](s string) (v T, err error) {
 	if err = json.Unmarshal([]byte(s), &v); err == nil && strings.TrimSpace(s) != "null" {
 		return v, nil
 	}
-	switch reflect.TypeFor[T]().Kind() {
-	case reflect.Bool:
+	kind, number := reflect.TypeFor[T]().Kind(), strings.TrimSpace(s)
+	whole := strings.Trim(number, "-0123456789") == ""
+	switch float := kind == reflect.Float32 || kind == reflect.Float64; {
+	case kind == reflect.Bool:
 		return v, errors.New("write true or false")
-	case reflect.Float32, reflect.Float64:
+	case number != "" && strings.Contains("-0123456789", number[:1]) && json.Valid([]byte(number)) && (whole || float):
+		return v, fmt.Errorf("the number does not fit (it is sent as %T)", v)
+	case float:
 		return v, fmt.Errorf("write a number as 12, -0.5 or 1e3 (it is sent as a %T)", v)
 	}
 	return v, fmt.Errorf("write a whole number as 12 (it is sent as an %T)", v)

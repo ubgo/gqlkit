@@ -30,10 +30,11 @@ func kebab(s string) string {
 
 // pascal is a schema name as a name of GraphQL and Go: _2fa is X2fa.
 func pascal(s string) string {
-	if s = util.ToPascalCase(s); s == "" || s[0] <= '9' {
-		return "X" + s
+	name := util.ToPascalCase(s)
+	if s != "" && (name == "" || name[0] <= '9') {
+		return "X" + name
 	}
-	return s
+	return name
 }
 
 // verbs may end a mutation's name too: userCreate is "users create".

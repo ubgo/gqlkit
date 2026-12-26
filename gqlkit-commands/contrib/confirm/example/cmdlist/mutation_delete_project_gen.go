@@ -24,6 +24,7 @@ func (c *cli) deleteProjectMutation() *cobra.Command {
 	_ = flags // a command may have none
 	argID := commands.Value[string](flags, "id", "(required)")
 	yes := flags.BoolP("yes", "y", false, "answer yes to the question")
+	_ = yes // a block of your own may leave the question out
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: DeleteProjectMutation, Variables: map[string]any{}}
 		if flags.Changed("id") {

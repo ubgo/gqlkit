@@ -47,11 +47,14 @@ func Read(app *commands.App, flag string) (string, error) {
 		return checked(flag, secret, err)
 	}
 	b, err := io.ReadAll(app.In())
+	if err != nil {
+		return "", commands.Usage("--%s-stdin: %v", flag, err)
+	}
 	secret := string(b)
 	if line, ok := strings.CutSuffix(secret, "\n"); ok {
 		secret = strings.TrimSuffix(line, "\r")
 	}
-	return checked(flag, secret, err)
+	return checked(flag, secret, nil)
 }
 
 // checked refuses an empty secret (the program before the pipe failed, and
@@ -75,7 +78,7 @@ func typed(in io.Reader) (string, error) {
 	if ok = ok && term.IsTerminal(int(f.Fd())); ok {
 		before, err := term.MakeRaw(int(f.Fd()))
 		if err != nil {
-			return "", err
+			return "", commands.Usage("the terminal cannot hide what is typed: %v", err)
 		}
 		defer func() { _ = term.Restore(int(f.Fd()), before) }()
 		enter = '\r'
@@ -122,7 +125,7 @@ func readLine(in io.Reader, enter byte) (string, error) {
 			}
 			return strings.TrimSuffix(string(line), "\r"), nil
 		case n == 0 && err != nil:
-			return "", err
+			return "", commands.Usage("the hidden text cannot be read: %v", err)
 		case n == 0:
 		case raw && key[0] == 3: // Ctrl-C
 			return "", errInterrupted

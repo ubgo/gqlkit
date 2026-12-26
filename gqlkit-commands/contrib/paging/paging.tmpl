@@ -1,5 +1,6 @@
 {{ define "command/flags/additional/paging" }}{{ with .Annotations.Paged -}}
-	all := flags.Bool("all", false, "read every page and print the answer of each"){{ end }}{{ end }}
+	all := flags.Bool("all", false, "read every page and print the answer of each")
+	_ = all // a block of your own may leave the pages out{{ end }}{{ end }}
 
 {{ define "command/before/additional/1_paging" }}{{ with .Annotations.Paged -}}
 	if *all {

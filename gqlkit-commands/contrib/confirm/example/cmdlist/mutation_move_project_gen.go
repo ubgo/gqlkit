@@ -26,6 +26,7 @@ func (c *cli) moveProjectMutation() *cobra.Command {
 	argTo := commands.Value[string](flags, "to", "")
 	argDrop := commands.Value[bool](flags, "drop", "")
 	yes := flags.BoolP("yes", "y", false, "answer yes to the question")
+	_ = yes // a block of your own may leave the question out
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: MoveProjectMutation, Variables: map[string]any{}}
 		if flags.Changed("id") {

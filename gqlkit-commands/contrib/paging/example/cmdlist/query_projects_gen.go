@@ -26,6 +26,7 @@ func (c *cli) projectsQuery() *cobra.Command {
 	_ = flags // a command may have none
 	argList := commands.Value[string](flags, "list-json", "Which page, and what to search (JSON, or @file)")
 	all := flags.Bool("all", false, "read every page and print the answer of each")
+	_ = all // a block of your own may leave the pages out
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: ProjectsQuery, Variables: map[string]any{}}
 		if flags.Changed("list-json") {

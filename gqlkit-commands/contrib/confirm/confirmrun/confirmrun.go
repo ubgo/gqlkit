@@ -37,7 +37,7 @@ func Ask(app *commands.App, cmd *cobra.Command, question string, values map[stri
 	if errors.Is(err, io.EOF) { // Ctrl-D leaves the cursor behind the question
 		_, _ = fmt.Fprintln(app.Err())
 	} else if err != nil {
-		return err
+		return commands.Usage("the answer cannot be read: %v", err)
 	}
 	switch strings.ToLower(strings.TrimSpace(line)) {
 	case "y", "yes":
