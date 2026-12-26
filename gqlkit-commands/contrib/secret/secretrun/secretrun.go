@@ -60,7 +60,7 @@ func checked(flag, secret string, err error) (string, error) {
 	switch {
 	case err != nil:
 	case secret == "":
-		err = commands.Usage("the %s given is empty: nothing was sent (stdin holds one value: two secrets are typed on a terminal, one after the other)", flag)
+		err = commands.Usage("the %s given is empty: nothing was sent (where a command takes two secrets, type them on a terminal: stdin holds one value)", flag)
 	case !utf8.ValidString(secret):
 		err = commands.Usage("the %s given is not UTF-8 text: nothing was sent", flag)
 	}

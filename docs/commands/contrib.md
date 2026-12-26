@@ -9,7 +9,7 @@ Six extensions come with gqlkit. Each is a package of its own, [made of what eve
 - [fill](#fill): an argument filled by your Go function
 - [paging](#paging): `--all`
 
-An extension is added once, and annotated where it applies:
+An extension is added once, and annotated where it applies. When the first one goes into the generator program, run `go mod tidy` before you generate: what it needs may not be in your go.mod yet.
 
 ```go
 import (
@@ -46,7 +46,7 @@ $ acme projects delete --id p1 < /dev/null
 {"code":"confirmation_required","message":"acme projects delete asks before it runs, and there is no terminal to ask on: pass -y","exit":2}
 ```
 
-`{id}` is the value of that argument, `(not given)` without one. A name that is no argument of the operation ends the generation. A list and JSON are shown as the JSON that is sent (`["a","b"]`), an empty text as `""`. The question is written to stderr: where stdin or stderr is no terminal, nobody can be asked. `-y` answers yes. It is asked last before the request is sent, when wrong use has been refused; `--dry-run` of [dryrun](#dryrun) does not ask. `App.ExitCodes` may give `confirmation_required` another exit code; `declined` is always 1.
+`{id}` is the value of that argument, `(not given)` without one. It is the name in the schema (`{projectId}`), not that of the flag. A name that is no argument of the operation ends the generation, and so does any other `{` or `}`. A list and JSON are shown as the JSON that is sent (`["a","b"]`), an empty text as `""`. The question is written to stderr: where stdin or stderr is no terminal, nobody can be asked. `-y` answers yes. It is asked last before the request is sent, when wrong use has been refused; `--dry-run` of [dryrun](#dryrun) does not ask. `App.ExitCodes` may give `confirmation_required` another exit code; `declined` is always 1.
 
 `confirm.Ask("Overwrite {id}?").If("*argForce")` asks only when a Go expression is true. It is code of the generated command: `argForce` is the pointer to the value of `--force`.
 
@@ -106,7 +106,7 @@ ID  NAME  OWNER  ENVIRONMENTS
 p1  Shop  Ann    dev,prod
 ```
 
-The default stays JSON: the server's whole answer, as without the extension. An error is printed as the server sent it, with `-o table` too. A column is a path in the row, with its own title as `TITLE=path`. A path through a list joins the values with commas. Columns line up for wide letters and combining accents too. An answer that is one object is one row, and a `null` in a list gives none. Rows and columns have to be in the query ([Select](customise.md#change-the-graphql) asks for them): a column that is not stays empty, and without the rows `-o table` is an error. A command written by hand prints a table of a JSON list with `tablerun.Table(app, rows, "id", "OWNER=owner.name")`; `rows` is the list as JSON, a `[]byte`. A list of plain values has one column of any name.
+The default stays JSON: the server's whole answer, as without the extension. An error is printed as the server sent it, with `-o table` too. A column is a path in the row, with its own title as `TITLE=path`. A path through a list joins the values with commas. Columns line up for wide letters and combining accents too. An answer that is one object is one row, and a `null` in a list gives none. Rows and columns have to be in the query ([Select](customise.md#change-the-graphql) asks for them): a column that is not stays empty, one that goes on below a plain value too, and without the rows `-o table` is an error. A command written by hand prints a table of a JSON list with `tablerun.Table(app, rows, "id", "OWNER=owner.name")`; `rows` is the list as JSON, a `[]byte`. A list of plain values has one column of any name.
 
 The root command gets `--json`, which every command inherits, those written by hand too. It is the same as `-o json`, and beside `-o table` it is refused. It is for a program that makes the table its default. Two generated packages on one root share it; a root with a `--json` of its own panics when the program starts.
 
@@ -165,4 +165,4 @@ $ acme projects list --all --list-json '{"search":"shop"}'
 $ acme projects list --all | jq -r '.data.projects.rows[].id'
 ```
 
-`jq` reads them in turn. With [`-o table`](#table) it is one table of all the rows. An `offset` or `limit` beside `--all` is refused. What else is in the argument stays, from the person or from the default of the schema, whose own `offset` and `limit` give way. An operation without such an argument or such an answer is an error when generating. When the server gives no `total`, `--all` is an error too, after what came was printed; so is a `total` below the rows that came, or one that falls while the pages are read. A list that grows meanwhile is read to its new end. Where the argument is required, `--all` stands in for it.
+`jq` reads them in turn. With [`-o table`](#table) it is one table of all the rows. An `offset` or `limit` beside `--all` is refused. What else the person gives in the argument stays. A default the schema has for the argument does not count with `--all`, since the argument is sent then: give what you need of it. The query has to ask for `rows` and `page { total }`: where the answer has plain fields beside them, or `rows` needs an argument, say so with `op.Select("rows { id } page { total }")`. An operation without such an argument, such an answer or such a query is an error when generating. When the server gives no `total`, `--all` is an error too, after what came was printed; so is a `total` below the rows that came, or one that falls while the pages are read. A list that grows meanwhile is read to its new end. Where the argument is required, `--all` stands in for it.

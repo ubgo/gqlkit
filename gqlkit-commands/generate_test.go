@@ -275,7 +275,7 @@ func TestRefused(t *testing.T) {
 		{"no Go", sdl, []cligen.Option{noHelp, blocks(`{{ define "command/print/run" }}this is no Go{{ end }}`)}, "this is no Go"},
 		{"a schema without operations", `type Foo { a: Int }`, nil, "no query and no mutation"},
 		{"every operation taken out", sdl, []cligen.Option{edit(func(g *cligen.Graph) { g.Operations = nil })}, "no query and no mutation"},
-		{"confirm: a name that is no argument", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(confirm.Ask("Run {idd}?")) }), allExtensions}, `run has no argument "idd"`},
+		{"confirm: a name that is no argument", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(confirm.Ask("Run {idd}?")) }), allExtensions}, `{idd}`},
 		{"confirm on an argument", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Arg("id").Annotate(confirm.Ask("Run?")) }), allExtensions}, "annotate the operation"},
 		{"secret on an operation", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(secret.Stdin()) }), allExtensions}, "annotate the argument"},
 		{"fill on an operation", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(fill.With("ID")) }), allExtensions}, "annotate the argument"},
@@ -289,6 +289,31 @@ func TestRefused(t *testing.T) {
 		{"paging: an offset that is text", pagesSDL, []cligen.Option{paged("text", 1), allExtensions}, "no input argument"},
 		{"paging: two arguments", pagesSDL, []cligen.Option{paged("two", 1), allExtensions}, "a and b"},
 		{"paging: no rows at a time", pagesSDL, []cligen.Option{paged("good", 0), allExtensions}, "All(0)"},
+		{"paging: the page is not asked for", extraSDL, []cligen.Option{paged("extra", 5), allExtensions}, "does not ask for rows and page { total }"},
+		{"paging: the rows are not asked for", extraSDL, []cligen.Option{paged("rowsArg", 5), allExtensions}, "does not ask for rows"},
+		{"paging: a selection without the total", extraSDL, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("extra").Select("rows { id } page { size }").Annotate(paging.All(5)) }), allExtensions}, "does not ask for"},
+		{"paging: a query with other names", extraSDL, []cligen.Option{edit(func(g *cligen.Graph) {
+			g.Op("extra").Query = "query($l: L) { extra(l: $l) { all: rows { id } page { total } } }"
+			g.Op("extra").Annotate(paging.All(5))
+		}), allExtensions}, "does not ask for"},
+		{"confirm: the flag's name", extraSDL, []cligen.Option{asked("Drop {project-id}?"), allExtensions}, "{project-id}"},
+		{"confirm: spaces", extraSDL, []cligen.Option{asked("Drop { projectId }?"), allExtensions}, "{ projectId }"},
+		{"confirm: a path", extraSDL, []cligen.Option{asked("Drop {project.id}?"), allExtensions}, "{project.id}"},
+		{"confirm: no name", extraSDL, []cligen.Option{asked("Drop {}?"), allExtensions}, "{}"},
+		{"confirm: not closed", extraSDL, []cligen.Option{asked("Drop {projectId} or {projectId?"), allExtensions}, "{projectId?"},
+		{"confirm: not opened", extraSDL, []cligen.Option{asked("Drop projectId}?"), allExtensions}, "}"},
+		{"confirm: two braces", extraSDL, []cligen.Option{asked("Drop {{projectId}}?"), allExtensions}, "{{projectId}}"},
+		{"a list Go writes as text", extraSDL, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("drop").Arg("levels").GoType = "[]uint8" })}, "[]uint8"},
+		{"a list of byte, filled", extraSDL, []cligen.Option{edit(func(g *cligen.Graph) {
+			g.Op("drop").Arg("levels").GoType = "[]byte"
+			g.Op("drop").Arg("levels").Annotate(fill.With("Levels"))
+		}), allExtensions}, "[]byte"},
+		{"a flag without a name", extraSDL, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("drop").Arg("levels").Flag = "" })}, "set another Flag"},
+		{"a file in a folder", extraSDL, []cligen.Option{blocks(`{{ define "file/sub/x" }}var x int{{ end }}`)}, "file/sub/x"},
+		{"a file above", extraSDL, []cligen.Option{blocks(`{{ define "file/../x" }}var x int{{ end }}`)}, "file/../x"},
+		{"a field with a slash", extraSDL, []cligen.Option{blocks(`{{ define "cli/field/a/b" }}x int{{ end }}`)}, "cli/field/a/b"},
+		{"a setup with a slash", extraSDL, []cligen.Option{blocks(`{{ define "cli/setup/a/b" }}_ = root{{ end }}`)}, "cli/setup/a/b"},
+		{"a point with a slash", extraSDL, []cligen.Option{blocks(`{{ define "command/before/additional/a/b" }}_ = 1{{ end }}`)}, "command/before/additional/a/b"},
 		{"paging: not paged", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("projects").Annotate(paging.All(10)) }), allExtensions}, "no input argument"},
 		{"fill: no such argument", sdl, []cligen.Option{noHelp, cligen.Extensions(fill.Extension(fill.Every("workspaceId", "W")))}, `no operation has an argument "workspaceId"`},
 		{"fill: one function for two types", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) {
@@ -302,8 +327,10 @@ func TestRefused(t *testing.T) {
 			}
 		})
 	}
-	if _, err := cligen.Render(cligen.Config{Schema: []string{"example/schema.graphql"}, Output: "none/my-cmds"}); err == nil || !strings.Contains(err.Error(), "Package") {
-		t.Errorf("a folder that is no name: %v", err)
+	for _, name := range []string{"my-cmds", "main", "init", "_"} {
+		if _, err := cligen.Render(cligen.Config{Schema: []string{"example/schema.graphql"}, Output: "none/" + name}); err == nil || !strings.Contains(err.Error(), "Package") {
+			t.Errorf("a folder %s that is no name: %v", name, err)
+		}
 	}
 }
 
@@ -459,11 +486,12 @@ func expect(t *testing.T, out string, want ...[]string) {
 func TestAllContribs(t *testing.T) {
 	const answer = `{"data":{"rows":{"rows":[{"id":"1","code":"SENTINEL-OUT"}],"page":{"total":1}}}}`
 	out := programOf(t, `
-input L { offset: Int limit: Int owner: String }
+input L { offset: Int limit: Int owner: String ids: [ID!] big: Long }
+scalar Long
 type Row { id: ID! code: String }
 type Total { total: Int! }
 type Rows { rows: [Row!]! page: Total! }
-type Query { rows(list: L = {owner: "me", limit: 1}, key: String): Rows! typo: Row }`, answer, `
+type Query { rows(list: L = {owner: "me", limit: 1, ids: [], big: 12345678901234567890}, key: String): Rows! typo: Row }`, answer, `
 	run(nothing, "SENTINEL-IN", "rows", "list", "--key-stdin", "--dry-run")
 	run(nothing, "SENTINEL-IN", "rows", "list", "--key-stdin")
 	run(nothing, "SENTINEL-IN\nn\n", "rows", "list", "--key-stdin")
@@ -485,8 +513,8 @@ type Query { rows(list: L = {owner: "me", limit: 1}, key: String): Rows! typo: R
 		[]string{"=> 2", "confirmation_required", "!SENTINEL"},
 		[]string{"=> 1", "declined", "Read ****?", "!SENTINEL"},
 		[]string{"=> 0", `"code": "SENTINEL-OUT"`, `{"key":"SENTINEL-IN"}`},
-		[]string{"=> 0", `"code":"SENTINEL-OUT"`, `{"list":{"limit":2,"offset":0,"owner":"me"}}`},
-		[]string{"=> 0", `{"list":{"limit":2,"offset":0,"owner":"me"}}`, "!SENTINEL"},
+		[]string{"=> 0", `"code":"SENTINEL-OUT"`, `{"list":{"limit":2,"offset":0}}`},
+		[]string{"=> 0", `{"list":{"limit":2,"offset":0}}`, "!SENTINEL"},
 		[]string{"=> 2", "leave offset and limit out"},
 		[]string{"=> 0", "ID  CODE~1   SENTINEL-OUT"},
 		[]string{"=> 2", "contradict"},
@@ -591,4 +619,40 @@ func TestFileNames(t *testing.T) {
 			t.Errorf("%s is in %d files: %v", name, n, slices.Sorted(maps.Keys(files)))
 		}
 	}
+}
+
+const extraSDL = `
+type Row { id: ID! }
+type Total { total: Int! size: Int }
+type Page { rows: [Row!]! page: Total! tookMs: Int }
+type ArgPage { rows(first: Int! ): [Row!]! page: Total! }
+input L { offset: Int limit: Int }
+type Query { extra(l: L): Page rowsArg(l: L): ArgPage }
+type Mutation { drop(projectId: ID!, levels: [Int!]): Int }`
+
+func asked(question string) cligen.Option {
+	return edit(func(g *cligen.Graph) { g.Op("drop").Annotate(confirm.Ask(question)) })
+}
+
+// TestAskedForPage: a page asked for by Select, or by a query of one's own
+// through fragments, is paged.
+func TestAskedForPage(t *testing.T) {
+	for _, set := range []func(op *cligen.Operation){
+		func(op *cligen.Operation) { op.Select("rows { id } page { total }") },
+		func(op *cligen.Operation) {
+			op.Query = "query($l: L) { extra(l: $l) { ...P ... on Page { rows { id } } } } fragment P on Page { page { ...T } } fragment T on Total { total }"
+		},
+	} {
+		if _, err := renderSDL(t, extraSDL, edit(func(g *cligen.Graph) { set(g.Op("extra")) }), paged("extra", 5), allExtensions); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
+// TestOddNamesRun: commands and flags of such names are reached and sent.
+func TestOddNamesRun(t *testing.T) {
+	out := programOf(t, `type Query { _2fa(_: Int!, _9: Int): Int _: Int }`, `{"data":{"_2fa":1}}`, `
+	run(nothing, "", "2fas", "get", "--_", "5", "--9=6")
+	run(nothing, "", "_")`)
+	expect(t, out, []string{"=> 0", `{"_":5,"_9":6}`}, []string{"=> 0"})
 }

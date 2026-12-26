@@ -223,8 +223,10 @@ func Render(cfg Config, opts ...Option) (files Files, err error) {
 		return nil, errors.New("cligen: Config needs Schema and Output")
 	}
 	if cfg.Package == "" {
-		abs, _ := filepath.Abs(cfg.Output) // an error is that of a folder that is gone
-		cfg.Package = filepath.Base(abs)
+		abs, _ := filepath.Abs(cfg.Output)                                                                          // an error is that of a folder that is gone
+		if cfg.Package = filepath.Base(abs); cfg.Package == "main" || cfg.Package == "init" || cfg.Package == "_" { // no program can import these
+			cfg.Package += "/"
+		}
 	}
 	if !token.IsIdentifier(cfg.Package) {
 		return nil, fmt.Errorf("cligen: %q is no name for a Go package: set Package in the Config, or give the folder %s another name", cfg.Package, cfg.Output)

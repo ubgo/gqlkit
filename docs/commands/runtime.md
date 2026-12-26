@@ -60,7 +60,7 @@ The first line is stdout, the second stderr. A script looks at the exit code bef
 |---|---|
 | the server's | `extensions.code` of the first GraphQL error, when it is a text, read for the exit code; any other kind of code counts as none. The rest of the errors is only on stdout |
 | `error` | errors without a code, or an answer without the data a table needs, or an error of your own Go, cobra's `PreRunE` hooks too |
-| `unavailable` | no whole answer came: the server was not reached, the connection ended, the client's timeout ended, or the server redirects (below). The message is the network's own (`EOF`, `connection refused`). The server may have acted on a request whose answer was lost: look before you send a mutation again. What did come of a cut answer is on stdout. The message names the host only, since an address may carry a password or a token |
+| `unavailable` | no whole answer came: the server was not reached, the connection ended, the client's timeout ended, or the server redirects (below). The message is the network's own (`EOF`, `connection refused`). The server may have acted on a request whose answer was lost: look before you send a mutation again. What did come of a cut answer is on stdout. The message names the host only, since an address may carry a password or a token. What Go quotes of a broken answer (a redirect to something that is no URL, a malformed header) is the server's and printed as it came, also when the server repeats the address in it |
 | `http_502` | the server answered with that HTTP status, and with no code of its own |
 | `usage` | wrong use, in the words of [cobra](https://github.com/spf13/cobra) where cobra found it: exit 2 |
 | an extension's | [confirm](contrib.md#confirm) and [secret](contrib.md#secret) have codes of their own |
@@ -95,7 +95,7 @@ open := &cobra.Command{
 root.AddCommand(open)
 ```
 
-- `app.Send` sends one request, a generated query or one of your own, and returns the body of the response, every byte the server sent. Read it into Go of your own with `json.Unmarshal`. JSON holds UTF-8 only, and Go puts another character in the place of a wrong byte: check a text that did not come from a generated flag with `utf8.ValidString`.
+- `app.Send` sends one request, a generated query or one of your own, and returns the body of the response, every byte the server sent. Read it into Go of your own with `json.Unmarshal`. JSON holds UTF-8 only, and Go puts another character in the place of a wrong byte: check a text that did not come from a generated flag with `utf8.ValidString`. A `[]byte` in the variables is sent as Go writes it, in base64.
 - Questions belong to the generated command. A command of your own that sends the same query does not ask.
 - `app.PrintBody(body)` prints what the server sent, as the generated commands do; `app.Print(v)` prints a value of your own as JSON.
 - An error of `Send` is a `*commands.Error` with the server's `Body`, and `Run` prints that to stdout. To add words to it, wrap it: `fmt.Errorf("reading the project: %w", err)`. To give it other words and keep the body, return `&commands.Error{Code: e.Code, Message: "...", Body: e.Body}`.

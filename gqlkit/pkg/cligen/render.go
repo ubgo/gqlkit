@@ -9,10 +9,12 @@ import (
 	"go/scanner"
 	"maps"
 	"path"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"text/template"
+	"unicode/utf8"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/templater"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/util"
@@ -47,9 +49,9 @@ func (r *renderer) funcs() template.FuncMap {
 		// gqlkit's names for the words of a schema: hivePage is HivePage.
 		"pascalCase": util.ToPascalCase,
 		"camelCase":  util.ToCamelCase,
-		"camel":      func(s string) string { return strings.ToLower(s[:1]) + s[1:] },
+		"camel":      func(s string) string { _, n := utf8.DecodeRuneInString(s); return strings.ToLower(s[:n]) + s[n:] },
 		"fields":     strings.Fields,
-		"last":       func(words []string) string { return words[len(words)-1] },
+		"last":       func(words []string) string { return strings.Join(words[max(0, len(words)-1):], "") },
 	}
 }
 
@@ -163,6 +165,9 @@ func (r *renderer) file(files Files, name, block string, g *Graph, node any) err
 	return nil
 }
 
+// addedBlock is the start of the names of the blocks that are added.
+var addedBlock = regexp.MustCompile(`^(file|cli/field|cli/setup|command/\w+/additional)/`)
+
 // load puts the templates together: the default ones, then those added, so
 // a later block of the same name replaces an earlier one.
 func (g *generator) load() (*renderer, error) {
@@ -179,6 +184,10 @@ func (g *generator) load() (*renderer, error) {
 		for _, b := range t.Templates() {
 			if b.Tree == nil {
 				continue
+			}
+			// matchTemplate would not find it, and nothing would say so.
+			if added := addedBlock.FindString(b.Name()); strings.Contains(strings.TrimPrefix(b.Name(), added), "/") && added != "" {
+				return nil, fmt.Errorf("the block %q has a / in its own name, behind %s: take it out", b.Name(), added)
 			}
 			if _, err := base.AddParseTree(b.Name(), b.Tree); err != nil {
 				return nil, err

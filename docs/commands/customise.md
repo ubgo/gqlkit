@@ -49,7 +49,7 @@ func names(g *cligen.Graph) error {
 
 To read, there are also `Name` and `Kind` of an operation (`"query"` or `"mutation"`, in small letters) and `Name` and `Type` of an argument (`"[ID!]!"`), and in a template `.GoName`, `.IsList`, `.IsJSON` and `.Elem`. So a block for mutations only is `{{ if eq .Kind "mutation" }}...{{ end }}`.
 
-`GoType` is the Go type of the value sent: `string`, `bool`, a number type such as `int64` or `float64`, `[]` of one of these, or `json.RawMessage` for a flag that takes JSON. A scalar gqlkit does not know is a `string`; set `"float64"` for a scalar that is a number.
+`GoType` is the Go type of the value sent: `string`, `bool`, a number type such as `int64` or `float64`, `[]` of one of these, or `json.RawMessage` for a flag that takes JSON. (Not `[]uint8`, the same as `[]byte`: Go writes it to JSON as one text. Take `[]uint16`.) A scalar gqlkit does not know is a `string`; set `"float64"` for a scalar that is a number.
 
 `g.Op` and `Arg` with a name the schema does not have end the generation with an error, so a renamed field is never missed. Where the schema has a query and a mutation of one name, say `g.Op("mutation ping")`.
 
@@ -86,6 +86,27 @@ Ask for other fields and keep the rest of the query:
 
 ```go
 g.Op("projects").Select("id name owner { id name }")
+```
+
+A mutation in the style of Relay or of a shop tells what went wrong in a field of its answer (`userErrors`), and the server's response has no `errors`: the exit code is 0. When the answer has a plain field beside it, the default query asks for that field only, so nobody would see why a mutation was refused. Ask for both, for all such mutations in one hook:
+
+```go
+for _, op := range g.Operations {
+	answer := g.Schema.Types[op.Def.Type.Name()]
+	if op.Kind != cligen.Mutation || answer.Fields.ForName("userErrors") == nil {
+		continue
+	}
+	fields := "userErrors { field message }"
+	for _, f := range answer.Fields {
+		switch t := g.Schema.Types[f.Type.Name()]; {
+		case t.IsLeafType():
+			fields += " " + f.Name
+		case t.Fields.ForName("id") != nil:
+			fields += " " + f.Name + " { id }"
+		}
+	}
+	op.Select(fields)
+}
 ```
 
 Or write the whole query, from a file if you like. It answers the same root field, without an alias, and has a variable for each argument of the command:
@@ -140,7 +161,7 @@ A block is looked up by three names, and the first one that is defined is used:
 | `arg/value` | `*Arg` | puts its value into `request.Variables` |
 | `root` | `*Graph` | `root_gen.go`: the type `cli` and `AddTo` |
 
-Other blocks are added, not replaced. Each block of such a name is rendered, in the order of the names:
+Other blocks are added, not replaced. Each block of such a name is rendered, in the order of the names; a `<name>` has no `/` in it:
 
 | Block | Its dot | Where it stands |
 |---|---|---|
@@ -150,7 +171,7 @@ Other blocks are added, not replaced. Each block of such a name is rendered, in 
 | `command/after/additional/<name>` | `*Operation` | after the answer came, before it is printed; `body` holds it |
 | `cli/field/<name>` | `*Graph` | a field `<name> <Type>` of `cli`, and a parameter of `AddTo` |
 | `cli/setup/<name>` | `*Graph` | code in `AddTo` before the commands are added; `root` is the root command |
-| `file/<name>` | `*Graph` | a file of your own, `<name>_gen.go` |
+| `file/<name>` | `*Graph` | a file of your own, `<name>_gen.go` in the output folder |
 
 The `additional` ones are rendered for every command, and say themselves which ones they are for:
 
@@ -173,7 +194,7 @@ The names in the generated code are yours to use: `cmd`, `args`, `flags`, `reque
 | `render "block" node` | renders a block by the three names above. A block cannot render the one it replaces: that is gone |
 | `matchTemplate "pattern"`, `xtemplate name node` | the names of the blocks that match, and one block by its name, as in ent |
 | `camel` | the text with a small first letter, for a Go name: `ProjectQuery` is `projectQuery` |
-| `camelCase`, `pascalCase` | the words of a text as a Go name: `project_id` is `projectID`, `ProjectID` |
+| `camelCase`, `pascalCase` | the words of a name in the schema as a Go name: `project_id` is `projectID`, `ProjectID`. Any other text may give no Go name |
 | `fields`, `last`, `lower`, `upper` | the words of a text, the last of them, small and capital letters |
 | `trimSpace` | the text without the space around it |
 
@@ -237,5 +258,6 @@ These end the generation, and nothing is written:
 
 - no operation at all, in the schema or after your hooks;
 - names that clash in the schema or after your hooks: two commands with one name, a command that is also a group, two arguments with one flag, two operations with one name in Go (`fooBar` and `foo_bar`: a hook takes one out), a name in `g.Op` or `Arg` that the schema does not have;
-- an annotation of an extension in the wrong place: a question, a table or paging on an argument, a secret or a filled value on an operation, a question about an argument there is not, paging where the argument or the answer is no page. An annotation whose extension is not added does nothing;
+- an annotation of an extension in the wrong place: a question, a table or paging on an argument, a secret or a filled value on an operation, a question about an argument there is not, paging where the argument or the answer is no page, or the query does not ask for it. An annotation whose extension is not added does nothing;
+- a schema the parser cannot read. It knows neither the escape `\u{1F600}` nor a pair of escapes for one letter (`\uD83D\uDE00`), which it takes in a description for two unknown letters: write the letter itself;
 - Go that does not compile, with the line.

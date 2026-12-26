@@ -2,6 +2,7 @@ package cligen
 
 import (
 	"fmt"
+	"go/token"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,7 +11,6 @@ import (
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/schemagql"
 	"github.com/vektah/gqlparser/v2"
-	"github.com/vektah/gqlparser/v2/validator"
 )
 
 func graphOf(t *testing.T, sdl string) *Graph {
@@ -83,25 +83,30 @@ type Query { f(a: String b: ID! c: Int = 3 d: Float! = 1.5 e: Boolean g: Kind h:
 	}
 }
 
-// TestDefaultOfRequired: an argument that is ! with a default may be left
-// out, and the request is still valid.
-func TestDefaultOfRequired(t *testing.T) {
-	g := graphOf(t, `
-enum Kind { A B }
-input In { x: Int }
-type Query { f(days: Int! = 5, kinds: [Kind!]! = [A], in: In! = {x: 1}, plain: Int = 2): Int }`)
-	op := g.Op("f")
-	doc, err := gqlparser.LoadQueryWithRules(g.Schema, op.Query, nil)
-	if err != nil {
-		t.Fatal(err)
+// TestDefaultNotSent: a default stays with the server. The query has none of
+// it: a variable that may be left out has no ! of its own, which GraphQL
+// allows where the argument has a default. The help has it as the schema does.
+func TestDefaultNotSent(t *testing.T) {
+	defaults := []string{
+		`String! = "\u001f"`, `String! = "\uD83D\uDE00"`, `String = "a\tb \"q\" é"`, "String! = \"\"\"Dear all,\n    see below\"\"\"", `[Kind!]! = [ A ,B ]`, `[[Int]] = [[], [1,2]]`,
+		`In! = { x: 1, d: 12345678.123456789012345, l: [] }`, `In = {}`, `Money! = 12345678901234567890`, `Money = 1e400`, `ID! = 7`, `Boolean! = true`, `Kind = B`, `Int = null`, `[Int!] = 5`,
 	}
-	if _, err := validator.VariableValues(g.Schema, doc.Operations[0], map[string]any{}); err != nil {
-		t.Errorf("%v\n%s", err, op.Query)
-	}
-	for _, a := range op.Args {
-		if a.Required {
-			t.Errorf("--%s is required", a.Flag)
+	for _, text := range defaults {
+		typ, value, _ := strings.Cut(text, " = ")
+		g := graphOf(t, "scalar Money enum Kind { A B } input In { x: Int! = 3 d: Float l: [Int] }\n\"é😀\" type Query { f(before: Int = 1, a: "+text+" @deprecated, after: Int = 2): Int }")
+		op, a := g.Op("f"), g.Op("f").Arg("a")
+		if a.Default != value || a.Required || !strings.Contains(a.FlagHelp(), "(left out: "+value+")") {
+			t.Errorf("%s: %q %q", text, a.Default, a.FlagHelp())
 		}
+		if !strings.Contains(op.Query, "$a: "+strings.TrimSuffix(typ, "!")+",") && !strings.Contains(op.Query, "$a: "+strings.TrimSuffix(typ, "!")+")") || strings.Contains(op.Query, "=") {
+			t.Errorf("%s:\n%s", text, op.Query)
+		}
+		if _, err := gqlparser.LoadQueryWithRules(g.Schema, op.Query, nil); err != nil {
+			t.Errorf("%s: %v", text, err)
+		}
+	}
+	if query := graphOf(t, `type Query { f(a: Int!): Int }`).Op("f").Query; !strings.Contains(query, "$a: Int!") {
+		t.Error(query)
 	}
 }
 
@@ -184,5 +189,37 @@ func TestLayersWithoutFields(t *testing.T) {
 		case <-time.After(5 * time.Second):
 			t.Errorf("%s: still at it", name)
 		}
+	}
+}
+
+// TestOddNames: a name that starts with a digit behind its _, and _ itself,
+// give names that GraphQL, Go and a shell can read.
+func TestOddNames(t *testing.T) {
+	g := graphOf(t, `type Query { _2fa: Int _: Int } type Mutation { _9(_: Int _9: Int): Int }`)
+	for _, op := range g.Operations {
+		if !token.IsIdentifier(op.GoName()) || op.Command == "" || strings.HasPrefix(op.Command, " ") {
+			t.Errorf("%s: %q %q", op.Name, op.GoName(), op.Command)
+		}
+		if _, err := gqlparser.LoadQueryWithRules(g.Schema, op.Query, nil); err != nil {
+			t.Errorf("%s: %v\n%s", op.Name, err, op.Query)
+		}
+		for _, a := range op.Args {
+			if a.Flag == "" || !token.IsIdentifier(a.GoName()) {
+				t.Errorf("%s: --%s %s", a.Name, a.Flag, a.GoName())
+			}
+		}
+	}
+}
+
+// TestFunctions: the functions of a template take an empty text and an empty
+// list, and any letter.
+func TestFunctions(t *testing.T) {
+	var out strings.Builder
+	tmpl := NewTemplate("t")
+	if _, err := tmpl.Parse(`{{ camel "" }}|{{ last (fields "") }}|{{ camel "Éa" }}|{{ camelCase "" }}{{ pascalCase "" }}|{{ camel "ID" }}`); err != nil {
+		t.Fatal(err)
+	}
+	if err := tmpl.Execute(&out, nil); err != nil || out.String() != "||éa||iD" {
+		t.Errorf("%v %q", err, out.String())
 	}
 }

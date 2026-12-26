@@ -12,11 +12,10 @@ import (
 )
 
 // First makes the request that of the first page. arg is the variable with
-// offset and limit, flag its flag, leftOut what the server takes without it, as
-// JSON; size is the rows of a page.
-func First(r commands.Request, arg, flag, leftOut string, size int) error {
+// offset and limit, flag its flag; size is the rows of a page.
+func First(r commands.Request, arg, flag string, size int) error {
 	var typed map[string]json.RawMessage // each as it was typed
-	text := json.RawMessage(cmp.Or(leftOut, "{}"))
+	text := json.RawMessage("{}")
 	given := r.Variables[arg] != nil
 	if given {
 		var err error

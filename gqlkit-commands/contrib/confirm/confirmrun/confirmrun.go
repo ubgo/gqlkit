@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
@@ -69,8 +70,10 @@ func Fill(question string, values map[string]any) string {
 			for _, r := range string(raw) {
 				if strconv.IsPrint(r) {
 					line.WriteRune(r)
-				} else {
-					line.WriteString(strings.Trim(strconv.QuoteRune(r), "'"))
+					continue
+				}
+				for _, unit := range utf16.AppendRune(nil, r) { // as JSON writes it
+					fmt.Fprintf(&line, `\u%04x`, unit)
 				}
 			}
 			return line.String()

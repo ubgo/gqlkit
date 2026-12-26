@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -481,18 +482,17 @@ func TestNoAnswer(t *testing.T) {
 // TestFirstPage: --all sets the page, and only that, of what was given.
 func TestFirstPage(t *testing.T) {
 	for _, c := range []struct {
-		given   any
-		leftOut string
-		want    string
+		given any
+		want  string
 	}{
-		{nil, "", `{"limit":9,"offset":0}`}, {nil, `{"owner":"me","limit":1}`, `{"limit":9,"offset":0,"owner":"me"}`}, {json.RawMessage(`{"n":1.50}`), `{"owner":"me"}`, `{"limit":9,"n":1.50,"offset":0}`},
-		{json.RawMessage(`null`), "", `{"limit":9,"offset":0}`}, {json.RawMessage(`[1]`), "", ""}, {"text", "", ""}, {json.RawMessage(`{"limit":3}`), "", ""},
+		{nil, `{"limit":9,"offset":0}`}, {json.RawMessage(`{"n":1.50,"l":[]}`), `{"l":[],"limit":9,"n":1.50,"offset":0}`},
+		{json.RawMessage(`null`), `{"limit":9,"offset":0}`}, {json.RawMessage(`[1]`), ""}, {"text", ""}, {json.RawMessage(`{"limit":3}`), ""},
 	} {
 		r := commands.Request{Variables: map[string]any{}}
 		if c.given != nil {
 			r.Variables["list"] = c.given
 		}
-		err := pagingrun.First(r, "list", "list-json", c.leftOut, 9)
+		err := pagingrun.First(r, "list", "list-json", 9)
 		if got, _ := commands.JSON(r.Variables["list"]); (err != nil) != (c.want == "") || err == nil && string(got) != c.want {
 			t.Errorf("%v: %s %v", c.given, got, err)
 		}
@@ -582,5 +582,33 @@ func TestTableTitles(t *testing.T) {
 	err := tablerun.Table(&commands.App{Stdout: &out}, []byte(`[{"id":1,"name":"x","owner":{"lastSeenAt":"y","user_id":2,"HTMLUrl":"z"}}]`), "N=id", "name", "owner.lastSeenAt", "owner.user_id", "owner.HTMLUrl")
 	if want := "N  NAME  LAST SEEN AT  USER ID  HTML URL\n1  x     y             2        z\n"; err != nil || out.String() != want {
 		t.Errorf("%v\n%s", err, out.String())
+	}
+}
+
+// TestTooLongPath: a column that goes on below a plain value is empty, as one
+// that is not there; a row that is a plain value fills any column.
+func TestTooLongPath(t *testing.T) {
+	for rows, want := range map[string]string{
+		`[{"id":"p1","owner":{"name":"Ann"},"tags":["a","b"],"n":0,"ok":false}]`: "p1",
+		`["x",3]`: "x x x x x x 3 3 3 3 3 3",
+	} {
+		var out strings.Builder
+		err := tablerun.Table(&commands.App{Stdout: &out}, []byte(rows), "id", "id.name", "owner.name.first", "tags.name", "n.x", "ok.x")
+		_, body, _ := strings.Cut(out.String(), "\n")
+		if got := strings.Join(strings.Fields(body), " "); err != nil || got != want {
+			t.Errorf("%v %q", err, got)
+		}
+	}
+}
+
+// TestQuestionJSON: what a question shows of a list or JSON is JSON of that
+// value, with nothing in it that a terminal obeys.
+func TestQuestionJSON(t *testing.T) {
+	for _, text := range []string{"\x7f", "\u009b", "\u202e", "\U000e0001", "\x1b", "\u00a0", "é"} {
+		shown := confirmrun.Fill("{v}", map[string]any{"v": []string{text}})
+		var back []string
+		if err := json.Unmarshal([]byte(shown), &back); err != nil || back[0] != text || strings.ContainsFunc(shown, func(r rune) bool { return !strconv.IsPrint(r) }) {
+			t.Errorf("%q: %q %v", text, shown, err)
+		}
 	}
 }

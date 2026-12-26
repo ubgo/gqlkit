@@ -129,6 +129,9 @@ func table(app *commands.App, answer any, path string, columns []string) error {
 	for _, row := range rows {
 		line := make([]string, len(paths))
 		for i, p := range paths {
+			if _, object := row.(map[string]any); !object { // a plain value is every column
+				p = nil
+			}
 			var cells []string
 			for _, v := range at(row, p) {
 				cells = append(cells, cell(v))
@@ -193,6 +196,9 @@ func at(v any, path []string) []any {
 		if len(path) > 0 {
 			return at(t[path[0]], path[1:])
 		}
+	}
+	if len(path) > 0 { // below a plain value there is nothing
+		return nil
 	}
 	return []any{v}
 }

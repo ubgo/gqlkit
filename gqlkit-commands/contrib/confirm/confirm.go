@@ -52,10 +52,11 @@ func (extension) Templates() []*templater.Template {
 
 func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(check)} }
 
-var placeholder = regexp.MustCompile(`\{(\w+)\}`)
+var placeholder = regexp.MustCompile(`\{(\w+)\}|\{[^{}]*\}?|\}`)
 
-// check refuses a question on an argument, which nobody would be asked, and a {name} that is no argument: the question would say "(not
-// given)" whatever the person typed.
+// check refuses a question on an argument, which nobody would be asked, and a
+// {name} that is no argument, or not written as one: the person would not see
+// the value.
 func check(g *cligen.Graph) error {
 	for _, op := range g.Operations {
 		for _, a := range op.Args {
@@ -66,7 +67,7 @@ func check(g *cligen.Graph) error {
 		c, _ := op.Annotations["Confirm"].(Confirm)
 		for _, name := range placeholder.FindAllStringSubmatch(c.Question, -1) {
 			if !slices.ContainsFunc(op.Args, func(a *cligen.Arg) bool { return a.Name == name[1] }) {
-				return fmt.Errorf("confirm: %s has no argument %q for the question %q", op.Name, name[1], c.Question)
+				return fmt.Errorf("confirm: %s has no argument for %q in the question %q: write {name}, with the name the argument has in the schema", op.Name, name[0], c.Question)
 			}
 		}
 	}

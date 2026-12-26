@@ -36,7 +36,7 @@ func (c *cli) projectsQuery() *cobra.Command {
 			request.Variables["list"] = value
 		}
 		if *all {
-			if err := pagingrun.First(request, "list", "list-json", "", 2); err != nil {
+			if err := pagingrun.First(request, "list", "list-json", 2); err != nil {
 				return err
 			}
 		}

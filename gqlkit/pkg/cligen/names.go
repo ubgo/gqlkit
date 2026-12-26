@@ -1,10 +1,12 @@
 package cligen
 
 import (
+	"cmp"
 	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/ubgo/gqlkit/gqlkit/pkg/util"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
@@ -22,7 +24,16 @@ func kebab(s string) string {
 		}
 		return m[:1] + "-" + m[1:]
 	})
-	return strings.ToLower(strings.Join(strings.FieldsFunc(s, func(r rune) bool { return r == '_' || r == '-' }), "-"))
+	words := strings.FieldsFunc(s, func(r rune) bool { return r == '_' || r == '-' })
+	return strings.ToLower(cmp.Or(strings.Join(words, "-"), s)) // _ has no words
+}
+
+// pascal is a schema name as a name of GraphQL and Go: _2fa is X2fa.
+func pascal(s string) string {
+	if s = util.ToPascalCase(s); s == "" || s[0] <= '9' {
+		return "X" + s
+	}
+	return s
 }
 
 // verbs may end a mutation's name too: userCreate is "users create".

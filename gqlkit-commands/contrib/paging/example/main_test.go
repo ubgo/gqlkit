@@ -186,8 +186,8 @@ func TestTotalKind(t *testing.T) {
 // offset or limit beside it is refused, null too.
 func TestListAsTyped(t *testing.T) {
 	s := fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[],"page":{"offset":0,"limit":2,"total":0}}}`)})
-	list := map[string]any{}
-	if err := pagingrun.First(commands.Request{Variables: list}, "list", "list-json", `{"search":"\ud800","n":1e400,"limit":7}`, 2); err != nil {
+	list := map[string]any{"list": json.RawMessage(`{"search":"\ud800","n":1e400}`)}
+	if err := pagingrun.First(commands.Request{Variables: list}, "list", "list-json", 2); err != nil {
 		t.Fatal(err)
 	}
 	if text, err := commands.JSON(list["list"]); err != nil || string(text) != `{"limit":2,"n":1e400,"offset":0,"search":"\ud800"}` {

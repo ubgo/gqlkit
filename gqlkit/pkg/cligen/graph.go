@@ -11,6 +11,7 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/typegql"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/util"
 	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/lexer"
 )
 
 // Kinds of an Operation.
@@ -70,8 +71,8 @@ type Arg struct {
 	Enum []string
 	// Flag is the flag's name ("project-id", "input-json"); Help its text.
 	Flag, Help string
-	// Default is what the server takes when the flag is left out, as GraphQL
-	// text; the help shows it.
+	// Default is what the server takes when the flag is left out, as it is
+	// written in the schema; the help shows it, and it is not sent.
 	Default string
 	// Required: the server refuses the request without it; the help says so.
 	Required    bool
@@ -149,7 +150,7 @@ func (o *Operation) Select(fields string) *Operation {
 }
 
 // GoName is the Go name of the operation: ProjectsQuery, DeleteProjectMutation.
-func (o *Operation) GoName() string { return util.ToPascalCase(o.Name) + util.ToPascalCase(o.Kind) }
+func (o *Operation) GoName() string { return pascal(o.Name) + pascal(o.Kind) }
 
 // GoName is the Go variable that holds the flag's value: argProjectID. The
 // second of two arguments that give one name (fooBar, foo_bar) gets a _.
@@ -197,11 +198,11 @@ func (a *Arg) FlagHelp() string {
 // build writes the GraphQL text with gqlkit's own query builder, the one
 // every generated SDK uses.
 func (o *Operation) build(fields string) string {
-	b := builder.NewBaseBuilder(nil, o.Kind, util.ToPascalCase(o.Name), o.Name)
+	b := builder.NewBaseBuilder(nil, o.Kind, pascal(o.Name), o.Name)
 	for _, a := range o.Def.Arguments {
 		typ := a.Type.String()
-		if a.Type.NonNull && a.DefaultValue != nil { // else the request is invalid without the flag
-			typ += " = " + a.DefaultValue.String()
+		if a.DefaultValue != nil { // the server's own counts when the flag is left out, and a ! would ask for one here
+			typ = strings.TrimSuffix(typ, "!")
 		}
 		b.SetArg(a.Name, nil, typ)
 	}
@@ -248,7 +249,7 @@ func newArg(schema *ast.Schema, op *Operation, a *ast.ArgumentDefinition, types 
 		// pflag reads a word in backquotes as the name of the value.
 		Help: strings.ReplaceAll(strings.Join(strings.Fields(a.Description), " "), "`", "'"), Required: a.Type.NonNull && a.DefaultValue == nil}
 	if a.DefaultValue != nil {
-		arg.Default = a.DefaultValue.String()
+		arg.Default = sourceOf(a.DefaultValue)
 	}
 	def, elem := schema.Types[a.Type.Name()], a.Type
 	if elem.Elem != nil {
@@ -278,6 +279,35 @@ func newArg(schema *ast.Schema, op *Operation, a *ast.ArgumentDefinition, types 
 		arg.Flag += "-json"
 	}
 	return arg
+}
+
+// sourceOf is a value as it is written in the schema.
+func sourceOf(v *ast.Value) string {
+	text := v.Position.Src.Input
+	text = text[offset(text, v.Position.Start):]
+	for lex, depth := lexer.New(&ast.Source{Input: text}), 0; ; {
+		token, err := lex.ReadToken()
+		switch token.Kind {
+		case lexer.BracketL, lexer.BraceL:
+			depth++
+		case lexer.BracketR, lexer.BraceR:
+			depth--
+		}
+		if depth == 0 || err != nil {
+			return text[:offset(text, token.Pos.End)]
+		}
+	}
+}
+
+// offset is where the letter n of s begins: gqlparser counts letters.
+func offset(s string, n int) int {
+	for i := range s {
+		if n == 0 {
+			return i
+		}
+		n--
+	}
+	return len(s)
 }
 
 // defaultFields are the fields a command asks for: the scalars and enums of
@@ -343,6 +373,12 @@ func (g *Graph) check() error {
 				errs = append(errs, fmt.Errorf("%s: the command has a flag --%s already: set another Flag on the argument %s in a hook", op.Name, a.Flag, a.Name))
 			}
 			flags[a.Flag] = true
+			if a.Flag == "" {
+				errs = append(errs, fmt.Errorf("%s: the flag of the argument %s has no name: set another Flag in a hook", op.Name, a.Name))
+			}
+			if a.GoType == "[]uint8" || a.GoType == "[]byte" {
+				errs = append(errs, fmt.Errorf("%s: the argument %s has the GoType %s, which Go writes to JSON as one text: take []uint16", op.Name, a.Name, a.GoType))
+			}
 		}
 	}
 	for _, op := range g.Operations {
