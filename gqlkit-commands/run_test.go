@@ -1,10 +1,12 @@
 package commands_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -475,8 +477,13 @@ func TestNoAnswer(t *testing.T) {
 	}
 	app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(srv.URL), nil }}
 	var e *commands.Error
-	if _, err := app.Send(&cobra.Command{}, commands.Request{Variables: map[string]any{"f": func() {}}}); err == nil || errors.As(err, &e) {
+	if _, err := app.Send(&cobra.Command{}, commands.Request{Variables: map[string]any{"f": func() {}}}); !errors.As(err, &e) || e.Code != commands.CodeUsage {
 		t.Errorf("variables that are no JSON: %v", err)
+	}
+	for _, value := range []any{math.NaN(), json.RawMessage("{"), json.RawMessage(strings.Repeat("[", 9_999) + strings.Repeat("]", 9_999))} {
+		if _, err := app.Send(&cobra.Command{}, commands.Request{Variables: map[string]any{"f": value}}); !errors.As(err, &e) || e.Code != commands.CodeUsage {
+			t.Errorf("a value that cannot be sent: %v", err)
+		}
 	}
 }
 
@@ -494,7 +501,10 @@ func TestFirstPage(t *testing.T) {
 		if c.given != nil {
 			r.Variables["list"] = c.given
 		}
-		err := pagingrun.First(r, "list", "list-json", 9)
+		err := pagingrun.First(r, "list", 9)
+		if err != nil && (strings.Contains(err.Error(), "--list") || !strings.Contains(err.Error(), "list") && !strings.Contains(err.Error(), "offset")) {
+			t.Errorf("the message names a flag that may not be there: %v", err)
+		}
 		if got, _ := commands.JSON(r.Variables["list"]); (err != nil) != (c.want == "") || err == nil && string(got) != c.want {
 			t.Errorf("%v: %s %v", c.given, got, err)
 		}
@@ -630,7 +640,7 @@ func TestTooLarge(t *testing.T) {
 	} {
 		for i, list := range texts {
 			for _, text := range list {
-				if err := flags.Set(flag, text); err == nil || strings.Contains(err.Error(), "does not fit") != (i == 0) || strings.Contains(err.Error(), "write a") != (i == 1) {
+				if err := flags.Set(flag, text); err == nil || strings.Contains(err.Error(), "does not fit") != (i == 0) || strings.Contains(err.Error(), "write a") != (i == 1) || !strings.Contains(err.Error(), "(sent as ") {
 					t.Errorf("--%s %s: %v", flag, text, err)
 				}
 			}
@@ -660,5 +670,34 @@ func TestNoStdin(t *testing.T) {
 				t.Errorf("%v %d: %v", terminal, i, err)
 			}
 		}
+	}
+}
+
+// TestDeepOnTerminal: a small answer stays small on a terminal, however deep
+// it is nested. One of a usual depth is indented.
+func TestDeepOnTerminal(t *testing.T) {
+	deep := func(n int) string {
+		return strings.Repeat("[", n) + strings.Repeat("1,", 1000) + "1" + strings.Repeat("]", n)
+	}
+	hidden := strings.Repeat(`["]]",`, 5000) + "1" + strings.Repeat("]", 5000)
+	brackets := `{"a":"` + strings.Repeat("[", 500) + `","n":1e400}`
+	for body, indented := range map[string]bool{deep(9000): false, deep(3) + deep(9000): false, `{"a":` + deep(9000) + `}`: false, hidden: false, deep(20): true, brackets: true, deep(2) + deep(2): true} {
+		var out bytes.Buffer
+		app := &commands.App{Stdout: &out, IsTerminal: func(any) bool { return true }}
+		if err := app.PrintBody([]byte(body)); err != nil || (out.String() == body) == indented || out.Len() > 200*len(body) {
+			t.Errorf("%.20s: %v, %d bytes for %d", body, err, out.Len(), len(body))
+		}
+	}
+}
+
+// TestWideCell: one very wide cell does not widen every row.
+func TestWideCell(t *testing.T) {
+	var out strings.Builder
+	rows := `[{"a":"` + strings.Repeat("x", 100_000) + `","b":"wide"}` + strings.Repeat(`,{"a":"y","b":"z"}`, 1000) + `]`
+	if err := tablerun.Table(&commands.App{Stdout: &out}, []byte(rows), "a", "b"); err != nil || out.Len() > 500_000 {
+		t.Errorf("%v, %d bytes", err, out.Len())
+	}
+	if !strings.Contains(out.String(), "x  wide\n") {
+		t.Error("the wide cell is not whole")
 	}
 }

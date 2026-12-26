@@ -4,7 +4,7 @@
 
 {{ define "command/before/additional/1_paging" }}{{ with .Annotations.Paged -}}
 	if *all {
-		if err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun" }}.First(request, {{ go .Arg.Name }}, {{ go .Arg.Flag }}, {{ .Size }}); err != nil {
+		if err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun" }}.First(request, {{ go .Arg.Name }}, {{ .Size }}); err != nil {
 			return err
 		}
 	}

@@ -100,17 +100,6 @@ type note struct{ Text string }
 
 func (note) AnnotationName() string { return "Note" }
 
-// withOptions is an extension that brings another one, as an option.
-type withOptions struct{ cligen.DefaultExtension }
-
-func (withOptions) Options() []cligen.Option {
-	return []cligen.Option{cligen.Extensions(confirm.Extension())}
-}
-
-func (withOptions) Hooks() []cligen.Hook {
-	return []cligen.Hook{cligen.Edit(func(g *cligen.Graph) error { g.Op("deleteProject").Annotate(confirm.Ask("Sure?")); return nil })}
-}
-
 // TestChange: every way to change what is generated.
 func TestChange(t *testing.T) {
 	const del, list = "mutation_delete_project_gen.go", "query_projects_gen.go"
@@ -143,7 +132,6 @@ func TestChange(t *testing.T) {
 			return nil{{ end }}`)}, del, []string{"_, _ = output, body"}, "tablerun.Print"},
 		{"an operation called as a block", nil, "query_run_gen.go", []string{`Variables["id"]`, "app.Send"}, ""},
 		{"an argument without a flag", []cligen.Option{edit(func(g *cligen.Graph) { op := g.Op("deleteProject"); op.Args = op.Args[:1] })}, del, []string{`"id"`}, `"force"`},
-		{"an extension with options", []cligen.Option{cligen.Extensions(withOptions{})}, del, []string{`confirmrun.Ask(c.app, cmd, "Sure?"`}, ""},
 		{"an annotation again", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Annotate(confirm.Ask("One?"), confirm.Ask("Two?")) }), allExtensions}, del, []string{`"Two?"`}, "One?"},
 		{"a hook that changes the files", []cligen.Option{cligen.Hooks(func(next cligen.Generator) cligen.Generator {
 			return cligen.GenerateFunc(func(g *cligen.Graph) (cligen.Files, error) {
@@ -831,5 +819,33 @@ func TestDefaultInQuestion(t *testing.T) {
 	}), allExtensions)
 	if src := string(files["query_a_gen.go"]); err != nil || !strings.Contains(src, `(left out: \"0000\")`) || !strings.Contains(src, "(required)") {
 		t.Errorf("%v\n%s", err, src)
+	}
+}
+
+// TestOddFolder: a folder whose name is a pattern is read like any other: what
+// is old goes, and a file written by hand is checked.
+func TestOddFolder(t *testing.T) {
+	cfg := folder(t, map[string]string{})
+	cfg.Output = filepath.Join(cfg.Output, "br[1]*")
+	if err := cligen.Generate(cfg); err != nil {
+		t.Fatal(err)
+	}
+	without := edit(func(g *cligen.Graph) {
+		g.Operations = slices.DeleteFunc(g.Operations, func(op *cligen.Operation) bool { return op.Name == "ping" })
+	})
+	if stale, err := cligen.Stale(cfg, without); err != nil || !slices.Contains(stale, "query_ping_gen.go") {
+		t.Errorf("%v %v", stale, err)
+	}
+	if err := cligen.Generate(cfg, without); err != nil {
+		t.Error(err)
+	}
+	if _, err := os.Stat(filepath.Join(cfg.Output, "query_ping_gen.go")); err == nil {
+		t.Error("the old file stays")
+	}
+	if err := os.WriteFile(filepath.Join(cfg.Output, "own.go"), []byte("package port\n\nvar _ = nothing\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := cligen.Generate(cfg); err == nil || !strings.Contains(err.Error(), "nothing") {
+		t.Errorf("a file that does not compile: %v", err)
 	}
 }

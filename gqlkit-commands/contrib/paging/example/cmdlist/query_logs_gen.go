@@ -37,7 +37,7 @@ func (c *cli) logsQuery() *cobra.Command {
 			request.Variables["list"] = value
 		}
 		if *all {
-			if err := pagingrun.First(request, "list", "list-json", 2); err != nil {
+			if err := pagingrun.First(request, "list", 2); err != nil {
 				return err
 			}
 		}

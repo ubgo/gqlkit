@@ -43,8 +43,8 @@ func names(g *cligen.Graph) error {
 
 | | Fields a hook may set |
 |---|---|
-| `Graph` | `Operations`, `Annotations`; `Schema` (the parsed SDL) to read |
-| `Operation` | `Command`, `Short`, `Long`, `Example`, `Query`, `Args`, `Annotations`; `Def` (the field in the schema) to read |
+| `Graph` | `Operations`, to take out or reorder; `Annotations`; `Schema` (the parsed SDL) to read |
+| `Operation` | `Command`, `Short`, `Long`, `Example`, `Query`, `Annotations`; `Args`, to take out or reorder; `Def` (the field in the schema) to read |
 | `Arg` | `Flag`, `Help`, `GoType`, `Annotations`, and `Required`, `Enum` and `Default`, which the help shows |
 
 To read, there are also `Name` and `Kind` of an operation (`"query"` or `"mutation"`, in small letters) and `Name` and `Type` of an argument (`"[ID!]!"`), and in a template `.GoName`, `.IsList`, `.IsJSON` and `.Elem`. So a block for mutations only is `{{ if eq .Kind "mutation" }}...{{ end }}`.
@@ -136,7 +136,7 @@ templates := templater.MustParse(cligen.NewTemplate("acme").ParseGlob("gen/templ
 ```
 
 ```
-{{/* Every command prints with our own function. */}}
+{{/* Every command prints with our own function, but those that an extension prints. */}}
 {{ define "command/print" }}return {{ import "example.com/acme/internal/show" }}.Answer(body){{ end }}
 
 {{/* Only deleteProject: it prints its name. */}}
@@ -156,6 +156,8 @@ A block is looked up by three names, and the first one that is defined is used:
 1. `<block>/<operation>`, or `<block>/<operation>.<argument>`: for this one alone
 2. `<block>/<Annotation>`: for those that have the [annotation](#annotations)
 3. `<block>`: for all
+
+So a block for all does not reach a command or argument for which an extension has a block of its own: `command/print` with [table](contrib.md#table), `command/send` with [paging](contrib.md#paging), `arg/flag` and `arg/value` with [secret](contrib.md#secret) and [fill](contrib.md#fill). Write `<block>/<operation>` there.
 
 | Block | Its dot | What it renders |
 |---|---|---|
@@ -180,7 +182,7 @@ Other blocks are added, not replaced. Each block of such a name is rendered, in 
 | `command/after/additional/<name>` | `*Operation` | after the answer came, before it is printed; `body` holds it |
 | `cli/field/<name>` | `*Graph` | a field `<name> <Type>` of `cli`, and a parameter of `AddTo` |
 | `cli/setup/<name>` | `*Graph` | code in `AddTo` before the commands are added; `root` is the root command |
-| `file/<name>` | `*Graph` | a file of your own, `<name>_gen.go` in the output folder; not the name of a generated one (`root`, `query_projects`), nor one that begins with `_` or `.` |
+| `file/<name>` | `*Graph` | a file of your own, `<name>_gen.go` in the output folder. Its first line, the package and the imports are written for you. Not the name of a generated one (`root`, `query_projects`), nor one that begins with `_` or `.` |
 
 The `additional` ones are rendered for every command, and say themselves which ones they are for:
 
@@ -239,7 +241,7 @@ An operation or argument has one annotation of a name: a second one replaces the
 
 ## Write an extension
 
-An extension is templates, hooks and options in a package, with a small Go package for what the generated code calls. The six in [contrib](contrib.md) are written this way and no other: they use the hooks, blocks and exported functions described here, the code they call lives in their own packages, and the core has nothing that is there for one of them. So your extension, or your program without one, can do whatever they do. [confirm](../../gqlkit-commands/contrib/confirm) is a good one to copy.
+An extension is templates and hooks in a package, with a small Go package for what the generated code calls. The six in [contrib](contrib.md) are written this way, so yours can do whatever they do. [confirm](../../gqlkit-commands/contrib/confirm) is a good one to copy.
 
 ```go
 type extension struct{ cligen.DefaultExtension }
@@ -253,7 +255,7 @@ func (extension) Templates() []*templater.Template {
 func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(prepare)} } // if it has to look something up
 ```
 
-Extensions do not know about each other. Their hooks run in the order the extensions are added, so one whose hook annotates for another (`op.Annotate(paging.All(200))`) is added before that one. When two of them replace the same block of one operation or argument, the annotation that comes first by name is used; define `<block>/<operation>` to say what happens there. A `command/print` of your own beside [table](contrib.md#table) prints what you say, also with `-o table`: the variable `output` has what the person asked for (`*output == "table"`).
+Extensions do not know about each other. Their hooks run in the order the extensions are added, so one whose hook annotates for another (`op.Annotate(paging.All(200))`) is added before that one. When two of them replace the same block of one operation or argument, the annotation that comes first by name is used; define `<block>/<operation>` to say what happens there.
 
 ## Who answers for what
 

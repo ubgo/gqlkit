@@ -187,7 +187,7 @@ func TestTotalKind(t *testing.T) {
 func TestListAsTyped(t *testing.T) {
 	s := fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[],"page":{"offset":0,"limit":2,"total":0}}}`)})
 	list := map[string]any{"list": json.RawMessage(`{"search":"\ud800","n":1e400}`)}
-	if err := pagingrun.First(commands.Request{Variables: list}, "list", "list-json", 2); err != nil {
+	if err := pagingrun.First(commands.Request{Variables: list}, "list", 2); err != nil {
 		t.Fatal(err)
 	}
 	if text, err := commands.JSON(list["list"]); err != nil || string(text) != `{"search":"\ud800","n":1e400,"offset":0,"limit":2}` {

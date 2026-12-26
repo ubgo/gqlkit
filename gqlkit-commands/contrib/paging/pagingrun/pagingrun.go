@@ -14,8 +14,8 @@ import (
 )
 
 // First makes the request that of the first page. arg is the variable with
-// offset and limit, flag its flag; size is the rows of a page.
-func First(r commands.Request, arg, flag string, size int) error {
+// offset and limit; size is the rows of a page.
+func First(r commands.Request, arg string, size int) error {
 	var typed map[string]json.RawMessage
 	text := json.RawMessage("{}")
 	if r.Variables[arg] != nil {
@@ -25,7 +25,7 @@ func First(r commands.Request, arg, flag string, size int) error {
 		}
 	}
 	if err := json.Unmarshal(text, &typed); err != nil {
-		return commands.Usage("--%s is no JSON object: --all sets its offset and limit", flag)
+		return commands.Usage("%s is no JSON object: --all sets its offset and limit", arg)
 	}
 	for name := range typed {
 		if name == "offset" || name == "limit" {

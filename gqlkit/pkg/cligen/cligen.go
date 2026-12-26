@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"go/token"
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -71,13 +72,12 @@ func Edit(edit func(*Graph) error) Hook {
 	}
 }
 
-// Extension is a feature in a package of its own, as in ent: templates, hooks
-// and options that belong together. Embed DefaultExtension and define what
+// Extension is a feature in a package of its own, as in ent: templates and
+// hooks that belong together. Embed DefaultExtension and define what
 // the feature needs.
 type Extension interface {
 	Templates() []*templater.Template
 	Hooks() []Hook
-	Options() []Option
 }
 
 // DefaultExtension is an Extension with nothing in it.
@@ -88,9 +88,6 @@ func (DefaultExtension) Templates() []*templater.Template { return nil }
 
 // Hooks returns none.
 func (DefaultExtension) Hooks() []Hook { return nil }
-
-// Options returns none.
-func (DefaultExtension) Options() []Option { return nil }
 
 type parts struct {
 	hooks     []Hook
@@ -127,11 +124,6 @@ func Extensions(extensions ...Extension) Option {
 		for _, x := range extensions {
 			g.extensions.templates = append(g.extensions.templates, x.Templates()...)
 			g.extensions.hooks = append(g.extensions.hooks, x.Hooks()...)
-			for _, opt := range x.Options() {
-				if err := opt(g); err != nil {
-					return err
-				}
-			}
 		}
 		return nil
 	}
@@ -199,6 +191,20 @@ func Stale(cfg Config, opts ...Option) ([]string, error) {
 // have the same first line, and their files are not this one's to remove.
 const suffix = "_gen.go"
 
+// goFiles names the Go files in a folder; one that is not there yet has none.
+func goFiles(dir string) (names []string, err error) {
+	entries, err := os.ReadDir(dir)
+	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), ".go") {
+			names = append(names, e.Name())
+		}
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		err = nil
+	}
+	return names, err
+}
+
 // compare names the files that are not in the folder as they should be, and
 // the generated ones in it that no longer should.
 func compare(dir string, files Files) (changed, gone []string, err error) {
@@ -207,10 +213,10 @@ func compare(dir string, files Files) (changed, gone []string, err error) {
 			changed = append(changed, name)
 		}
 	}
-	have, err := filepath.Glob(filepath.Join(dir, "*.go"))
-	for _, path := range have {
-		src, err := os.ReadFile(path)
-		if name := filepath.Base(path); err == nil && strings.HasSuffix(name, suffix) && files[name] == nil && bytes.HasPrefix(src, []byte(writer.BannerLine)) {
+	have, err := goFiles(dir)
+	for _, name := range have {
+		src, err := os.ReadFile(filepath.Join(dir, name))
+		if err == nil && strings.HasSuffix(name, suffix) && files[name] == nil && bytes.HasPrefix(src, []byte(writer.BannerLine)) {
 			gone = append(gone, name)
 		}
 	}

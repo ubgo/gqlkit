@@ -34,16 +34,17 @@ func checkGo(dir, pkg string, files Files) error {
 		}
 		parsed = append(parsed, f)
 	}
-	own, err := filepath.Glob(filepath.Join(dir, "*.go"))
+	own, err := goFiles(dir)
 	if err != nil {
 		return err
 	}
-	for _, path := range own {
+	for _, name := range own {
+		path := filepath.Join(dir, name)
 		src, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
-		if takes, err := build.Default.MatchFile(dir, filepath.Base(path)); err != nil || !takes {
+		if takes, err := build.Default.MatchFile(dir, name); err != nil || !takes {
 			continue // for another system, or a build tag
 		}
 		if strings.HasSuffix(path, "_test.go") || strings.HasSuffix(path, suffix) && bytes.HasPrefix(src, []byte(writer.BannerLine)) {

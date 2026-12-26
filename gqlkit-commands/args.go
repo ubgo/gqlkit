@@ -158,9 +158,9 @@ func parse[T any](s string) (v T, err error) {
 	case kind == reflect.Bool:
 		return v, errors.New("write true or false")
 	case number != "" && strings.Contains("-0123456789", number[:1]) && json.Valid([]byte(number)) && (whole || float):
-		return v, fmt.Errorf("the number does not fit (it is sent as %T)", v)
+		return v, fmt.Errorf("the number does not fit (sent as %T)", v)
 	case float:
-		return v, fmt.Errorf("write a number as 12, -0.5 or 1e3 (it is sent as a %T)", v)
+		return v, fmt.Errorf("write a number as 12, -0.5 or 1e3 (sent as %T)", v)
 	}
-	return v, fmt.Errorf("write a whole number as 12 (it is sent as an %T)", v)
+	return v, fmt.Errorf("write a whole number as 12 (sent as %T)", v)
 }

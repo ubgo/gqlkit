@@ -28,7 +28,7 @@ err := cligen.Generate(config,
 )
 ```
 
-Used as described here, they are tested. With templates of your own beside them, [you test the result](customise.md#who-answers-for-what). An argument whose flag has the name of an extension's (`yes`, `dry-run`, `output`, `json`, `all`, and `value-stdin` for a secret `value`) makes the program panic when it starts: give it another `Flag` in a hook. The same goes for a persistent flag of the root with such a name, or with the letter `-y` (confirm) or `-o` (table).
+With templates of your own beside them, [you test the result](customise.md#who-answers-for-what). An argument whose flag has the name of an extension's (`yes`, `dry-run`, `output`, `json`, `all`, and `value-stdin` for a secret `value`) makes the program panic when it starts: give it another `Flag` in a hook. The same goes for a persistent flag of the root with such a name, or with the letter `-y` (confirm) or `-o` (table).
 
 ## confirm
 
@@ -106,7 +106,7 @@ ID  NAME  OWNER  ENVIRONMENTS
 p1  Shop  Ann    dev,prod
 ```
 
-The default stays JSON: the server's whole answer, as without the extension. An error is printed as the server sent it, with `-o table` too. A column is a path in the row, with its own title as `TITLE=path`. A path through a list joins the values with commas. Columns line up for wide letters and combining accents too. An answer that is one object is one row, and a `null` in a list gives none. Rows and columns have to be in the query ([Select](customise.md#change-the-graphql) asks for them): a column that is not stays empty, one that goes on below a plain value too, and without the rows `-o table` is an error. A command written by hand prints a table of a JSON list with `tablerun.Table(app, rows, "id", "OWNER=owner.name")`; `rows` is the list as JSON, a `[]byte`. A list of plain values has one column of any name.
+The default stays JSON: the server's whole answer, as without the extension. An error is printed as the server sent it, with `-o table` too. A column is a path in the row, with its own title as `TITLE=path`. A path through a list joins the values with commas. Columns line up for wide letters and combining accents too; a value of more than 200 places moves its own row only. An answer that is one object is one row, and a `null` in a list gives none. Rows and columns have to be in the query ([Select](customise.md#change-the-graphql) asks for them): a column that is not stays empty, one that goes on below a plain value too, and without the rows `-o table` is an error. A command written by hand prints a table of a JSON list with `tablerun.Table(app, rows, "id", "OWNER=owner.name")`; `rows` is the list as JSON, a `[]byte`. A list of plain values has one column of any name.
 
 The root command gets `--json`, which every command inherits, those written by hand too. It is the same as `-o json`, and beside `-o table` it is refused. It is for a program that makes the table its default. Two generated packages on one root share it; a root with a `--json` of its own panics when the program starts.
 

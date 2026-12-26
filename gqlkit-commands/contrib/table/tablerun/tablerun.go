@@ -145,12 +145,15 @@ func table(app *commands.App, answer any, path string, columns []string) error {
 }
 
 // aligned puts the columns below each other, two spaces apart, by the places
-// a text takes on the screen: a wide letter two, a combining accent none.
+// a text takes on the screen: a wide letter two, a combining accent none. A
+// text of more than 200 places moves its own row only.
 func aligned(lines [][]string) string {
 	widths := make([]int, len(lines[0]))
 	for _, line := range lines {
 		for i, text := range line {
-			widths[i] = max(widths[i], uniseg.StringWidth(text))
+			if width := uniseg.StringWidth(text); width <= 200 {
+				widths[i] = max(widths[i], width)
+			}
 		}
 	}
 	var out strings.Builder
@@ -158,7 +161,7 @@ func aligned(lines [][]string) string {
 		for i, text := range line {
 			out.WriteString(text)
 			if i < len(line)-1 {
-				out.WriteString(strings.Repeat(" ", widths[i]-uniseg.StringWidth(text)+2))
+				out.WriteString(strings.Repeat(" ", max(0, widths[i]-uniseg.StringWidth(text))+2))
 			}
 		}
 		out.WriteString("\n")

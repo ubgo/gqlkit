@@ -46,7 +46,7 @@ func TestFilledNotUTF8(t *testing.T) {
 // TestFilledText: a text that JSON cannot carry is wrong use in each kind of
 // value a method gives.
 func TestFilledText(t *testing.T) {
-	for _, value := range []any{"caf\xe9", []string{"a", "caf\xe9"}, json.RawMessage("{\"a\":\"caf\xe9\"}")} {
+	for _, value := range []any{"caf\xe9", []string{"a", "caf\xe9"}, json.RawMessage("{\"a\":\"caf\xe9\"}"), json.RawMessage("{"), json.RawMessage("")} {
 		var e *commands.Error
 		if !errors.As(fillrun.Check("city", value), &e) || e.Code != commands.CodeUsage || !strings.Contains(e.Message, "city") {
 			t.Errorf("%T: %v", value, e)

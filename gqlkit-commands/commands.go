@@ -98,8 +98,8 @@ func (a *App) Send(cmd *cobra.Command, r Request) ([]byte, error) {
 	case err != nil && resp.StatusCode/100 == 3:
 		fail.Code, fail.Message = CodeUnavailable, err.Error()
 		return nil, fail
-	case err != nil && resp.StatusCode == 0: // the variables are no JSON
-		return nil, err
+	case err != nil && resp.StatusCode == 0: // the variables are no JSON: nothing was sent
+		return nil, Usage("%v", err)
 	}
 	code, failed := errorsIn(resp.Body)
 	if resp.StatusCode/100 != 2 {
@@ -144,9 +144,10 @@ func member(object json.RawMessage, name string) json.RawMessage {
 }
 
 // PrintBody writes what the server sent to stdout, byte for byte. On a
-// terminal JSON is indented, and nothing else about it changes.
+// terminal JSON is indented, and nothing else about it changes; what is nested
+// over 100 levels is left as it is.
 func (a *App) PrintBody(body []byte) error {
-	if a.Terminal(a.Out()) {
+	if a.Terminal(a.Out()) && !deep(body) {
 		var out bytes.Buffer
 		for dec := json.NewDecoder(bytes.NewReader(body)); ; { // a body may hold several values
 			var value json.RawMessage
@@ -162,6 +163,25 @@ func (a *App) PrintBody(body []byte) error {
 	}
 	_, err := a.Out().Write(body)
 	return err
+}
+
+// deep reports JSON nested so far that a small answer, indented, would be
+// gigabytes.
+func deep(body []byte) bool {
+	dec, depth := json.NewDecoder(bytes.NewReader(body)), 0
+	dec.UseNumber() // 1e400 is a number too
+	for {
+		token, err := dec.Token()
+		switch token {
+		case json.Delim('['), json.Delim('{'):
+			depth++
+		case json.Delim(']'), json.Delim('}'):
+			depth--
+		}
+		if err != nil || depth > 100 {
+			return err == nil
+		}
+	}
 }
 
 // Print writes a value of the program's own to stdout as JSON: indented on a
