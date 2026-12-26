@@ -19,8 +19,9 @@ import (
 )
 
 // Enum is the enum value a flag was given, upper or lower case, as the
-// schema writes it.
+// schema writes it. A space beside it is none of the value.
 func Enum(flag, value string, values ...string) (string, error) {
+	value = strings.TrimSpace(value)
 	if slices.Contains(values, value) {
 		return value, nil
 	}
@@ -93,7 +94,12 @@ func (a *App) ReadJSON(flag, value string) (json.RawMessage, error) {
 	}
 	var wrong *json.SyntaxError
 	if errors.As(json.Unmarshal(text, new(any)), &wrong) {
-		return nil, Usage("--%s is not valid JSON: look at character %d of %d", flag, max(wrong.Offset, 1), len(text))
+		before := string(text[:wrong.Offset])
+		at := max(utf8.RuneCountInString(before[strings.LastIndex(before, "\n")+1:]), 1)
+		if line := strings.Count(before, "\n"); line > 0 {
+			return nil, Usage("--%s is not valid JSON: look at line %d, character %d", flag, line+1, at)
+		}
+		return nil, Usage("--%s is not valid JSON: look at character %d of %d", flag, at, utf8.RuneCount(text))
 	}
 	return text, nil
 }
@@ -147,7 +153,13 @@ func (v *value[T]) Type() string   { return fmt.Sprintf("%T", v.to) }
 type values[T any] struct{ to []T }
 
 func (v *values[T]) String() string { return fmt.Sprint(v.to) }
-func (v *values[T]) Type() string   { var one T; return fmt.Sprintf("%TSlice", one) }
+func (v *values[T]) Type() string { // the word in the help, as pflag has it for the others
+	var one T
+	if kind := fmt.Sprintf("%T", one); !strings.HasPrefix(kind, "float") {
+		return kind + "Slice"
+	}
+	return "floats"
+}
 
 func (v *values[T]) Set(s string) error {
 	to, err := parseList[T](s)
@@ -157,17 +169,17 @@ func (v *values[T]) Set(s string) error {
 
 func parseList[T any](s string) (to []T, err error) {
 	if s == "" {
-		return nil, Usage(`an empty value: leave the flag out, or write "" with the quotes for an empty text`)
+		return nil, Usage(`an empty value: leave the flag out (in a list of texts, an empty one is written "" with the quotes)`)
 	}
 	if strings.Contains(s+"\n", "\r\n") { // the csv reader would change it
-		return nil, Usage("a value ends in a carriage return: take it out")
+		return nil, Usage("a line of it ends in a carriage return, as Windows writes it: take that out")
 	}
 	lines, err := csv.NewReader(strings.NewReader(s)).ReadAll()
-	if err != nil {
+	if err != nil && !errors.Is(err, csv.ErrFieldCount) { // lines of different lengths
 		return nil, Usage("a quote is out of place: write a,b or \"a,b\",c")
 	}
-	if len(lines) != 1 {
-		return nil, Usage("the values are on several lines: put commas between them")
+	if len(lines) != 1 || err != nil {
+		return nil, Usage("the values are on several lines: write them on one, with commas between them")
 	}
 	for _, text := range lines[0] {
 		one, err := parse[T](text)
@@ -208,7 +220,8 @@ func parse[T any](s string) (v T, err error) {
 			}
 		}
 	case err != nil || s == "null":
-		return v, Usage("write a whole number that %T can hold, as 12 or -3", v)
+		most := int64(1)<<(reflect.TypeFor[T]().Bits()-1) - 1
+		return v, Usage("write a whole number as 12 or -3, from %d to %d", -most-1, most)
 	}
 	return v, nil
 }

@@ -194,7 +194,7 @@ func TestAnswers(t *testing.T) {
 	}
 	for _, c := range []struct{ body, says, not string }{
 		{`{"errors":"boom"}`, "no GraphQL", "not JSON"},
-		{`{"errors":[{"message":"m","extensions":"x"}]}`, "no GraphQL", "not JSON"},
+		{`{"errors":[{"message":7}]}`, "no GraphQL", "not JSON"},
 		{`[1]`, "no GraphQL", "not JSON"},
 		{`{}`, "neither data nor errors", "end of JSON"},
 		{`{"data":null}`, "neither data nor errors", "end of JSON"},
@@ -675,7 +675,7 @@ func TestAskedUnseen(t *testing.T) {
 		t.Error(err)
 	}
 	for _, given := range []bool{true, false} {
-		if _, err := secretrun.Read(app, "key", given); !errors.As(err, &e) || e.Code != commands.CodeUsage || !strings.Contains(e.Message, "stderr") {
+		if _, err := secretrun.Read(app, "key", given); !errors.As(err, &e) || e.Code != commands.CodeUsage || !strings.Contains(e.Message, "stderr") || !strings.Contains(e.Message, "pipe") {
 			t.Error(err)
 		}
 	}
@@ -710,5 +710,240 @@ func TestTableWidth(t *testing.T) {
 	}
 	if want := "A     B\n한글  1\nabcd  2\néé    3\n👨‍💻    4\n      5\n"; out.String() != want {
 		t.Errorf("%s\nwant\n%s", out.String(), want)
+	}
+}
+
+// said is what the program shows of a server's error that has this message,
+// after a request with these hidden variables.
+func said(t *testing.T, message string, secrets ...string) string {
+	t.Helper()
+	body, _ := commands.JSON(map[string]any{"errors": []any{map[string]any{"message": message}}})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(body) }))
+	defer srv.Close()
+	r := commands.Request{Document: "{ a }", Answer: "a", Variables: map[string]any{}}
+	for i, secret := range secrets {
+		name := fmt.Sprint("key", i)
+		r.Variables[name], r.Hidden = secret, append(r.Hidden, name)
+	}
+	_, err := (&commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(srv.URL), nil }}).Send(&cobra.Command{}, r)
+	if err == nil {
+		t.Fatal("no error")
+	}
+	return err.Error()
+}
+
+// TestSecretsOverlap: secrets that have a part in common are hidden whole, in
+// whatever order they were read.
+func TestSecretsOverlap(t *testing.T) {
+	for _, c := range []struct{ a, b, message, want string }{
+		{"winter", "winter2024", `"winter" is too close to "winter2024"`, `"****" is too close to "****"`},
+		{"2024", "winter2024", "winter2024, 2024", "****, ****"},
+		{"wxabcd", "abcdyz", "got wxabcdyz.", "got ****."},
+		{"aaaa", "aaaa", "got aaaaaa.", "got ****."},
+		{"ab", "abcdef", "ab abcdef absent", "**** **** absent"},
+		{"same", "", "the same", "the ****"},
+	} {
+		if got := said(t, c.message, c.a, c.b); got != c.want {
+			t.Errorf("%s %s: %s", c.a, c.b, got)
+		}
+		if got := said(t, c.message, c.b, c.a); got != c.want {
+			t.Errorf("%s %s: %s", c.b, c.a, got)
+		}
+	}
+}
+
+// TestSecretSpellings: a secret is hidden as any language, page or address
+// writes it.
+func TestSecretSpellings(t *testing.T) {
+	for _, c := range []struct {
+		secret string
+		quoted []string
+	}{
+		{"ab/cd/ef99", []string{`ab\/cd\/ef99`, `ab\\/cd\\/ef99`, "ab%2Fcd%2fef99", `ab\u002fcd\u002Fef99`, "ab&#47;cd&#x2F;ef99"}},
+		{"Z\u00fcrich-2026", []string{`Z\u00fcrich-2026`, `Z\u00FCrich-2026`, `Z\xfcrich-2026`, `Z\u{fc}rich-2026`, "Z%C3%BCrich-2026", "Z&#252;rich-2026", "Z\\\\u00fcrich-2026"}},
+		{"a<b>c&d-99", []string{`a\u003Cb\u003Ec\u0026d-99`, `a\u003cb\u003ec\u0026d-99`, "a&lt;b&gt;c&amp;d-99"}},
+		{"o'neil \"x\"", []string{`o\'neil \"x\"`, "o&apos;neil &quot;x&quot;", "o&#39;neil+%22x%22", "o%27neil%20%22x%22"}},
+		{"pw\U0001f600end", []string{`pw\ud83d\ude00end`, `pw\uD83D\uDE00end`, `pw\U0001f600end`, `pw\\ud83d\\ude00end`}},
+		{"one\ntwo\tthree", []string{`one\ntwo\tthree`, "one\r\ntwo\tthree", `one\r\ntwo\tthree`, `one\\ntwo\\tthree`, "one%0Atwo%09three"}},
+		{`c:\new\\x`, []string{`c:\\new\\\\x`, `c:\u005cnew\u005c\u005cx`}},
+		{" padded word ", []string{"padded word", " padded word "}},
+	} {
+		for _, q := range append(c.quoted, c.secret, fmt.Sprintf("%q", c.secret)) {
+			got := said(t, "got ["+q+"] twice ["+q+"]", c.secret)
+			if left := strings.ReplaceAll(got, commands.Mask, ""); strings.Count(got, commands.Mask) != 2 || len(strings.NewReplacer(" ", "", `"`, "", `\`, "").Replace(left)) != len("got[]twice[]") {
+				t.Errorf("%q: %s", q, got)
+			}
+		}
+	}
+	if got := said(t, "a text of spaces is no pin", "   "); got != "a text of spaces is no pin" {
+		t.Error(got)
+	}
+	long := strings.Repeat("0123456789abcdef/", 1000)
+	start := time.Now()
+	if got := said(t, strings.Repeat("some words ", 5000)+strings.ReplaceAll(long, "/", `\/`), long); strings.Contains(got, "abcdef") || time.Since(start) > 2*time.Second {
+		t.Errorf("a long one: %d bytes in %s", len(got), time.Since(start))
+	}
+}
+
+// TestHalfAnswer: what the error says of the request is true wherever the
+// connection ends, and it names the host.
+func TestHalfAnswer(t *testing.T) {
+	for _, c := range []struct {
+		name, answer string
+		read         int // bytes, before the answer
+		slow         bool
+		says         string
+	}{
+		{"cut", "HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\n{\"da", 1 << 20, false, "may have been carried out"},
+		{"cut 502", "HTTP/1.1 502 Bad\r\nContent-Length: 500\r\n\r\n<ht", 1 << 20, false, "may have been carried out"},
+		{"chunk", "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\n{\"d", 1 << 20, false, "may have been carried out"},
+		{"slow body", "HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\n{\"da", 1 << 20, true, "may have been carried out"},
+		{"slow", "", 1 << 20, true, "may have been carried out"},
+		{"no HTTP", "SSH-2.0 this is no web server\r\n", 1 << 20, false, "may have been carried out"},
+		{"cut in a header", "HTTP/1.1 200 OK\r\nContent-Le", 1 << 20, false, "may have been carried out"},
+		{"part of the request", "", 4096, false, "before it had the whole request"},
+	} {
+		l, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		go func() {
+			conn, err := l.Accept()
+			if err != nil {
+				return
+			}
+			defer func() { _ = conn.Close() }()
+			b := make([]byte, 4096)
+			for n := 0; n < c.read; {
+				_ = conn.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
+				m, err := conn.Read(b)
+				if n += m; err != nil {
+					break
+				}
+			}
+			_, _ = io.WriteString(conn, c.answer)
+			if c.slow {
+				time.Sleep(500 * time.Millisecond)
+			}
+		}()
+		note := "x"
+		if c.read == 4096 {
+			note = strings.Repeat("x", 20<<20)
+		}
+		app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) {
+			return graphqlclient.NewClient("http://"+l.Addr().String(), graphqlclient.WithHTTPClient(&http.Client{Timeout: 400 * time.Millisecond})), nil
+		}}
+		_, err = app.Send(&cobra.Command{}, commands.Request{Document: "{ a }", Answer: "a", Variables: map[string]any{"note": note}})
+		_ = l.Close()
+		var e *commands.Error
+		if !errors.As(err, &e) || e.Code != commands.CodeUnavailable || !strings.Contains(e.Message, c.says) || !strings.Contains(e.Message, l.Addr().String()) || strings.Contains(e.Message, "not reached") {
+			t.Errorf("%s: %v", c.name, err)
+		}
+		for _, word := range []string{"context", "Client.", "net/http", "EOF", "tcp", "transport", "MIME"} {
+			if err != nil && strings.Contains(err.Error(), word) {
+				t.Errorf("%s: %q in %v", c.name, word, err)
+			}
+		}
+		if c.slow && !strings.Contains(err.Error(), "timeout") {
+			t.Errorf("%s: %v", c.name, err)
+		}
+	}
+}
+
+// TestJSONPlace: the place of a fault counts characters as a person does, and
+// in a text of several lines it names the line.
+func TestJSONPlace(t *testing.T) {
+	for text, want := range map[string]string{
+		`{"a":"o",x}`: "character 10 of 11", `{"ä":"ö",x}`: "character 10 of 11", `{"é":"😀",x}`: "character 10 of 11", `{"a":ö}`: "character 6 of 7",
+		"\ufeff[1,]": "character 4 of 4", "{\n  \"ä\": 1,\n  x\n}\n": "line 3, character 3", "{\r\n  x\r\n}": "line 2, character 3", "[1,\n": "line 2, character 1", "[x]\n": "character 2 of 4",
+	} {
+		file := filepath.Join(t.TempDir(), "a.json")
+		if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		for _, value := range []string{text, "@" + file} {
+			if _, err := (&commands.App{}).ReadJSON("in-json", value); err == nil || !strings.HasSuffix(err.Error(), want) {
+				t.Errorf("%q: %v, want %s", text, err, want)
+			}
+		}
+	}
+}
+
+// TestListErrors: what is wrong with a list is what the error says, for every
+// kind of list; a space beside an enum is no fault.
+func TestListErrors(t *testing.T) {
+	for given, want := range map[string]string{"LOW, HIGH": "[LOW HIGH]", " low ,HIGH ": "[LOW HIGH]"} {
+		one, _ := commands.Enums("n", strings.Split(given, ","), "LOW", "HIGH")
+		if fmt.Sprint(one) != want {
+			t.Errorf("%q: %v", given, one)
+		}
+	}
+	if one, err := commands.Enum("n", " radio\t", "RADIO", "TV"); one != "RADIO" {
+		t.Error(err)
+	}
+	lists := map[string]func(c *cobra.Command){
+		"texts": func(c *cobra.Command) { commands.Values[string](c.Flags(), "n", "") }, "whole": func(c *cobra.Command) { commands.Values[int](c.Flags(), "n", "") },
+		"numbers": func(c *cobra.Command) { commands.Values[float64](c.Flags(), "n", "") }, "yes": func(c *cobra.Command) { commands.Values[bool](c.Flags(), "n", "") },
+	}
+	for kind, add := range lists {
+		for value, c := range map[string]struct{ says, not string }{
+			"1,\n2": {"several lines", "quote"}, "1\n2": {"several lines", "quote"}, "1,\n2,3\n4": {"several lines", "quote"}, "\"a\"b,c": {"quote", "lines"},
+			"\"a\r\nb\"": {"carriage return", "value ends in"}, "a\r": {"carriage return", "quote"}, "": {"list of texts", "for an empty text"},
+		} {
+			code, _, errOut := program(add, func(*commands.App, *cobra.Command) error { return nil }, "g", "a", "--n="+value)
+			if code != 2 || !strings.Contains(errOut, c.says) || strings.Contains(errOut, c.not) {
+				t.Errorf("%s %q: exit %d %s", kind, value, code, errOut)
+			}
+		}
+	}
+}
+
+// TestNoGoWords: a person who knows no Go reads the help and the errors.
+func TestNoGoWords(t *testing.T) {
+	add := func(c *cobra.Command) {
+		commands.Values[float64](c.Flags(), "floats", "")
+		commands.Values[int](c.Flags(), "ints", "")
+		commands.Value[int32](c.Flags(), "small", "")
+		commands.Value[int](c.Flags(), "whole", "")
+	}
+	if _, out, _ := program(add, nil, "g", "a", "--help"); strings.Contains(out, "64") || strings.Contains(out, "Slice") || !strings.Contains(out, "--floats floats") || !strings.Contains(out, "--ints ints") {
+		t.Error(out)
+	}
+	for flag, want := range map[string]string{"--small=3000000000": "-2147483648 to 2147483647", "--whole=1.5": "-9223372036854775808 to 9223372036854775807", "--ints=x": "whole number"} {
+		if code, _, errOut := program(add, nil, "g", "a", flag); code != 2 || !strings.Contains(errOut, want) || strings.Contains(errOut, "int can") || strings.Contains(errOut, "int32 can") {
+			t.Errorf("%s: exit %d %s", flag, code, errOut)
+		}
+	}
+}
+
+// TestRootFlagAdvice: what the panic advises can be done for an extension's
+// flag too.
+func TestRootFlagAdvice(t *testing.T) {
+	defer func() {
+		if r := fmt.Sprint(recover()); !strings.Contains(r, "the root's") || !strings.Contains(r, "--yes") {
+			t.Error(r)
+		}
+	}()
+	root, cmd := &cobra.Command{Use: "x"}, &cobra.Command{Use: "sink"}
+	root.PersistentFlags().Bool("yes", false, "")
+	cmd.Flags().Bool("yes", false, "")
+	commands.Add(root, "boats sink", cmd)
+}
+
+// TestOddErrorFields: the server's message is shown whatever stands beside it;
+// PHP writes an empty map as [].
+func TestOddErrorFields(t *testing.T) {
+	for body, want := range map[string]string{
+		`{"errors":[{"message":"m","extensions":[]}]}`: "error m", `{"errors":[{"message":"m","extensions":"x"}]}`: "error m", `{"errors":[{"message":"m","locations":"x","path":7,"extensions":{"code":"own"}}]}`: "own m",
+		`{"errors":[{"message":"m","extensions":{"code":"own"}}],"extensions":[]}`: "own m", `{"data":{"b":1},"extensions":[]}`: "error the server's answer has no a",
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, body) }))
+		app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(srv.URL), nil }}
+		_, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ a }", Answer: "a"})
+		srv.Close()
+		var e *commands.Error
+		if !errors.As(err, &e) || e.Code+" "+e.Message != want {
+			t.Errorf("%s: %+v", body, err)
+		}
 	}
 }

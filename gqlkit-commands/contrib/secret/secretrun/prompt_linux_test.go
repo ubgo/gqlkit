@@ -51,7 +51,7 @@ func TestHiddenPrompt(t *testing.T) {
 		{"a paste with an arrow key", "hun\x1b[Dter2;echo RAN\n", 0, "", 2},
 		{"a paste with ctrl-c", "hun\x03ter2\n", 0, "", 130},
 		{"a paste with a key and more lines", "hun\x17\nter2\nmore\n", 0, "", 2},
-		{"a tab", "s\tk\r", 0, "s\tk", 0},
+		{"a tab", "s\tk\r", 0, "", 2},
 		{"a paste of lines", "one\rtwo\r", 0, "", 2},
 		{"a paste of lines, ending without one", "-----BEGIN\nabc", 0, "", 2},
 		{"a paste with an answer", "one\ny\n", 0, "", 2},

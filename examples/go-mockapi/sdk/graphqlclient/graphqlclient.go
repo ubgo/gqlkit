@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 )
 
 // Client sends GraphQL requests over HTTP to a single endpoint. It holds
@@ -100,6 +101,23 @@ type GraphQLError struct {
 type GraphQLErrorLocation struct {
 	Line   int `json:"line"`
 	Column int `json:"column"`
+}
+
+// UnmarshalJSON reads the message whatever stands beside it: PHP writes empty
+// extensions as [], and a field of another shape is left empty.
+func (e *GraphQLError) UnmarshalJSON(b []byte) error {
+	var in struct {
+		Message                     string
+		Locations, Path, Extensions json.RawMessage
+	}
+	if err := json.Unmarshal(b, &in); err != nil {
+		return err
+	}
+	*e = GraphQLError{Message: in.Message}
+	_ = json.Unmarshal(in.Locations, &e.Locations)
+	_ = json.Unmarshal(in.Path, &e.Path)
+	_ = json.Unmarshal(in.Extensions, &e.Extensions)
+	return nil
 }
 
 // Error implements the error interface; the message alone, without
@@ -223,11 +241,16 @@ func (c *Client) Do(ctx context.Context, query string, variables map[string]inte
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read response body: %w", err)
+		return nil, fmt.Errorf("failed to read response body: %w", &url.Error{Op: "Post", URL: req.URL.Redacted(), Err: err})
 	}
 
 	gqlResp := &Response{StatusCode: resp.StatusCode, Header: resp.Header}
-	decodeErr := json.Unmarshal(respBody, gqlResp)
+	envelope := struct {
+		*Response
+		Extensions json.RawMessage `json:"extensions"` // [] from PHP, when empty
+	}{Response: gqlResp}
+	decodeErr := json.Unmarshal(respBody, &envelope)
+	_ = json.Unmarshal(envelope.Extensions, &gqlResp.Extensions)
 	if decodeErr == nil && gqlResp.isGraphQL() {
 		return gqlResp, nil
 	}

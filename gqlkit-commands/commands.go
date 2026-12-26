@@ -16,13 +16,14 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"net"
 	"net/http/httptrace"
 	"net/url"
 	"os"
-	"regexp"
 	"slices"
 	"strings"
 	"sync/atomic"
+	"syscall"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -94,38 +95,20 @@ func (r Request) Shown() map[string]any {
 }
 
 // masked is an error without the secrets of the request: a server may quote a
-// variable it refuses, as it is or as JSON. One of a few letters is hidden
-// where it stands alone.
+// variable it refuses.
 func (r Request) masked(err error) error {
 	var e *Error
 	if !errors.As(err, &e) {
 		return err
 	}
-	shown := *e
+	var secrets []string
 	for _, name := range r.Hidden {
-		secret, _ := r.Variables[name].(string)
-		if secret == "" {
-			continue
-		}
-		plain, _ := json.Marshal(secret)
-		loose, _ := JSON(secret)
-		for _, text := range []string{string(plain[1 : len(plain)-1]), string(loose[1 : len(loose)-1]), secret} {
-			find := regexp.QuoteMeta(text)
-			if len(secret) < 4 { // else the "v" of every word would go
-				if edge.MatchString(text[:1]) {
-					find = `\b` + find
-				}
-				if edge.MatchString(text[len(text)-1:]) {
-					find += `\b`
-				}
-			}
-			shown.Message = regexp.MustCompile(find).ReplaceAllLiteralString(shown.Message, Mask)
+		if secret, ok := r.Variables[name].(string); ok {
+			secrets = append(secrets, secret)
 		}
 	}
-	return &shown
+	return &Error{Code: e.Code, Message: hide(e.Message, secrets), Exit: e.Exit}
 }
-
-var edge = regexp.MustCompile(`^\w`)
 
 const dryRunFlag = "dry-run"
 
@@ -172,8 +155,9 @@ func (a *App) Query(cmd *cobra.Command, document string, variables map[string]an
 	if err != nil {
 		return err
 	}
-	var sent atomic.Bool
+	var reached, sent atomic.Bool
 	ctx := httptrace.WithClientTrace(cmp.Or(cmd.Context(), context.Background()), &httptrace.ClientTrace{
+		GotConn:      func(httptrace.GotConnInfo) { reached.Store(true) },
 		WroteRequest: func(w httptrace.WroteRequestInfo) { sent.Store(w.Err == nil) },
 	})
 	resp, err := client.Do(ctx, document, variables)
@@ -191,7 +175,7 @@ func (a *App) Query(cmd *cobra.Command, document string, variables map[string]an
 	case err != nil && resp != nil:
 		return Exit(0, CodeError, "the server's answer is not JSON")
 	case errors.As(err, &address):
-		return Exit(0, CodeUnavailable, unreached(address, sent.Load()))
+		return Exit(0, CodeUnavailable, unreached(address, reached.Load(), sent.Load()))
 	case err != nil:
 		return Exit(0, CodeUnavailable, err.Error())
 	case len(resp.Errors) > 0:
@@ -221,10 +205,11 @@ func (a *App) Query(cmd *cobra.Command, document string, variables map[string]an
 	return nil
 }
 
-// unreached says why no answer came, and whether the request had left: a
-// mutation may have been carried out then. It names the host only: an address may carry a password or a
-// token, and a password with a / in it makes a part of it look like the host.
-func unreached(e *url.Error, sent bool) string {
+// unreached says why no answer came, and how far the request came: a mutation
+// that was sent may have been carried out. It names the host only: an address
+// may carry a password or a token, and a password with a / in it makes a part
+// of it look like the host.
+func unreached(e *url.Error, reached, sent bool) string {
 	const not = "the server was not reached"
 	u, err := url.Parse(e.URL)
 	switch {
@@ -232,12 +217,35 @@ func unreached(e *url.Error, sent bool) string {
 		return not + ": its address is empty"
 	case err != nil || u.Host == "" || strings.Contains(u.Path+u.RawQuery+u.Fragment, "@"):
 		return not + ": its address is not right (it starts with https://, and a / # ? or @ in a password is written as %2F %23 %3F %40)"
+	case sent:
+		return "the request was sent and may have been carried out, but no complete answer came from " + u.Host + ": " + why(e)
+	case reached:
+		return "the server at " + u.Host + " was reached, but stopped before it had the whole request, which may be too large for it: " + why(e)
 	}
-	why := u.Host + ": " + strings.ReplaceAll(e.Err.Error(), e.URL, "it")
-	if sent {
-		return "the request was sent and may have been carried out, but no answer came from " + why
+	return not + " at " + u.Host + ": " + why(e)
+}
+
+// why is an error of the network in plain words, where Go names its own parts.
+func why(e *url.Error) string {
+	var dns *net.DNSError
+	var system syscall.Errno
+	text := e.Err.Error()
+	switch {
+	case e.Timeout():
+		return "the client's timeout ended"
+	case errors.Is(e, io.EOF) || errors.Is(e, io.ErrUnexpectedEOF) || errors.Is(e, net.ErrClosed):
+		return "the connection ended"
+	case errors.As(e, &dns):
+		return dns.Err
+	case errors.As(e, &system):
+		return system.Error()
+	case strings.Contains(text, ": malformed "):
+		return "what came back is not HTTP"
 	}
-	return not + " at " + why
+	if i := strings.LastIndex(text, ": "); strings.Contains(text, " tcp ") { // from which port to which
+		return text[i+2:]
+	}
+	return strings.TrimPrefix(strings.ReplaceAll(text, e.URL, "it"), "http: ")
 }
 
 // Print writes an answer to stdout as JSON: indented on a terminal, else on
@@ -274,7 +282,7 @@ func Add(root *cobra.Command, path string, cmd *cobra.Command) {
 	parent.AddCommand(cmd)
 	cmd.Flags().VisitAll(func(f *pflag.Flag) {
 		if root.PersistentFlags().Lookup(f.Name) != nil {
-			panic(fmt.Sprintf("commands: %q and the root command both have the flag --%s: set another Flag on the argument in a hook", path, f.Name))
+			panic(fmt.Sprintf("commands: %q and the root command both have the flag --%s: take another name for the root's, or, for the flag of an argument, set another Flag in a hook", path, f.Name))
 		}
 		if f.Shorthand == "" {
 			return

@@ -126,3 +126,13 @@ func TestTotalMessage(t *testing.T) {
 		t.Errorf("%s", r.Err)
 	}
 }
+
+// TestTotalKind: a total that is no whole number is what the error names.
+func TestTotalKind(t *testing.T) {
+	for _, total := range []string{`"4"`, "4.5", "true", "[]"} {
+		s := fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[],"page":{"offset":0,"limit":2,"total":` + total + `}}}`)})
+		if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || !strings.Contains(r.Err, "page.total") {
+			t.Errorf("%s: %s", total, r.Err)
+		}
+	}
+}

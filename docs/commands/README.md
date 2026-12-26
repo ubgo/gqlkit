@@ -24,10 +24,10 @@ The library has no settings for what a command does. To change something you cha
 
 You need Go 1.25 or newer, a Go module, and the schema as SDL files ([`gqlkit-sdl`](../cli-reference.md#gqlkit-sdl) fetches it from a server).
 
-**1. Get the packages.** Do not run `go mod tidy` before step 3: nothing imports cobra yet, and tidy would take it out again.
+**1. Get the packages.** Do not run `go mod tidy` before step 3: nothing imports cobra yet, and tidy would take it out again. The `/...` fetches what the [extensions](contrib.md) need too.
 
 ```bash
-go get github.com/ubgo/gqlkit/gqlkit/pkg/cligen github.com/ubgo/gqlkit/gqlkit-commands github.com/spf13/cobra
+go get github.com/ubgo/gqlkit/gqlkit/pkg/cligen github.com/ubgo/gqlkit/gqlkit-commands/... github.com/spf13/cobra
 ```
 
 **2. Write the generator program**, `gen/main.go`:
@@ -123,7 +123,7 @@ $ acme projects create --input-json @project.json --dry-run
 | `Int`, `Float` | a decimal number: `10`; for a `Float` also `-0.5` and `1e3`; `010`, `0x10`, `.5`, `+5` and `NaN` are refused, and so is a number too large, too small or with too many digits to be sent as typed |
 | `Boolean` | `--archived`, or `--archived=false` (with the `=`) |
 | an enum | one of its values, upper or lower case (as the schema writes it, where two differ only in that) |
-| a list of these | `--ids a,b` or `--ids a --ids b`; a value with a comma in it goes in double quotes: `--ids '"a,b",c'`. An empty value (`--ids ''`) is refused: write `--ids '""'` for an empty text. A list flag cannot send an empty list. Values on several lines are refused: put commas between them (`--ids "$(paste -sd, ids.txt)"`) |
+| a list of these | `--ids a,b` or `--ids a --ids b`; a value with a comma in it goes in double quotes: `--ids '"a,b",c'`. An empty value (`--ids ''`) is refused: write `--ids '""'` for an empty text. A space beside a number, an enum value or `true` is ignored; one beside a text is part of it. A list flag cannot send an empty list. Values on several lines are refused: write them on one, with commas between them (`--ids "$(paste -sd, ids.txt)"`) |
 | an input object, a list of them, a list of lists, the scalar `JSON` | `--<name>-json`: JSON text, or `@file` (`@/dev/stdin` reads stdin; one flag a run can) |
 
 An argument that is `!` and has no default is required.

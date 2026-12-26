@@ -3,6 +3,7 @@ package pagingrun
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 
@@ -68,12 +69,16 @@ func Send(app *commands.App, cmd *cobra.Command, r commands.Request, all bool, a
 		var answer map[string]json.RawMessage
 		var page struct {
 			Rows []json.RawMessage
-			Page struct{ Total *int }
+			Page struct{ Total json.RawMessage }
 		}
 		if json.Unmarshal(data, &answer) != nil || json.Unmarshal(data, &page) != nil || answer == nil {
 			return nil, commands.Exit(0, commands.CodeError, "the answer is not a page of rows")
 		}
-		if page.Page.Total == nil {
+		var count *int
+		if err := json.Unmarshal([]byte(cmp.Or(string(page.Page.Total), "null")), &count); err != nil {
+			return nil, commands.Exit(0, commands.CodeError, "the page.total of the answer is no whole number, so --all cannot know when it has every row")
+		}
+		if count == nil {
 			return nil, commands.Exit(0, commands.CodeError, "the answer has no page.total, so --all cannot know when it has every row")
 		}
 		rows = append(rows, page.Rows...)
@@ -81,11 +86,11 @@ func Send(app *commands.App, cmd *cobra.Command, r commands.Request, all bool, a
 		if total > 0 {
 			before = fmt.Sprintf(", and %d a page before", total)
 		}
-		if now := *page.Page.Total; len(rows) > now || now < total || len(rows) < now && len(page.Rows) == 0 {
+		if now := *count; len(rows) > now || now < total || len(rows) < now && len(page.Rows) == 0 {
 			return nil, commands.Exit(0, commands.CodeError, fmt.Sprintf("the server gave %d rows and says there are %d in all%s: the list changed while it was read, or the server does not count it", len(rows), now, before))
 		}
-		total = *page.Page.Total
-		if len(rows) >= *page.Page.Total {
+		total = *count
+		if len(rows) >= *count {
 			if answer["rows"], err = commands.JSON(rows); err != nil {
 				return nil, err
 			}

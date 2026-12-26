@@ -15,6 +15,7 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 ### Fixed
 - `gqlkit generate --prune` leaves files called `*_gen.go` alone: they are `cligen`'s, which begin with the same line.
 - `pkg/graphqlclient`, and the client in generated Go SDKs: a redirect 301, 302 or 303 is an error that names the new address, whether anything answers there or not. Go repeats the POST as a GET without its body, so the query never arrived and whatever came back was read as the answer.
+- `pkg/graphqlclient`, and the client in generated Go SDKs: the message of a GraphQL error is read whatever stands beside it. PHP servers write empty `extensions` as `[]`, and the whole answer failed to decode. An answer that ends early is an error that wraps a `*url.Error`, as one that never came does.
 - `pkg/schemagql`: the files of a glob are read in name order. They were read in a random one, so code generated from a schema in several files could change from run to run.
 
 ## [0.14.4] — 2026-12-23

@@ -23,7 +23,7 @@ import (
 func Read(app *commands.App, flag string, given bool) (string, error) {
 	if app.Terminal(app.In()) {
 		if !app.Terminal(app.Err()) {
-			return "", commands.Usage("the %s is asked for on stderr, and that is no terminal: give it on stdin with --%s-stdin", flag, flag)
+			return "", commands.Usage("the %s is typed at a prompt on stderr, and that is no terminal: pipe it into --%s-stdin, or leave stderr on the terminal", flag, flag)
 		}
 		_, _ = fmt.Fprintf(app.Err(), "%s (hidden): ", flag)
 		secret, err := typed(app.In())
@@ -104,8 +104,8 @@ func readLine(in io.Reader, enter byte) (string, error) {
 			line = line[:len(line)-size]
 		case raw && key[0] == 21: // Ctrl-U
 			line = nil
-		case raw && key[0] < ' ' && key[0] != '\t': // it would become part of the secret, unseen
-			return "", commands.Usage("a control key was typed into the hidden text: nothing was sent, type it again")
+		case raw && key[0] < ' ': // it would become part of the secret, unseen
+			return "", commands.Usage("a control key was typed into the hidden text: nothing was sent, type it again, or give it on stdin")
 		default:
 			line = append(line, key[0])
 		}
