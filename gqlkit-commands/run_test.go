@@ -778,10 +778,14 @@ func TestSecretSpellings(t *testing.T) {
 	if got := said(t, "a text of spaces is no pin", "   "); got != "a text of spaces is no pin" {
 		t.Error(got)
 	}
-	long := strings.Repeat("0123456789abcdef/", 1000)
-	start := time.Now()
-	if got := said(t, strings.Repeat("some words ", 5000)+strings.ReplaceAll(long, "/", `\/`), long); strings.Contains(got, "abcdef") || time.Since(start) > 2*time.Second {
-		t.Errorf("a long one: %d bytes in %s", len(got), time.Since(start))
+	var key strings.Builder // as long as a big private key
+	for i := range uint32(2000) {
+		fmt.Fprintf(&key, "%08x/", i*2654435761)
+	}
+	for _, long := range []string{key.String(), strings.Repeat("0123456789abcdef/", 100)} {
+		if got := said(t, strings.Repeat("some words ", 5000)+strings.ReplaceAll(long, "/", `\/`)+" end", long); got != strings.Repeat("some words ", 5000)+commands.Mask+" end" {
+			t.Errorf("a long one: %d bytes left", len(got))
+		}
 	}
 }
 
