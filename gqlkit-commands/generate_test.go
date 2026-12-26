@@ -175,13 +175,17 @@ func TestSchemas(t *testing.T) {
 		want            []string
 	}{
 		{"a name that starts with _", `type Query { _under(_id: ID!): Int }`, "query__under_gen.go", []string{`flags, "id"`, `Variables["_id"]`}},
+		{"a filled list", `type Query { l(ids: [ID!], n: Int): Int }`, "query_l_gen.go", []string{`c.fill.IDs(cmd)`, `fillrun.Check("ids", value...)`}},
 		{"two arguments of one Go name", `type Query { f(fooBar: Int, foo_Bar: Int): Int }`, "query_f_gen.go", []string{`Variables["fooBar"]`, `Variables["foo_Bar"]`}},
 	} {
 		files, err := renderSDL(t, c.sdl, edit(func(g *cligen.Graph) {
 			if g.Operations[0].Name == "f" {
 				g.Op("f").Arg("foo_Bar").Flag = "other"
 			}
-		}))
+			if g.Operations[0].Name == "l" {
+				g.Op("l").Arg("ids").Annotate(fill.With("IDs"))
+			}
+		}), cligen.Extensions(fill.Extension()))
 		if err != nil || !inOrder(string(files[c.file]), c.want...) {
 			t.Errorf("%s: %v\n%s", c.name, err, files[c.file])
 		}
@@ -270,6 +274,11 @@ func TestRefused(t *testing.T) {
 		{"a schema without operations", `type Foo { a: Int }`, nil, "no query and no mutation"},
 		{"every operation taken out", sdl, []cligen.Option{edit(func(g *cligen.Graph) { g.Operations = nil })}, "no query and no mutation"},
 		{"confirm: a name that is no argument", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(confirm.Ask("Run {idd}?")) }), allExtensions}, `run has no argument "idd"`},
+		{"confirm on an argument", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Arg("id").Annotate(confirm.Ask("Run?")) }), allExtensions}, "annotate the operation"},
+		{"secret on an operation", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(secret.Stdin()) }), allExtensions}, "annotate the argument"},
+		{"fill on an operation", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(fill.With("ID")) }), allExtensions}, "annotate the argument"},
+		{"table on an argument", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Arg("id").Annotate(table.Columns("id")) }), allExtensions}, "annotate the operation"},
+		{"paging on an argument", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("pages").Arg("list").Annotate(paging.All(1)) }), allExtensions}, "annotate the operation"},
 		{"confirm: a condition that is no Go", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(confirm.Ask("Run?").If("argForce")) }), allExtensions}, "undefined: argForce"},
 		{"paging: not paged", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("projects").Annotate(paging.All(10)) }), allExtensions}, "no input argument"},
 		{"fill: no such argument", sdl, []cligen.Option{noHelp, cligen.Extensions(fill.Extension(fill.Every("workspaceId", "W")))}, `no operation has an argument "workspaceId"`},

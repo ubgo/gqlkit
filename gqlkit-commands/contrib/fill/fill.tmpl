@@ -5,6 +5,11 @@
 		if err != nil {
 			return err
 		}
+		{{- if eq .Elem "string" }}
+		if err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/fill/fillrun" }}.Check({{ go .Name }}, value{{ if .IsList }}...{{ end }}); err != nil {
+			return err
+		}
+		{{- end }}
 		request.Variables[{{ go .Name }}] = value
 	}
 {{- end }}

@@ -51,6 +51,17 @@ func names(g *cligen.Graph) error {
 
 `g.Op` and `Arg` with a name the schema does not have end the generation with an error, so a renamed field is never missed. Where the schema has a query and a mutation of one name, say `g.Op("mutation ping")`.
 
+A hook can go over many operations. Relay connections are objects, so `project` and `projects` would both be `projects get`; `op.Def.Type` is the type in the schema:
+
+```go
+for _, op := range g.Operations {
+	if strings.HasSuffix(op.Def.Type.Name(), "Connection") {
+		op.Command = strings.TrimSuffix(op.Command, " get") + " list"
+		op.Select("nodes { id } pageInfo { hasNextPage endCursor }")
+	}
+}
+```
+
 Take an optional argument out of `op.Args` and the command has no flag for it.
 
 A `cligen.Hook` is the general form, the same as ent's: it wraps the generator, so it can also change the files after rendering.
@@ -159,7 +170,9 @@ The names in the generated code are yours to use: `cmd`, `args`, `flags`, `reque
 | `go` | a value as Go source: `{{ go .Name }}` is `"id"` |
 | `render "block" node` | renders a block by the three names above. A block cannot render the one it replaces: that is gone |
 | `matchTemplate "pattern"`, `xtemplate name node` | the names of the blocks that match, and one block by its name, as in ent |
-| `camel`, `camelCase`, `pascalCase`, `fields`, `last`, `lower`, `upper` | text |
+| `camel` | the text with a small first letter, for a Go name: `ProjectQuery` is `projectQuery` |
+| `camelCase`, `pascalCase` | the words of a text as a Go name: `project_id` is `projectID`, `ProjectID` |
+| `fields`, `last`, `lower`, `upper` | the words of a text, the last of them, small and capital letters |
 
 Blocks with other names are yours: call them with `{{ template "name" . }}`.
 
@@ -221,5 +234,5 @@ These end the generation, and nothing is written:
 
 - no operation at all, in the schema or after your hooks;
 - names that clash in the schema or after your hooks: two commands with one name, a command that is also a group, two arguments with one flag, two operations with one name in Go (`fooBar` and `foo_bar`: a hook takes one out), a name in `g.Op` or `Arg` that the schema does not have;
-- an annotation of an extension that does not fit its operation, as a question about an argument there is not;
+- an annotation of an extension in the wrong place: a question, a table or paging on an argument, a secret or a filled value on an operation, a question about an argument there is not, paging where nothing is paged. An annotation whose extension is not added does nothing;
 - Go that does not compile, with the line.

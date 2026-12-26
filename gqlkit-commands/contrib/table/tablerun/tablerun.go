@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -79,7 +80,10 @@ func Print(app *commands.App, format string, body []byte, root, path string, col
 		if err == io.EOF && len(answers) > 0 {
 			return table(app, answers, strings.TrimSuffix(root+"."+path, "."), columns)
 		}
-		if err != nil || !has(answer.Data, strings.Split(root+"."+path, ".")) {
+		if err != nil || answer.Data == nil {
+			return &commands.Error{Code: commands.CodeError, Message: "the server's answer has no data to make a table of", Body: body}
+		}
+		if !has(answer.Data, strings.Split(root+"."+path, ".")) {
 			return &commands.Error{Code: commands.CodeError, Message: "the server's answer has no " + strings.TrimSuffix(root+"."+path, ".") + " to make a table of: the query has to ask for it", Body: body}
 		}
 		answers = append(answers, answer.Data)
@@ -87,7 +91,7 @@ func Print(app *commands.App, format string, body []byte, root, path string, col
 }
 
 // Table prints a table of the rows in data, a JSON list, with the columns
-// "TITLE=path".
+// "TITLE=path", or "path" alone.
 func Table(app *commands.App, data []byte, columns ...string) error {
 	var rows any
 	if err := decoder(data).Decode(&rows); err != nil {
@@ -95,6 +99,18 @@ func Table(app *commands.App, data []byte, columns ...string) error {
 	}
 	return table(app, rows, "", columns)
 }
+
+// Column is a column as "TITLE=path"; one that is a path alone gets its last
+// word as the title: "owner.lastSeen" is "LAST SEEN=owner.lastSeen".
+func Column(col string) string {
+	if strings.Contains(col, "=") {
+		return col
+	}
+	title := words.ReplaceAllString(col[strings.LastIndex(col, ".")+1:], "$1$3 $2$4")
+	return strings.ToUpper(strings.TrimSpace(strings.ReplaceAll(title, "_", " "))) + "=" + col
+}
+
+var words = regexp.MustCompile(`([a-z0-9])([A-Z])|([A-Z])([A-Z][a-z])`)
 
 func decoder(text []byte) *json.Decoder {
 	dec := json.NewDecoder(bytes.NewReader(text))
@@ -106,7 +122,7 @@ func table(app *commands.App, answer any, path string, columns []string) error {
 	rows := at(answer, strings.FieldsFunc(path, func(r rune) bool { return r == '.' }))
 	titles, paths := make([]string, len(columns)), make([][]string, len(columns))
 	for i, col := range columns {
-		title, p, _ := strings.Cut(col, "=")
+		title, p, _ := strings.Cut(Column(col), "=")
 		titles[i], paths[i] = title, strings.Split(p, ".")
 	}
 	lines := [][]string{titles}

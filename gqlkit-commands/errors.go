@@ -54,6 +54,7 @@ func (a *App) Run(root *cobra.Command, args []string) int {
 	root.SetErr(a.Err())
 	root.SilenceErrors, root.SilenceUsage = true, true
 	started := false
+	root.InitDefaultCompletionCmd(args...) // Execute would add it later, unwatched
 	watch(root, &started)
 	err := root.Execute()
 	if err == nil {
@@ -67,6 +68,9 @@ func (a *App) Run(root *cobra.Command, args []string) int {
 		}
 	}
 	shown := *e
+	if e.Message != "" {
+		shown.Message = err.Error() // with what the project wrapped around it
+	}
 	if shown.Exit == 0 {
 		shown.Exit = a.exitCode(shown.Code)
 	}
@@ -80,12 +84,21 @@ func (a *App) Run(root *cobra.Command, args []string) int {
 	return shown.Exit
 }
 
-// watch notes in started that a command below c runs.
+// watch notes in started that a command below c runs, or a hook before it.
 func watch(c *cobra.Command, started *bool) {
 	if run := c.RunE; run != nil {
 		c.RunE = func(cmd *cobra.Command, args []string) error {
 			*started = true
 			return run(cmd, args)
+		}
+	}
+	for _, hook := range []*func(*cobra.Command, []string) error{&c.PersistentPreRunE, &c.PreRunE} {
+		if run := *hook; run != nil {
+			*hook = func(cmd *cobra.Command, args []string) error {
+				err := run(cmd, args)
+				*started = err != nil // cobra looks at the required flags after them
+				return err
+			}
 		}
 	}
 	for _, sub := range c.Commands() {

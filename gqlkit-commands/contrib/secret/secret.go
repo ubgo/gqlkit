@@ -11,6 +11,7 @@ package secret
 
 import (
 	"embed"
+	"fmt"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/cligen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/templater"
@@ -35,4 +36,17 @@ func Extension() cligen.Extension { return extension{} }
 
 func (extension) Templates() []*templater.Template {
 	return []*templater.Template{templater.MustParse(cligen.NewTemplate("secret").ParseFS(files, "secret.tmpl"))}
+}
+
+func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(check)} }
+
+// check refuses the annotation on an operation: the secret would stay a flag
+// with its value on the command line.
+func check(g *cligen.Graph) error {
+	for _, op := range g.Operations {
+		if op.Annotations["SecretStdin"] != nil {
+			return fmt.Errorf("secret: the annotation stands on %s itself: annotate the argument that is the secret", op.Name)
+		}
+	}
+	return nil
 }

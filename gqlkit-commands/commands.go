@@ -101,38 +101,46 @@ func (a *App) Send(cmd *cobra.Command, r Request) ([]byte, error) {
 	case err != nil && resp.StatusCode == 0: // the variables are no JSON
 		return nil, err
 	}
+	code, failed := errorsIn(resp.Body)
 	if resp.StatusCode/100 != 2 {
 		fail.Code = fmt.Sprintf("http_%d", resp.StatusCode)
 		fail.Message = fmt.Sprintf("the server answered with HTTP %d", resp.StatusCode)
-	} else if !hasErrors(resp.Body) {
+	} else if !failed {
 		return resp.Body, nil
 	}
 	// The server's code is read for App.ExitCodes. One not in it is exit 1,
 	// also a server's own "usage": 2 says that nothing was sent.
-	if len(resp.Errors) > 0 {
-		code, _ := resp.Errors[0].Extensions["code"].(string)
-		fail.Code = cmp.Or(code, fail.Code)
-	}
-	fail.Code = cmp.Or(fail.Code, CodeError)
+	fail.Code = cmp.Or(code, fail.Code, CodeError)
 	fail.Exit = cmp.Or(a.ExitCodes[fail.Code], 1)
 	return nil, fail
 }
 
-// hasErrors reports whether a body has a member errors that says something. It
-// is read as far as it is JSON: a server may begin it with a byte order mark,
-// or send more behind it.
-func hasErrors(body []byte) bool {
+// errorsIn reports whether a body has a member errors that says something, and
+// the code of the first one. The body is read as far as it is JSON: a server
+// may begin it with a byte order mark, or send more behind it.
+func errorsIn(body []byte) (code string, found bool) {
 	for dec := json.NewDecoder(bytes.NewReader(bytes.TrimPrefix(body, []byte("\ufeff")))); ; {
 		var value json.RawMessage
 		if dec.Decode(&value) != nil {
-			return false
+			return "", false
 		}
-		var members map[string]json.RawMessage
-		_ = json.Unmarshal(value, &members) // no object has no members
-		if errs := strings.Join(strings.Fields(string(members["errors"])), ""); errs != "" && errs != "null" && errs != "[]" {
-			return true
+		errs := member(value, "errors")
+		if text := strings.Join(strings.Fields(string(errs)), ""); text == "" || text == "null" || text == "[]" {
+			continue
 		}
+		var list []json.RawMessage
+		if json.Unmarshal(errs, &list) == nil {
+			_ = json.Unmarshal(member(member(list[0], "extensions"), "code"), &code)
+		}
+		return code, true
 	}
+}
+
+// member is one member of a JSON object, nil when there is none.
+func member(object json.RawMessage, name string) json.RawMessage {
+	var all map[string]json.RawMessage
+	_ = json.Unmarshal(object, &all)
+	return all[name]
 }
 
 // PrintBody writes what the server sent to stdout, byte for byte. On a

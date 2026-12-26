@@ -53,6 +53,11 @@ func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(find)}
 // find finds the argument with offset and limit of every paged operation.
 func find(g *cligen.Graph) error {
 	for _, op := range g.Operations {
+		for _, a := range op.Args {
+			if a.Annotations["Paged"] != nil {
+				return fmt.Errorf("paging: the annotation stands on the argument %s of %s: annotate the operation", a.Name, op.Name)
+			}
+		}
 		p, ok := op.Annotations["Paged"].(Paged)
 		if !ok {
 			continue

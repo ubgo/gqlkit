@@ -519,3 +519,68 @@ func TestSameCommandTwice(t *testing.T) {
 		}
 	}
 }
+
+// TestErrorsBeforeTheCommand: an error of the project's own hooks is an error,
+// not wrong use; what cobra refuses after them is still wrong use.
+func TestErrorsBeforeTheCommand(t *testing.T) {
+	fails := func(*cobra.Command, []string) error { return errors.New("no config") }
+	works := func(*cobra.Command, []string) error { return nil }
+	for name, c := range map[string]struct {
+		change func(root, cmd *cobra.Command)
+		exit   int
+	}{
+		"the root's hook":   {func(root, _ *cobra.Command) { root.PersistentPreRunE = fails }, 1},
+		"the command's":     {func(_, cmd *cobra.Command) { cmd.PreRunE = fails }, 1},
+		"after the command": {func(root, _ *cobra.Command) { root.PersistentPostRunE = fails }, 1},
+		"a flag that is missing": {func(root, cmd *cobra.Command) {
+			root.PersistentPreRunE, cmd.PreRunE = works, works
+			_ = cmd.MarkFlagRequired("n")
+		}, 2},
+	} {
+		root, cmd := &cobra.Command{Use: "x"}, &cobra.Command{Use: "a", RunE: works}
+		cmd.Flags().String("n", "", "")
+		root.AddCommand(cmd)
+		c.change(root, cmd)
+		var errOut strings.Builder
+		if exit := (&commands.App{Stdout: io.Discard, Stderr: &errOut}).Run(root, []string{"a"}); exit != c.exit || strings.Contains(errOut.String(), commands.CodeUsage) != (c.exit == 2) {
+			t.Errorf("%s: exit %d %s", name, exit, errOut.String())
+		}
+	}
+	root := &cobra.Command{Use: "x"}
+	root.AddCommand(&cobra.Command{Use: "a", RunE: works})
+	if exit := (&commands.App{Stdout: broken{}, Stderr: io.Discard}).Run(root, []string{"completion", "bash"}); exit != 1 {
+		t.Errorf("completion to a full disk: exit %d", exit)
+	}
+}
+
+type broken struct{}
+
+func (broken) Write([]byte) (int, error) { return 0, errors.New("no space left") }
+
+// TestAddedWords: what a project says around an error is printed, and its code,
+// exit code and body stay. An Exit without words stays silent.
+func TestAddedWords(t *testing.T) {
+	for _, c := range []struct {
+		err  error
+		want string
+	}{
+		{fmt.Errorf("while reading: %w", &commands.Error{Code: "gone", Message: "m", Exit: 5, Body: []byte("body")}), `{"code":"gone","message":"while reading: m","exit":5}` + "\n"},
+		{fmt.Errorf("while reading: %w", commands.Exit(5, "gone", "")), ""},
+	} {
+		var errOut strings.Builder
+		exit := (&commands.App{Stdout: io.Discard, Stderr: &errOut}).Run(&cobra.Command{Use: "x", RunE: func(*cobra.Command, []string) error { return c.err }}, nil)
+		if exit != 5 || errOut.String() != c.want {
+			t.Errorf("exit %d %q", exit, errOut.String())
+		}
+	}
+}
+
+// TestTableTitles: a column without a title has the one that table.Columns
+// gives it.
+func TestTableTitles(t *testing.T) {
+	var out strings.Builder
+	err := tablerun.Table(&commands.App{Stdout: &out}, []byte(`[{"id":1,"name":"x","owner":{"lastSeenAt":"y","user_id":2,"HTMLUrl":"z"}}]`), "N=id", "name", "owner.lastSeenAt", "owner.user_id", "owner.HTMLUrl")
+	if want := "N  NAME  LAST SEEN AT  USER ID  HTML URL\n1  x     y             2        z\n"; err != nil || out.String() != want {
+		t.Errorf("%v\n%s", err, out.String())
+	}
+}

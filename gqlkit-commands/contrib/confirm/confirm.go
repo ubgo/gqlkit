@@ -54,10 +54,15 @@ func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(check)
 
 var placeholder = regexp.MustCompile(`\{(\w+)\}`)
 
-// check refuses a {name} that is no argument: the question would say "(not
+// check refuses a question on an argument, which nobody would be asked, and a {name} that is no argument: the question would say "(not
 // given)" whatever the person typed.
 func check(g *cligen.Graph) error {
 	for _, op := range g.Operations {
+		for _, a := range op.Args {
+			if a.Annotations["Confirm"] != nil {
+				return fmt.Errorf("confirm: the question stands on the argument %s of %s: annotate the operation", a.Name, op.Name)
+			}
+		}
 		c, _ := op.Annotations["Confirm"].(Confirm)
 		for _, name := range placeholder.FindAllStringSubmatch(c.Question, -1) {
 			if !slices.ContainsFunc(op.Args, func(a *cligen.Arg) bool { return a.Name == name[1] }) {

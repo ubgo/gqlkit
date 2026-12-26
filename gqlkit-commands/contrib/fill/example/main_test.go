@@ -28,3 +28,12 @@ func TestFill(t *testing.T) {
 		t.Errorf("no project: exit %d, sent %v", r.Code, s.Requests)
 	}
 }
+
+// TestFilledNotUTF8: a filled text that JSON cannot carry is refused as a
+// typed one is, not changed.
+func TestFilledNotUTF8(t *testing.T) {
+	s := fake.New(t, map[string]func(map[string]any) string{"me": fake.Data(`{"me":{"workspaceId":"w1"}}`), "exportProject": fake.Data(`{"exportProject":"text"}`)})
+	if r := s.Run(run, false, "", "--project", "caf\xe9", "projects", "export"); r.Code != 2 || s.Requests[len(s.Requests)-1].Variables != nil {
+		t.Errorf("exit %d %s, sent %v", r.Code, r.Err, s.Requests)
+	}
+}

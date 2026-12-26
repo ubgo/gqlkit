@@ -59,13 +59,13 @@ The first line is stdout, the second stderr. A script looks at the exit code bef
 | Code | |
 |---|---|
 | the server's | `extensions.code` of the first GraphQL error, read for the exit code. The rest of the errors is only on stdout |
-| `error` | errors without a code, or an answer without the data a table needs, or an error of your own Go |
+| `error` | errors without a code, or an answer without the data a table needs, or an error of your own Go, cobra's `PreRunE` hooks too |
 | `unavailable` | no whole answer came: the server was not reached, the connection ended, the client's timeout ended, or the server redirects (below). The message is the network's own (`EOF`, `connection refused`). The server may have acted on a request whose answer was lost: look before you send a mutation again. What did come of a cut answer is on stdout. The message names the host only, since an address may carry a password or a token |
 | `http_502` | the server answered with that HTTP status, and with no code of its own |
 | `usage` | wrong use, in the words of [cobra](https://github.com/spf13/cobra) where cobra found it: exit 2 |
 | an extension's | [confirm](contrib.md#confirm) and [secret](contrib.md#secret) have codes of their own |
 
-`App.ExitCodes` may give any of them another exit code, 1 to 255, except an error of your own that names its exit code (`commands.Exit(4, ...)`). Leave 2 to wrong use. An answer that has both data and errors is an error; an empty list of errors is none. A body that is no JSON has no errors that can be read, so with a 2xx status it is exit 0, as with curl; more text behind the JSON, or a byte order mark before it, does not hide its errors.
+`App.ExitCodes` may give any of them another exit code, 1 to 255, except an error of your own that names its exit code (`commands.Exit(4, ...)`). Leave 2 to wrong use. An answer that has both data and errors is an error; an empty list of errors is none. A body that is no JSON, or is nested deeper than Go reads (10,000 levels), has no errors that can be read, so with a 2xx status it is exit 0, as with curl; more text behind the JSON, or a byte order mark before it, does not hide its errors.
 
 What the server sent is printed as it came, whatever it quotes ([who answers for what](customise.md#who-answers-for-what)). cobra's words repeat what was typed: for a secret there is [an extension](contrib.md#secret).
 
@@ -95,10 +95,10 @@ open := &cobra.Command{
 root.AddCommand(open)
 ```
 
-- `app.Send` sends one request, a generated query or one of your own, and returns the body of the response, every byte the server sent. Read it into Go of your own with `json.Unmarshal`.
+- `app.Send` sends one request, a generated query or one of your own, and returns the body of the response, every byte the server sent. Read it into Go of your own with `json.Unmarshal`. JSON holds UTF-8 only, and Go puts another character in the place of a wrong byte: check a text that did not come from a generated flag with `utf8.ValidString`.
 - Questions belong to the generated command. A command of your own that sends the same query does not ask.
 - `app.PrintBody(body)` prints what the server sent, as the generated commands do; `app.Print(v)` prints a value of your own as JSON.
-- An error of `Send` is a `*commands.Error` with the server's `Body`, and `Run` prints that to stdout. To give it other words and keep the body, return `&commands.Error{Code: e.Code, Message: "...", Body: e.Body}`.
+- An error of `Send` is a `*commands.Error` with the server's `Body`, and `Run` prints that to stdout. To add words to it, wrap it: `fmt.Errorf("reading the project: %w", err)`. To give it other words and keep the body, return `&commands.Error{Code: e.Code, Message: "...", Body: e.Body}`.
 - An error of a command that is no `*commands.Error` is exit 1 with the code `error`.
 - `commands.Usage("give a name")` is an error with exit 2; `commands.Exit(4, "refused", "...")` one with a code of your own. An `Exit` with an empty message ends the program without a word, for a command that ran another program.
 - `commands.Add(root, "projects open", open)` puts the command into a generated group; its `Use` starts with the last word. A second command of one name makes the program panic when it starts, also when two generated packages share a root.

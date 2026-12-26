@@ -1,10 +1,12 @@
 package cligen
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/schemagql"
 	"github.com/vektah/gqlparser/v2"
@@ -131,5 +133,29 @@ func TestBackquotes(t *testing.T) {
 	a := &Arg{Help: "Text", Default: "\"a `t` b\""}
 	if help := a.FlagHelp(); strings.Contains(help, "`") || !strings.Contains(help, "'t'") {
 		t.Error(help)
+	}
+}
+
+// TestManyLinkedTypes: types that all point at each other take no time: the
+// fields of an object are asked for only where they are needed.
+func TestManyLinkedTypes(t *testing.T) {
+	var sdl strings.Builder
+	sdl.WriteString("type Query { t0: T0 }\n")
+	for i := range 40 {
+		fmt.Fprintf(&sdl, "type T%d { id: ID!", i)
+		for j := range 40 {
+			fmt.Fprintf(&sdl, " t%d: T%d", j, j)
+		}
+		sdl.WriteString(" }\n")
+	}
+	done := make(chan string, 1)
+	go func() { done <- graphOf(t, sdl.String()).Op("t0").Query }()
+	select {
+	case query := <-done:
+		if strings.Join(strings.Fields(query), " ") != "query T0 { t0 { id } }" {
+			t.Error(query)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("still at it")
 	}
 }

@@ -5,6 +5,7 @@ package cmdlist
 import (
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/fill/fillrun"
 )
 
 // ExportProjectQuery is the GraphQL that "projects export" sends.
@@ -29,11 +30,17 @@ func (c *cli) exportProjectQuery() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if err := fillrun.Check("workspaceId", value); err != nil {
+				return err
+			}
 			request.Variables["workspaceId"] = value
 		}
 		{
 			value, err := c.fill.Project(cmd)
 			if err != nil {
+				return err
+			}
+			if err := fillrun.Check("project", value); err != nil {
 				return err
 			}
 			request.Variables["project"] = value

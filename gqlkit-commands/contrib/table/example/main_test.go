@@ -122,3 +122,13 @@ func TestJSONCell(t *testing.T) {
 		t.Errorf("%q", r.Out)
 	}
 }
+
+// TestNoData: where the server gave no data the error does not blame the query.
+func TestNoData(t *testing.T) {
+	for _, body := range []string{`{"data":null}`, "", "<html>", "{}"} {
+		s := fake.New(t, map[string]func(map[string]any) string{"search": func(map[string]any) string { return body }})
+		if r := s.Run(run, false, "", "searches", "get", "--text", "s", "-o", "table"); r.Code != 1 || r.Out != body || !strings.Contains(r.Err, "has no data") || strings.Contains(r.Err, "query") {
+			t.Errorf("%q: exit %d %q %s", body, r.Code, r.Out, r.Err)
+		}
+	}
+}

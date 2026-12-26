@@ -12,11 +12,11 @@ package table
 
 import (
 	"embed"
-	"strings"
+	"fmt"
 
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/cligen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/templater"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/util"
 )
 
 //go:embed table.tmpl
@@ -42,11 +42,7 @@ func Columns(columns ...string) Table { return Rows("", columns...) }
 func Rows(path string, columns ...string) Table {
 	t := Table{Path: path}
 	for _, col := range columns {
-		if !strings.Contains(col, "=") {
-			title := util.ToSnakeCase(col[strings.LastIndex(col, ".")+1:])
-			col = strings.ToUpper(strings.TrimSpace(strings.ReplaceAll(title, "_", " "))) + "=" + col
-		}
-		t.Cols = append(t.Cols, col)
+		t.Cols = append(t.Cols, tablerun.Column(col))
 	}
 	return t
 }
@@ -58,4 +54,18 @@ func Extension() cligen.Extension { return extension{} }
 
 func (extension) Templates() []*templater.Template {
 	return []*templater.Template{templater.MustParse(cligen.NewTemplate("table").ParseFS(files, "table.tmpl"))}
+}
+
+func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(check)} }
+
+// check refuses the annotation on an argument, where nothing would read it.
+func check(g *cligen.Graph) error {
+	for _, op := range g.Operations {
+		for _, a := range op.Args {
+			if a.Annotations["Table"] != nil {
+				return fmt.Errorf("table: the annotation stands on the argument %s of %s: annotate the operation", a.Name, op.Name)
+			}
+		}
+	}
+	return nil
 }

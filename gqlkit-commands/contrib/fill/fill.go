@@ -92,6 +92,9 @@ func (Methods) AnnotationName() string { return "FillMethods" }
 func collect(g *cligen.Graph) error {
 	var methods Methods
 	for _, op := range g.Operations {
+		if op.Annotations["Fill"] != nil {
+			return fmt.Errorf("fill: the annotation stands on %s itself: annotate the argument to fill", op.Name)
+		}
 		for _, a := range op.Args {
 			f, ok := a.Annotations["Fill"].(Fill)
 			if !ok {

@@ -5,6 +5,7 @@ package cmdlist
 import (
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/fill/fillrun"
 )
 
 // ProjectsQuery is the GraphQL that "projects list" sends.
@@ -29,6 +30,9 @@ func (c *cli) projectsQuery() *cobra.Command {
 		{
 			value, err := c.fill.WorkspaceID(cmd)
 			if err != nil {
+				return err
+			}
+			if err := fillrun.Check("workspaceId", value); err != nil {
 				return err
 			}
 			request.Variables["workspaceId"] = value

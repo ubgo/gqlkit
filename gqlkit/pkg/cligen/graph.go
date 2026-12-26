@@ -287,7 +287,8 @@ func defaultFields(schema *ast.Schema, t *ast.Type, above []string) string {
 	if def.IsLeafType() {
 		return ""
 	}
-	var leaves, objects []string
+	var leaves []string
+	var objects ast.FieldList
 	for _, f := range def.Fields {
 		needsArg := slices.ContainsFunc(f.Arguments, func(a *ast.ArgumentDefinition) bool { return a.Type.NonNull && a.DefaultValue == nil })
 		switch {
@@ -295,16 +296,20 @@ func defaultFields(schema *ast.Schema, t *ast.Type, above []string) string {
 		case schema.Types[f.Type.Name()].IsLeafType():
 			leaves = append(leaves, f.Name)
 		case !slices.Contains(above, f.Type.Name()):
-			objects = append(objects, f.Name+" { "+defaultFields(schema, f.Type, append(above, def.Name))+" }")
+			objects = append(objects, f)
 		}
 	}
 	if len(leaves) > 0 {
 		return strings.Join(leaves, " ")
 	}
-	if len(objects) > 0 {
-		return strings.Join(objects, " ")
+	if len(objects) == 0 {
+		return "__typename"
 	}
-	return "__typename"
+	var fields []string // only here: of a type with leaves nobody asks for them
+	for _, f := range objects {
+		fields = append(fields, f.Name+" { "+defaultFields(schema, f.Type, append(above, def.Name))+" }")
+	}
+	return strings.Join(fields, " ")
 }
 
 // check refuses what the default naming can make of a schema and no program
