@@ -1,5 +1,7 @@
 # Command lines from a schema
 
+> A generated command is just a GraphQL request over HTTP, like curl or any HTTP client. Flags become variables, the request is POSTed, the server's answer (data or errors, as sent) is printed, the exit code says whether it worked. Anything an HTTP client would not do, the library does not do.
+
 `cligen` generates a command line from a GraphQL schema: one [cobra](https://github.com/spf13/cobra) command per query and mutation, one flag per argument. It works the way [ent](https://entgo.io) generates a client. The schema becomes a **Graph** (plain data), **hooks** change the Graph, and **templates** render Go files that your program compiles.
 
 ```

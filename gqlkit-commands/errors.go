@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -119,8 +118,8 @@ func (a *App) Run(root *cobra.Command, args []string) int {
 		shown.Exit = a.exitCode(shown.Code)
 	}
 	if shown.Message != "" {
-		line, _ := json.Marshal(shown)
-		_, _ = fmt.Fprintln(a.Err(), visible(string(line)))
+		line, _ := JSON(shown) // a < of the server's stays one
+		_, _ = fmt.Fprintln(a.Err(), string(line))
 	}
 	return shown.Exit
 }

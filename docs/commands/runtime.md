@@ -28,7 +28,7 @@ app := &commands.App{
 
 ## Output
 
-The answer is printed on stdout as JSON, without the root field around it: indented on a terminal, on one line in a pipe. Numbers and the order of fields are as the server sent them. Characters that would move the cursor or turn the direction of a line are written as JSON escapes (`\u009b`). A record that does not exist is what the server answers: often `null`, with exit 0.
+The answer is printed on stdout as JSON, without the root field around it: indented on a terminal, on one line in a pipe. Numbers and the order of fields are as the server sent them. A record that does not exist is what the server answers: often `null`, with exit 0.
 
 `--dry-run` prints the request, `{"document": ..., "variables": ...}`, and sends nothing.
 
@@ -51,21 +51,21 @@ An error is one JSON line on stderr, and nothing on stdout:
 
 | Code | |
 |---|---|
-| the server's | `extensions.code` of the first GraphQL error |
+| the server's | `extensions.code` of the first GraphQL error. The message holds the message of every error, one per line |
 | `error` | an error without a code, or an answer that is no GraphQL response |
 | `unavailable` | no answer came: the server was not reached, the connection ended, the client's timeout ended, or the server redirects (below). "The request was sent and may have been carried out" in the message says that the server may have acted on it: look before you send a mutation again. The message names the host only, since an address may carry a password or a token |
-| `http_502` | the server answered with that HTTP status and no GraphQL |
+| `http_502` | the server answered with that HTTP status and no GraphQL. The message holds the body it sent |
 | `usage` | wrong use: exit 2 |
 | `interrupted` | Ctrl-C at a hidden prompt: exit 130 |
 | `confirmation_required`, `declined` | [confirm](contrib.md#confirm) |
 
 `App.ExitCodes` may give any of them another exit code, 1 to 255, except `declined`, which is always 1, and an error of your own that names its exit code (`commands.Exit(4, ...)`). Leave 2 to wrong use. An answer that has both data and errors is an error.
 
-An error of the program never repeats a value typed behind a flag: it may be a secret in the wrong place. The message and the code of a GraphQL error are the server's and are printed as they came, whatever they quote, but for the value of a [`secret.Stdin`](contrib.md#secret) argument: that is shown as `****` (one of fewer than four characters only where it stands alone, not inside a word).
+An error of the program never repeats a value typed behind a flag: it may be a secret in the wrong place. The message and the code of a GraphQL error are the server's and are printed as they came, whatever they quote ([who answers for what](customise.md#who-answers-for-what)).
 
 A server that answers with a redirect 301, 302 or 303 is an error with the code `unavailable` that names the new address: such a redirect loses the request, and trying again does not help. 307 and 308 are followed.
 
-A wrong word is exit 2 below every group, those you made too. A server that uses `usage`, `confirmation_required`, `declined`, `interrupted` or `unavailable` as a code of its own gets exit 1, whatever `ExitCodes` says.
+A wrong word is exit 2 below every group, those you made too. A server that uses `usage`, `confirmation_required`, `declined`, `interrupted` or `unavailable` as a code of its own gets exit 1, or what `ExitCodes` gives that code.
 
 ## Commands written by hand
 
@@ -92,7 +92,7 @@ root.AddCommand(open)
 ```
 
 - `app.Send` sends one request and returns the answer of its root field. With `--dry-run` it prints the request and returns `commands.ErrDryRun`: pass that on, wrapped or not, and the command ends with exit 0.
-- Masks and questions belong to the generated command. A command of your own that sends the same query gets the answer as the server gave it.
+- Questions belong to the generated command. A command of your own that sends the same query does not ask.
 - `app.Query(cmd, document, variables, &out)` sends a query of your own, on a dry run too, and decodes the whole `data` into `out`.
 - `app.Print(v)` prints anything as the generated commands print.
 - `commands.Usage("give a name")` is an error with exit 2; `commands.Exit(4, "refused", "...")` one with a code of your own. An `Exit` with an empty message ends the program without a word, for a command that ran another program.

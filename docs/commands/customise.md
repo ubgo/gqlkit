@@ -216,9 +216,11 @@ Extensions do not know about each other. When two of them replace the same block
 
 ## Who answers for what
 
-The rule is ent's. The default templates, and the five extensions used as their page says, are tested: a question is asked before anything is sent, a secret is not shown, `--all` reads every page.
+The rule is ent's. The default templates, and the five extensions used as their page says, are tested: a question is asked before anything is sent, a value typed at a hidden prompt is not shown, `--all` reads every page.
 
-What a hook, a template block, a query or an extension of your own does is yours to test. The generator does not look into it and does not warn. A `command/run` of your own that leaves out the `additional` points leaves out the question and the masks with them; a query of your own that renames a secret field needs that name in `secret.Fields`; a flag you add must not have the name of another one, or the program panics when it starts.
+A generated command does what an HTTP client does: it turns the flags into a request, sends it, and prints the server's answer and errors as they came. What a server may say, and to whom, is the server's to decide: the library does not look for secrets in an answer or in an error, and hides nothing in them.
+
+What a hook, a template block, a query or an extension of your own does is yours to test. The generator does not look into it and does not warn. A `command/run` of your own that leaves out the `additional` points leaves out the question with them; a flag you add must not have the name of another one, or the program panics when it starts.
 
 Two things end the generation, and nothing is written:
 

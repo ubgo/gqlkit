@@ -66,8 +66,14 @@ func TestResponseStatusMatrix(t *testing.T) {
 					t.Errorf("%d/%s message changed: %v", status, name, err)
 				}
 			default: // 200 with a non-GraphQL body
-				if err == nil || perr == nil {
-					t.Errorf("200/%s: want errors, got %v / %v", name, err, perr)
+				if name == "html" || name == "empty" {
+					if err == nil || perr == nil {
+						t.Errorf("200/%s: want decode errors, got %v / %v", name, err, perr)
+					}
+				} else if err != nil || perr != nil {
+					// {"data":null} and a JSON object without data/errors
+					// decode cleanly to "nothing".
+					t.Errorf("200/%s: unexpected errors %v / %v", name, err, perr)
 				}
 			}
 		}

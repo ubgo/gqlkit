@@ -3,7 +3,7 @@
 Five extensions come with gqlkit. Each is a package of its own; a program that does not add one has none of its code. Each has a runnable example beside it.
 
 - [confirm](#confirm): ask before a command runs
-- [secret](#secret): take a value from stdin, show a field as `****`
+- [secret](#secret): take a value from stdin or a hidden prompt
 - [table](#table): `-o table`
 - [fill](#fill): an argument filled by your Go function
 - [paging](#paging): `--all`
@@ -55,10 +55,9 @@ $ acme projects delete --id p1 < /dev/null
 
 ```go
 g.Op("setVariable").Arg("value").Annotate(secret.Stdin())
-g.Op("variables").Annotate(secret.Fields("value", "history.value"))
 ```
 
-`secret.Stdin` replaces the flag `--value` with `--value-stdin`, so a value is never on the command line. The command reads all of stdin (without the last line end), or asks with a hidden prompt when stdin is a terminal (stderr has to be one too, since the prompt is written there). A required secret is asked for on a terminal without the flag too. Any other control key than those that edit the line, Tab too, is refused when the line ends (Ctrl-U starts it again), since it would become part of the secret unseen, and so is a paste of several lines: give those on stdin. What is left of a refused paste is thrown away, so it does not end in the shell. (On Windows neither is done: a paste of several lines is taken up to its first line end, and the rest goes to the next question or the shell.) Ctrl-C cancels, Ctrl-D sends what was typed, and the terminal shows again what is typed after it. `--dry-run` shows it as `****`, and so does an error of the server that quotes it, in its message or its code: as it is, or with the escapes of JSON, a programming language, HTML, an address or SQL, one around another too. A server that sends it in another form (base64, a hash, only a part of it) is not caught. Only a text argument can be one.
+`secret.Stdin` replaces the flag `--value` with `--value-stdin`, so a value is never on the command line. The command reads all of stdin (without the last line end), or asks with a hidden prompt when stdin is a terminal (stderr has to be one too, since the prompt is written there). A required secret is asked for on a terminal without the flag too. Any other control key than those that edit the line, Tab too, is refused when the line ends (Ctrl-U starts it again), since it would become part of the secret unseen, and so is a paste of several lines: give those on stdin. What is left of a refused paste is thrown away, so it does not end in the shell. (On Windows neither is done: a paste of several lines is taken up to its first line end, and the rest goes to the next question or the shell.) Ctrl-C cancels, Ctrl-D sends what was typed, and the terminal shows again what is typed after it. `--dry-run` and the question of [confirm](#confirm) show it as `****`. Only a text argument can be one.
 
 An empty secret is refused, so a failed program before the pipe does not replace a value with nothing. Stdin holds one value a run: two secrets of one command can both be typed on a terminal, but not both be piped.
 
@@ -66,7 +65,7 @@ An empty secret is refused, so a failed program before the pipe does not replace
 $ printf %s "$VALUE" | acme variables set --key TOKEN --value-stdin
 ```
 
-`secret.Fields` prints fields of the answer as `****`, always. Name all of an operation's fields in one call. A path is what stands in the answer below the root field, and goes through lists (`history.value` is the value of every entry); `null` stays `null`. An answer that has none of a path's field is not shown and ends with an error, so a misspelt path does not print the secret. Where the answer has another shape than the path, what stands in its place is hidden as well. The fields of a masked answer are printed in alphabetical order.
+The value is hidden where the program shows what it sends. What the server answers is printed as it came, an error that repeats the value too: what a server may say is decided in the server. To hide a field of an answer, leave it out of the query ([Select](customise.md#change-the-graphql)), or change `data` in a block `command/answer/additional/<name>`.
 
 ## table
 

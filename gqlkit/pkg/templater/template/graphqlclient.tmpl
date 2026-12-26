@@ -13,7 +13,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"slices"
 )
 
 // Client sends GraphQL requests over HTTP to a single endpoint. It holds
@@ -83,7 +82,7 @@ func WithAuthToken(token string) ClientOption {
 // a fresh token. An error from f stops the request and is returned as it is.
 func WithRequestFunc(f func(*http.Request) error) ClientOption {
 	return func(c *Client) {
-		c.prepare = append(slices.Clip(c.prepare), f) // a copy of the client may add its own
+		c.prepare = append(c.prepare, f)
 	}
 }
 
@@ -274,21 +273,11 @@ func (c *Client) Do(ctx context.Context, query string, variables map[string]inte
 	return gqlResp, nil
 }
 
-// answered is an error when the server answered in JSON with neither data nor
-// errors: something else than GraphQL answered, and nothing ran.
-func (r *Response) answered() error {
-	if r.isGraphQL() {
-		return nil
-	}
-	return fmt.Errorf("the response has neither data nor errors")
-}
-
 // Execute sends a GraphQL request (query or mutation) to the configured
 // endpoint and JSON-unmarshals the response's `data` object (not the whole
 // envelope) into result. GraphQL-level errors — including those a server
 // sends with a non-200 status such as 422 — are returned as GraphQLErrors;
-// a non-GraphQL non-200 response is returned as *HTTPError, and JSON with
-// neither data nor errors is an error.
+// a non-GraphQL non-200 response is returned as *HTTPError.
 func (c *Client) Execute(ctx context.Context, query string, variables map[string]interface{}, result interface{}) error {
 	gqlResp, err := c.Do(ctx, query, variables)
 	if err != nil {
@@ -296,9 +285,6 @@ func (c *Client) Execute(ctx context.Context, query string, variables map[string
 	}
 	if len(gqlResp.Errors) > 0 {
 		return gqlResp.Errors
-	}
-	if err := gqlResp.answered(); err != nil {
-		return err
 	}
 	if result != nil && gqlResp.Data != nil {
 		if err := json.Unmarshal(gqlResp.Data, result); err != nil {
@@ -338,6 +324,6 @@ func (c *Client) ExecuteWithPartialData(
 	if err != nil {
 		return nil, nil, err
 	}
-	return gqlResp.Data, gqlResp.Errors, gqlResp.answered()
+	return gqlResp.Data, gqlResp.Errors, nil
 }
 {{ end }}

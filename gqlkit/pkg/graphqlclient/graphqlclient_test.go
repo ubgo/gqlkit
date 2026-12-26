@@ -206,22 +206,18 @@ func TestExecuteNilResult(t *testing.T) {
 	}
 }
 
-// A 200 whose JSON has neither data nor errors is no answer: a mutation that
-// never ran must not look done. data that is null without an error is none
-// either (the specification asks for one).
-func TestNoAnswer(t *testing.T) {
-	for _, body := range []string{`{"data":null}`, `{"message":"Unauthorized"}`, `{}`, `null`, `{"errors":[]}`} {
-		c := NewClient(newServer(t, http.StatusOK, body, nil).URL)
-		var result struct{ X int }
-		if err := c.Execute(context.Background(), "{ x }", nil, &result); err == nil || !strings.Contains(err.Error(), "neither data nor errors") {
-			t.Errorf("%s: Execute: %v", body, err)
-		}
-		if _, err := c.RawQuery(context.Background(), "{ x }", nil); err == nil {
-			t.Errorf("%s: RawQuery", body)
-		}
-		if _, _, err := c.ExecuteWithPartialData(context.Background(), "{ x }", nil); err == nil {
-			t.Errorf("%s: ExecuteWithPartialData", body)
-		}
+// data == null in the response must not attempt a decode into result.
+func TestExecuteNullData(t *testing.T) {
+	srv := newServer(t, http.StatusOK, `{"data":null}`, nil)
+	c := NewClient(srv.URL)
+	var result struct {
+		X int `json:"x"`
+	}
+	if err := c.Execute(context.Background(), "{ x }", nil, &result); err != nil {
+		t.Fatalf("Execute with null data: %v", err)
+	}
+	if result.X != 0 {
+		t.Fatalf("result should be zero-value, got %+v", result)
 	}
 }
 

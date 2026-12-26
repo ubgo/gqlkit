@@ -13,7 +13,6 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/fill"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/secret"
-	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/secret/secretrun"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/table"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/cligen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/templater"
@@ -131,10 +130,10 @@ func TestChange(t *testing.T) {
 		{"a whole command", []cligen.Option{blocks(`{{ define "command/deleteProject" }}func (c *cli) {{ camel .GoName }}() *{{ import "github.com/spf13/cobra" }}.Command { return nil }{{ end }}`)}, del, []string{"return nil"}, "RunE"},
 		{"the query, by template", []cligen.Option{blocks(`{{ define "query/deleteProject" }}mutation($id: ID!) { deleteProject(id: $id) { owner { id } } }{{ end }}`)}, del, []string{"owner { id }"}, "query DeleteProject"},
 		{"the fields, by hook", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Select("owner { id }") })}, del, []string{"owner { id }"}, "name"},
-		{"the additional points, in order", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Annotate(confirm.Ask("Sure?"), secret.Fields("name")) }), allExtensions,
+		{"the additional points, in order", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Annotate(confirm.Ask("Sure?")) }), allExtensions,
 			blocks(`{{ define "command/flags/additional/x" }}println("flags") // a comment{{ end }}{{ define "command/check/additional/x" }}println("check"){{ end }}
 				{{ define "command/before/additional/x" }}println("before") // a comment{{ end }}{{ define "command/answer/additional/x" }}println("answer"){{ end }}`)},
-			del, []string{`println("flags")`, `println("check")`, `Variables["id"]`, `println("before")`, "confirmrun.Ask", "app.Send", "secretrun.Mask", `println("answer")`, "app.Print"}, ""},
+			del, []string{`println("flags")`, `println("check")`, `Variables["id"]`, `println("before")`, "confirmrun.Ask", "app.Send", `println("answer")`, "app.Print"}, ""},
 		{"a file of its own", []cligen.Option{blocks(`{{ define "file/extra" }}const Count = {{ len .Operations }}{{ end }}`)}, "extra_gen.go", []string{"const Count = 4"}, "import"},
 		{"of two blocks the later", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Annotate(table.Columns("id")) }), allExtensions, blocks(`{{ define "command/print/Table" }}_, _ = output, data
 			return nil{{ end }}`)}, del, []string{"_, _ = output, data"}, "tablerun.Print"},
@@ -375,8 +374,8 @@ func expect(t *testing.T, out string, want ...[]string) {
 	}
 }
 
-// TestAllContribs: the five extensions on one command: the secret never shows,
-// nothing is sent without a yes, and --all reads every page.
+// TestAllContribs: the five extensions on one command: a secret that was
+// typed is not shown, nothing is sent without a yes, and --all reads every page.
 func TestAllContribs(t *testing.T) {
 	const answer = `{"data":{"rows":{"rows":[{"id":"1","code":"SENTINEL-OUT"}],"page":{"total":1}}}}`
 	out := programOf(t, `
@@ -397,35 +396,19 @@ type Query { rows(list: L = {owner: "me", limit: 1}, key: String): Rows! typo: R
 		edit(func(g *cligen.Graph) {
 			op := g.Op("rows")
 			op.Command = "rows list"
-			op.Annotate(secret.Fields("rows.code"), confirm.Ask("Read {key}?"), paging.All(2), table.Rows("rows", "id", "code"))
+			op.Annotate(confirm.Ask("Read {key}?"), paging.All(2), table.Rows("rows", "id", "code"))
 			op.Arg("key").Annotate(secret.Stdin())
 		}), allExtensions)
 	expect(t, out,
 		[]string{"=> 0", `"key":"****"`, "!SENTINEL"},
 		[]string{"=> 2", "confirmation_required", "!SENTINEL"},
 		[]string{"=> 1", "declined", "Read ****?", "!SENTINEL"},
-		[]string{"=> 0", `"code": "****"`, "!SENTINEL-OUT", `{"key":"SENTINEL-IN"}`},
-		[]string{"=> 0", `"code":"****"`, `{"list":{"limit":2,"offset":0,"owner":"me"}}`},
+		[]string{"=> 0", `"code": "SENTINEL-OUT"`, `{"key":"SENTINEL-IN"}`},
+		[]string{"=> 0", `"code":"SENTINEL-OUT"`, `{"list":{"limit":2,"offset":0,"owner":"me"}}`},
 		[]string{"=> 2", "leave offset and limit out"},
-		[]string{"=> 0", "ID  CODE~1   ****"},
+		[]string{"=> 0", "ID  CODE~1   SENTINEL-OUT"},
 		[]string{"=> 2", "contradict"},
-		[]string{"=> 0", `"code":"****"`})
-}
-
-// TestMaskedFieldMissing: an answer without the field to hide is not shown,
-// since the secret stands under another name in it; one with nothing in it is.
-func TestMaskedFieldMissing(t *testing.T) {
-	for _, c := range []struct{ answer, want string }{
-		{`{"a":[{"kode":"SECRET"}]}`, ""}, {`{"kode":"SECRET"}`, ""},
-		{`{"a":[]}`, `{"a":[]}`}, {`{"a":null}`, `{"a":null}`}, {`null`, "null"},
-		{`{"a":[{"code":"SECRET"},{"id":"<1>"}]}`, `{"a":[{"code":"****"},{"id":"<1>"}]}`}, {`{"a":[{"code":["SECRET",null]}]}`, `{"a":[{"code":["****",null]}]}`},
-		{`{"a":"SECRET"}`, `{"a":"****"}`},
-	} {
-		got, err := secretrun.Mask([]byte(c.answer), "a.code")
-		if string(got) != c.want || (err != nil) != (c.want == "") || err != nil && !strings.Contains(err.Error(), "a.code") {
-			t.Errorf("%s: %s %v", c.answer, got, err)
-		}
-	}
+		[]string{"=> 0", `"code":"SENTINEL-OUT"`})
 }
 
 type audit struct{ Reason string }

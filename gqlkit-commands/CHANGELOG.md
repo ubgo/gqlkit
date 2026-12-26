@@ -10,14 +10,15 @@ Requires the `github.com/ubgo/gqlkit/gqlkit` release with `pkg/cligen`. Everythi
 
 ### Changed
 - The module is a small runtime for the commands `cligen` writes: `App` (`Send`, `Query`, `Print`, `Run`), errors with exit codes, and `--dry-run`. A generated command is a Go file of the project's own; no list of settings is read while the program runs.
-- Exit codes are 0, 1 (an error) and 2 (wrong use). `App.ExitCodes` gives an error code any other.
+- Exit codes are 0, 1 (an error) and 2 (wrong use). `App.ExitCodes` gives an error code any other, the server's codes included.
+- The server's answer and its errors are printed as they came: the message of every GraphQL error, and the body of an HTTP error that is no GraphQL. Nothing in them is masked.
 - A paged list prints the server's answer, `{"rows": ..., "page": ...}`, and one answer with `--all`.
 
 ### Added
 - `contrib/confirm`, `contrib/secret`, `contrib/table`, `contrib/fill` and `contrib/paging`: opt-in extensions, each with an example. Each is templates, an annotation and a small Go package. `contrib/table` also gives the root command `--json`, the same as `-o json`.
 
 ### Removed
-- `-o yaml`, `-o template`, `--jq`, `--select`, `--show-secrets`, `describe`, `llms.txt`, `api graphql`, flags for the fields of an input object, relay, cursor and page-number paging, wrappers, and values from settings. A project that needs one writes it as a template or a command of its own.
+- `-o yaml`, `-o template`, `--jq`, `--select`, `--show-secrets`, `describe`, `llms.txt`, `api graphql`, flags for the fields of an input object, relay, cursor and page-number paging, wrappers, values from settings, and masked secret fields in answers. A project that needs one writes it as a template or a command of its own.
 
 ## [0.1.2] — 2026-12-23
 

@@ -50,11 +50,11 @@ func TestCore(t *testing.T) {
 		{"projects create --input-json {secret", 2, "", `"--input-json is not valid JSON: look at character 2 of 7"`, "-"},
 		{"projects create --input-json @/no/file", 2, "", `"code":"usage"`, "-"},
 		{"settings set --project-id p --settings-json [1] --matrix-json [[1,2]] --ratio 0.5", 0, `{"a":1}` + "\n", "", "map[matrix:[[1 2]] projectId:p ratio:0.5 settings:[1]]"},
-		{"projects delete --id 1", 5, "", `{"code":"not_found","message":"No such project.","exit":5}` + "\n", "map[id:1]"},
+		{"projects delete --id 1", 5, "", `{"code":"not_found","message":"No such project.\nmore","exit":5}` + "\n", "map[id:1]"},
 		{"report", 1, "", `{"code":"error","message":"line\u001b[2K","exit":1}`, "map[]"},
 		{"ping", 1, "", `"code":"error"`, "map[]"},
 		{"searches list --text x", 2, "", "", "-"},
-		{"search list --text x", 1, "", `"code":"http_502","message":"the server answered with HTTP 502 and no GraphQL"`, "map[text:x]"},
+		{"search list --text x", 1, "", `"code":"http_502","message":"the server answered with HTTP 502`, "map[text:x]"},
 	} {
 		s.Requests = nil
 		r := s.Run(run, false, "", strings.Fields(c.args)...)
@@ -130,16 +130,19 @@ func TestHelpShowsNoEmptyDefault(t *testing.T) {
 	}
 }
 
-// TestServerCodes: exit 2 means that nothing was sent, whatever code the
-// server uses, and an error is never without a line.
+// TestServerCodes: App.ExitCodes counts for every code of the server. One not
+// in it is exit 1, never the 2 of wrong use, and an error always has a line.
 func TestServerCodes(t *testing.T) {
-	for _, c := range []struct{ err, code string }{
-		{`{"message":"m","extensions":{"code":"usage"}}`, "usage"},
-		{`{"message":"m","extensions":{"code":"confirmation_required"}}`, "confirmation_required"},
-		{`{"message":"m","extensions":{"code":"declined"}}`, "declined"},
-		{`{"message":"m","extensions":{"code":"unavailable"}}`, "unavailable"},
-		{`{"message":"","extensions":{"code":"FORBIDDEN"}}`, "FORBIDDEN"},
-		{`{}`, "error"},
+	for _, c := range []struct {
+		err, code string
+		exit      int
+	}{
+		{`{"message":"m","extensions":{"code":"usage"}}`, "usage", 64},
+		{`{"message":"m","extensions":{"code":"confirmation_required"}}`, "confirmation_required", 1},
+		{`{"message":"m","extensions":{"code":"declined"}}`, "declined", 9},
+		{`{"message":"m","extensions":{"code":"unavailable"}}`, "unavailable", 8},
+		{`{"message":"","extensions":{"code":"FORBIDDEN"}}`, "FORBIDDEN", 1},
+		{`{}`, "error", 1},
 	} {
 		s := fake.New(t, map[string]func(map[string]any) string{"ping": func(map[string]any) string { return `{"errors":[` + c.err + `]}` }})
 		mapped := func(app *commands.App, args []string) int {
@@ -148,7 +151,7 @@ func TestServerCodes(t *testing.T) {
 		}
 		r := s.Run(mapped, false, "", "ping")
 		var line commands.Error
-		if err := json.Unmarshal([]byte(r.Err), &line); err != nil || r.Code != 1 || line.Exit != 1 || line.Code != c.code || line.Message == "" {
+		if err := json.Unmarshal([]byte(r.Err), &line); err != nil || r.Code != c.exit || line.Exit != c.exit || line.Code != c.code || line.Message == "" {
 			t.Errorf("%s: exit %d %q", c.err, r.Code, r.Err)
 		}
 	}

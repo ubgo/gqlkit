@@ -28,6 +28,6 @@ func secrets(g *cligen.Graph) error {
 	g.Op("setVariable").Arg("value").Annotate(secret.Stdin())
 	g.Op("changePin").Arg("pin").Annotate(secret.Stdin())
 	g.Op("changePin").Arg("old").Annotate(secret.Stdin())
-	g.Op("variables").Select("key value history { value at }").Annotate(secret.Fields("value", "history.value"))
+	g.Op("variables").Select("key value history { value at }")
 	return nil
 }

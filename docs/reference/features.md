@@ -165,7 +165,7 @@ Every user-facing feature of gqlkit, grouped by area, with the page that explain
 | Annotations and extensions of your own | [guide](../commands/customise.md#write-an-extension) | [`contrib/confirm`](../../gqlkit-commands/contrib/confirm) |
 | Generated Go type-checked before it is written; `Stale` for a freshness test | [guide](../commands/README.md#get-started) | [`example/gen/main_test.go`](../../gqlkit-commands/example/gen/main_test.go) |
 | Extension: ask before a command runs, `-y` | [guide](../commands/contrib.md#confirm) | [`contrib/confirm/example`](../../gqlkit-commands/contrib/confirm/example) |
-| Extension: a value from stdin or a hidden prompt, fields as `****` | [guide](../commands/contrib.md#secret) | [`contrib/secret/example`](../../gqlkit-commands/contrib/secret/example) |
+| Extension: a value from stdin or a hidden prompt | [guide](../commands/contrib.md#secret) | [`contrib/secret/example`](../../gqlkit-commands/contrib/secret/example) |
 | Extension: `-o table` | [guide](../commands/contrib.md#table) | [`contrib/table/example`](../../gqlkit-commands/contrib/table/example) |
 | Extension: an argument filled by a Go function | [guide](../commands/contrib.md#fill) | [`contrib/fill/example`](../../gqlkit-commands/contrib/fill/example) |
 | Extension: `--all` for offset and limit paging | [guide](../commands/contrib.md#paging) | [`contrib/paging/example`](../../gqlkit-commands/contrib/paging/example) |

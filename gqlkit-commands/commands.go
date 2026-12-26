@@ -9,7 +9,6 @@
 package commands
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -18,15 +17,12 @@ import (
 	"io"
 	"maps"
 	"net"
-	"net/http"
 	"net/http/httptrace"
 	"net/url"
 	"os"
-	"slices"
 	"strings"
 	"sync/atomic"
 	"syscall"
-	"unicode"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -97,26 +93,6 @@ func (r Request) Shown() map[string]any {
 	return shown
 }
 
-// masked is an error without the secrets of the request: a server may quote a
-// variable it refuses. The exit code is that of the code it sent.
-func (a *App) masked(r Request, err error) error {
-	var e *Error
-	if !errors.As(err, &e) {
-		return err
-	}
-	var secrets []string
-	for _, name := range r.Hidden {
-		if secret, ok := r.Variables[name].(string); ok {
-			secrets = append(secrets, secret)
-		}
-	}
-	shown := Error{Code: hide(e.Code, secrets), Message: hide(e.Message, secrets), Exit: e.Exit}
-	if shown.Code != e.Code && e.Exit == 0 {
-		shown.Exit = a.exitCode(e.Code)
-	}
-	return &shown
-}
-
 const dryRunFlag = "dry-run"
 
 // DryRunFlag adds --dry-run to a command's flags. Every generated command has
@@ -142,7 +118,7 @@ func (a *App) Send(cmd *cobra.Command, r Request) (json.RawMessage, error) {
 	}
 	var data map[string]json.RawMessage
 	if err := a.Query(cmd, r.Document, r.Variables, &data); err != nil {
-		return nil, a.masked(r, err)
+		return nil, err
 	}
 	answer, ok := data[r.Answer]
 	if !ok {
@@ -167,11 +143,7 @@ func (a *App) Query(cmd *cobra.Command, document string, variables map[string]an
 		GotConn:      func(httptrace.GotConnInfo) { reached.Store(true) },
 		WroteRequest: func(w httptrace.WroteRequestInfo) { sent.Store(w.Err == nil) },
 	})
-	// One connection a request: on one that is kept, Go writes what a server
-	// sends behind its answer to stderr, and reads it as the next answer.
-	once := *client
-	graphqlclient.WithRequestFunc(func(r *http.Request) error { r.Close = true; return nil })(&once)
-	resp, err := once.Do(ctx, document, variables)
+	resp, err := client.Do(ctx, document, variables)
 	var status *graphqlclient.HTTPError
 	var own *Error
 	var shape *json.UnmarshalTypeError
@@ -179,8 +151,8 @@ func (a *App) Query(cmd *cobra.Command, document string, variables map[string]an
 	switch {
 	case errors.As(err, &own):
 		return own
-	case errors.As(err, &status): // its body is left out: it may be anything
-		return Exit(0, fmt.Sprintf("http_%d", status.StatusCode), fmt.Sprintf("the server answered with HTTP %d and no GraphQL", status.StatusCode))
+	case errors.As(err, &status):
+		return Exit(0, fmt.Sprintf("http_%d", status.StatusCode), strings.TrimSuffix(fmt.Sprintf("the server answered with HTTP %d: %s", status.StatusCode, status.Body), ": "))
 	case errors.As(err, &shape):
 		return Exit(0, CodeError, "the server's answer is JSON, but no GraphQL response")
 	case err != nil && resp != nil:
@@ -190,21 +162,17 @@ func (a *App) Query(cmd *cobra.Command, document string, variables map[string]an
 	case err != nil:
 		return Exit(0, CodeUnavailable, err.Error())
 	case len(resp.Errors) > 0:
-		first := resp.Errors[0]
-		code, _ := first.Extensions["code"].(string)
-		if code == "" {
-			code = CodeError
+		code, _ := resp.Errors[0].Extensions["code"].(string)
+		code = cmp.Or(code, CodeError)
+		var messages []string
+		for _, e := range resp.Errors {
+			if e.Message != "" {
+				messages = append(messages, e.Message)
+			}
 		}
-		if first.Message == "" {
-			first.Message = "the server answered with an error and no message"
-		}
-		// A server's own "usage" is no wrong use of the command: 2 says that
-		// nothing was sent.
-		exit := 0
-		if slices.Contains([]string{CodeUsage, CodeConfirm, CodeDeclined, CodeUnavailable, CodeInterrupted}, code) {
-			exit = 1
-		}
-		return Exit(exit, code, first.Message)
+		// Without an exit code of the project's it is 1, also for a server's own
+		// "usage": 2 says that nothing was sent.
+		return Exit(cmp.Or(a.ExitCodes[code], 1), code, cmp.Or(strings.Join(messages, "\n"), "the server answered with an error and no message"))
 	case len(resp.Data) == 0 || string(resp.Data) == "null":
 		return Exit(0, CodeError, "the server's answer has neither data nor errors")
 	}
@@ -262,31 +230,12 @@ func why(e *url.Error) string {
 // Print writes an answer to stdout as JSON: indented on a terminal, else on
 // one line. Numbers and the order of the fields stay as the server sent them.
 func (a *App) Print(v any) error {
-	var b bytes.Buffer
-	enc := json.NewEncoder(&b)
+	enc := json.NewEncoder(a.Out())
 	enc.SetEscapeHTML(false)
 	if a.Terminal(a.Out()) {
 		enc.SetIndent("", "  ")
 	}
-	if err := enc.Encode(v); err != nil {
-		return err
-	}
-	_, err := io.WriteString(a.Out(), visible(b.String()))
-	return err
-}
-
-// visible is JSON with the characters escaped that move the cursor or turn
-// the direction of a line: the same JSON, and nothing a terminal acts on.
-func visible(text string) string {
-	var out strings.Builder
-	for _, r := range text {
-		if r != '\n' && unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
-			_, _ = fmt.Fprintf(&out, `\u%04x`, r)
-		} else {
-			out.WriteRune(r)
-		}
-	}
-	return out.String()
+	return enc.Encode(v)
 }
 
 // Add puts cmd under root at its command path ("projects list"), making the
