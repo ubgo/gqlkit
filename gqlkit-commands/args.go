@@ -54,7 +54,7 @@ func Enums(flag string, given []string, values ...string) ([]string, error) {
 // would find nothing left, so it is wrong use.
 func (a *App) ReadStdin(flag string) ([]byte, error) {
 	if a.stdinFor != "" {
-		return nil, Usage("--%s and --%s both read stdin: give one of them another way", a.stdinFor, flag)
+		return nil, Usage("--%s and --%s both read stdin, and it holds one value: give one of them another way (secrets can be typed on a terminal, one after the other)", a.stdinFor, flag)
 	}
 	a.stdinFor = flag
 	return io.ReadAll(a.In())
@@ -94,8 +94,16 @@ func (a *App) ReadJSON(flag, value string) (json.RawMessage, error) {
 	}
 	var wrong *json.SyntaxError
 	if errors.As(json.Unmarshal(text, new(any)), &wrong) {
-		before := string(text[:wrong.Offset])
-		at := max(utf8.RuneCountInString(before[strings.LastIndex(before, "\n")+1:]), 1)
+		place := int(wrong.Offset) // the text up to the fault, or all of it when the end is missing
+		if !strings.Contains(wrong.Error(), "unexpected end") {
+			_, size := utf8.DecodeLastRune(text[:place])
+			place -= size
+		}
+		before := string(text[:place])
+		at := utf8.RuneCountInString(before[strings.LastIndex(before, "\n")+1:])
+		if place < int(wrong.Offset) || at == 0 {
+			at++
+		}
 		if line := strings.Count(before, "\n"); line > 0 {
 			return nil, Usage("--%s is not valid JSON: look at line %d, character %d", flag, line+1, at)
 		}
@@ -148,17 +156,21 @@ func (v *value[T]) Set(s string) (err error) {
 	return err
 }
 func (v *value[T]) String() string { return v.text }
-func (v *value[T]) Type() string   { return fmt.Sprintf("%T", v.to) }
+func (v *value[T]) Type() string   { return kindOf[T]() }
 
 type values[T any] struct{ to []T }
 
 func (v *values[T]) String() string { return fmt.Sprint(v.to) }
-func (v *values[T]) Type() string { // the word in the help, as pflag has it for the others
-	var one T
-	if kind := fmt.Sprintf("%T", one); !strings.HasPrefix(kind, "float") {
-		return kind + "Slice"
+func (v *values[T]) Type() string   { return strings.TrimRight(kindOf[T](), "0123456789") + ",..." }
+
+// kindOf is the word in the help, as pflag has it for its own flags: every
+// whole number is an int.
+func kindOf[T any]() string {
+	kind := reflect.TypeFor[T]().Kind()
+	if reflect.Int8 <= kind && kind <= reflect.Uint64 && kind != reflect.Int64 {
+		return "int"
 	}
-	return "floats"
+	return fmt.Sprintf("%T", *new(T))
 }
 
 func (v *values[T]) Set(s string) error {
@@ -193,8 +205,10 @@ func parseList[T any](s string) (to []T, err error) {
 
 func parse[T any](s string) (v T, err error) {
 	if text, ok := any(&v).(*string); ok {
-		*text = s
-		return v, nil
+		if *text = s; !utf8.ValidString(s) {
+			err = Usage("it is not UTF-8 text")
+		}
+		return v, err
 	}
 	err = json.Unmarshal([]byte(s), &v)
 	digits, _, _ := strings.Cut(strings.ToLower(s), "e")
@@ -220,7 +234,11 @@ func parse[T any](s string) (v T, err error) {
 			}
 		}
 	case err != nil || s == "null":
-		most := int64(1)<<(reflect.TypeFor[T]().Bits()-1) - 1
+		bits := reflect.TypeFor[T]().Bits()
+		if strings.HasPrefix(kind.String(), "uint") {
+			return v, Usage("write a whole number as 12, from 0 to %d", ^uint64(0)>>(64-bits))
+		}
+		most := int64(1)<<(bits-1) - 1
 		return v, Usage("write a whole number as 12 or -3, from %d to %d", -most-1, most)
 	}
 	return v, nil

@@ -13,6 +13,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 )
 
 // Client sends GraphQL requests over HTTP to a single endpoint. It holds
@@ -82,7 +83,7 @@ func WithAuthToken(token string) ClientOption {
 // a fresh token. An error from f stops the request and is returned as it is.
 func WithRequestFunc(f func(*http.Request) error) ClientOption {
 	return func(c *Client) {
-		c.prepare = append(c.prepare, f)
+		c.prepare = append(slices.Clip(c.prepare), f) // a copy of the client may add its own
 	}
 }
 
@@ -107,16 +108,18 @@ type GraphQLErrorLocation struct {
 }
 
 // UnmarshalJSON reads the message whatever stands beside it: PHP writes empty
-// extensions as [], and a field of another shape is left empty.
+// extensions as [], and a field of another shape is left empty. A message
+// that is no text, or an error that is no object, is the message as it came,
+// so that one odd error does not hide the others.
 func (e *GraphQLError) UnmarshalJSON(b []byte) error {
-	var in struct {
-		Message                     string
-		Locations, Path, Extensions json.RawMessage
-	}
+	var in struct{ Message, Locations, Path, Extensions json.RawMessage }
 	if err := json.Unmarshal(b, &in); err != nil {
-		return err
+		in.Message = b
 	}
-	*e = GraphQLError{Message: in.Message}
+	*e = GraphQLError{}
+	if len(in.Message) > 0 && json.Unmarshal(in.Message, &e.Message) != nil {
+		e.Message = string(in.Message)
+	}
 	_ = json.Unmarshal(in.Locations, &e.Locations)
 	_ = json.Unmarshal(in.Path, &e.Path)
 	_ = json.Unmarshal(in.Extensions, &e.Extensions)
@@ -242,6 +245,9 @@ func (c *Client) Do(ctx context.Context, query string, variables map[string]inte
 	// already read.
 	defer func() { _ = resp.Body.Close() }()
 
+	if resp.StatusCode == http.StatusSwitchingProtocols { // its body is the open connection
+		return &Response{StatusCode: resp.StatusCode, Header: resp.Header}, &HTTPError{StatusCode: resp.StatusCode}
+	}
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read response body: %w", &url.Error{Op: "Post", URL: req.URL.Redacted(), Err: err})
@@ -268,11 +274,21 @@ func (c *Client) Do(ctx context.Context, query string, variables map[string]inte
 	return gqlResp, nil
 }
 
+// answered is an error when the server answered in JSON with neither data nor
+// errors: something else than GraphQL answered, and nothing ran.
+func (r *Response) answered() error {
+	if r.isGraphQL() {
+		return nil
+	}
+	return fmt.Errorf("the response has neither data nor errors")
+}
+
 // Execute sends a GraphQL request (query or mutation) to the configured
 // endpoint and JSON-unmarshals the response's `data` object (not the whole
 // envelope) into result. GraphQL-level errors — including those a server
 // sends with a non-200 status such as 422 — are returned as GraphQLErrors;
-// a non-GraphQL non-200 response is returned as *HTTPError.
+// a non-GraphQL non-200 response is returned as *HTTPError, and JSON with
+// neither data nor errors is an error.
 func (c *Client) Execute(ctx context.Context, query string, variables map[string]interface{}, result interface{}) error {
 	gqlResp, err := c.Do(ctx, query, variables)
 	if err != nil {
@@ -280,6 +296,9 @@ func (c *Client) Execute(ctx context.Context, query string, variables map[string
 	}
 	if len(gqlResp.Errors) > 0 {
 		return gqlResp.Errors
+	}
+	if err := gqlResp.answered(); err != nil {
+		return err
 	}
 	if result != nil && gqlResp.Data != nil {
 		if err := json.Unmarshal(gqlResp.Data, result); err != nil {
@@ -319,5 +338,5 @@ func (c *Client) ExecuteWithPartialData(
 	if err != nil {
 		return nil, nil, err
 	}
-	return gqlResp.Data, gqlResp.Errors, nil
+	return gqlResp.Data, gqlResp.Errors, gqlResp.answered()
 }

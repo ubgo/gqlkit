@@ -28,20 +28,24 @@ func Read(app *commands.App, flag string, given bool) (string, error) {
 		_, _ = fmt.Fprintf(app.Err(), "%s (hidden): ", flag)
 		secret, err := typed(app.In())
 		_, _ = fmt.Fprintln(app.Err())
-		return notEmpty(flag, secret, err)
+		return checked(flag, secret, err)
 	}
 	if !given {
 		return "", commands.Usage("give the %s on stdin with --%s-stdin", flag, flag)
 	}
 	b, err := app.ReadStdin(flag + "-stdin")
-	return notEmpty(flag, strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r"), err)
+	return checked(flag, strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r"), err)
 }
 
-// notEmpty refuses an empty secret: the program before the pipe failed, and
-// nobody means to replace a secret with nothing.
-func notEmpty(flag, secret string, err error) (string, error) {
-	if err == nil && secret == "" {
+// checked refuses an empty secret (the program before the pipe failed, and
+// nobody means to replace a secret with nothing), and one JSON cannot carry.
+func checked(flag, secret string, err error) (string, error) {
+	switch {
+	case err != nil:
+	case secret == "":
 		err = commands.Usage("the %s given is empty: nothing was sent", flag)
+	case !utf8.ValidString(secret):
+		err = commands.Usage("the %s given is not UTF-8 text: nothing was sent", flag)
 	}
 	return secret, err
 }
@@ -86,13 +90,19 @@ func typed(in io.Reader) (string, error) {
 var interrupted = commands.Exit(0, commands.CodeInterrupted, "interrupted: nothing was sent")
 
 // readLine reads byte by byte, since what follows the line is for the next
-// question. A raw terminal leaves the keys that edit it to the program.
+// question. A raw terminal leaves the keys that edit it to the program. A
+// wrong key is refused at the end of the line: who types blind goes on, and
+// the rest would end in the shell.
 func readLine(in io.Reader, enter byte) (string, error) {
 	var line []byte
+	wrong := false
 	for key := make([]byte, 1); ; {
 		n, err := in.Read(key)
 		switch raw := enter == '\r'; {
 		case n == 0 && errors.Is(err, io.EOF), n == 1 && (key[0] == enter || key[0] == '\n' || raw && key[0] == 4): // Ctrl-D
+			if wrong {
+				return "", commands.Usage("a control key was typed into the hidden text: nothing was sent, type it again, or give it on stdin")
+			}
 			return strings.TrimSuffix(string(line), "\r"), nil
 		case n == 0 && err != nil:
 			return "", err
@@ -103,9 +113,9 @@ func readLine(in io.Reader, enter byte) (string, error) {
 			_, size := utf8.DecodeLastRune(line)
 			line = line[:len(line)-size]
 		case raw && key[0] == 21: // Ctrl-U
-			line = nil
+			line, wrong = nil, false
 		case raw && key[0] < ' ': // it would become part of the secret, unseen
-			return "", commands.Usage("a control key was typed into the hidden text: nothing was sent, type it again, or give it on stdin")
+			wrong = true
 		default:
 			line = append(line, key[0])
 		}

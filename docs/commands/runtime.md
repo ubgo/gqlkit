@@ -28,7 +28,7 @@ app := &commands.App{
 
 ## Output
 
-The answer is printed on stdout as JSON, without the root field around it: indented on a terminal, on one line in a pipe. Numbers and the order of fields are as the server sent them. A record that does not exist is what the server answers: often `null`, with exit 0.
+The answer is printed on stdout as JSON, without the root field around it: indented on a terminal, on one line in a pipe. Numbers and the order of fields are as the server sent them. Characters that would move the cursor or turn the direction of a line are written as JSON escapes (`\u009b`). A record that does not exist is what the server answers: often `null`, with exit 0.
 
 `--dry-run` prints the request, `{"document": ..., "variables": ...}`, and sends nothing.
 
@@ -61,7 +61,7 @@ An error is one JSON line on stderr, and nothing on stdout:
 
 `App.ExitCodes` may give any of them another exit code, 1 to 255, except `declined`, which is always 1, and an error of your own that names its exit code (`commands.Exit(4, ...)`). Leave 2 to wrong use. An answer that has both data and errors is an error.
 
-An error of the program never repeats a value typed behind a flag: it may be a secret in the wrong place. The message of a GraphQL error is the server's and is printed as it came, whatever it quotes, but for the value of a [`secret.Stdin`](contrib.md#secret) argument: that is shown as `****` (one of fewer than four characters only where it stands alone, not inside a word).
+An error of the program never repeats a value typed behind a flag: it may be a secret in the wrong place. The message and the code of a GraphQL error are the server's and are printed as they came, whatever they quote, but for the value of a [`secret.Stdin`](contrib.md#secret) argument: that is shown as `****` (one of fewer than four characters only where it stands alone, not inside a word).
 
 A server that answers with a redirect 301, 302 or 303 is an error with the code `unavailable` that names the new address: such a redirect loses the request, and trying again does not help. 307 and 308 are followed.
 

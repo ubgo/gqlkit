@@ -187,7 +187,7 @@ func (a *Arg) FlagHelp() string {
 	if a.Default != "" {
 		help += " (left out: " + a.Default + ")"
 	}
-	return strings.TrimSpace(help)
+	return strings.TrimSpace(strings.ReplaceAll(help, "`", "'")) // in a default too
 }
 
 // build writes the GraphQL text with gqlkit's own query builder, the one

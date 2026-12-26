@@ -120,7 +120,7 @@ func (a *App) Run(root *cobra.Command, args []string) int {
 	}
 	if shown.Message != "" {
 		line, _ := json.Marshal(shown)
-		_, _ = fmt.Fprintln(a.Err(), string(line))
+		_, _ = fmt.Fprintln(a.Err(), visible(string(line)))
 	}
 	return shown.Exit
 }

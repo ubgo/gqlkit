@@ -124,3 +124,12 @@ func TestNamesOfWords(t *testing.T) {
 		}
 	}
 }
+
+// TestBackquotes: pflag takes a word in backquotes for the name of the value,
+// so none reach the help, from a description or from a default.
+func TestBackquotes(t *testing.T) {
+	a := &Arg{Help: "Text", Default: "\"a `t` b\""}
+	if help := a.FlagHelp(); strings.Contains(help, "`") || !strings.Contains(help, "'t'") {
+		t.Error(help)
+	}
+}

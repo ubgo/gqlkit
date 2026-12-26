@@ -45,10 +45,11 @@ func TestHiddenPrompt(t *testing.T) {
 		{"ctrl-d", "\x04", 0, "", 0},
 		{"ctrl-d after text", "sek\x04", 0, "sek", 0},
 		{"ctrl-w", "se\x17\r", 0, "", 2},
-		{"ctrl-z", "se\x1a", 0, "", 2},
-		{"ctrl-backslash", "se\x1c", 0, "", 2},
+		{"ctrl-z", "se\x1a\r", 0, "", 2},
+		{"ctrl-backslash", "se\x1c\r", 0, "", 2},
 		{"an arrow key", "se\x1b[D\r", 0, "", 2},
 		{"a paste with an arrow key", "hun\x1b[Dter2;echo RAN\n", 0, "", 2},
+		{"a key, and the line cleared", "se\x1b[D\x15sek\r", 0, "sek", 0},
 		{"a paste with ctrl-c", "hun\x03ter2\n", 0, "", 130},
 		{"a paste with a key and more lines", "hun\x17\nter2\nmore\n", 0, "", 2},
 		{"a tab", "s\tk\r", 0, "", 2},
@@ -89,5 +90,30 @@ func TestHiddenPrompt(t *testing.T) {
 				t.Error("a part of what was typed is left for the shell")
 			}
 		})
+	}
+}
+
+// TestTypedOnAfterKey: who types blind goes on after a wrong key: all of it is
+// taken, up to Enter, and none of it ends in the shell.
+func TestTypedOnAfterKey(t *testing.T) {
+	master, tty := pty(t)
+	got := make(chan error, 1)
+	go func() {
+		_, err := Read(&commands.App{Stdin: tty, Stderr: io.Discard, IsTerminal: func(any) bool { return true }}, "key", true)
+		got <- err
+	}()
+	time.Sleep(100 * time.Millisecond)
+	for _, key := range "Corr\tectHorse9" {
+		_, _ = master.WriteString(string(key))
+		time.Sleep(70 * time.Millisecond)
+	}
+	select {
+	case err := <-got:
+		t.Fatalf("it ended before Enter: %v", err)
+	default:
+	}
+	_, _ = master.WriteString("\r")
+	if err := <-got; err == nil || more(tty) {
+		t.Errorf("%v, or a part is left", err)
 	}
 }
