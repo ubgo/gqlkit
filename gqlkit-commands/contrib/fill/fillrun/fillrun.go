@@ -2,18 +2,28 @@
 package fillrun
 
 import (
+	"encoding/json"
+	"strings"
 	"unicode/utf8"
 
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
 
-// Check refuses text that is not UTF-8, as a flag does: JSON cannot carry it,
-// and another text would be sent in its place. name is the argument's.
-func Check(name string, texts ...string) error {
-	for _, text := range texts {
-		if !utf8.ValidString(text) {
-			return commands.Usage("the value of %s is not UTF-8 text, and JSON holds no other", name)
-		}
+// Check refuses a value with text that is not UTF-8, as a flag does: JSON
+// cannot carry it, and another text would be sent in its place. name is the
+// argument's.
+func Check(name string, value any) error {
+	text := ""
+	switch v := value.(type) {
+	case string:
+		text = v
+	case []string:
+		text = strings.Join(v, " ")
+	case json.RawMessage:
+		text = string(v)
+	}
+	if !utf8.ValidString(text) {
+		return commands.Usage("the value of %s is not UTF-8 text, and JSON holds no other", name)
 	}
 	return nil
 }

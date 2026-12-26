@@ -2,6 +2,7 @@ package commands_test
 
 import (
 	"errors"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -175,7 +176,8 @@ func TestSchemas(t *testing.T) {
 		want            []string
 	}{
 		{"a name that starts with _", `type Query { _under(_id: ID!): Int }`, "query__under_gen.go", []string{`flags, "id"`, `Variables["_id"]`}},
-		{"a filled list", `type Query { l(ids: [ID!], n: Int): Int }`, "query_l_gen.go", []string{`c.fill.IDs(cmd)`, `fillrun.Check("ids", value...)`}},
+		{"a filled list", `type Query { l(ids: [ID!], n: Int): Int }`, "query_l_gen.go", []string{`c.fill.IDs(cmd)`, `fillrun.Check("ids", value)`}},
+		{"a filled object", `input In { a: Int } type Query { l(ids: In): Int }`, "query_l_gen.go", []string{`c.fill.IDs(cmd)`, `fillrun.Check("ids", value)`}},
 		{"two arguments of one Go name", `type Query { f(fooBar: Int, foo_Bar: Int): Int }`, "query_f_gen.go", []string{`Variables["fooBar"]`, `Variables["foo_Bar"]`}},
 	} {
 		files, err := renderSDL(t, c.sdl, edit(func(g *cligen.Graph) {
@@ -280,6 +282,13 @@ func TestRefused(t *testing.T) {
 		{"table on an argument", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Arg("id").Annotate(table.Columns("id")) }), allExtensions}, "annotate the operation"},
 		{"paging on an argument", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("pages").Arg("list").Annotate(paging.All(1)) }), allExtensions}, "annotate the operation"},
 		{"confirm: a condition that is no Go", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(confirm.Ask("Run?").If("argForce")) }), allExtensions}, "undefined: argForce"},
+		{"paging: an answer that is no page", pagesSDL, []cligen.Option{paged("one", 1), allExtensions}, "rows"},
+		{"paging: a list", pagesSDL, []cligen.Option{paged("list", 1), allExtensions}, "rows"},
+		{"paging: rows that are no list", pagesSDL, []cligen.Option{paged("row", 1), allExtensions}, "rows"},
+		{"paging: no total", pagesSDL, []cligen.Option{paged("noTotal", 1), allExtensions}, "total"},
+		{"paging: an offset that is text", pagesSDL, []cligen.Option{paged("text", 1), allExtensions}, "no input argument"},
+		{"paging: two arguments", pagesSDL, []cligen.Option{paged("two", 1), allExtensions}, "a and b"},
+		{"paging: no rows at a time", pagesSDL, []cligen.Option{paged("good", 0), allExtensions}, "All(0)"},
 		{"paging: not paged", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("projects").Annotate(paging.All(10)) }), allExtensions}, "no input argument"},
 		{"fill: no such argument", sdl, []cligen.Option{noHelp, cligen.Extensions(fill.Extension(fill.Every("workspaceId", "W")))}, `no operation has an argument "workspaceId"`},
 		{"fill: one function for two types", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) {
@@ -536,6 +545,50 @@ func TestContribsArePublic(t *testing.T) {
 		}
 		if strings.Contains(string(b), "contrib/") {
 			t.Errorf("%s names a contrib", file)
+		}
+	}
+}
+
+const pagesSDL = `
+scalar Long
+input List { offset: Long limit: Int }
+input Text { offset: String limit: Int }
+type Row { id: ID! }
+type Total { total: Long }
+type NoTotal { size: Int }
+type Page { rows: [Row!]! page: Total! }
+type OneRow { rows: Row page: Total }
+type Counted { rows: [Row!]! page: NoTotal }
+type Query { good(l: List): Page! one(l: List): Row list(l: List): [Page] row(l: List): OneRow noTotal(l: List): Counted text(l: Text): Page two(a: List, b: List): Page }`
+
+func paged(name string, size int) cligen.Option {
+	return edit(func(g *cligen.Graph) { g.Op(name).Annotate(paging.All(size)) })
+}
+
+// TestPagedScalar: an offset and a total of a scalar of the schema's own are
+// fine.
+func TestPagedScalar(t *testing.T) {
+	if _, err := renderSDL(t, pagesSDL, paged("good", 5), allExtensions); err != nil {
+		t.Error(err)
+	}
+}
+
+// TestFileNames: operations whose names differ in a capital letter only have
+// a file each.
+func TestFileNames(t *testing.T) {
+	files, err := renderSDL(t, `type Query { planA: String plana: String planA_2: String }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"planA", "plana", "planA_2"} {
+		n := 0
+		for _, src := range files {
+			if strings.Contains(string(src), "\n  "+name+"\n") {
+				n++
+			}
+		}
+		if n != 1 {
+			t.Errorf("%s is in %d files: %v", name, n, slices.Sorted(maps.Keys(files)))
 		}
 	}
 }

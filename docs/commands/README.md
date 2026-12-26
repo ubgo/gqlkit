@@ -131,4 +131,4 @@ $ acme projects create
 
 An argument that is `!` and has no default is shown as `(required)` in the help. The command sends the request without it too, and prints what the server says.
 
-**Fields.** A command asks for the plain fields (scalars and enums) of the type it answers. A type that has none is asked for the plain fields of its objects. A union is asked for `__typename`. A field that needs an argument is left out. [Select or a query of your own](customise.md#change-the-graphql) asks for anything else.
+**Fields.** A command asks for the plain fields (scalars and enums) of the type it answers. A type that has none is asked for the plain fields of its objects, and no deeper. A union, or a type that has none at that place either, is asked for `__typename`. A field that needs an argument is left out. [Select or a query of your own](customise.md#change-the-graphql) asks for anything else.

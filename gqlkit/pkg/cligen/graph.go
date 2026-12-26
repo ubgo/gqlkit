@@ -1,6 +1,7 @@
 package cligen
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -40,7 +41,7 @@ type Graph struct {
 type Operation struct {
 	// Name is the root field (deleteProject).
 	Name string
-	// Kind is Query or Mutation.
+	// Kind is "query" or "mutation": the constants Query and Mutation.
 	Kind string
 	// Command is the command's words ("projects delete").
 	Command string
@@ -235,7 +236,7 @@ func newGraph(schema *ast.Schema, pkg string) *Graph {
 			for _, a := range f.Arguments {
 				op.Args = append(op.Args, newArg(schema, op, a, types))
 			}
-			op.Select(defaultFields(schema, f.Type, nil))
+			op.Select(defaultFields(schema, f.Type))
 			g.Operations = append(g.Operations, op)
 		}
 	}
@@ -280,36 +281,38 @@ func newArg(schema *ast.Schema, op *Operation, a *ast.ArgumentDefinition, types 
 }
 
 // defaultFields are the fields a command asks for: the scalars and enums of
-// the type. A type that has none asks its objects for theirs, so the
-// selection is never empty; a union asks for __typename.
-func defaultFields(schema *ast.Schema, t *ast.Type, above []string) string {
+// the type. A type that has none is asked for those of its objects, and no
+// deeper: the text would double with each layer. A selection is never empty: a
+// union, and a type with nothing to ask for, is asked for __typename.
+func defaultFields(schema *ast.Schema, t *ast.Type) string {
 	def := schema.Types[t.Name()]
 	if def.IsLeafType() {
 		return ""
 	}
-	var leaves []string
-	var objects ast.FieldList
+	leaves, objects := plainFields(schema, def)
+	if len(leaves) == 0 {
+		for _, f := range objects {
+			below, _ := plainFields(schema, schema.Types[f.Type.Name()])
+			leaves = append(leaves, f.Name+" { "+cmp.Or(strings.Join(below, " "), "__typename")+" }")
+		}
+	}
+	return cmp.Or(strings.Join(leaves, " "), "__typename")
+}
+
+// plainFields are the scalars and enums of a type, and its objects; a field
+// that needs an argument is neither.
+func plainFields(schema *ast.Schema, def *ast.Definition) (leaves []string, objects ast.FieldList) {
 	for _, f := range def.Fields {
 		needsArg := slices.ContainsFunc(f.Arguments, func(a *ast.ArgumentDefinition) bool { return a.Type.NonNull && a.DefaultValue == nil })
 		switch {
 		case strings.HasPrefix(f.Name, "__") || needsArg:
 		case schema.Types[f.Type.Name()].IsLeafType():
 			leaves = append(leaves, f.Name)
-		case !slices.Contains(above, f.Type.Name()):
+		default:
 			objects = append(objects, f)
 		}
 	}
-	if len(leaves) > 0 {
-		return strings.Join(leaves, " ")
-	}
-	if len(objects) == 0 {
-		return "__typename"
-	}
-	var fields []string // only here: of a type with leaves nobody asks for them
-	for _, f := range objects {
-		fields = append(fields, f.Name+" { "+defaultFields(schema, f.Type, append(above, def.Name))+" }")
-	}
-	return strings.Join(fields, " ")
+	return leaves, objects
 }
 
 // check refuses what the default naming can make of a schema and no program

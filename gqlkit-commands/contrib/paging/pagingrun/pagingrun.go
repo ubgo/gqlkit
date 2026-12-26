@@ -2,7 +2,6 @@
 package pagingrun
 
 import (
-	"bytes"
 	"cmp"
 	"encoding/json"
 	"errors"
@@ -16,7 +15,7 @@ import (
 // offset and limit, flag its flag, leftOut what the server takes without it, as
 // JSON; size is the rows of a page.
 func First(r commands.Request, arg, flag, leftOut string, size int) error {
-	list := map[string]any{}
+	var typed map[string]json.RawMessage // each as it was typed
 	text := json.RawMessage(cmp.Or(leftOut, "{}"))
 	given := r.Variables[arg] != nil
 	if given {
@@ -25,16 +24,15 @@ func First(r commands.Request, arg, flag, leftOut string, size int) error {
 			return err
 		}
 	}
-	dec := json.NewDecoder(bytes.NewReader(text))
-	dec.UseNumber()
-	if err := dec.Decode(&list); err != nil {
+	if err := json.Unmarshal(text, &typed); err != nil {
 		return commands.Usage("--%s is no JSON object: --all sets its offset and limit", flag)
 	}
-	if list == nil { // null
-		list = map[string]any{}
-	}
-	if given && (list["offset"] != nil || list["limit"] != nil) {
-		return commands.Usage("--all reads every row: leave offset and limit out")
+	list := map[string]any{}
+	for name, value := range typed {
+		if given && (name == "offset" || name == "limit") {
+			return commands.Usage("--all reads every row: leave offset and limit out")
+		}
+		list[name] = value
 	}
 	list["offset"], list["limit"] = 0, size
 	r.Variables[arg] = list

@@ -5,8 +5,8 @@
 		if err != nil {
 			return err
 		}
-		{{- if eq .Elem "string" }}
-		if err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/fill/fillrun" }}.Check({{ go .Name }}, value{{ if .IsList }}...{{ end }}); err != nil {
+		{{- if or (eq .Elem "string") .IsJSON }}
+		if err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/fill/fillrun" }}.Check({{ go .Name }}, value); err != nil {
 			return err
 		}
 		{{- end }}

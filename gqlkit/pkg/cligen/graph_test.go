@@ -42,8 +42,9 @@ type Mutation { ping: String! createBox: Box deleteOldBoxes: Int archiveCategory
 	}
 }
 
-// TestDefaultFields: the scalars; where there are none, the objects' own; a
-// type that only holds itself, and a union, still give a valid query.
+// TestDefaultFields: the scalars; where there are none, those of the objects,
+// and no deeper; a type that only holds itself, and a union, still give a
+// valid query.
 func TestDefaultFields(t *testing.T) {
 	g := graphOf(t, `
 type Box { id: ID! made(zone: String!): String lid: Lid }
@@ -52,9 +53,9 @@ type Loop { loop: Loop }
 type Deep { a: Loop b: Lid }
 union Any = Box | Lid
 type Query { count: Int box: Box lid: Lid loop: Loop deep: Deep any: Any }`)
-	want := map[string]string{"count": "", "box": "id", "lid": "box { id }", "loop": "loop { __typename }", "deep": "a { loop { __typename } } b { box { id } }", "any": "__typename"}
+	want := map[string]string{"count": "", "box": "id", "lid": "box { id }", "loop": "loop { __typename }", "deep": "a { __typename } b { __typename }", "any": "__typename"}
 	for _, op := range g.Operations {
-		if got := defaultFields(g.Schema, op.Def.Type, nil); got != want[op.Name] {
+		if got := defaultFields(g.Schema, op.Def.Type); got != want[op.Name] {
 			t.Errorf("%s: %q, want %q", op.Name, got, want[op.Name])
 		}
 		if _, err := gqlparser.LoadQueryWithRules(g.Schema, op.Query, nil); err != nil {
@@ -157,5 +158,31 @@ func TestManyLinkedTypes(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("still at it")
+	}
+}
+
+// TestLayersWithoutFields: types without a plain field, in layers or all
+// pointing at each other, give a short query at once.
+func TestLayersWithoutFields(t *testing.T) {
+	layers, mesh := "type Query { t0: T0 }\n", "type Query { t0: T0 }\n"
+	for i := range 40 {
+		layers += fmt.Sprintf("type T%d { left: T%d right: T%d }\n", i, i+1, i+1)
+		mesh += fmt.Sprintf("type T%d {", i)
+		for j := range 40 {
+			mesh += fmt.Sprintf(" t%d: T%d", j, j)
+		}
+		mesh += " }\n"
+	}
+	for name, sdl := range map[string]string{"layers": layers + "type T40 { id: ID! }", "mesh": mesh} {
+		done := make(chan string, 1)
+		go func() { done <- graphOf(t, sdl).Op("t0").Query }()
+		select {
+		case query := <-done:
+			if len(query) > 2000 {
+				t.Errorf("%s: %d bytes", name, len(query))
+			}
+		case <-time.After(5 * time.Second):
+			t.Errorf("%s: still at it", name)
+		}
 	}
 }

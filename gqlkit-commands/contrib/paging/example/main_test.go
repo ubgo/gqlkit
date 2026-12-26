@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun"
 	"github.com/ubgo/gqlkit/gqlkit-commands/example/fake"
 )
 
@@ -177,6 +178,24 @@ func TestTotalKind(t *testing.T) {
 		s := fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[],"page":{"offset":0,"limit":2,"total":` + total + `}}}`)})
 		if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || !strings.Contains(r.Err, "page.total") {
 			t.Errorf("%s: %s", total, r.Err)
+		}
+	}
+}
+
+// TestListAsTyped: what --all leaves in the argument is sent as typed, and an
+// offset or limit beside it is refused, null too.
+func TestListAsTyped(t *testing.T) {
+	s := fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[],"page":{"offset":0,"limit":2,"total":0}}}`)})
+	list := map[string]any{}
+	if err := pagingrun.First(commands.Request{Variables: list}, "list", "list-json", `{"search":"\ud800","n":1e400,"limit":7}`, 2); err != nil {
+		t.Fatal(err)
+	}
+	if text, err := commands.JSON(list["list"]); err != nil || string(text) != `{"limit":2,"n":1e400,"offset":0,"search":"\ud800"}` {
+		t.Errorf("%v %s", err, text)
+	}
+	for _, text := range []string{`{"limit":null}`, `{"offset":null}`, `{"offset":0}`} {
+		if r := s.Run(run, false, "", "projects", "list", "--all", "--list-json", text); r.Code != 2 || len(s.Requests) > 0 {
+			t.Errorf("%s: exit %d, %d sent", text, r.Code, len(s.Requests))
 		}
 	}
 }

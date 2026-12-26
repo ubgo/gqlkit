@@ -200,7 +200,11 @@ func (g *generator) render(graph *Graph) (Files, error) {
 	}
 	files := Files{}
 	for _, op := range graph.Operations {
-		if err := r.file(files, op.Kind+"_"+util.ToSnakeCase(op.Name)+suffix, "command", graph, op); err != nil {
+		name := op.Kind + "_" + util.ToSnakeCase(op.Name)
+		for files[name+suffix] != nil { // planA and plana
+			name += "_2"
+		}
+		if err := r.file(files, name+suffix, "command", graph, op); err != nil {
 			return nil, err
 		}
 	}

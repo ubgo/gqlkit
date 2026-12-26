@@ -47,6 +47,8 @@ func names(g *cligen.Graph) error {
 | `Operation` | `Command`, `Short`, `Long`, `Example`, `Query`, `Args`, `Annotations`; `Def` (the field in the schema) to read |
 | `Arg` | `Flag`, `Help`, `GoType`, `Annotations`, and `Required`, `Enum` and `Default`, which the help shows |
 
+To read, there are also `Name` and `Kind` of an operation (`"query"` or `"mutation"`, in small letters) and `Name` and `Type` of an argument (`"[ID!]!"`), and in a template `.GoName`, `.IsList`, `.IsJSON` and `.Elem`. So a block for mutations only is `{{ if eq .Kind "mutation" }}...{{ end }}`.
+
 `GoType` is the Go type of the value sent: `string`, `bool`, a number type such as `int64` or `float64`, `[]` of one of these, or `json.RawMessage` for a flag that takes JSON. A scalar gqlkit does not know is a `string`; set `"float64"` for a scalar that is a number.
 
 `g.Op` and `Arg` with a name the schema does not have end the generation with an error, so a renamed field is never missed. Where the schema has a query and a mutation of one name, say `g.Op("mutation ping")`.
@@ -173,6 +175,7 @@ The names in the generated code are yours to use: `cmd`, `args`, `flags`, `reque
 | `camel` | the text with a small first letter, for a Go name: `ProjectQuery` is `projectQuery` |
 | `camelCase`, `pascalCase` | the words of a text as a Go name: `project_id` is `projectID`, `ProjectID` |
 | `fields`, `last`, `lower`, `upper` | the words of a text, the last of them, small and capital letters |
+| `trimSpace` | the text without the space around it |
 
 Blocks with other names are yours: call them with `{{ template "name" . }}`.
 
@@ -220,7 +223,7 @@ func (extension) Templates() []*templater.Template {
 func (extension) Hooks() []cligen.Hook { return []cligen.Hook{cligen.Edit(prepare)} } // if it has to look something up
 ```
 
-Extensions do not know about each other. When two of them replace the same block of one operation or argument, the annotation that comes first by name is used; define `<block>/<operation>` to say what happens there.
+Extensions do not know about each other. Their hooks run in the order the extensions are added, so one whose hook annotates for another (`op.Annotate(paging.All(200))`) is added before that one. When two of them replace the same block of one operation or argument, the annotation that comes first by name is used; define `<block>/<operation>` to say what happens there.
 
 ## Who answers for what
 
@@ -234,5 +237,5 @@ These end the generation, and nothing is written:
 
 - no operation at all, in the schema or after your hooks;
 - names that clash in the schema or after your hooks: two commands with one name, a command that is also a group, two arguments with one flag, two operations with one name in Go (`fooBar` and `foo_bar`: a hook takes one out), a name in `g.Op` or `Arg` that the schema does not have;
-- an annotation of an extension in the wrong place: a question, a table or paging on an argument, a secret or a filled value on an operation, a question about an argument there is not, paging where nothing is paged. An annotation whose extension is not added does nothing;
+- an annotation of an extension in the wrong place: a question, a table or paging on an argument, a secret or a filled value on an operation, a question about an argument there is not, paging where the argument or the answer is no page. An annotation whose extension is not added does nothing;
 - Go that does not compile, with the line.

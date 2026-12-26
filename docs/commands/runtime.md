@@ -58,7 +58,7 @@ The first line is stdout, the second stderr. A script looks at the exit code bef
 
 | Code | |
 |---|---|
-| the server's | `extensions.code` of the first GraphQL error, read for the exit code. The rest of the errors is only on stdout |
+| the server's | `extensions.code` of the first GraphQL error, when it is a text, read for the exit code; any other kind of code counts as none. The rest of the errors is only on stdout |
 | `error` | errors without a code, or an answer without the data a table needs, or an error of your own Go, cobra's `PreRunE` hooks too |
 | `unavailable` | no whole answer came: the server was not reached, the connection ended, the client's timeout ended, or the server redirects (below). The message is the network's own (`EOF`, `connection refused`). The server may have acted on a request whose answer was lost: look before you send a mutation again. What did come of a cut answer is on stdout. The message names the host only, since an address may carry a password or a token |
 | `http_502` | the server answered with that HTTP status, and with no code of its own |
@@ -69,7 +69,7 @@ The first line is stdout, the second stderr. A script looks at the exit code bef
 
 What the server sent is printed as it came, whatever it quotes ([who answers for what](customise.md#who-answers-for-what)). cobra's words repeat what was typed: for a secret there is [an extension](contrib.md#secret).
 
-A server that answers with a redirect 301, 302 or 303 is an error with the code `unavailable` that names the new address: such a redirect loses the request, and trying again does not help. 307 and 308 are followed.
+A server that answers with a redirect 301, 302 or 303 is an error with the code `unavailable` that names the new address: such a redirect loses the request, and trying again does not help. The one body that is not printed is that of a redirect to something that is no URL: Go's HTTP client drops it. 307 and 308 are followed.
 
 A wrong word after the program's name (`acme nope`) or after a command is exit 2. After a group (`acme projects nope`) cobra prints the help of the group and the exit code is 0. A server that uses `usage` or `unavailable` as a code of its own gets exit 1, or what `ExitCodes` gives that code.
 
