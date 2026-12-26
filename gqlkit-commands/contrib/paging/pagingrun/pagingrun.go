@@ -21,11 +21,11 @@ func First(r commands.Request, arg string, size int) error {
 	if r.Variables[arg] != nil {
 		var err error
 		if text, err = commands.JSON(r.Variables[arg]); err != nil {
-			return err
+			return commands.Usage("%v", err)
 		}
 	}
 	if err := json.Unmarshal(text, &typed); err != nil {
-		return commands.Usage("%s is no JSON object: --all sets its offset and limit", arg)
+		return commands.Usage("--all sets offset and limit in a JSON object, and what was given beside it for that is none")
 	}
 	for name := range typed {
 		if name == "offset" || name == "limit" {

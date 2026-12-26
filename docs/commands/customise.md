@@ -157,7 +157,7 @@ A block is looked up by three names, and the first one that is defined is used:
 2. `<block>/<Annotation>`: for those that have the [annotation](#annotations)
 3. `<block>`: for all
 
-So a block for all does not reach a command or argument for which an extension has a block of its own: `command/print` with [table](contrib.md#table), `command/send` with [paging](contrib.md#paging), `arg/flag` and `arg/value` with [secret](contrib.md#secret) and [fill](contrib.md#fill). Write `<block>/<operation>` there.
+So a block for all does not reach a command or argument for which an extension has a block of its own: `command/print` with [table](contrib.md#table), `command/send` with [paging](contrib.md#paging), `arg/flag` and `arg/value` with [secret](contrib.md#secret) and [fill](contrib.md#fill). Write the first of the three names there: `command/print/projects`, and for an argument `arg/value/setVariable.value`.
 
 | Block | Its dot | What it renders |
 |---|---|---|

@@ -21,6 +21,7 @@ import (
 	"github.com/spf13/pflag"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/confirm/confirmrun"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/dryrun/dryrunrun"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/secret/secretrun"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun"
@@ -480,9 +481,13 @@ func TestNoAnswer(t *testing.T) {
 	if _, err := app.Send(&cobra.Command{}, commands.Request{Variables: map[string]any{"f": func() {}}}); !errors.As(err, &e) || e.Code != commands.CodeUsage {
 		t.Errorf("variables that are no JSON: %v", err)
 	}
-	for _, value := range []any{math.NaN(), json.RawMessage("{")} {
-		if _, err := app.Send(&cobra.Command{}, commands.Request{Variables: map[string]any{"f": value}}); !errors.As(err, &e) || e.Code != commands.CodeUsage {
-			t.Errorf("a value that cannot be sent: %v", err)
+	for _, value := range []any{math.NaN(), []float64{math.Inf(1)}, json.RawMessage("{"), json.Number("x"), func() {}} {
+		r := commands.Request{Variables: map[string]any{"f": value}}
+		_, sent := app.Send(&cobra.Command{}, r)
+		for way, err := range map[string]error{"sent": sent, "--dry-run": dryrunrun.Print(app, r), "--all": pagingrun.First(r, "f", 9)} {
+			if !errors.As(err, &e) || e.Code != commands.CodeUsage {
+				t.Errorf("a value that cannot be sent, %s: %v", way, err)
+			}
 		}
 	}
 }
@@ -502,8 +507,8 @@ func TestFirstPage(t *testing.T) {
 			r.Variables["list"] = c.given
 		}
 		err := pagingrun.First(r, "list", 9)
-		if err != nil && (strings.Contains(err.Error(), "--list") || !strings.Contains(err.Error(), "list") && !strings.Contains(err.Error(), "offset")) {
-			t.Errorf("the message names a flag that may not be there: %v", err)
+		if err != nil && strings.Contains(err.Error(), "list") {
+			t.Errorf("the message calls the argument by a name that nobody may be able to type: %v", err)
 		}
 		if got, _ := commands.JSON(r.Variables["list"]); (err != nil) != (c.want == "") || err == nil && string(got) != c.want {
 			t.Errorf("%v: %s %v", c.given, got, err)
@@ -687,6 +692,12 @@ func TestDeepOnTerminal(t *testing.T) {
 		if err := app.PrintBody([]byte(body)); err != nil || (out.String() == body) == indented || out.Len() > 200*len(body) {
 			t.Errorf("%.20s: %v, %d bytes for %d", body, err, out.Len(), len(body))
 		}
+	}
+	var out bytes.Buffer
+	app := &commands.App{Stdout: &out, IsTerminal: func(any) bool { return true }}
+	request := commands.Request{Variables: map[string]any{"f": json.RawMessage(deep(5000))}}
+	if err := dryrunrun.Print(app, request); err != nil || out.Len() > 20_000 {
+		t.Errorf("--dry-run: %v, %d bytes", err, out.Len())
 	}
 }
 

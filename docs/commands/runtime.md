@@ -50,7 +50,7 @@ The first line is stdout, the second stderr. A script looks at the exit code bef
 | Exit | When |
 |---|---|
 | 0 | the HTTP status is 2xx and the body has no `errors` |
-| 1 | the status is not 2xx, the body has `errors`, no whole answer came, or it could not be written to stdout (a pipe whose reader is gone ends the program by its signal instead); an error of your own Go too |
+| 1 | the status is not 2xx, the body has `errors`, no whole answer came, or stdout refused it, as a full disk does (a pipe whose reader is gone ends the program by its signal instead, and with stdout closed, `>&-`, Go writes to nowhere and nobody is told); an error of your own Go too |
 | 2 | the command was used wrongly: an unknown flag, a value that is no number or no JSON, a value that cannot be sent, a file or a stdin that cannot be read; nothing was sent |
 | yours | the error's code is in `App.ExitCodes` |
 
@@ -60,16 +60,16 @@ The first line is stdout, the second stderr. A script looks at the exit code bef
 |---|---|
 | the server's | `extensions.code` of the first GraphQL error, when it is a text, read for the exit code; any other kind of code counts as none. The rest of the errors is only on stdout |
 | `error` | errors without a code, or an answer without the data a table needs, or an error of your own Go, cobra's `PreRunE` hooks too |
-| `unavailable` | no whole answer came: the server was not reached, the connection ended, the client's timeout ended, or the server redirects (below). The message is the network's own (`EOF`, `connection refused`). The server may have acted on a request whose answer was lost: look before you send a mutation again. What did come of a cut answer is on stdout. The message names the host only, since an address may carry a password or a token. What the server itself wrote into a broken redirect or header may be quoted |
+| `unavailable` | no whole answer came: the server was not reached, the connection ended, the client's timeout ended, or the server redirects (below). The message is the network's own (`EOF`, `connection refused`). The server may have acted on a request whose answer was lost: look before you send a mutation again. What did come of a cut answer is on stdout. Of your server's address the message names the host only, since it may carry a password or a token |
 | `http_502` | the server answered with that HTTP status, and with no code of its own |
 | `usage` | wrong use, in the words of [cobra](https://github.com/spf13/cobra) where cobra found it: exit 2 |
 | an extension's | [confirm](contrib.md#confirm) and [secret](contrib.md#secret) have codes of their own |
 
-`App.ExitCodes` may give any of them another exit code, 1 to 255, except an error of your own that names its exit code (`commands.Exit(4, ...)`). Leave 2 to wrong use. An answer that has both data and errors is an error; an empty list of errors is none. A body that is no JSON has no errors that can be read, so with a 2xx status it is exit 0, as with curl; more text behind the JSON, or a byte order mark before it, does not hide its errors.
+`App.ExitCodes` may give any of them another exit code, 1 to 255, except an error of your own that names its exit code (`commands.Exit(4, ...)`). Leave 2 to wrong use. An answer that has both data and errors is an error; an empty list of errors is none. A body that Go cannot read as JSON (it stops at 10,000 levels) has no errors that can be read, so with a 2xx status it is exit 0, as with curl; more text behind the JSON, or a byte order mark before it, does not hide its errors.
 
 What the server sent is printed as it came, whatever it quotes ([who answers for what](customise.md#who-answers-for-what)). cobra's words repeat what was typed: for a secret there is [an extension](contrib.md#secret).
 
-A server that answers with a redirect 301, 302 or 303 is an error with the code `unavailable` that names the new address: such a redirect loses the request, and trying again does not help. The one body that is not printed is that of a redirect to something that is no URL: Go's HTTP client drops it. 307 and 308 are followed.
+A server that answers with a redirect 301, 302 or 303 is an error with the code `unavailable`: such a redirect loses the request, and trying again does not help. 307 and 308 are followed. Of a redirect to a place that cannot be asked, Go's HTTP client may drop the body.
 
 A wrong word after the program's name (`acme nope`) or after a command is exit 2. After a group (`acme projects nope`) cobra prints the help of the group and the exit code is 0. A server that uses `usage` or `unavailable` as a code of its own gets exit 1, or what `ExitCodes` gives that code.
 

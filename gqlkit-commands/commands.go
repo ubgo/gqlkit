@@ -187,12 +187,11 @@ func deep(body []byte) bool {
 // Print writes a value of the program's own to stdout as JSON: indented on a
 // terminal, else on one line.
 func (a *App) Print(v any) error {
-	enc := json.NewEncoder(a.Out())
-	enc.SetEscapeHTML(false)
-	if a.Terminal(a.Out()) {
-		enc.SetIndent("", "  ")
+	text, err := JSON(v)
+	if err != nil {
+		return err
 	}
-	return enc.Encode(v)
+	return a.PrintBody(append(text, '\n'))
 }
 
 // Add puts cmd under root at its command path ("projects list"), making the

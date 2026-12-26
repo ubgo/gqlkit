@@ -22,8 +22,9 @@ func On(cmd *cobra.Command) bool {
 	return err == nil && on
 }
 
-// Print prints a request in place of sending it. A variable that is a
-// slog.LogValuer is shown as that says, which is how Go hides a secret.
+// Print prints a request in place of sending it, and refuses one that cannot be
+// sent. A variable that is a slog.LogValuer is shown as that says, which is how
+// Go hides a secret.
 func Print(app *commands.App, r commands.Request) error {
 	variables := map[string]any{}
 	for key, v := range maps.All(r.Variables) {
@@ -32,5 +33,9 @@ func Print(app *commands.App, r commands.Request) error {
 		}
 		variables[key] = v
 	}
-	return app.Print(map[string]any{"document": r.Document, "variables": variables})
+	text, err := commands.JSON(map[string]any{"document": r.Document, "variables": variables})
+	if err != nil {
+		return commands.Usage("%v", err)
+	}
+	return app.PrintBody(append(text, '\n'))
 }
