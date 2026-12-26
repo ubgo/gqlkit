@@ -18,13 +18,6 @@ const (
 	CodeUsage = "usage"
 	// CodeUnavailable is a server that could not be reached: exit 1.
 	CodeUnavailable = "unavailable"
-	// CodeConfirm is a question nobody could be asked (contrib/confirm): exit 2.
-	CodeConfirm = "confirmation_required"
-	// CodeDeclined is a question answered with no (contrib/confirm): exit 1,
-	// always.
-	CodeDeclined = "declined"
-	// CodeInterrupted is Ctrl-C at a hidden prompt (contrib/secret): exit 130.
-	CodeInterrupted = "interrupted"
 )
 
 // Error is a failure of a command. Run writes it to stderr as one JSON line.
@@ -33,6 +26,8 @@ type Error struct {
 	Message string `json:"message"`
 	// Exit is the exit code.
 	Exit int `json:"exit"`
+	// Body is what the server sent: Run prints it to stdout.
+	Body []byte `json:"-"`
 }
 
 // Error is the message.
@@ -117,8 +112,11 @@ func (a *App) Run(root *cobra.Command, args []string) int {
 	if shown.Exit == 0 {
 		shown.Exit = a.exitCode(shown.Code)
 	}
+	if len(shown.Body) > 0 {
+		_ = a.PrintBody(shown.Body) // the exit code is an error's already
+	}
 	if shown.Message != "" {
-		line, _ := JSON(shown) // a < of the server's stays one
+		line, _ := JSON(shown)
 		_, _ = fmt.Fprintln(a.Err(), string(line))
 	}
 	return shown.Exit
@@ -189,10 +187,7 @@ func (a *App) exitCode(code string) int {
 	if exit := a.ExitCodes[code]; exit != 0 {
 		return exit
 	}
-	if code == CodeInterrupted {
-		return 130
-	}
-	if code == CodeUsage || code == CodeConfirm {
+	if code == CodeUsage {
 		return 2
 	}
 	return 1

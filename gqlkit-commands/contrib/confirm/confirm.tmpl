@@ -4,7 +4,7 @@
 
 {{ define "command/ask/additional/confirm" }}{{ with .Annotations.Confirm -}}
 	if !*yes{{ with .Condition }} && ({{ . }}){{ end }} {
-		if err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/confirm/confirmrun" }}.Ask(c.app, cmd, {{ go .Question }}, request.Shown()); err != nil {
+		if err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/confirm/confirmrun" }}.Ask(c.app, cmd, {{ go .Question }}, request.Variables); err != nil {
 			return err
 		}
 	}

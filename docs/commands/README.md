@@ -108,9 +108,9 @@ type Mutation {
 
 ```console
 $ acme projects list --kind app --ids p1,p2
-[{"id":"p1","name":"Shop","kind":"APP"},{"id":"p2","name":"Blog","kind":"APP"}]
+{"data":{"projects":[{"id":"p1","name":"Shop","kind":"APP"},{"id":"p2","name":"Blog","kind":"APP"}]}}
 $ acme projects create --input-json '{"name":"Docs"}'
-{"id":"p3","name":"Docs","kind":"APP"}
+{"data":{"createProject":{"id":"p3","name":"Docs","kind":"APP"}}}
 $ acme projects create --input-json @project.json --dry-run
 {"document":"mutation CreateProject($input: ProjectInput!) {\n  createProject(input: $input) {\n    id name kind\n  }\n}","variables":{"input":{"name":"Docs"}}}
 ```

@@ -54,7 +54,7 @@ func Enums(flag string, given []string, values ...string) ([]string, error) {
 // would find nothing left, so it is wrong use.
 func (a *App) ReadStdin(flag string) ([]byte, error) {
 	if a.stdinFor != "" {
-		return nil, Usage("--%s and --%s both read stdin, and it holds one value: give one of them another way (secrets can be typed on a terminal, one after the other)", a.stdinFor, flag)
+		return nil, Usage("--%s and --%s both read stdin, and it holds one value: give one of them another way", a.stdinFor, flag)
 	}
 	a.stdinFor = flag
 	return io.ReadAll(a.In())

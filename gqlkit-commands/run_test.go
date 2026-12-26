@@ -185,7 +185,10 @@ func TestNumbers(t *testing.T) {
 func TestAnswers(t *testing.T) {
 	ask := func(url string) commands.Error {
 		app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(url), nil }}
-		_, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ ping }", Answer: "ping"})
+		response, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ ping }", Answer: "ping"})
+		if err == nil {
+			err = response.Decode(new(int))
+		}
 		var e *commands.Error
 		if b, _ := json.Marshal(err); err == nil || json.Unmarshal(b, &e) != nil {
 			t.Fatalf("%v", err)
@@ -193,15 +196,16 @@ func TestAnswers(t *testing.T) {
 		return *e
 	}
 	for _, c := range []struct{ body, says, not string }{
-		{`{"errors":"boom"}`, "no GraphQL", "not JSON"},
-		{`{"errors":{"message":"m"}}`, "no GraphQL", "not JSON"},
-		{`[1]`, "no GraphQL", "not JSON"},
-		{`{}`, "neither data nor errors", "end of JSON"},
-		{`{"data":null}`, "neither data nor errors", "end of JSON"},
-		{`<html>`, "not JSON", ""},
-		{`{"data":{"ping"`, "not JSON", ""},
-		{`{"data":{}}`, "ping", ""},
-		{`{"data":[1]}`, "another shape", ""},
+		{`{"errors":"boom"}`, "with errors", ""},
+		{`{"errors":{"message":"m"}}`, "with errors", ""},
+		{`[1]`, "no data", "JSON"},
+		{`{}`, "no data", "JSON"},
+		{`{"data":null}`, "no data", "JSON"},
+		{`<html>`, "no data", ""},
+		{`{"data":{"ping"`, "no data", ""},
+		{`{"data":{}}`, "no data", ""},
+		{`{"data":[1]}`, "no data", ""},
+		{`{"data":{"ping":"text"}}`, "another shape", "Go"},
 	} {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(c.body)) }))
 		if e := ask(srv.URL); e.Code != commands.CodeError || !strings.Contains(e.Message, c.says) || c.not != "" && strings.Contains(e.Message, c.not) {
@@ -430,7 +434,7 @@ func TestNoValueInErrors(t *testing.T) {
 // TestExitCodeOf: the map holds for every code of the library but
 // declined, and an exit code given in the program's Go wins.
 func TestExitCodeOf(t *testing.T) {
-	for _, code := range []string{"interrupted", commands.CodeError, commands.CodeUnavailable, commands.CodeUsage, commands.CodeConfirm, "own"} {
+	for _, code := range []string{commands.CodeError, commands.CodeUnavailable, commands.CodeUsage, "own"} {
 		run := func(exits map[string]int, exit int) int {
 			root := &cobra.Command{Use: "x", RunE: func(*cobra.Command, []string) error { return commands.Exit(exit, code, "m") }}
 			return (&commands.App{Stderr: &strings.Builder{}, ExitCodes: exits}).Run(root, []string{})
@@ -441,10 +445,6 @@ func TestExitCodeOf(t *testing.T) {
 		if got := run(map[string]int{code: 7}, 4); got != 4 {
 			t.Errorf("%s with an exit code of its own: %d", code, got)
 		}
-	}
-	root := &cobra.Command{Use: "x", RunE: func(*cobra.Command, []string) error { return commands.Exit(0, "interrupted", "m") }}
-	if got := (&commands.App{Stderr: &strings.Builder{}}).Run(root, []string{}); got != 130 {
-		t.Errorf("interrupted: %d", got)
 	}
 }
 
@@ -632,7 +632,7 @@ func TestAskedUnseen(t *testing.T) {
 	in := strings.NewReader("y\n")
 	app := &commands.App{Stdin: in, Stderr: &errOut, IsTerminal: func(stream any) bool { return stream == any(in) }}
 	var e *commands.Error
-	if err := confirmrun.Ask(app, &cobra.Command{Use: "x"}, "Sink it?", nil); !errors.As(err, &e) || e.Code != commands.CodeConfirm {
+	if err := confirmrun.Ask(app, &cobra.Command{Use: "x"}, "Sink it?", nil); !errors.As(err, &e) || e.Code != confirmrun.CodeRequired {
 		t.Error(err)
 	}
 	for _, given := range []bool{true, false} {
@@ -666,7 +666,7 @@ func TestQuestionValues(t *testing.T) {
 func TestTableWidth(t *testing.T) {
 	var out strings.Builder
 	rows := `[{"a":"한글","b":"1"},{"a":"abcd","b":"2"},{"a":"e\u0301e\u0301","b":"3"},{"a":"\ud83d\udc68\u200d\ud83d\udcbb","b":"4"},{"a":null,"b":"5"}]`
-	if err := tablerun.Print(&commands.App{Stdout: &out}, "table", []byte(rows), "", "A=a", "B=b"); err != nil {
+	if err := tablerun.Print(&commands.App{Stdout: &out}, "table", &commands.Response{Data: []byte(rows)}, "", "A=a", "B=b"); err != nil {
 		t.Fatal(err)
 	}
 	if want := "A     B\n한글  1\nabcd  2\néé    3\n👨‍💻    4\n      5\n"; out.String() != want {
@@ -819,24 +819,6 @@ func TestRootFlagAdvice(t *testing.T) {
 	commands.Add(root, "boats sink", cmd)
 }
 
-// TestOddErrorFields: the server's message is shown whatever stands beside it;
-// PHP writes an empty map as [].
-func TestOddErrorFields(t *testing.T) {
-	for body, want := range map[string]string{
-		`{"errors":[{"message":"m","extensions":[]}]}`: "error m", `{"errors":[{"message":"m","extensions":"x"}]}`: "error m", `{"errors":[{"message":"m","locations":"x","path":7,"extensions":{"code":"own"}}]}`: "own m",
-		`{"errors":[{"message":"m","extensions":{"code":"own"}}],"extensions":[]}`: "own m", `{"data":{"b":1},"extensions":[]}`: "error the server's answer has no a",
-	} {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, body) }))
-		app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(srv.URL), nil }}
-		_, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ a }", Answer: "a"})
-		srv.Close()
-		var e *commands.Error
-		if !errors.As(err, &e) || e.Code+" "+e.Message != want {
-			t.Errorf("%s: %+v", body, err)
-		}
-	}
-}
-
 // TestNotUTF8First: text of other bytes is wrong use, refused as the flag is
 // read, before a question or a prompt, and by the flag's name.
 func TestNotUTF8First(t *testing.T) {
@@ -922,99 +904,22 @@ func TestKindsInHelp(t *testing.T) {
 	}
 }
 
-// TestOddErrors: one odd entry does not hide the others, and an error that is
-// no object is shown as it came.
+// TestOddErrors: whatever the errors are, the exit code is that of the first
+// one's code, and the body is there whole.
 func TestOddErrors(t *testing.T) {
-	for errs, want := range map[string]string{
-		`{"message":"m1","extensions":{"code":"not_found"}},7`: "not_found m1\n7", `"boom"`: "error boom", `7`: "error 7", `{"message":7}`: "error 7",
-		`{"message":{"en":"m"}}`: `error {"en":"m"}`, `null`: "error the server answered with an error and no message", `{}`: "error the server answered with an error and no message",
+	for errs, code := range map[string]string{
+		`{"message":"m1","extensions":{"code":"not_found"}},7`: "not_found", `"boom"`: "error", `7`: "error", `{"message":7}`: "error",
+		`{"message":{"en":"m"}}`: "error", `null`: "error", `{}`: "error", `{"extensions":{"code":7}}`: "error",
+		`{"message":"m","extensions":[]}`: "error", `{"message":"m","extensions":"x"}`: "error", `{"message":"m","locations":"x","path":7,"extensions":{"code":"own"}}`: "own",
 	} {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, `{"errors":[`+errs+`]}`) }))
+		body := `{"errors":[` + errs + `]}`
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, body) }))
 		app := &commands.App{Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(srv.URL), nil }}
 		_, err := app.Send(&cobra.Command{}, commands.Request{Document: "{ a }", Answer: "a"})
 		srv.Close()
 		var e *commands.Error
-		if !errors.As(err, &e) || e.Code+" "+e.Message != want {
+		if !errors.As(err, &e) || e.Code != code || string(e.Body) != body {
 			t.Errorf("%s: %+v", errs, err)
-		}
-	}
-}
-
-// TestServerTextAsSent: the program does not judge what a server says. Its
-// answer and the message and code of its error are printed as they came, a
-// variable of the request in them too, hidden or not.
-func TestServerTextAsSent(t *testing.T) {
-	const text = "got \"hunter2\" (hunter2, hunter\\u0032, aHVudGVyMg==) \u202eK\u00e4 <b>&\u0085\n\tend"
-	for _, terminal := range []bool{false, true} {
-		for _, c := range []struct {
-			body map[string]any
-			exit int
-		}{
-			{map[string]any{"data": map[string]any{"a": text}}, 0},
-			{map[string]any{"errors": []any{map[string]any{"message": text, "extensions": map[string]any{"code": "BAD_hunter2_X"}}}}, 9},
-		} {
-			body, _ := commands.JSON(c.body)
-			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(body) }))
-			var out, errOut strings.Builder
-			app := &commands.App{Stdout: &out, Stderr: &errOut, ExitCodes: map[string]int{"BAD_hunter2_X": 9}, IsTerminal: func(any) bool { return terminal },
-				Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(srv.URL), nil }}
-			exit := app.Run(&cobra.Command{Use: "x", RunE: func(cmd *cobra.Command, _ []string) error {
-				data, err := app.Send(cmd, commands.Request{Document: "{ a }", Answer: "a", Variables: map[string]any{"key": "hunter2"}, Hidden: []string{"key"}})
-				if err != nil {
-					return err
-				}
-				return app.Print(data)
-			}}, nil)
-			srv.Close()
-			raw, _ := commands.JSON(text)
-			want, got := string(raw)+"\n", out.String()
-			if c.exit != 0 {
-				var e commands.Error
-				if err := json.Unmarshal([]byte(errOut.String()), &e); err != nil || e.Code != "BAD_hunter2_X" || !strings.Contains(errOut.String(), "<b>&") {
-					t.Errorf("%v %s", err, errOut.String())
-				}
-				want, got = text+"|", e.Message+"|"+out.String()
-			}
-			if got != want || exit != c.exit {
-				t.Errorf("exit %d\n%q, want\n%q", exit, got, want)
-			}
-		}
-	}
-}
-
-// TestServerErrorsWhole: every message, the body of an answer that is no
-// GraphQL, and the exit code the project gave, whatever the server's code is.
-func TestServerErrorsWhole(t *testing.T) {
-	for _, c := range []struct {
-		status        int
-		body, message string
-		code          string
-		exits         map[string]int
-		exit          int
-	}{
-		{200, `{"errors":[{"message":"one","extensions":{"code":"A"}},{"message":""},{"message":"two","extensions":{"code":"B"}}]}`, "one\ntwo", "A", map[string]int{"A": 7, "B": 8}, 7},
-		{200, `{"errors":[{"message":""}]}`, "the server answered with an error and no message", "error", nil, 1},
-		{502, "<h1>Bad <gateway></h1>\n", "the server answered with HTTP 502: <h1>Bad <gateway></h1>\n", "http_502", map[string]int{"http_502": 6}, 6},
-		{503, "", "the server answered with HTTP 503", "http_503", nil, 1},
-		{200, `{"errors":[{"message":"m","extensions":{"code":"usage"}}]}`, "m", "usage", map[string]int{"usage": 9}, 9},
-		{200, `{"errors":[{"message":"m","extensions":{"code":"unavailable"}}]}`, "m", "unavailable", map[string]int{"unavailable": 9}, 9},
-		{200, `{"errors":[{"message":"m","extensions":{"code":"usage"}}]}`, "m", "usage", nil, 1},
-		{200, `{"errors":[{"message":"m","extensions":{"code":"interrupted"}}]}`, "m", "interrupted", nil, 1},
-	} {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.WriteHeader(c.status)
-			_, _ = w.Write([]byte(c.body))
-		}))
-		var errOut strings.Builder
-		app := &commands.App{Stderr: &errOut, ExitCodes: c.exits, Client: func(*cobra.Command) (*graphqlclient.Client, error) { return graphqlclient.NewClient(srv.URL), nil }}
-		exit := app.Run(&cobra.Command{Use: "x", RunE: func(cmd *cobra.Command, _ []string) error {
-			_, err := app.Send(cmd, commands.Request{Document: "{ a }", Answer: "a"})
-			return err
-		}}, nil)
-		srv.Close()
-		var e commands.Error
-		if err := json.Unmarshal([]byte(errOut.String()), &e); err != nil || exit != c.exit || e.Exit != c.exit || e.Code != c.code || e.Message != c.message {
-			t.Errorf("%s: exit %d %s", c.body, exit, errOut.String())
 		}
 	}
 }
@@ -1022,8 +927,8 @@ func TestServerErrorsWhole(t *testing.T) {
 // TestTwoStdin: the advice helps for two secrets too.
 func TestTwoStdin(t *testing.T) {
 	app := &commands.App{Stdin: strings.NewReader("x")}
-	_, _ = app.ReadStdin("pin-stdin")
-	if _, err := app.ReadStdin("old-stdin"); err == nil || !strings.Contains(err.Error(), "terminal") {
+	_, _ = secretrun.Read(app, "pin", true)
+	if _, err := secretrun.Read(app, "old", true); err == nil || !strings.Contains(err.Error(), "terminal") {
 		t.Error(err)
 	}
 }

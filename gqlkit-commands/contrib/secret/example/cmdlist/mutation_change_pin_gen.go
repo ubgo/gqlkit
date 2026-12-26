@@ -31,22 +31,20 @@ func (c *cli) changePinMutation() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			request.Variables["pin"] = value
-			request.Hidden = append(request.Hidden, "pin")
+			request.Variables["pin"] = secretrun.Variable(cmd, value)
 		}
 		if *argOld {
 			value, err := secretrun.Read(c.app, "old", *argOld)
 			if err != nil {
 				return err
 			}
-			request.Variables["old"] = value
-			request.Hidden = append(request.Hidden, "old")
+			request.Variables["old"] = secretrun.Variable(cmd, value)
 		}
-		data, err := c.app.Send(cmd, request)
+		response, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return c.app.Print(data)
+		return c.app.PrintBody(response.Body)
 	}
 	return cmd
 }

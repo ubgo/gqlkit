@@ -8,7 +8,7 @@ import (
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/example/cmdlist"
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/fake"
+	"github.com/ubgo/gqlkit/gqlkit-commands/example/fake"
 )
 
 func TestTable(t *testing.T) {
@@ -22,7 +22,7 @@ func TestTable(t *testing.T) {
 		args []string
 		want string
 	}{
-		{[]string{"projects", "list"}, rows + "\n"},
+		{[]string{"projects", "list"}, `{"data":{"projects":` + rows + `}}`},
 		{[]string{"projects", "list", "-o", "table"}, "" +
 			"ID  NAME          SIZE                  OWNER  ENVIRONMENTS\n" +
 			"p1  Shop one [2K  12345678901234567890  Ann    dev,prod\n" +
@@ -68,9 +68,9 @@ func TestJSONFlag(t *testing.T) {
 		out  string
 	}{
 		{"projects list", 0, header},
-		{"projects list --json", 0, "[]\n"},
-		{"--json projects list", 0, "[]\n"},
-		{"projects list -o json --json", 0, "[]\n"},
+		{"projects list --json", 0, `{"data":{"projects":[]}}`},
+		{"--json projects list", 0, `{"data":{"projects":[]}}`},
+		{"projects list -o json --json", 0, `{"data":{"projects":[]}}`},
 		{"projects list -o table --json=false", 0, header},
 		{"projects list -o table --json", 2, ""},
 		{"hello --json", 0, "true\n"},

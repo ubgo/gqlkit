@@ -25,7 +25,7 @@ func (c *cli) projectsQuery() *cobra.Command {
 	flags := cmd.Flags()
 	argList := commands.Value[string](flags, "list-json", "Which page, and what to search (JSON, or @file)")
 	commands.DryRunFlag(flags)
-	all := flags.Bool("all", false, "read every page and print all the rows")
+	all := flags.Bool("all", false, "read every page and print the answer of each")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: ProjectsQuery, Answer: "projects", Variables: map[string]any{}}
 		if flags.Changed("list-json") {
@@ -38,11 +38,11 @@ func (c *cli) projectsQuery() *cobra.Command {
 		if err := pagingrun.Check(request, *all, "list", "list-json", false); err != nil {
 			return err
 		}
-		data, err := pagingrun.Send(c.app, cmd, request, *all, "list", "", 2)
+		response, err := pagingrun.Send(c.app, cmd, request, *all, "list", "", 2)
 		if err != nil {
 			return err
 		}
-		return c.app.Print(data)
+		return c.app.PrintBody(response.Body)
 	}
 	return cmd
 }

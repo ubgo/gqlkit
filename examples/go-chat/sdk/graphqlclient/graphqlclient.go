@@ -175,6 +175,8 @@ type Response struct {
 	Extensions map[string]interface{} `json:"extensions,omitempty"`
 	StatusCode int                    `json:"-"`
 	Header     http.Header            `json:"-"`
+	// Body is what the server sent, byte for byte.
+	Body []byte `json:"-"`
 }
 
 // isGraphQL reports whether the body carried GraphQL content: errors, or a
@@ -190,8 +192,9 @@ func (r *Response) isGraphQL() bool {
 // they can never disagree): a body that decodes as a GraphQL response is
 // returned whatever the HTTP status; otherwise a non-200 status becomes
 // *HTTPError; otherwise (200 with an undecodable body) a decode error is
-// returned. Once the whole answer has arrived the Response is not nil: it has
-// the status and headers, also beside an error.
+// returned. Once an answer has begun the Response is not nil: it has the
+// status, the headers and the Body, also beside an error. Of an answer that
+// was cut off, Body is what came.
 func (c *Client) Do(ctx context.Context, query string, variables map[string]interface{}) (*Response, error) {
 	body, err := json.Marshal(graphQLRequest{Query: query, Variables: variables})
 	if err != nil {
@@ -220,20 +223,18 @@ func (c *Client) Do(ctx context.Context, query string, variables map[string]inte
 	client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
 		if next.Method != http.MethodPost {
 			lost = fmt.Errorf("the server redirects to %s://%s%s, and a redirect of this kind loses the request: use that address", next.URL.Scheme, next.URL.Host, next.URL.Path)
-			return lost
+			return http.ErrUseLastResponse // its body is read below
 		}
 		if c.httpClient.CheckRedirect != nil {
 			return c.httpClient.CheckRedirect(next, via)
 		}
 		if len(via) >= 10 {
 			lost = fmt.Errorf("the server redirects without end")
+			return http.ErrUseLastResponse
 		}
-		return lost
+		return nil
 	}
 	resp, err := client.Do(req)
-	if lost != nil {
-		return nil, lost
-	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute request: %w", err)
 	}
@@ -245,11 +246,15 @@ func (c *Client) Do(ctx context.Context, query string, variables map[string]inte
 		return &Response{StatusCode: resp.StatusCode, Header: resp.Header}, &HTTPError{StatusCode: resp.StatusCode}
 	}
 	respBody, err := io.ReadAll(resp.Body)
+	answered := &Response{StatusCode: resp.StatusCode, Header: resp.Header, Body: respBody}
+	if lost != nil {
+		return answered, lost
+	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to read response body: %w", &url.Error{Op: "Post", URL: req.URL.Redacted(), Err: err})
+		return answered, fmt.Errorf("failed to read response body: %w", &url.Error{Op: "Post", URL: req.URL.Redacted(), Err: err})
 	}
 
-	gqlResp := &Response{StatusCode: resp.StatusCode, Header: resp.Header}
+	gqlResp := &Response{StatusCode: resp.StatusCode, Header: resp.Header, Body: respBody}
 	envelope := struct {
 		*Response
 		Extensions json.RawMessage `json:"extensions"` // [] from PHP, when empty
@@ -260,7 +265,6 @@ func (c *Client) Do(ctx context.Context, query string, variables map[string]inte
 		return gqlResp, nil
 	}
 	// What a failed decode left behind is not an answer.
-	answered := &Response{StatusCode: resp.StatusCode, Header: resp.Header}
 	if resp.StatusCode != http.StatusOK {
 		return answered, &HTTPError{StatusCode: resp.StatusCode, Body: string(respBody)}
 	}

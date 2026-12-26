@@ -25,11 +25,11 @@ func (c *cli) variablesQuery() *cobra.Command {
 	commands.DryRunFlag(flags)
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: VariablesQuery, Answer: "variables", Variables: map[string]any{}}
-		data, err := c.app.Send(cmd, request)
+		response, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return c.app.Print(data)
+		return c.app.PrintBody(response.Body)
 	}
 	return cmd
 }

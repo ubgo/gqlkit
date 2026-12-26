@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/fake"
+	"github.com/ubgo/gqlkit/gqlkit-commands/example/fake"
 )
 
 func TestCore(t *testing.T) {
@@ -34,8 +34,8 @@ func TestCore(t *testing.T) {
 		err  string // part of stderr
 		sent string // the variables; "-": nothing was sent
 	}{
-		{"projects list", 0, `[{"size":12345678901234567890.50,"name":"<b>","id":"1"}]` + "\n", "", "map[]"},
-		{"projects list --kind app --ids a,b --ids c --order created,name --limit 0", 0, `[{"size":12345678901234567890.50,"name":"<b>","id":"1"}]` + "\n", "", "map[ids:[a b c] kind:APP limit:0 order:[CREATED NAME]]"},
+		{"projects list", 0, `{"data":{"projects":[{"size":12345678901234567890.50,"name":"<b>","id":"1"}]}}`, "", "map[]"},
+		{"projects list --kind app --ids a,b --ids c --order created,name --limit 0", 0, `{"data":{"projects":[{"size":12345678901234567890.50,"name":"<b>","id":"1"}]}}`, "", "map[ids:[a b c] kind:APP limit:0 order:[CREATED NAME]]"},
 		{"projects list --kind other", 2, "", `"--kind takes APP, GROUP"`, "-"},
 		{"projects list --order name,other", 2, "", `"--order takes NAME, CREATED"`, "-"},
 		{"projects list --limit many", 2, "", `"code":"usage"`, "-"},
@@ -45,16 +45,16 @@ func TestCore(t *testing.T) {
 		{"secret", 2, "", `"code":"usage"`, "-"},
 		{"projects list secret", 2, "", `"code":"usage"`, "-"},
 		{"projects get", 2, "", `required flag`, "-"},
-		{"projects get --id 1", 0, "null\n", "", "map[id:1]"},
-		{"projects create --input-json @" + file + " --dry-up=false", 0, `{"id":"1"}` + "\n", "", "map[dryUp:false input:map[name:from a file]]"},
+		{"projects get --id 1", 0, `{"data":{"project":null}}`, "", "map[id:1]"},
+		{"projects create --input-json @" + file + " --dry-up=false", 0, `{"data":{"createProject":{"id":"1"}}}`, "", "map[dryUp:false input:map[name:from a file]]"},
 		{"projects create --input-json {secret", 2, "", `"--input-json is not valid JSON: look at character 2 of 7"`, "-"},
 		{"projects create --input-json @/no/file", 2, "", `"code":"usage"`, "-"},
-		{"settings set --project-id p --settings-json [1] --matrix-json [[1,2]] --ratio 0.5", 0, `{"a":1}` + "\n", "", "map[matrix:[[1 2]] projectId:p ratio:0.5 settings:[1]]"},
-		{"projects delete --id 1", 5, "", `{"code":"not_found","message":"No such project.\nmore","exit":5}` + "\n", "map[id:1]"},
-		{"report", 1, "", `{"code":"error","message":"line\u001b[2K","exit":1}`, "map[]"},
-		{"ping", 1, "", `"code":"error"`, "map[]"},
+		{"settings set --project-id p --settings-json [1] --matrix-json [[1,2]] --ratio 0.5", 0, `{"data":{"setSettings":{"a":1}}}`, "", "map[matrix:[[1 2]] projectId:p ratio:0.5 settings:[1]]"},
+		{"projects delete --id 1", 5, `{"data":null,"errors":[{"message":"No such project.","extensions":{"code":"not_found"}},{"message":"more"}]}`, `{"code":"not_found","message":"the server answered with errors","exit":5}` + "\n", "map[id:1]"},
+		{"report", 1, `{"errors":[{"message":"line\u001b[2K"}]}`, `{"code":"error","message":"the server answered with errors","exit":1}`, "map[]"},
+		{"ping", 0, `{}`, "", "map[]"},
 		{"searches list --text x", 2, "", "", "-"},
-		{"search list --text x", 1, "", `"code":"http_502","message":"the server answered with HTTP 502`, "map[text:x]"},
+		{"search list --text x", 1, "<html>nothing here</html>\n", `"code":"http_502","message":"the server answered with HTTP 502`, "map[text:x]"},
 	} {
 		s.Requests = nil
 		r := s.Run(run, false, "", strings.Fields(c.args)...)

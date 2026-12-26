@@ -30,11 +30,11 @@ func (c *cli) projectsQuery() *cobra.Command {
 			return err
 		}
 		request := commands.Request{Document: ProjectsQuery, Answer: "projects", Variables: map[string]any{}}
-		data, err := c.app.Send(cmd, request)
+		response, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return tablerun.Print(c.app, *output, data, "", "ID=id", "NAME=name", "SIZE=size", "OWNER=owner.name", "ENVIRONMENTS=environments.slug")
+		return tablerun.Print(c.app, *output, response, "", "ID=id", "NAME=name", "SIZE=size", "OWNER=owner.name", "ENVIRONMENTS=environments.slug")
 	}
 	return cmd
 }

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/fake"
+	"github.com/ubgo/gqlkit/gqlkit-commands/example/fake"
 )
 
 func TestSecret(t *testing.T) {
@@ -32,7 +32,7 @@ func TestSecret(t *testing.T) {
 		t.Errorf("dry run: exit %d %s", r.Code, r.Out)
 	}
 	r = s.Run(run, false, "", "variables", "list")
-	if want := `[{"key":"A","value":"hush","history":[{"value":"older","at":"1"},{"value":null,"at":"2"}]}]` + "\n"; r.Out != want {
+	if want := `{"data":{"variables":[{"key":"A","value":"hush","history":[{"value":"older","at":"1"},{"value":null,"at":"2"}]}]}}`; r.Out != want {
 		t.Errorf("an answer is printed as sent: %s", r.Out)
 	}
 }

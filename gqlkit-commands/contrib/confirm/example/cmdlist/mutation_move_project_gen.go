@@ -39,15 +39,15 @@ func (c *cli) moveProjectMutation() *cobra.Command {
 			request.Variables["drop"] = *argDrop
 		}
 		if !*yes && (*argDrop) {
-			if err := confirmrun.Ask(c.app, cmd, "Move {id} to {to} and drop the copy?", request.Shown()); err != nil {
+			if err := confirmrun.Ask(c.app, cmd, "Move {id} to {to} and drop the copy?", request.Variables); err != nil {
 				return err
 			}
 		}
-		data, err := c.app.Send(cmd, request)
+		response, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return c.app.Print(data)
+		return c.app.PrintBody(response.Body)
 	}
 	return cmd
 }

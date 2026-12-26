@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -48,9 +49,10 @@ func fieldsOf(r commands.Request, arg, leftOut string) (fields map[string]any, e
 }
 
 // Send sends the request once, or with all once per page: leftOut is what the
-// server takes without the argument, size the rows of a page. The answer is
-// the last page's with the rows of every page in it.
-func Send(app *commands.App, cmd *cobra.Command, r commands.Request, all bool, arg, leftOut string, size int) (json.RawMessage, error) {
+// server takes without the argument, size the rows of a page. The Body is then
+// that of every page, one after the other as the server sent them, and Data,
+// for a table, the last page's with the rows of every page in it.
+func Send(app *commands.App, cmd *cobra.Command, r commands.Request, all bool, arg, leftOut string, size int) (*commands.Response, error) {
 	if !all {
 		return app.Send(cmd, r)
 	}
@@ -58,28 +60,46 @@ func Send(app *commands.App, cmd *cobra.Command, r commands.Request, all bool, a
 	if err != nil {
 		return nil, err
 	}
-	rows, total := []json.RawMessage{}, 0
+	rows, total, body := []json.RawMessage{}, 0, []byte{}
+	fail := func(format string, args ...any) error { // with every page that came
+		return &commands.Error{Code: commands.CodeError, Message: fmt.Sprintf(format, args...), Body: body}
+	}
+	add := func(page []byte) { // on a terminal indented, as one page is
+		var out bytes.Buffer
+		if app.Terminal(app.Out()) && json.Indent(&out, bytes.TrimSpace(page), "", "  ") == nil {
+			page = append(out.Bytes(), '\n')
+		}
+		body = append(body, page...)
+	}
 	for {
 		list["offset"], list["limit"] = len(rows), size
 		r.Variables[arg] = list
-		data, err := app.Send(cmd, r)
+		response, err := app.Send(cmd, r)
+		var e *commands.Error
+		if errors.As(err, &e) {
+			add(e.Body)
+			failed := *e
+			failed.Body = body
+			return nil, &failed
+		}
 		if err != nil {
 			return nil, err
 		}
+		add(response.Body)
 		var answer map[string]json.RawMessage
 		var page struct {
 			Rows []json.RawMessage
 			Page struct{ Total json.RawMessage }
 		}
-		if json.Unmarshal(data, &answer) != nil || json.Unmarshal(data, &page) != nil || answer == nil {
-			return nil, commands.Exit(0, commands.CodeError, "the answer is not a page of rows")
+		if response.Decode(&answer) != nil || response.Decode(&page) != nil || answer == nil {
+			return nil, fail("the answer is not a page of rows")
 		}
 		var count *int
 		if err := json.Unmarshal([]byte(cmp.Or(string(page.Page.Total), "null")), &count); err != nil {
-			return nil, commands.Exit(0, commands.CodeError, "the page.total of the answer is no whole number, so --all cannot know when it has every row")
+			return nil, fail("the page.total of the answer is no whole number, so --all cannot know when it has every row")
 		}
 		if count == nil {
-			return nil, commands.Exit(0, commands.CodeError, "the answer has no page.total, so --all cannot know when it has every row")
+			return nil, fail("the answer has no page.total, so --all cannot know when it has every row")
 		}
 		rows = append(rows, page.Rows...)
 		before := ""
@@ -87,14 +107,15 @@ func Send(app *commands.App, cmd *cobra.Command, r commands.Request, all bool, a
 			before = fmt.Sprintf(", and %d a page before", total)
 		}
 		if now := *count; len(rows) > now || now < total || len(rows) < now && len(page.Rows) == 0 {
-			return nil, commands.Exit(0, commands.CodeError, fmt.Sprintf("the server gave %d rows and says there are %d in all%s: the list changed while it was read, or the server does not count it", len(rows), now, before))
+			return nil, fail("the server gave %d rows and says there are %d in all%s: the list changed while it was read, or the server does not count it", len(rows), now, before)
 		}
 		total = *count
 		if len(rows) >= *count {
 			if answer["rows"], err = commands.JSON(rows); err != nil {
 				return nil, err
 			}
-			return commands.JSON(answer)
+			data, err := commands.JSON(answer)
+			return &commands.Response{Body: body, Data: data}, err
 		}
 	}
 }

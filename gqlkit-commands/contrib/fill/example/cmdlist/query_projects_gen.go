@@ -36,11 +36,11 @@ func (c *cli) projectsQuery() *cobra.Command {
 		if flags.Changed("search") {
 			request.Variables["search"] = *argSearch
 		}
-		data, err := c.app.Send(cmd, request)
+		response, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return c.app.Print(data)
+		return c.app.PrintBody(response.Body)
 	}
 	return cmd
 }

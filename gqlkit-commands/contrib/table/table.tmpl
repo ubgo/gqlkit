@@ -12,5 +12,5 @@
 {{- end }}{{ end }}
 
 {{ define "command/print/Table" }}{{ with .Annotations.Table -}}
-	return {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun" }}.Print(c.app, *output, data, {{ go .Path }}{{ range .Cols }}, {{ go . }}{{ end }})
+	return {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun" }}.Print(c.app, *output, response, {{ go .Path }}{{ range .Cols }}, {{ go . }}{{ end }})
 {{- end }}{{ end }}

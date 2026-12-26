@@ -153,7 +153,7 @@ Full guide: [docs/getting-started-typescript.md](./docs/getting-started-typescri
 
 ## Command lines from a schema
 
-`cligen` generates a command line for any GraphQL API: one cobra command per query and mutation, one flag per argument, JSON out, errors as one JSON line with an exit code. It works as [ent](https://entgo.io) does: the schema becomes plain data, your hooks change it, and templates that you can override by name render Go files that your program compiles.
+`cligen` generates a command line for any GraphQL API: one cobra command per query and mutation, one flag per argument, the server's answer out as it was sent, and an exit code that says whether it worked. It works as [ent](https://entgo.io) does: the schema becomes plain data, your hooks change it, and templates that you can override by name render Go files that your program compiles.
 
 ```console
 $ acme projects list --kind app

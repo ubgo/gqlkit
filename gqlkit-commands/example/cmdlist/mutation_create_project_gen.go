@@ -38,11 +38,11 @@ func (c *cli) createProjectMutation() *cobra.Command {
 		if flags.Changed("dry-up") {
 			request.Variables["dryUp"] = *argDryUp
 		}
-		data, err := c.app.Send(cmd, request)
+		response, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return c.app.Print(data)
+		return c.app.PrintBody(response.Body)
 	}
 	return cmd
 }

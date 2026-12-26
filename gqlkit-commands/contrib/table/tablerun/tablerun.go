@@ -63,12 +63,22 @@ func (f *format) Set(s string) error {
 	return nil
 }
 
-// Print prints data as JSON, or as a table of the rows at path with the
-// columns "TITLE=path".
-func Print(app *commands.App, format string, data json.RawMessage, path string, columns ...string) error {
+// Print prints what the server sent, or a table of it when the person asked
+// for one (Table).
+func Print(app *commands.App, format string, response *commands.Response, path string, columns ...string) error {
 	if format != "table" {
-		return app.Print(data)
+		return app.PrintBody(response.Body)
 	}
+	var data json.RawMessage
+	if err := response.Decode(&data); err != nil {
+		return err
+	}
+	return Table(app, data, path, columns...)
+}
+
+// Table prints a table of the rows at path in data, with the columns
+// "TITLE=path".
+func Table(app *commands.App, data json.RawMessage, path string, columns ...string) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber()
 	var answer any

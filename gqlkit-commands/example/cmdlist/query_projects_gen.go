@@ -56,11 +56,11 @@ Archived ones are left out.`,
 		if flags.Changed("since") {
 			request.Variables["since"] = *argSince
 		}
-		data, err := c.app.Send(cmd, request)
+		response, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return c.app.Print(data)
+		return c.app.PrintBody(response.Body)
 	}
 	return cmd
 }

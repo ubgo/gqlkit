@@ -169,8 +169,8 @@ Every user-facing feature of gqlkit, grouped by area, with the page that explain
 | Extension: `-o table` | [guide](../commands/contrib.md#table) | [`contrib/table/example`](../../gqlkit-commands/contrib/table/example) |
 | Extension: an argument filled by a Go function | [guide](../commands/contrib.md#fill) | [`contrib/fill/example`](../../gqlkit-commands/contrib/fill/example) |
 | Extension: `--all` for offset and limit paging | [guide](../commands/contrib.md#paging) | [`contrib/paging/example`](../../gqlkit-commands/contrib/paging/example) |
-| JSON output, `--dry-run` | [guide](../commands/runtime.md#output) | [`example`](../../gqlkit-commands/example) |
-| Errors as one JSON line, exit codes by error code | [guide](../commands/runtime.md#errors-and-exit-codes) | [`example/main_test.go`](../../gqlkit-commands/example/main_test.go) |
+| The server's response printed as sent, `--dry-run` | [guide](../commands/runtime.md#output) | [`example`](../../gqlkit-commands/example) |
+| An error line on stderr, exit codes by error code | [guide](../commands/runtime.md#errors-and-exit-codes) | [`example/main_test.go`](../../gqlkit-commands/example/main_test.go) |
 | Commands written by hand on the same root | [guide](../commands/runtime.md#commands-written-by-hand) | [`contrib/fill/example/main.go`](../../gqlkit-commands/contrib/fill/example/main.go) |
 
 ## Tooling and workflows

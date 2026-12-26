@@ -28,11 +28,11 @@ func (c *cli) deleteProjectMutation() *cobra.Command {
 		if flags.Changed("id") {
 			request.Variables["id"] = *argID
 		}
-		data, err := c.app.Send(cmd, request)
+		response, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return c.app.Print(data)
+		return c.app.PrintBody(response.Body)
 	}
 	return cmd
 }

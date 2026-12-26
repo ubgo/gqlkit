@@ -8,6 +8,7 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 
 ### Added
 - `pkg/cligen`: generates a command line from a schema the way ent generates a client. The SDL becomes a Graph (plain data), hooks change it, and templates that a project overrides by name render one Go file per command. `Extension` packs templates, hooks and options; the generated Go is type-checked before it is written; `Stale` is for a freshness test. What a project's own hooks and templates do is the project's to test, as in ent. See [the guide](../docs/commands/README.md).
+- `pkg/graphqlclient`, and the client in generated Go SDKs: `Response.Body` is what the server sent, byte for byte, also beside an error: a body that is no GraphQL, the page of a refused redirect, or what came of an answer that was cut off.
 
 ### Removed
 - `pkg/commandgen` and `pkg/commandspec`. They wrote a list of settings that the runner read while the program ran, and settings that met on one command gave wrong results. What a command does is now Go code that `cligen` writes. A project moves by writing its hooks again on the Graph.

@@ -1,12 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
 
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/fake"
+	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit-commands/example/fake"
 )
 
 // pages answers a list of total rows, at most most of them a page.
@@ -27,11 +29,27 @@ func TestPaging(t *testing.T) {
 	for _, c := range []struct{ total, most, sent int }{{0, 2, 1}, {1, 2, 1}, {2, 2, 1}, {5, 2, 3}, {3, 1, 3}} {
 		s := fake.New(t, pages(c.total, c.most))
 		r := s.Run(run, false, "", "projects", "list", "--all", "--list-json", `{"search":"x"}`)
-		var got struct{ Rows []struct{ ID string } }
-		if err := json.Unmarshal([]byte(r.Out), &got); err != nil || r.Code != 0 || len(got.Rows) != c.total || len(s.Requests) != c.sent {
-			t.Errorf("%+v: exit %d, %d rows, %d requests: %s", c, r.Code, len(got.Rows), len(s.Requests), r.Err)
+		// The body of every page, one after the other, as the server sent it.
+		want := ""
+		for _, request := range s.Requests {
+			want += pages(c.total, c.most)["projects"](request.Variables)
 		}
-		for i, row := range got.Rows {
+		var rows []struct{ ID string }
+		for dec := json.NewDecoder(strings.NewReader(r.Out)); dec.More(); {
+			var page struct {
+				Data struct {
+					Projects struct{ Rows []struct{ ID string } }
+				}
+			}
+			if err := dec.Decode(&page); err != nil {
+				t.Fatal(err)
+			}
+			rows = append(rows, page.Data.Projects.Rows...)
+		}
+		if r.Out != want || r.Code != 0 || len(rows) != c.total || len(s.Requests) != c.sent {
+			t.Errorf("%+v: exit %d, %d rows, %d requests: %s", c, r.Code, len(rows), len(s.Requests), r.Err)
+		}
+		for i, row := range rows {
 			if row.ID != fmt.Sprint(i) {
 				t.Errorf("%+v: row %d is %s", c, i, row.ID)
 			}
@@ -52,7 +70,7 @@ func TestPaging(t *testing.T) {
 	}
 	// Rows that vanish while the list is read end the command, not the list.
 	s = fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[],"page":{"offset":0,"limit":2,"total":3}}}`)})
-	if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || r.Out != "" {
+	if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || !strings.HasPrefix(r.Out, `{"data":{"projects":`) {
 		t.Errorf("a list that shrank: exit %d %q", r.Code, r.Out)
 	}
 }
@@ -62,7 +80,7 @@ func TestPaging(t *testing.T) {
 func TestNoTotal(t *testing.T) {
 	for _, page := range []string{`{"offset":0,"limit":2,"total":null}`, `null`} {
 		s := fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[{"id":"1"},{"id":"2"}],"page":` + page + `}}`)})
-		if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || r.Out != "" {
+		if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || !strings.HasPrefix(r.Out, `{"data":{"projects":`) {
 			t.Errorf("page %s: exit %d %q", page, r.Code, r.Out)
 		}
 	}
@@ -73,7 +91,7 @@ func TestNoTotal(t *testing.T) {
 func TestTotalContradictsRows(t *testing.T) {
 	for _, total := range []string{"0", "-1", "1"} {
 		s := fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[{"id":"1"},{"id":"2"}],"page":{"offset":0,"limit":2,"total":` + total + `}}}`)})
-		if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || r.Out != "" {
+		if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || !strings.HasPrefix(r.Out, `{"data":{"projects":`) {
 			t.Errorf("total %s: exit %d %q", total, r.Code, r.Out)
 		}
 	}
@@ -106,7 +124,7 @@ func TestShrinkingTotal(t *testing.T) {
 		return []string{`{"data":{"projects":{"rows":[{"id":"1"},{"id":"2"}],"page":{"offset":0,"limit":2,"total":4}}}}`,
 			`{"data":{"projects":{"rows":[{"id":"4"}],"page":{"offset":2,"limit":2,"total":3}}}}`}[page-1]
 	}})
-	if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || r.Out != "" {
+	if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || !strings.HasPrefix(r.Out, `{"data":{"projects":`) {
 		t.Errorf("exit %d %q", r.Code, r.Out)
 	}
 }
@@ -116,6 +134,34 @@ func TestAllKeepsText(t *testing.T) {
 	s := fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[{"id":"<a>&"}],"page":{"offset":0,"limit":2,"total":1}}}`)})
 	if r := s.Run(run, false, "", "projects", "list", "--all"); !strings.Contains(r.Out, `"<a>&"`) {
 		t.Errorf("%s", r.Out)
+	}
+}
+
+// TestLaterPageFails: what came before the failed page is printed too, and on
+// a terminal each page is indented.
+func TestLaterPageFails(t *testing.T) {
+	const first, second = `{"data":{"projects":{"rows":[{"id":"1"}],"page":{"offset":0,"limit":2,"total":2}}}}`, `{"errors":[{"message":"m"}]}`
+	for _, terminal := range []bool{false, true} {
+		page := 0
+		s := fake.New(t, map[string]func(map[string]any) string{"projects": func(map[string]any) string {
+			page++
+			return []string{first, second}[page-1]
+		}})
+		want := first + second
+		if terminal {
+			want = ""
+			for _, body := range []string{first, second} {
+				var b bytes.Buffer
+				_ = json.Indent(&b, []byte(body), "", "  ")
+				want += b.String() + "\n"
+			}
+		}
+		if r := s.Run(func(app *commands.App, args []string) int {
+			app.IsTerminal = func(any) bool { return terminal }
+			return run(app, args)
+		}, false, "", "projects", "list", "--all"); r.Code != 1 || r.Out != want {
+			t.Errorf("exit %d\n%s", r.Code, r.Out)
+		}
 	}
 }
 

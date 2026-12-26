@@ -2,18 +2,44 @@
 package secretrun
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"os/signal"
 	"strings"
 	"syscall"
 	"unicode/utf8"
 
+	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 	"golang.org/x/term"
 )
+
+// CodeInterrupted is the error code of Ctrl-C at the prompt: exit 130, or what
+// App.ExitCodes gives it.
+const CodeInterrupted = "interrupted"
+
+// Mask is what a secret is shown as.
+const Mask = "****"
+
+// Secret is sent as its text and shown as the Mask: Go's log/slog and the
+// question of contrib/confirm ask it for its LogValue.
+type Secret string
+
+// LogValue is the Mask.
+func (Secret) LogValue() slog.Value { return slog.StringValue(Mask) }
+
+// Variable is a secret as the variable of a request. A dry run prints the
+// variables and sends nothing, so there it is the Mask.
+func Variable(cmd *cobra.Command, secret string) any {
+	if commands.DryRun(cmd) {
+		return Mask
+	}
+	return Secret(secret)
+}
 
 // Read reads the secret of a flag: hidden from the person's terminal, else
 // all of stdin, which needs --<flag>-stdin (given), so that no command waits
@@ -26,12 +52,19 @@ func Read(app *commands.App, flag string, given bool) (string, error) {
 		_, _ = fmt.Fprintf(app.Err(), "%s (hidden): ", flag)
 		secret, err := typed(app.In())
 		_, _ = fmt.Fprintln(app.Err())
+		if errors.Is(err, errInterrupted) {
+			err = commands.Exit(cmp.Or(app.ExitCodes[CodeInterrupted], 130), CodeInterrupted, err.Error())
+		}
 		return checked(flag, secret, err)
 	}
 	if !given {
 		return "", commands.Usage("give the %s on stdin with --%s-stdin", flag, flag)
 	}
 	b, err := app.ReadStdin(flag + "-stdin")
+	var twice *commands.Error
+	if errors.As(err, &twice) {
+		err = commands.Usage("%s (secrets can be typed on a terminal, one after the other)", twice.Message)
+	}
 	return checked(flag, strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r"), err)
 }
 
@@ -81,11 +114,11 @@ func typed(in io.Reader) (string, error) {
 		}
 		return r.line, r.err
 	case <-stop:
-		return "", interrupted
+		return "", errInterrupted
 	}
 }
 
-var interrupted = commands.Exit(0, commands.CodeInterrupted, "interrupted: nothing was sent")
+var errInterrupted = errors.New("interrupted: nothing was sent")
 
 // readLine reads byte by byte, since what follows the line is for the next
 // question. A raw terminal leaves the keys that edit it to the program. A
@@ -106,7 +139,7 @@ func readLine(in io.Reader, enter byte) (string, error) {
 			return "", err
 		case n == 0:
 		case raw && key[0] == 3: // Ctrl-C
-			return "", interrupted
+			return "", errInterrupted
 		case raw && (key[0] == 8 || key[0] == 127): // Backspace
 			_, size := utf8.DecodeLastRune(line)
 			line = line[:len(line)-size]

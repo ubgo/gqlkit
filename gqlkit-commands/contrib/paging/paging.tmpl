@@ -1,5 +1,5 @@
 {{ define "command/flags/additional/paging" }}{{ with .Annotations.Paged -}}
-	all := flags.Bool("all", false, "read every page and print all the rows")
+	all := flags.Bool("all", false, "read every page and print the answer of each")
 {{- if .Arg.Required }}
 	_ = flags.SetAnnotation({{ go .Arg.Flag }}, {{ import "github.com/spf13/cobra" }}.BashCompOneRequiredFlag, []string{"false"}) // not beside --all
 {{- end }}{{ end }}{{ end }}
@@ -11,5 +11,5 @@
 {{- end }}{{ end }}
 
 {{ define "command/send/Paged" }}{{ with .Annotations.Paged -}}
-	data, err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun" }}.Send(c.app, cmd, request, *all, {{ go .Arg.Name }}, {{ go .Default }}, {{ .Size }})
+	response, err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun" }}.Send(c.app, cmd, request, *all, {{ go .Arg.Name }}, {{ go .Default }}, {{ .Size }})
 {{- end }}{{ end }}

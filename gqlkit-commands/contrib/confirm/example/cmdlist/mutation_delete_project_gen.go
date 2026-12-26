@@ -31,15 +31,15 @@ func (c *cli) deleteProjectMutation() *cobra.Command {
 			request.Variables["id"] = *argID
 		}
 		if !*yes {
-			if err := confirmrun.Ask(c.app, cmd, "Delete project {id}?", request.Shown()); err != nil {
+			if err := confirmrun.Ask(c.app, cmd, "Delete project {id}?", request.Variables); err != nil {
 				return err
 			}
 		}
-		data, err := c.app.Send(cmd, request)
+		response, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return c.app.Print(data)
+		return c.app.PrintBody(response.Body)
 	}
 	return cmd
 }

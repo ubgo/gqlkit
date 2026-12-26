@@ -49,7 +49,7 @@ func (c *cli) {{ camel .GoName }}() *{{ $cobra }}.Command {
 
 {{/* What the command does. The additional points, in order: check refuses
 wrong use before anything is read; before has the whole request; ask asks the
-question; answer may change data before it is printed. */}}
+question; answer sees the response before it is printed. */}}
 {{ define "command/run" }}
 	{{- range matchTemplate "command/check/additional/*" }}{{ with xtemplate . $ }}
 	{{ . }}
@@ -74,8 +74,8 @@ question; answer may change data before it is printed. */}}
 	{{ render "command/print" . }}
 {{ end }}
 
-{{/* Sets data (json.RawMessage) and err. */}}
-{{ define "command/send" }}data, err := c.app.Send(cmd, request){{ end }}
+{{/* Sets response (*commands.Response) and err. */}}
+{{ define "command/send" }}response, err := c.app.Send(cmd, request){{ end }}
 
-{{/* Prints data and returns. */}}
-{{ define "command/print" }}return c.app.Print(data){{ end }}
+{{/* Prints what the server sent and returns. */}}
+{{ define "command/print" }}return c.app.PrintBody(response.Body){{ end }}

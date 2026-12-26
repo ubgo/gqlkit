@@ -118,14 +118,14 @@ func TestChange(t *testing.T) {
 		want []string // in this order
 		gone string
 	}{
-		{"a block for every command", []cligen.Option{blocks(`{{ define "command/print" }}return {{ import "fmt" }}.Errorf("%s", data){{ end }}`)}, del, []string{`return fmt.Errorf("%s", data)`}, "app.Print"},
-		{"a block for one operation", []cligen.Option{blocks(`{{ define "command/print/deleteProject" }}println("mine", data)
-			return nil{{ end }}`)}, del, []string{`println("mine", data)`}, "app.Print"},
-		{"and not for the others", []cligen.Option{blocks(`{{ define "command/print/deleteProject" }}return json(data){{ end }}{{ define "file/json" }}func json(any) error { return nil }{{ end }}`)}, list, []string{"app.Print"}, ""},
+		{"a block for every command", []cligen.Option{blocks(`{{ define "command/print" }}return {{ import "fmt" }}.Errorf("%s", response.Body){{ end }}`)}, del, []string{`return fmt.Errorf("%s", response.Body)`}, "app.Print"},
+		{"a block for one operation", []cligen.Option{blocks(`{{ define "command/print/deleteProject" }}println("mine", response)
+			return nil{{ end }}`)}, del, []string{`println("mine", response)`}, "app.Print"},
+		{"and not for the others", []cligen.Option{blocks(`{{ define "command/print/deleteProject" }}return json(response){{ end }}{{ define "file/json" }}func json(any) error { return nil }{{ end }}`)}, list, []string{"app.Print"}, ""},
 		{"a block for one argument", []cligen.Option{blocks(`{{ define "arg/flag/deleteProject.id" }}
 			argID := flags.StringP("id", "i", "me", "mine"){{ end }}`)}, del, []string{`flags.StringP("id", "i", "me", "mine")`}, "MarkFlagRequired"},
 		{"a block by annotation", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Annotate(note{"hello"}) }),
-			blocks(`{{ define "command/print/Note" }}_ = data
+			blocks(`{{ define "command/print/Note" }}_ = response
 			return {{ import "errors" }}.New({{ go .Annotations.Note.Text }}){{ end }}`)}, del, []string{`errors.New("hello")`}, "app.Print"},
 		{"a whole command", []cligen.Option{blocks(`{{ define "command/deleteProject" }}func (c *cli) {{ camel .GoName }}() *{{ import "github.com/spf13/cobra" }}.Command { return nil }{{ end }}`)}, del, []string{"return nil"}, "RunE"},
 		{"the query, by template", []cligen.Option{blocks(`{{ define "query/deleteProject" }}mutation($id: ID!) { deleteProject(id: $id) { owner { id } } }{{ end }}`)}, del, []string{"owner { id }"}, "query DeleteProject"},
@@ -135,8 +135,8 @@ func TestChange(t *testing.T) {
 				{{ define "command/before/additional/x" }}println("before") // a comment{{ end }}{{ define "command/answer/additional/x" }}println("answer"){{ end }}`)},
 			del, []string{`println("flags")`, `println("check")`, `Variables["id"]`, `println("before")`, "confirmrun.Ask", "app.Send", `println("answer")`, "app.Print"}, ""},
 		{"a file of its own", []cligen.Option{blocks(`{{ define "file/extra" }}const Count = {{ len .Operations }}{{ end }}`)}, "extra_gen.go", []string{"const Count = 4"}, "import"},
-		{"of two blocks the later", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Annotate(table.Columns("id")) }), allExtensions, blocks(`{{ define "command/print/Table" }}_, _ = output, data
-			return nil{{ end }}`)}, del, []string{"_, _ = output, data"}, "tablerun.Print"},
+		{"of two blocks the later", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Annotate(table.Columns("id")) }), allExtensions, blocks(`{{ define "command/print/Table" }}_, _ = output, response
+			return nil{{ end }}`)}, del, []string{"_, _ = output, response"}, "tablerun.Print"},
 		{"an operation called as a block", nil, "query_run_gen.go", []string{`Variables["id"]`, "app.Send"}, ""},
 		{"an argument without a flag", []cligen.Option{edit(func(g *cligen.Graph) { op := g.Op("deleteProject"); op.Args = op.Args[:1] })}, del, []string{`"id"`}, `"force"`},
 		{"an extension with options", []cligen.Option{cligen.Extensions(withOptions{})}, del, []string{`confirmrun.Ask(c.app, cmd, "Sure?"`}, ""},
@@ -150,7 +150,7 @@ func TestChange(t *testing.T) {
 				return files, err
 			})
 		})}, "late_gen.go", []string{"Late"}, ""},
-		{"two extensions on one command", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("pages").Annotate(paging.All(10), table.Rows("rows", "id")) }), allExtensions}, "query_pages_gen.go", []string{"pagingrun.Send", `tablerun.Print(c.app, *output, data, "rows"`}, ""},
+		{"two extensions on one command", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("pages").Annotate(paging.All(10), table.Rows("rows", "id")) }), allExtensions}, "query_pages_gen.go", []string{"pagingrun.Send", `tablerun.Print(c.app, *output, response, "rows"`}, ""},
 		{"fill: With wins over Every", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("run").Arg("id").Annotate(fill.With("Mine")) }), cligen.Extensions(fill.Extension(fill.Every("id", "ID")))}, "query_run_gen.go", []string{"c.fill.Mine(cmd)"}, ""},
 		{"fill: Every takes the rest", []cligen.Option{edit(func(g *cligen.Graph) { g.Op("run").Arg("id").Annotate(fill.With("Mine")) }), cligen.Extensions(fill.Extension(fill.Every("id", "ID")))}, del, []string{"c.fill.ID(cmd)"}, ""},
 		{"gqlkit's names", []cligen.Option{blocks(`{{ define "file/extra" }}const {{ pascalCase "hivePage" }}, {{ camelCase "HivePage" }} = 1, 2{{ end }}`)}, "extra_gen.go", []string{"HivePage, hivePage"}, ""},
@@ -206,7 +206,7 @@ func TestRefused(t *testing.T) {
 		{"an operation that is not there", sdl, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProjekt") })}, `no operation "deleteProjekt"`},
 		{"an argument that is not there", sdl, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("deleteProject").Arg("ID") })}, `no argument "ID"`},
 		{"a query and a mutation", `type Query { ping: Int } type Mutation { ping: Int }`, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("ping") })}, "a query and a mutation"},
-		{"Go that does not compile", sdl, []cligen.Option{noHelp, blocks(`{{ define "command/print/run" }}return data{{ end }}`)}, "does not compile"},
+		{"Go that does not compile", sdl, []cligen.Option{noHelp, blocks(`{{ define "command/print/run" }}return response{{ end }}`)}, "does not compile"},
 		{"no Go", sdl, []cligen.Option{noHelp, blocks(`{{ define "command/print/run" }}this is no Go{{ end }}`)}, "this is no Go"},
 		{"confirm: a condition that is no Go", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(confirm.Ask("Run?").If("argForce")) }), allExtensions}, "undefined: argForce"},
 		{"paging: not paged", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("projects").Annotate(paging.All(10)) }), allExtensions}, "no input argument"},
@@ -436,4 +436,33 @@ func TestAuditOfTheDocs(t *testing.T) {
 			op.Annotate(confirm.Ask("Sink {id}?"), audit{Reason: "AUDIT"})
 		}), allExtensions, blocks(`{{ define "command/ask/additional/zz_audit"`+block))
 	expect(t, out, []string{"=> 0", "--dry-run"}, []string{"AUDIT"}, []string{"=> 0"}, []string{"=> 1", "declined"})
+}
+
+// TestContribsArePublic: a contrib is made of what every app has: it imports
+// no internal package of the library, and the core names none of them.
+func TestContribsArePublic(t *testing.T) {
+	list := func(args ...string) string {
+		out, err := exec.Command("go", append([]string{"list", "-test", "-f"}, args...)...).Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(out)
+	}
+	if got := list(`{{ range .Imports }}{{ . }} {{ end }}`, "./contrib/...", "./example/..."); strings.Contains(got, "gqlkit-commands/internal") || strings.Contains(got, "gqlkit/internal") {
+		t.Error("a contrib imports an internal package")
+	}
+	core, _ := filepath.Glob("*.go")
+	generator, _ := filepath.Glob("../gqlkit/pkg/cligen/template/*.tmpl")
+	for _, file := range append(core, generator...) {
+		if strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(b), "contrib/") {
+			t.Errorf("%s names a contrib", file)
+		}
+	}
 }

@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/fake"
+	"github.com/ubgo/gqlkit/gqlkit-commands/example/fake"
 )
 
 func TestFill(t *testing.T) {

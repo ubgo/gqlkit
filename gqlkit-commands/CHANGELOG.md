@@ -11,8 +11,8 @@ Requires the `github.com/ubgo/gqlkit/gqlkit` release with `pkg/cligen`. Everythi
 ### Changed
 - The module is a small runtime for the commands `cligen` writes: `App` (`Send`, `Query`, `Print`, `Run`), errors with exit codes, and `--dry-run`. A generated command is a Go file of the project's own; no list of settings is read while the program runs.
 - Exit codes are 0, 1 (an error) and 2 (wrong use). `App.ExitCodes` gives an error code any other, the server's codes included.
-- The server's answer and its errors are printed as they came: the message of every GraphQL error, and the body of an HTTP error that is no GraphQL. Nothing in them is masked.
-- A paged list prints the server's answer, `{"rows": ..., "page": ...}`, and one answer with `--all`.
+- The whole body of the server's response is printed on stdout, byte for byte in a pipe and indented on a terminal: `data` with the field around it, every error with all its fields, `extensions`, or a body that is no JSON. A script that read the bare answer reads `.data.<field>`. Beside an error, one line on stderr names it in the program's own words; it no longer repeats the server's message. The exit code is not 0 when the HTTP status is not 2xx or the body has `errors`.
+- `--all` of a paged list prints the answer of every page, one after the other.
 
 ### Added
 - `contrib/confirm`, `contrib/secret`, `contrib/table`, `contrib/fill` and `contrib/paging`: opt-in extensions, each with an example. Each is templates, an annotation and a small Go package. `contrib/table` also gives the root command `--json`, the same as `-o json`.

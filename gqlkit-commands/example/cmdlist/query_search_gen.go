@@ -30,11 +30,11 @@ func (c *cli) searchQuery() *cobra.Command {
 		if flags.Changed("text") {
 			request.Variables["text"] = *argText
 		}
-		data, err := c.app.Send(cmd, request)
+		response, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return c.app.Print(data)
+		return c.app.PrintBody(response.Body)
 	}
 	return cmd
 }

@@ -36,17 +36,16 @@ func (c *cli) setVariableMutation() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			request.Variables["value"] = value
-			request.Hidden = append(request.Hidden, "value")
+			request.Variables["value"] = secretrun.Variable(cmd, value)
 		}
 		if flags.Changed("note") {
 			request.Variables["note"] = *argNote
 		}
-		data, err := c.app.Send(cmd, request)
+		response, err := c.app.Send(cmd, request)
 		if err != nil {
 			return err
 		}
-		return c.app.Print(data)
+		return c.app.PrintBody(response.Body)
 	}
 	return cmd
 }

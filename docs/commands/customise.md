@@ -94,10 +94,10 @@ templates := templater.MustParse(cligen.NewTemplate("acme").ParseGlob("gen/templ
 
 ```
 {{/* Every command prints with our own function. */}}
-{{ define "command/print" }}return {{ import "example.com/acme/internal/show" }}.Answer(data){{ end }}
+{{ define "command/print" }}return {{ import "example.com/acme/internal/show" }}.Answer(response){{ end }}
 
 {{/* Only deleteProject: it prints its name. */}}
-{{ define "command/print/deleteProject" }}return {{ import "example.com/acme/internal/show" }}.Name(data){{ end }}
+{{ define "command/print/deleteProject" }}return {{ import "example.com/acme/internal/show" }}.Name(response){{ end }}
 
 {{/* Only the argument id of deleteProject. */}}
 {{ define "arg/flag/deleteProject.id" }}
@@ -121,8 +121,8 @@ A block is looked up by three names, and the first one that is defined is used:
 | `command/use` | `*Operation` | `Use:` and `Args:` of the cobra command |
 | `command/flags` | `*Operation` | the flags: `arg/flag` for each argument, then `--dry-run` |
 | `command/run` | `*Operation` | the body of the command: `arg/value` for each argument, `command/send`, `command/print`, and the points below |
-| `command/send` | `*Operation` | `data, err := c.app.Send(cmd, request)` |
-| `command/print` | `*Operation` | `return c.app.Print(data)` |
+| `command/send` | `*Operation` | `response, err := c.app.Send(cmd, request)` |
+| `command/print` | `*Operation` | `return c.app.PrintBody(response.Body)` |
 | `arg/flag` | `*Arg` | declares the flag |
 | `arg/value` | `*Arg` | puts its value into `request.Variables` |
 | `root` | `*Graph` | `root_gen.go`: the type `cli` and `AddTo` |
@@ -135,7 +135,7 @@ Other blocks are added, not replaced. Each block of such a name is rendered, in 
 | `command/check/additional/<name>` | `*Operation` | first in the command, before anything is read |
 | `command/before/additional/<name>` | `*Operation` | when `request` is filled, before the question |
 | `command/ask/additional/<name>` | `*Operation` | last before the request is sent; confirm asks here |
-| `command/answer/additional/<name>` | `*Operation` | after the answer came; may change `data` |
+| `command/answer/additional/<name>` | `*Operation` | after the answer came, before it is printed; `response` holds it |
 | `cli/field/<name>` | `*Graph` | a field `<name> <Type>` of `cli`, and a parameter of `AddTo` |
 | `cli/setup/<name>` | `*Graph` | code in `AddTo` before the commands are added; `root` is the root command |
 | `file/<name>` | `*Graph` | a file of your own, `<name>_gen.go` |
@@ -152,7 +152,7 @@ The `additional` ones are rendered for every command, and say themselves which o
 {{ end }}{{ end }}
 ```
 
-The names in the generated code are yours to use: `cmd`, `args`, `flags`, `request`, `data`, `err`, `c.app` (with `c.app.Out()`, `c.app.Err()` and `c.app.In()`), and for the argument `projectId` the variable `argProjectID`, a pointer to the flag's value. [The default templates](../../gqlkit/pkg/cligen/template) are the reference. What a block may call:
+The names in the generated code are yours to use: `cmd`, `args`, `flags`, `request`, `response` ([its `Body` and `Data`](runtime.md#commands-written-by-hand)), `err`, `c.app` (with `c.app.Out()`, `c.app.Err()` and `c.app.In()`), and for the argument `projectId` the variable `argProjectID`, a pointer to the flag's value. [The default templates](../../gqlkit/pkg/cligen/template) are the reference. What a block may call:
 
 | Function | |
 |---|---|
@@ -198,7 +198,7 @@ An operation or argument has one annotation of a name: a second one replaces the
 
 ## Write an extension
 
-An extension is templates, hooks and options in a package, with a small Go package for what the generated code calls. The five in [contrib](contrib.md) are written this way; [confirm](../../gqlkit-commands/contrib/confirm) is a good one to copy.
+An extension is templates, hooks and options in a package, with a small Go package for what the generated code calls. The five in [contrib](contrib.md) are written this way and no other: they use the hooks, blocks and exported functions described here, the code they call lives in their own packages, and the core has nothing that is there for one of them. So your extension, or your program without one, can do whatever they do. [confirm](../../gqlkit-commands/contrib/confirm) is a good one to copy.
 
 ```go
 type extension struct{ cligen.DefaultExtension }

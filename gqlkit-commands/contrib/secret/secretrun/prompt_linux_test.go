@@ -77,7 +77,7 @@ func TestHiddenPrompt(t *testing.T) {
 			select {
 			case r := <-got:
 				var e *commands.Error
-				if errors.As(r.err, &e) && (e.Code == commands.CodeInterrupted) != (c.exit == 130) || r.text != c.want || c.want == "" && r.err == nil {
+				if errors.As(r.err, &e) && (e.Code == CodeInterrupted) != (c.exit == 130) || r.text != c.want || c.want == "" && r.err == nil {
 					t.Errorf("%q %v", r.text, r.err)
 				}
 			case <-time.After(2 * time.Second):
