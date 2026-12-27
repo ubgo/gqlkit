@@ -1,2 +1,0 @@
-$ widgets widget list --project docs
-[{"color":"blue","id":"w3","name":"Cog","paintedBy":null}]

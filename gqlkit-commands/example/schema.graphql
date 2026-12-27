@@ -1,0 +1,68 @@
+scalar Time
+scalar JSON
+
+enum Kind { APP GROUP }
+enum Order { NAME CREATED }
+
+type Owner {
+  id: ID!
+  name: String!
+}
+
+type Project {
+  id: ID!
+  name: String!
+  kind: Kind!
+  size: Float!
+  createdAt: Time!
+  owner: Owner!
+  history(first: Int!): [String!]!
+}
+
+type Report {
+  project: Project!
+  owner: Owner!
+}
+
+union Hit = Project | Owner
+
+input ProjectInput {
+  name: String!
+  labels: [String!]
+}
+
+type Query {
+  "Answers pong."
+  ping: String!
+  """
+  The projects of the workspace, by name.
+
+  Archived ones are left out.
+  """
+  projects(
+    "Only this `kind`."
+    kind: Kind
+    "Only these ids."
+    ids: [ID!]
+    order: [Order!]
+    limit: Int = 20
+    since: Time
+  ): [Project!]!
+  "One project."
+  project(id: ID!): Project
+  report: Report!
+  search(text: String!): [Hit!]!
+}
+
+type Mutation {
+  ping: String!
+  "Create a project."
+  createProject(
+    "The new project."
+    input: ProjectInput!
+    dryUp: Boolean
+  ): Project!
+  "Delete a project."
+  deleteProject(id: ID!): Boolean!
+  setSettings(projectId: ID!, settings: JSON!, ratio: Float, matrix: [[Int!]!]): JSON!
+}

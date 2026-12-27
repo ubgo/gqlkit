@@ -1,2 +1,0 @@
-$ widgets whereami
-{"workspace":{"value":"ws_acme","source":"fallback"},"workspaceName":"Acme","project":{"value":"main","source":"default"}}

@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -520,5 +521,36 @@ func TestWithRequestFunc(t *testing.T) {
 	c = NewClient(srv.URL, WithRequestFunc(func(*http.Request) error { return refused }))
 	if res, err := c.Do(context.Background(), "{ a }", nil); !errors.Is(err, refused) || res != nil || got.method != "" {
 		t.Errorf("res %v, err %v, sent %q", res, err, got.method)
+	}
+}
+
+// TestResponseBody: Body is what the server sent, byte for byte, also beside
+// an error; of a cut answer it is what came.
+func TestResponseBody(t *testing.T) {
+	for _, c := range []struct {
+		status, length int
+		body           string
+		fails          bool
+	}{
+		{200, 0, "{ \"data\": {\"a\":1.50} }\n", false},
+		{422, 0, `{"errors":[{"message":"m","more":1}]}`, false},
+		{502, 0, "<h1>\xff</h1>", true},
+		{200, 0, "no JSON", true},
+		{302, 0, "moved", true},
+		{200, 99, `{"data":`, true},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Location", "/new")
+			if c.length > 0 {
+				w.Header().Set("Content-Length", strconv.Itoa(c.length))
+			}
+			w.WriteHeader(c.status)
+			_, _ = w.Write([]byte(c.body))
+		}))
+		resp, err := NewClient(srv.URL).Do(context.Background(), "{ a }", nil)
+		srv.Close()
+		if resp == nil || string(resp.Body) != c.body || resp.StatusCode != c.status || (err != nil) != c.fails {
+			t.Errorf("%d %q: %+v %v", c.status, c.body, resp, err)
+		}
 	}
 }

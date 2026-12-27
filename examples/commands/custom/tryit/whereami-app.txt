@@ -1,2 +1,0 @@
-$ WIDGETS_WORKSPACE=ws_labs widgets whereami --project docs
-{"workspace":{"value":"ws_labs","source":"app"},"workspaceName":"Labs","project":{"value":"docs","source":"flag"}}

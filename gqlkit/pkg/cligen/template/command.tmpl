@@ -1,0 +1,77 @@
+{{/* The file of one operation. The dot is the *Operation. The points called
+additional are for extensions: each block of such a name is rendered, for
+every operation, and says itself which ones it is for. */}}
+{{ define "command" }}
+{{- $cobra := import "github.com/spf13/cobra" -}}
+// {{ .GoName }} is the GraphQL that "{{ .Command }}" sends.
+const {{ .GoName }} = {{ go (render "query" .) }}
+
+// {{ camel .GoName }} is the command "{{ .Command }}".
+func (c *cli) {{ camel .GoName }}() *{{ $cobra }}.Command {
+	cmd := &{{ $cobra }}.Command{
+		{{ render "command/use" . }}
+		Short: {{ go .Short }},
+		{{- if and .Long (ne .Long .Short) }}
+		Long: {{ go .Long }},
+		{{- end }}
+		{{- with .Example }}
+		Example: {{ go . }},
+		{{- end }}
+	}
+	flags := cmd.Flags()
+	_ = flags // a command may have none
+	{{ render "command/flags" . }}
+	{{- range matchTemplate "command/flags/additional/*" }}{{ with xtemplate . $ }}
+	{{ . }}
+	{{- end }}{{ end }}
+	cmd.RunE = func(cmd *{{ $cobra }}.Command, args []string) error {
+		{{ render "command/run" . }}
+	}
+	return cmd
+}
+{{ end }}
+
+{{/* The GraphQL text. */}}
+{{ define "query" }}{{ .Query }}{{ end }}
+
+{{/* How the command is called: its last word, and which plain words it takes. */}}
+{{ define "command/use" }}
+		Use: {{ go (last (fields .Command)) }},
+		Args: {{ import "github.com/spf13/cobra" }}.NoArgs,
+{{ end }}
+
+{{/* Every flag: one per argument. */}}
+{{ define "command/flags" }}
+	{{- range .Args }}{{ with render "arg/flag" . }}
+	{{ . }}
+	{{- end }}{{ end }}
+{{ end }}
+
+{{/* What the command does. The additional points: start comes before a flag is
+read; before has the whole request; after has the body of the answer. */}}
+{{ define "command/run" }}
+	{{- range matchTemplate "command/start/additional/*" }}{{ with xtemplate . $ }}
+	{{ . }}
+	{{- end }}{{ end }}
+	request := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Request{Document: {{ .GoName }}, Variables: map[string]any{}}
+	{{- range .Args }}{{ with render "arg/value" . }}
+	{{ . }}
+	{{- end }}{{ end }}
+	{{- range matchTemplate "command/before/additional/*" }}{{ with xtemplate . $ }}
+	{{ . }}
+	{{- end }}{{ end }}
+	{{ render "command/send" . }}
+	if err != nil {
+		return err
+	}
+	{{- range matchTemplate "command/after/additional/*" }}{{ with xtemplate . $ }}
+	{{ . }}
+	{{- end }}{{ end }}
+	{{ render "command/print" . }}
+{{ end }}
+
+{{/* Sets body, what the server sent, and err. */}}
+{{ define "command/send" }}body, err := c.app.Send(cmd, request){{ end }}
+
+{{/* Prints body and returns. */}}
+{{ define "command/print" }}return c.app.PrintBody(body){{ end }}

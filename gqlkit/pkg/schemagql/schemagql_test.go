@@ -299,3 +299,35 @@ func TestStringList_Type(t *testing.T) {
 	assert.Equal(t, []string{"a", "b"}, []string(sl))
 	assert.Len(t, sl, 2)
 }
+
+// TestGetSchema_SameOrderEveryRun: the files of a glob are read in name order,
+// so what is generated from the schema does not change from run to run.
+func TestGetSchema_SameOrderEveryRun(t *testing.T) {
+	dir := t.TempDir()
+	want := ""
+	for _, name := range []string{"a", "b", "c", "d", "e", "f"} {
+		sdl := "extend type Query { " + name + ": Int }"
+		if name == "a" {
+			sdl = "type Query { a: Int }"
+		}
+		if err := os.WriteFile(filepath.Join(dir, name+".graphql"), []byte(sdl), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		want += name
+	}
+	for range 20 {
+		schema, err := GetSchema(StringList{filepath.Join(dir, "*.graphql")})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := ""
+		for _, f := range schema.Query.Fields {
+			if len(f.Name) == 1 {
+				got += f.Name
+			}
+		}
+		if got != want {
+			t.Fatalf("order %s, want %s", got, want)
+		}
+	}
+}

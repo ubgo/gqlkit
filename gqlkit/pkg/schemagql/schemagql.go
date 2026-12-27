@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"sort"
 
 	"github.com/bmatcuk/doublestar/v4"
 	"github.com/vektah/gqlparser/v2"
@@ -106,6 +107,9 @@ func expandFilenames(globs []string) ([]string, error) {
 	for filename := range uniqFilenames {
 		filenames = append(filenames, filename)
 	}
+	// The order of the files is the order of the schema's fields, and so of
+	// what is generated from it: the same on every run.
+	sort.Strings(filenames)
 	return filenames, nil
 }
 

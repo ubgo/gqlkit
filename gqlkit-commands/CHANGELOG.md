@@ -1,10 +1,31 @@
 # Changelog — gqlkit-commands (Go module)
 
-All notable changes to the `github.com/ubgo/gqlkit/gqlkit-commands` Go module, the runner for command lines generated from a GraphQL schema. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
+All notable changes to the `github.com/ubgo/gqlkit/gqlkit-commands` Go module, what command lines generated from a GraphQL schema run on. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
-Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nested module); there is no binary and no GitHub Release asset. The generator half lives in the `github.com/ubgo/gqlkit/gqlkit` module (`pkg/commandgen`, `pkg/commandspec`); see its [changelog](../gqlkit/CHANGELOG.md).
+Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nested module); there is no binary and no GitHub Release asset. The generator half lives in the `github.com/ubgo/gqlkit/gqlkit` module (`pkg/cligen`); see its [changelog](../gqlkit/CHANGELOG.md).
 
 ## [Unreleased]
+
+## [0.1.3] — 2026-12-27
+
+Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.5, the release with `pkg/cligen`. Everything but the name of the module is new; code written for 0.1.2 does not compile against it.
+
+**Upgrading from 0.1.2: generated code must be redone.** The commands are no longer a list of settings read while the program runs; they are Go files that `cligen` writes. Write the project's hooks again on the Graph, run the generator to write the commands anew, and move any custom command to the new `App`. See [the guide](../docs/commands/README.md).
+
+### Changed
+- The module is a small runtime for the commands `cligen` writes: `App` (`Send`, `PrintBody`, `Print`, `Run`) and errors with exit codes. A generated command is a Go file of the project's own; no list of settings is read while the program runs.
+- Exit codes are 0, 1 (an error) and 2 (wrong use). `App.ExitCodes` gives an error code any other, the server's codes included.
+- The whole body of the server's response is printed on stdout, byte for byte in a pipe and indented on a terminal: `data` with the field around it, every error with all its fields, `extensions`, or a body that is no JSON. A script that read the bare answer reads `.data.<field>`. Beside an error, one line on stderr names it in the program's own words; it no longer repeats the server's message. The exit code is not 0 when the HTTP status is not 2xx or the body has `errors`.
+- `--all` of a paged list prints the answer of every page, one after the other.
+- A flag's text is turned into its JSON value, and the server judges the value: a required argument that is left out, or a word that is no value of an enum, is sent, and the server's answer is printed. An enum value is sent as typed, so write it as the schema has it. Wrong use is refused by cobra, in cobra's words.
+- `--dry-run` is the extension `contrib/dryrun`.
+- Two commands of one name on a root panic when the program starts, as two flags do: cobra would never reach the second.
+
+### Added
+- `contrib/confirm`, `contrib/dryrun`, `contrib/secret`, `contrib/table`, `contrib/fill` and `contrib/paging`: opt-in extensions, each with an example. Each is templates, an annotation where it applies to some commands only, and a small Go package. `contrib/table` also gives the root command `--json`, the same as `-o json`.
+
+### Removed
+- `-o yaml`, `-o template`, `--jq`, `--select`, `--show-secrets`, `describe`, `llms.txt`, `api graphql`, flags for the fields of an input object, relay, cursor and page-number paging, wrappers, values from settings, and masked secret fields in answers. A project that needs one writes it as a template or a command of its own.
 
 ## [0.1.2] — 2026-12-23
 
@@ -42,14 +63,14 @@ First release. Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.2 or newer, the fi
 - `App.Check` also parses every jq path and template of the list (columns, `From`, format paths, paging, `Confirm.When`, lookups, `CodePath`), so a test finds a broken one. `Run` still compares only the registrations.
 
 ### Documentation
-- Guides in [docs/commands](../docs/commands/README.md): getting started, the generator reference, paging, agents and scripts, custom commands, hooks and formats, and a walkthrough of the `acme` example in [examples/commands/acme](../examples/commands/acme/README.md).
+- Guides in [docs/commands](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/commands/README.md): getting started, the generator reference, paging, agents and scripts, custom commands, hooks and formats, and a walkthrough of the `acme` example in [examples/commands/acme](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/examples/commands/acme/README.md).
 - The examples moved from eleven folders at the repository root (the ten `example-*` folders and `internal/tryit`) into one `examples/` folder: `examples/commands/{acme,start,shaping,output,paging,custom,tryit}` for the command-line examples, `examples/go-chat`, `examples/go-mockapi`, `examples/ts` and `examples/cli` for the SDK and CLI examples. Their `example-*:` tasks are now `examples:*:` tasks named after the path (`task examples:commands:acme:test`, `task examples:ts:build`).
-- A step-by-step guide for every part of a generated command line, so it can be learned from the repository alone: [getting started](../docs/commands/getting-started.md), [shaping the commands with hooks](../docs/commands/hooks.md), [output and secrets](../docs/commands/output.md), [values and lookups](../docs/commands/values.md), [paging](../docs/commands/paging.md), [agents and scripts](../docs/commands/agents.md), [the runner in Go](../docs/commands/runner.md) and the [example walkthrough](../docs/commands/example-walkthrough.md). Each guide goes from what the feature is for, through numbered steps with complete code, to the real output and the traps to avoid.
-- A [commands learning path](../docs/README.md#commands-learning-path) of twelve steps, from a first generated command to a production command line with its own sign-in and `Send`, values and lookups, paging, output and secrets, the agent mode, release and the regression and matrix tests.
-- Decision pages for the choices an app makes: [Send or HTTPSender](../docs/choosing/commands-sender.md), [which paging style](../docs/choosing/commands-paging-style.md), [flags, values or lookups](../docs/choosing/commands-values.md), [output format and masking](../docs/choosing/commands-output.md), [secrets](../docs/choosing/commands-secrets.md) and [which extension point](../docs/choosing/commands-extension-point.md).
+- A step-by-step guide for every part of a generated command line, so it can be learned from the repository alone: [getting started](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/commands/getting-started.md), [shaping the commands with hooks](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/commands/hooks.md), [output and secrets](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/commands/output.md), [values and lookups](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/commands/values.md), [paging](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/commands/paging.md), [agents and scripts](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/commands/agents.md), [the runner in Go](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/commands/runner.md) and the [example walkthrough](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/commands/example-walkthrough.md). Each guide goes from what the feature is for, through numbered steps with complete code, to the real output and the traps to avoid.
+- A [commands learning path](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/README.md#commands-learning-path) of twelve steps, from a first generated command to a production command line with its own sign-in and `Send`, values and lookups, paging, output and secrets, the agent mode, release and the regression and matrix tests.
+- Decision pages for the choices an app makes: [Send or HTTPSender](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/choosing/commands-sender.md), [which paging style](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/choosing/commands-paging-style.md), [flags, values or lookups](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/choosing/commands-values.md), [output format and masking](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/choosing/commands-output.md), [secrets](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/choosing/commands-secrets.md) and [which extension point](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/choosing/commands-extension-point.md).
 - Five new example modules, each with a README and a test that runs every command its guide shows against an in-process fake API: `examples/commands/start`, `examples/commands/shaping`, `examples/commands/output`, `examples/commands/custom` and `examples/commands/paging`. `examples/commands/acme` now also checks every transcript of the agents page and the walkthrough.
 - The code snippets in the guides are bound to the example programs with `docsync` (`ds check`), so a snippet that drifts from the code fails the check; the transcripts are compared with real runs by the examples' tests.
-- Every command-line row of the [feature reference](../docs/reference/features.md#command-lines-commandgen-gqlkit-commands) links a guide step and a runnable example.
+- Every command-line row of the [feature reference](https://github.com/ubgo/gqlkit/blob/gqlkit-commands/v0.1.2/docs/reference/features.md#command-lines-commandgen-gqlkit-commands) links a guide step and a runnable example.
 
 ### Changed since the pre-release `gqlkit-commands` branch (breaking for code built on it)
 - `App.List` and `Ctx.NoInput` are gone: nothing called the first, and the second was `!Ctx.IsTerminal()`.
@@ -104,5 +125,7 @@ First release. Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.2 or newer, the fi
 - `describe --llms` uses `Options.ClashPrefix` (it always printed `--cli-<name>`), and `describe --json` names a paged command's page-size flag as the app renamed it. `Mount` refuses a `ClashPrefix` that is not a plain flag prefix.
 - `describe --json` now lists a command's translation flags that took the clash name (`--cli-output` where the API's own argument is `--output`), each with the runner flag it stands for (`"runner": "output"`). Before, an agent reading `describe` could not find them.
 
+[0.1.3]: https://github.com/ubgo/gqlkit/tree/gqlkit-commands/v0.1.3/gqlkit-commands
+[0.1.2]: https://github.com/ubgo/gqlkit/tree/gqlkit-commands/v0.1.2/gqlkit-commands
 [0.1.1]: https://github.com/ubgo/gqlkit/tree/gqlkit-commands/v0.1.1/gqlkit-commands
 [0.1.0]: https://github.com/ubgo/gqlkit/tree/gqlkit-commands/v0.1.0/gqlkit-commands

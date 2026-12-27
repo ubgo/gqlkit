@@ -1,2 +1,0 @@
-$ widgets exec --project docs -n -- make deploy
-{"WIDGETS_PROJECT":"docs","WIDGETS_WORKSPACE":"$fallback:workspaceId","run":["make","deploy"]}

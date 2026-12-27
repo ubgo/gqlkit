@@ -1,0 +1,18 @@
+{{ define "command/flags/additional/table" }}{{ if .Annotations.Table -}}
+	output := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun" }}.FlagP(flags, "output", "o")
+	_ = output // a block of your own may print without it
+{{- end }}{{ end }}
+
+{{/* --json of the root command, the same as -o json. */}}
+{{ define "cli/setup/table" }}{{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun" }}.JSONFlag(root){{ end }}
+
+{{ define "command/start/additional/table" }}{{ if .Annotations.Table -}}
+	if err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun" }}.ReadJSONFlag(cmd, "output"); err != nil {
+		return err
+	}
+{{- end }}{{ end }}
+
+{{/* The else is for an operation called Table without the annotation. */}}
+{{ define "command/print/Table" }}{{ with .Annotations.Table -}}
+	return {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/table/tablerun" }}.Print(c.app, *output, body, {{ go $.Name }}, {{ go .Path }}{{ range .Cols }}, {{ go . }}{{ end }})
+{{- else }}{{ xtemplate "command/print" . }}{{ end }}{{ end }}

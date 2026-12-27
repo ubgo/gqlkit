@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 )
 
 // Client sends GraphQL requests over HTTP to a single endpoint. It holds
@@ -105,6 +106,25 @@ type GraphQLErrorLocation struct {
 	Column int `json:"column"`
 }
 
+// UnmarshalJSON reads the message whatever stands beside it: PHP writes empty
+// extensions as [], and a field of another shape is left empty. A message
+// that is no text, or an error that is no object, is the message as it came,
+// so that one odd error does not hide the others.
+func (e *GraphQLError) UnmarshalJSON(b []byte) error {
+	var in struct{ Message, Locations, Path, Extensions json.RawMessage }
+	if err := json.Unmarshal(b, &in); err != nil {
+		in.Message = b
+	}
+	*e = GraphQLError{}
+	if len(in.Message) > 0 && json.Unmarshal(in.Message, &e.Message) != nil {
+		e.Message = string(in.Message)
+	}
+	_ = json.Unmarshal(in.Locations, &e.Locations)
+	_ = json.Unmarshal(in.Path, &e.Path)
+	_ = json.Unmarshal(in.Extensions, &e.Extensions)
+	return nil
+}
+
 // Error implements the error interface; the message alone, without
 // locations or path.
 func (e GraphQLError) Error() string {
@@ -158,6 +178,8 @@ type Response struct {
 	Extensions map[string]interface{} `json:"extensions,omitempty"`
 	StatusCode int                    `json:"-"`
 	Header     http.Header            `json:"-"`
+	// Body is what the server sent, byte for byte.
+	Body []byte `json:"-"`
 }
 
 // isGraphQL reports whether the body carried GraphQL content: errors, or a
@@ -173,8 +195,9 @@ func (r *Response) isGraphQL() bool {
 // they can never disagree): a body that decodes as a GraphQL response is
 // returned whatever the HTTP status; otherwise a non-200 status becomes
 // *HTTPError; otherwise (200 with an undecodable body) a decode error is
-// returned. Once the whole answer has arrived the Response is not nil: it has
-// the status and headers, also beside an error.
+// returned. Once an answer has begun the Response is not nil: it has the
+// status, the headers and the Body, also beside an error. Of an answer that
+// was cut off, Body is what came.
 func (c *Client) Do(ctx context.Context, query string, variables map[string]interface{}) (*Response, error) {
 	body, err := json.Marshal(graphQLRequest{Query: query, Variables: variables})
 	if err != nil {
@@ -197,7 +220,24 @@ func (c *Client) Do(ctx context.Context, query string, variables map[string]inte
 		}
 	}
 
-	resp, err := c.httpClient.Do(req)
+	// Go repeats a POST as a GET without its body after a 301, 302 or 303.
+	var lost error
+	client := *c.httpClient
+	client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+		if next.Method != http.MethodPost {
+			lost = fmt.Errorf("the server redirects to %s://%s%s, and a redirect of this kind loses the request: use that address", next.URL.Scheme, next.URL.Host, next.URL.Path)
+			return http.ErrUseLastResponse // its body is read below
+		}
+		if c.httpClient.CheckRedirect != nil {
+			return c.httpClient.CheckRedirect(next, via)
+		}
+		if len(via) >= 10 {
+			lost = fmt.Errorf("the server redirects without end")
+			return http.ErrUseLastResponse
+		}
+		return nil
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute request: %w", err)
 	}
@@ -205,18 +245,29 @@ func (c *Client) Do(ctx context.Context, query string, variables map[string]inte
 	// already read.
 	defer func() { _ = resp.Body.Close() }()
 
+	if resp.StatusCode == http.StatusSwitchingProtocols { // its body is the open connection
+		return &Response{StatusCode: resp.StatusCode, Header: resp.Header}, &HTTPError{StatusCode: resp.StatusCode}
+	}
 	respBody, err := io.ReadAll(resp.Body)
+	answered := &Response{StatusCode: resp.StatusCode, Header: resp.Header, Body: respBody}
+	if lost != nil {
+		return answered, lost
+	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to read response body: %w", err)
+		return answered, fmt.Errorf("failed to read response body: %w", &url.Error{Op: "Post", URL: req.URL.Redacted(), Err: err})
 	}
 
-	gqlResp := &Response{StatusCode: resp.StatusCode, Header: resp.Header}
-	decodeErr := json.Unmarshal(respBody, gqlResp)
+	gqlResp := &Response{StatusCode: resp.StatusCode, Header: resp.Header, Body: respBody}
+	envelope := struct {
+		*Response
+		Extensions json.RawMessage `json:"extensions"` // [] from PHP, when empty
+	}{Response: gqlResp}
+	decodeErr := json.Unmarshal(respBody, &envelope)
+	_ = json.Unmarshal(envelope.Extensions, &gqlResp.Extensions)
 	if decodeErr == nil && gqlResp.isGraphQL() {
 		return gqlResp, nil
 	}
 	// What a failed decode left behind is not an answer.
-	answered := &Response{StatusCode: resp.StatusCode, Header: resp.Header}
 	if resp.StatusCode != http.StatusOK {
 		return answered, &HTTPError{StatusCode: resp.StatusCode, Body: string(respBody)}
 	}

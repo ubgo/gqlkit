@@ -1,9 +1,0 @@
-# Input objects nested five deep, required all the way down.
-input L5 { value: String! note: String }
-input L4 { l5: L5! count: Int }
-input L3 { l4: L4! tags: [String!] }
-input L2 { l3: L3! flag: Boolean }
-input L1 { l2: L2! name: String! }
-type Result { id: ID! ok: Boolean! }
-type Query { echoDeep(input: L1!): Result! }
-type Mutation { createDeep(input: L1!, extra: L3): Result! updateDeep(id: ID!, input: L1): Result }

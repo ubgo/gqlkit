@@ -1,0 +1,85 @@
+package main
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/example/fake"
+)
+
+func TestSecret(t *testing.T) {
+	s := fake.New(t, map[string]func(map[string]any) string{
+		"setVariable": fake.Data(`{"setVariable":true}`),
+		"changePin":   fake.Data(`{"changePin":true}`),
+		"variables":   fake.Data(`{"variables":[{"key":"A","value":"hush","history":[{"value":"older","at":"1"},{"value":null,"at":"2"}]}]}`),
+	})
+	last := func() map[string]any { return s.Requests[len(s.Requests)-1].Variables }
+
+	r := s.Run(run, false, "two\nlines\r\n", "variables", "set", "--key", "A", "--value-stdin")
+	if r.Code != 0 || last()["value"] != "two\nlines" {
+		t.Errorf("stdin: exit %d %s, sent %q", r.Code, r.Err, last())
+	}
+	for given, want := range map[string]any{"abc\r": "abc\r", "abc\r\n": "abc", "abc\n": "abc", "abc\n\n": "abc\n"} { // one line end, no more
+		if r := s.Run(run, false, given, "variables", "set", "--key", "A", "--value-stdin"); r.Code != 0 || last()["value"] != want {
+			t.Errorf("%q: exit %d, sent %q", given, r.Code, last())
+		}
+	}
+	r = s.Run(run, false, "ignored", "variables", "set", "--key", "A", "--note", "n")
+	if _, given := last()["value"]; r.Code != 0 || given {
+		t.Errorf("not given: exit %d, sent %v", r.Code, last())
+	}
+	if r = s.Run(run, false, "pw", "pins", "change"); r.Code != 0 || len(last()) != 0 {
+		t.Errorf("a required secret without its flag: exit %d, sent %v", r.Code, last())
+	}
+	r = s.Run(run, false, "", "variables", "list")
+	if want := `{"data":{"variables":[{"key":"A","value":"hush","history":[{"value":"older","at":"1"},{"value":null,"at":"2"}]}]}}`; r.Out != want {
+		t.Errorf("an answer is printed as sent: %s", r.Out)
+	}
+}
+
+// TestStdinHoldsOneSecret: two secrets cannot share one pipe, and an empty
+// pipe (the program before it failed) is no secret. Nothing is sent.
+func TestStdinHoldsOneSecret(t *testing.T) {
+	for _, c := range []struct {
+		stdin string
+		args  []string
+	}{
+		{"new\nold\n", []string{"pins", "change", "--pin-stdin", "--old-stdin"}},
+		{"", []string{"pins", "change", "--pin-stdin"}},
+		{"\n", []string{"variables", "set", "--key", "A", "--value-stdin"}},
+	} {
+		s := fake.New(t, map[string]func(map[string]any) string{"setVariable": fake.Data(`{"setVariable":true}`), "changePin": fake.Data(`{"changePin":true}`)})
+		if r := s.Run(run, false, c.stdin, c.args...); r.Code != 2 || len(s.Requests) != 0 {
+			t.Errorf("%v with %q: exit %d, sent %v", c.args, c.stdin, r.Code, s.Requests)
+		}
+	}
+}
+
+// TestNotUTF8: JSON cannot carry a secret of other bytes; it is refused, not
+// changed, and not shown.
+func TestNotUTF8(t *testing.T) {
+	s := fake.New(t, map[string]func(map[string]any) string{"changePin": fake.Data(`{"changePin":true}`)})
+	if r := s.Run(run, false, "p\xe4ss", "pins", "change", "--pin-stdin"); r.Code != 2 || len(s.Requests) != 0 || strings.Contains(r.Err, "ss\"") {
+		t.Errorf("exit %d, %d sent: %s", r.Code, len(s.Requests), r.Err)
+	}
+}
+
+// TestPromptFromStream (28): with the App's streams a test types the secret.
+func TestPromptFromStream(t *testing.T) {
+	s := fake.New(t, map[string]func(map[string]any) string{"changePin": fake.Data(`{"changePin":true}`)})
+	r := s.Run(run, true, "new\r\nold\n", "pins", "change", "--old-stdin")
+	if r.Code != 0 || s.Requests[0].Variables["pin"] != "new" || s.Requests[0].Variables["old"] != "old" {
+		t.Errorf("exit %d %s %v", r.Code, r.Err, s.Requests)
+	}
+	if r := s.Run(run, true, "", "pins", "change"); r.Code != 2 {
+		t.Errorf("nothing typed: exit %d", r.Code)
+	}
+}
+
+// TestRequiredInHelp: the help says which secret is needed.
+func TestRequiredInHelp(t *testing.T) {
+	r := fake.New(t, nil).Run(run, false, "", "pins", "change", "--help")
+	if strings.Count(r.Out, "(required)") != 1 || !strings.Contains(r.Out, "(required) (read from stdin") {
+		t.Error(r.Out)
+	}
+}

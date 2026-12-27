@@ -6,6 +6,21 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 
 ## [Unreleased]
 
+## [0.14.5] — 2026-12-27
+
+### Added
+- `pkg/cligen`: generates a command line from a schema the way ent generates a client. The SDL becomes a Graph (plain data), hooks change it, and templates that a project overrides by name render one Go file per command. `Extension` packs templates, hooks and options; the generated Go is type-checked before it is written; `Stale` is for a freshness test. What a project's own hooks and templates do is the project's to test, as in ent. See [the guide](../docs/commands/README.md).
+- `pkg/graphqlclient`, and the client in generated Go SDKs: `Response.Body` is what the server sent, byte for byte, also beside an error: a body that is no GraphQL, the page of a refused redirect, or what came of an answer that was cut off.
+
+### Removed
+- `pkg/commandgen` and `pkg/commandspec`. They wrote a list of settings that the runner read while the program ran, and settings that met on one command gave wrong results. What a command does is now Go code that `cligen` writes. A project moves by writing its hooks again on the Graph.
+
+### Fixed
+- `gqlkit generate --prune` leaves files called `*_gen.go` alone: they are `cligen`'s, which begin with the same line.
+- `pkg/graphqlclient`, and the client in generated Go SDKs: a redirect 301, 302 or 303 is an error that names the new address, whether anything answers there or not. Go repeats the POST as a GET without its body, so the query never arrived and whatever came back was read as the answer.
+- `pkg/graphqlclient`, and the client in generated Go SDKs: the message of a GraphQL error is read whatever stands beside it. PHP servers write empty `extensions` as `[]`, and the whole answer failed to decode. A message that is no text, or an error that is no object, no longer hides the others. An answer that ends early is an error that wraps a `*url.Error`, as one that never came does. HTTP 101 is an `*HTTPError` at once; the client waited past its timeout.
+- `pkg/schemagql`: the files of a glob are read in name order. They were read in a random one, so code generated from a schema in several files could change from run to run.
+
 ## [0.14.4] — 2026-12-23
 
 ### Added
@@ -233,6 +248,8 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 - Stable download URLs (no version in artifact names).
 - Generated SDK structure: `types/`, `enums/`, `inputs/`, `scalars/`, `fields/`, `queries/`, `mutations/`, `builder/`.
 
+[0.14.5]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.5
+[0.14.4]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.4
 [0.14.3]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.3
 [0.14.2]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.2
 [0.14.1]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.1

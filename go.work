@@ -2,13 +2,6 @@ go 1.25.5
 
 use (
 	./examples/cli/programmatic
-	./examples/commands/acme
-	./examples/commands/custom
-	./examples/commands/output
-	./examples/commands/paging
-	./examples/commands/shaping
-	./examples/commands/start
-	./examples/commands/tryit
 	./examples/go-chat
 	./examples/go-mockapi
 	./examples/ts

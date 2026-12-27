@@ -247,7 +247,7 @@ func (w *Writer) Prune(dryRun bool) ([]string, error) {
 			return err
 		}
 		rel = filepath.ToSlash(rel)
-		if w.written[rel] {
+		if w.written[rel] || strings.HasSuffix(rel, "_gen.go") { // those are cligen's, with the same banner
 			return nil
 		}
 		owned, err := hasBanner(path)
