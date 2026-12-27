@@ -6,6 +6,8 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 
 ## [Unreleased]
 
+## [0.14.5] — 2026-12-27
+
 ### Added
 - `pkg/cligen`: generates a command line from a schema the way ent generates a client. The SDL becomes a Graph (plain data), hooks change it, and templates that a project overrides by name render one Go file per command. `Extension` packs templates, hooks and options; the generated Go is type-checked before it is written; `Stale` is for a freshness test. What a project's own hooks and templates do is the project's to test, as in ent. See [the guide](../docs/commands/README.md).
 - `pkg/graphqlclient`, and the client in generated Go SDKs: `Response.Body` is what the server sent, byte for byte, also beside an error: a body that is no GraphQL, the page of a refused redirect, or what came of an answer that was cut off.
@@ -246,6 +248,8 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 - Stable download URLs (no version in artifact names).
 - Generated SDK structure: `types/`, `enums/`, `inputs/`, `scalars/`, `fields/`, `queries/`, `mutations/`, `builder/`.
 
+[0.14.5]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.5
+[0.14.4]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.4
 [0.14.3]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.3
 [0.14.2]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.2
 [0.14.1]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.1

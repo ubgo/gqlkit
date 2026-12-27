@@ -6,7 +6,11 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 
 ## [Unreleased]
 
-Requires the `github.com/ubgo/gqlkit/gqlkit` release with `pkg/cligen`. Everything but the name of the module is new; code written for 0.1.2 does not compile against it.
+## [0.1.3] — 2026-12-27
+
+Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.5, the release with `pkg/cligen`. Everything but the name of the module is new; code written for 0.1.2 does not compile against it.
+
+**Upgrading from 0.1.2: generated code must be redone.** The commands are no longer a list of settings read while the program runs; they are Go files that `cligen` writes. Write the project's hooks again on the Graph, run the generator to write the commands anew, and move any custom command to the new `App`. See [the guide](../docs/commands/README.md).
 
 ### Changed
 - The module is a small runtime for the commands `cligen` writes: `App` (`Send`, `PrintBody`, `Print`, `Run`) and errors with exit codes. A generated command is a Go file of the project's own; no list of settings is read while the program runs.
@@ -121,5 +125,7 @@ First release. Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.2 or newer, the fi
 - `describe --llms` uses `Options.ClashPrefix` (it always printed `--cli-<name>`), and `describe --json` names a paged command's page-size flag as the app renamed it. `Mount` refuses a `ClashPrefix` that is not a plain flag prefix.
 - `describe --json` now lists a command's translation flags that took the clash name (`--cli-output` where the API's own argument is `--output`), each with the runner flag it stands for (`"runner": "output"`). Before, an agent reading `describe` could not find them.
 
+[0.1.3]: https://github.com/ubgo/gqlkit/tree/gqlkit-commands/v0.1.3/gqlkit-commands
+[0.1.2]: https://github.com/ubgo/gqlkit/tree/gqlkit-commands/v0.1.2/gqlkit-commands
 [0.1.1]: https://github.com/ubgo/gqlkit/tree/gqlkit-commands/v0.1.1/gqlkit-commands
 [0.1.0]: https://github.com/ubgo/gqlkit/tree/gqlkit-commands/v0.1.0/gqlkit-commands
