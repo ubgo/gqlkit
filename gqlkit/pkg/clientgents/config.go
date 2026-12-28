@@ -42,6 +42,9 @@ type ClientConfig struct {
 	// ("Todo.priority", "Query.now"); a field key beats a type key, which
 	// beats Nullable. Keys are checked against the schema in New.
 	NullableOverrides map[string]NullMode `json:"nullableOverrides,omitempty"`
+	// TypedIDs gives ids their own TypeScript types; nil leaves every id the
+	// plain scalar. Checked against the schema in New.
+	TypedIDs *TypedIDsConfig `json:"typedIds,omitempty"`
 }
 
 // Validate checks that required fields are set and applies defaults.

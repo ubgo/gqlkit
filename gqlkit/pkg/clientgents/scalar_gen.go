@@ -28,6 +28,7 @@ type TSScalar struct {
 // generateScalars writes scalars/index.ts with one alias per scalar in the
 // schema — built-ins included, so `ID`, `Int` etc. are importable by name.
 // A binding with an `import` becomes a type re-export instead of an alias.
+// Id types (see TypedIDsConfig) follow, each with its constructor.
 func (g *Generator) generateScalars() error {
 	var scalars []TSScalar
 
@@ -58,7 +59,7 @@ func (g *Generator) generateScalars() error {
 	})
 
 	var buf bytes.Buffer
-	if err := g.templates.ExecuteTemplate(&buf, "ts_scalar.tmpl", scalars); err != nil {
+	if err := g.templates.ExecuteTemplate(&buf, "ts_scalar.tmpl", TSScalarsData{Scalars: scalars, TypedIDs: g.typedIDs.declared}); err != nil {
 		return fmt.Errorf("failed to execute scalar template: %w", err)
 	}
 
@@ -96,6 +97,10 @@ func (g *Generator) collectScalarRefs(t *ast.Type, seen map[string]bool) {
 	}
 	if t.Elem != nil {
 		g.collectScalarRefs(t.Elem, seen)
+		return
+	}
+	if id := g.typedID(t); id != "" {
+		seen[id] = true
 		return
 	}
 	def := g.schema.Types[t.NamedType]
@@ -167,7 +172,7 @@ func (g *Generator) fieldTSType(t *ast.Type) string {
 	if t == nil {
 		return tsAny
 	}
-	return tsTypeWithLeaf(t, g.namedTSType(getBaseTypeName(t)))
+	return tsTypeWithLeaf(t, g.leafTSType(t))
 }
 
 // tsTypeWithLeaf renders the list and null structure of t around leaf, the
@@ -183,6 +188,15 @@ func tsTypeWithLeaf(t *ast.Type, leaf string) string {
 		text = tsOrNull(text)
 	}
 	return text
+}
+
+// leafTSType returns the TS text for the named type t wraps: the id type its
+// position has (see TypedIDsConfig), else what namedTSType gives the name.
+func (g *Generator) leafTSType(t *ast.Type) string {
+	if id := g.typedID(t); id != "" {
+		return id
+	}
+	return g.namedTSType(getBaseTypeName(t))
 }
 
 // namedTSType returns the TS text for one GraphQL named type: a scalar whose

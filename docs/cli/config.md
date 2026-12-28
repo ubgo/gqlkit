@@ -1,6 +1,6 @@
 # config.jsonc and scalar bindings
 
-A GraphQL schema can declare custom scalars (`scalar DateTime`, `scalar Cursor`) without saying what they look like on the wire. The config file tells gqlkit which language type to use for each one, in a top-level `bindings` object. It also holds two per-language options: how the Go SDK represents nullable input fields (`inputs`), and how the TypeScript SDK types nullable output fields (`nullable`, `nullableOverrides`). You need it when the generated SDK shows `any` where you want a real type, or when the defaults for null handling do not fit.
+A GraphQL schema can declare custom scalars (`scalar DateTime`, `scalar Cursor`) without saying what they look like on the wire. The config file tells gqlkit which language type to use for each one, in a top-level `bindings` object. It also holds per-language options: how the Go SDK represents nullable input fields (`inputs`), how the TypeScript SDK types nullable output fields (`nullable`, `nullableOverrides`), and which TypeScript type each id has (`typedIds`). You need it when the generated SDK shows `any` where you want a real type, or when the defaults for null handling do not fit.
 
 Pass it with `-c` (`--config`) to `gqlkit generate` or `gqlkit generate-ts`, or as `ConfigPath` when [running the generators from Go](./programmatic.md). The two runnable example files are [`examples/cli/go.config.jsonc`](../../examples/cli/go.config.jsonc) and [`examples/cli/ts.config.jsonc`](../../examples/cli/ts.config.jsonc).
 
@@ -186,6 +186,46 @@ export interface Todo {
 
 The mode applies to object and interface fields and to operation results; list elements stay `| null`, and inputs and arguments are unaffected. An override key that names no type or field fails generation: `"nullableOverrides" "Todo.nope": unknown type or field: Todo has no field "nope"`.
 
+## Step 6: Give ids their own types in TypeScript (optional)
+
+GraphQL has one `ID` scalar, so every id in the SDK is a `string`, and `deleteTodo(user.id)` compiles. `typedIds` declares a type per kind of id and lists the positions that carry it:
+
+```jsonc
+{
+  "typedIds": {
+    "strict": true,
+    "types": {
+      "TodoId": ["Todo.id", "todoId", "Query.todo.id"],
+      "UserId": ["User.id", "Query.user.id"]
+    },
+    "untyped": ["Node.id", "Query.node.id"]
+  }
+}
+```
+
+| Key | Covers |
+| --- | --- |
+| `"todoId"` | Every field, argument and input field of scalar `ID` with that name |
+| `"Todo.id"` | One field of an object, interface or input type, or one operation's result (`"Query.latestTodoId"`) |
+| `"Query.todo.id"` | One argument of a query or mutation |
+
+A key with a type name beats a bare name. It may also name a field that is not an `ID`, as long as its scalar is typed `string` or `number` and has no codec: `"Todo.externalId"` for an id declared as `String`. Nothing is guessed from names: whose id an argument called `id` takes is yours to say.
+
+`scalars/index.ts` then exports each type together with a constructor of the same name:
+
+```ts
+import { TodoId } from "./sdk/scalars/index.js";
+
+const todo = await query.todo().id(TodoId(params.id)).select((t) => t.id().ownerId()).execute();
+await mutation.deleteTodo().id(todo.id).execute();      // the API's own answer: no constructor
+await mutation.deleteTodo().id(todo.ownerId).execute(); // error TS2345: UserId is not a TodoId
+await mutation.deleteTodo().id("t1").execute();         // error TS2345: string is not a TodoId
+```
+
+An id still goes anywhere a `string` goes, and at runtime it is the plain value. Two SDKs of one API (a public and an admin schema) that name an id type alike share it. Call the constructor only where a value enters from outside the API (an address, a form, a test); it checks nothing.
+
+`"strict": true` fails generation while a position of scalar `ID` is in neither list, and names each one, so an id added to the schema later is not left a plain string unnoticed. List a position under `untyped` when it holds ids of several kinds. A key that names nothing, a position listed twice and a type name the SDK already uses always fail generation.
+
 ## Try it
 
 Both example scripts pass the two config files to the CLI, and [`examples/cli/test.sh`](../../examples/cli/test.sh) checks the result (`DateTime = time.Time`, `Metadata = any`, the decoded dates, the `type-fest` re-export):
@@ -234,7 +274,7 @@ A Go config passed to `gqlkit generate-ts`:
 Error: failed to create TypeScript generator: failed to load client config: invalid config ../../go.config.jsonc: binding "Cursor": missing TypeScript "type"; write "Cursor": "string" or "Cursor": { "type": "DateTime", "import": "luxon" } (a {"model": ...} binding is the Go generator's form)
 ```
 
-`inputs` is read only by the Go generator and `nullable`/`nullableOverrides` only by the TypeScript one. Keep one file per language.
+`inputs` is read only by the Go generator and `nullable`/`nullableOverrides`/`typedIds` only by the TypeScript one. Keep one file per language.
 
 ### Other traps
 

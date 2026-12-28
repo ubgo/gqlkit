@@ -33,7 +33,7 @@ Or download a binary for any platform from [GitHub Releases](https://github.com/
 
 ```bash
 go install github.com/ubgo/gqlkit/gqlkit/cmd/gqlkit@latest   # newest release
-go install github.com/ubgo/gqlkit/gqlkit/cmd/gqlkit@v0.14.5  # pinned
+go install github.com/ubgo/gqlkit/gqlkit/cmd/gqlkit@v0.14.6  # pinned
 ```
 
 Releases consumable by Go are tagged in the path-prefixed form Go requires for a nested module (`gqlkit/v0.14.0`), starting at v0.11.0. The `gqlkit@vX.Y.Z` tags are what GitHub Releases and the install script use; both forms point at the same commits, and `gqlkit version` reports the module version it was built from either way.
@@ -153,9 +153,10 @@ Custom scalars in the schema (`scalar DateTime`, `scalar Cursor`) need to be tol
 
 Go already maps `Int64`, `Int32`, `Uint`, `Uint64`, `Uint32`, `Float64`, `Float32`, `Time` (`time.Time`) and `JSON` (`json.RawMessage`) without a config.
 
-The same files hold two more settings:
+The same files hold more settings:
 
 - **Go `inputs`**: how nullable input-object fields are generated. The default `"pointer"` gives `*T`, which cannot send an explicit `null`. `"opt"` gives `inputs.Opt[T]` with three states (unset, `inputs.Null[T]()`, `inputs.Some(v)`), the only way to clear a field in an update. Set it for everything with `"inputs": { "optional": "opt" }`, or per input type or field with `"overrides": { "UpdateTodoInput.tags": "opt" }`. `Opt` needs Go 1.24 or later.
+- **TypeScript `typedIds`**: a type per kind of id (`TodoId`, `UserId`), so passing the wrong one does not compile: [config.jsonc, Step 6](../docs/cli/config.md#step-6-give-ids-their-own-types-in-typescript-optional).
 - **TypeScript `nullable`**: nullable outputs are `T | null` by default. `"nullable": "null-undefined"` (or `nullableOverrides` per type or field) widens them to `T | null | undefined` for code written against older SDKs. A TypeScript binding can also name a codec (`"decode"`, `"encode"`, `"codecImport"`) so values are converted, not just typed. The full key list and the built-in table: [config.jsonc](../docs/cli/config.md). Which binding to pick per scalar: [Choosing a scalar binding](../docs/choosing/scalar-bindings.md).
 
 ## What gets generated

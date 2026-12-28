@@ -244,6 +244,10 @@ The default, `"nullable": "null"`, gives the `T | null` types above. Code writte
 
 A field key (`"Todo.priority"`, `"Query.requestHeader"`) beats a type key (`"Todo"`), which beats the global `nullable`. List elements always stay `T | null`, and inputs and arguments are not affected. An unknown mode, or an override naming a type or field that does not exist, is rejected when the config loads. The example SDK uses the default, so this step has no runnable sample.
 
+## Step 6 — Give ids their own types
+
+Every id is a `string` by default, so the compiler accepts a user's id where a todo's belongs. `"typedIds"` in config.jsonc declares a type per kind of id (`TodoId`, `UserId`) and the fields and arguments that carry it. The API's answers then hold those types, and a value from outside the API becomes one with the constructor `scalars/index.ts` exports under the same name: `TodoId(params.id)`. The keys, `strict` and a full example: [config.jsonc, Step 6](../cli/config.md#step-6-give-ids-their-own-types-in-typescript-optional).
+
 ## Try it
 
 ```bash

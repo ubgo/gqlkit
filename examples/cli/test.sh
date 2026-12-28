@@ -89,6 +89,12 @@ if run_script generate-ts.sh; then
 	check "reading an unselected field fails tsc with TS2339" \
 		sh -c "cd '$EXAMPLE_DIR' && npx tsc --noEmit -p . | grep -q 'unselected.ts.*TS2339'"
 	rm -f "$OUT_DIR/ts-app/unselected.ts"
+	# typedIds: another kind's id and a plain string must not compile.
+	sed 's|for (const t of todos) {|for (const t of todos) { qr.user().id(t.id); qr.todo().id("1");|' \
+		"$OUT_DIR/ts-app/main.ts" >"$OUT_DIR/ts-app/wrong-id.ts"
+	check "a todo id and a plain string are refused with TS2345" \
+		sh -c "cd '$EXAMPLE_DIR' && test \$(npx tsc --noEmit -p . | grep -c 'wrong-id.ts.*TS2345') -eq 2"
+	rm -f "$OUT_DIR/ts-app/wrong-id.ts"
 	check "DateTime codec re-exported" grep -q 'decodeDate' "$OUT_DIR/ts-app/sdk/scalars/index.ts"
 	check "SDK uses .js relative imports" grep -q 'from "../builder/index.js"' "$OUT_DIR/ts-app/sdk/queries/todos.ts"
 	# Node ESM: the same sources must type-check under nodenext as an ES module.

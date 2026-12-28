@@ -13,6 +13,21 @@ var (
 	// ErrNullOverrideUnknown: a "nullableOverrides" key names no output type or field.
 	ErrNullOverrideUnknown = errors.New("unknown type or field")
 
+	// ErrTypedIDNameInvalid: a "typedIds" type is not a capitalised identifier.
+	ErrTypedIDNameInvalid = errors.New("an id type needs a plain name that starts with a capital letter")
+	// ErrTypedIDNameTaken: a generated file already uses the name.
+	ErrTypedIDNameTaken = errors.New("the name is already used in the SDK")
+	// ErrTypedIDUnknown: a "typedIds" key names no scalar position.
+	ErrTypedIDUnknown = errors.New("no such ID field or argument")
+	// ErrTypedIDDuplicate: a "typedIds" key is listed twice.
+	ErrTypedIDDuplicate = errors.New("a position has one type")
+	// ErrTypedIDUnused: a "typedIds" type or key that covers nothing.
+	ErrTypedIDUnused = errors.New("covers no position")
+	// ErrTypedIDBase: a position whose scalar is no plain string or number.
+	ErrTypedIDBase = errors.New("an id type needs one scalar typed string or number, without a codec")
+	// ErrTypedIDMissing: "strict" is on and an ID position is in no list.
+	ErrTypedIDMissing = errors.New(`has no type; list it under a type or under "untyped"`)
+
 	// ErrBindingTypeRequired: a binding has no (or an empty) TS "type".
 	ErrBindingTypeRequired = errors.New(`missing TypeScript "type"`)
 

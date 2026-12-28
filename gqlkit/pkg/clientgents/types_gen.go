@@ -83,5 +83,5 @@ func (g *Generator) fieldTypeFor(def *ast.Definition, field *ast.FieldDefinition
 	if def.Kind == ast.InputObject {
 		return g.fieldTSType(field.Type)
 	}
-	return outputTSType(field.Type, g.namedTSType(getBaseTypeName(field.Type)), g.outputNullSuffix(def.Name, field.Name))
+	return outputTSType(field.Type, g.leafTSType(field.Type), g.outputNullSuffix(def.Name, field.Name))
 }

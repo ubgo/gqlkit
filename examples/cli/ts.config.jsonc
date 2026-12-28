@@ -19,5 +19,17 @@
     // Re-exported from an npm package: the app must depend on type-fest.
     "JSON": { "type": "JsonValue", "import": "type-fest" }
     // Not listed and not built in, so it falls back to any: Metadata.
+  },
+  // A type per kind of id: deleteTodo().id(user.id) does not compile. A key
+  // is a field, an argument, or a bare name for all of that name. With
+  // strict, an ID in neither list fails the generation.
+  "typedIds": {
+    "strict": true,
+    "types": {
+      "TodoId": ["Todo.id", "Query.todo.id", "Mutation.updateTodo.id", "Mutation.deleteTodo.id"],
+      "UserId": ["User.id", "userId", "Query.user.id", "Mutation.upsertUser.id"]
+    },
+    // node(id) takes "<Type>:<id>", which is neither.
+    "untyped": ["Node.id", "Query.node.id"]
   }
 }

@@ -23,6 +23,7 @@ Four artifacts ship from this repo. The two CLIs are what a user runs. A generat
 - Both CLIs exit 0 on success and 1 on any failure. There are no per-failure-class exit codes. A command line built with `gqlkit-commands` is different; see below.
 - Unions and interfaces have typed selectors: `On<Type>(...)` in Go (results are `types.<Name>Value` wrappers; type-switch on `.Value`) and `on<Type>(...)` in TypeScript (a union discriminated on `__typename`).
 - Go nullable input fields are `*T` by default, which cannot send `null`. Config `"inputs": { "optional": "opt" }` makes them `inputs.Opt[T]` (`inputs.Some(v)`, `inputs.Null[T]()`). TypeScript nullable outputs are `T | null`.
+- TypeScript ids are `string` unless config `"typedIds"` gives each kind its own type (`TodoId`); make one from a plain string with the constructor of the same name from `sdk/scalars`.
 - `--prune` (both generators) deletes stale files that carry the gqlkit banner; `--dry-run` previews. Without it, files for removed operations stay behind.
 - Generated code is build output. Never hand-edit anything under an `sdk/` directory; change the schema or the templates and regenerate.
 - Batching covers queries and mutations, one kind per call. Go: `batch.RunQueries` takes only query builders and `batch.RunMutations` only mutation builders, enforced at compile time. TypeScript: `batch(client, { ... })` takes either kind and throws at run time if they are mixed.

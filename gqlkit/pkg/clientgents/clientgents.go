@@ -34,6 +34,7 @@ type Generator struct {
 	templates    *template.Template
 	pruned       []string   // result of the last prune, see PrunedFiles
 	planNames    *planNames // input encode-plan names, see encodePlanNames
+	typedIDs     typedIDs   // id types by position, see resolveTypedIDs
 }
 
 // PrunedFiles returns the files the last Generate pruned (or, with
@@ -80,14 +81,18 @@ func New(config *Config) (*Generator, error) {
 		return nil, fmt.Errorf("failed to parse templates: %w", err)
 	}
 
-	return &Generator{
+	g := &Generator{
 		config:       config,
 		schema:       schema,
 		clientConfig: clientConfig,
 		tsTypeMap:    tsTypeMap,
 		writer:       NewTSWriter(config.OutputDir),
 		templates:    templates,
-	}, nil
+	}
+	if err := g.resolveTypedIDs(clientConfig.TypedIDs); err != nil {
+		return nil, fmt.Errorf("invalid client config: %w", err)
+	}
+	return g, nil
 }
 
 // Generate runs the full TypeScript code generation pipeline: builder re-exports,
