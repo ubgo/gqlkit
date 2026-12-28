@@ -1,0 +1,21 @@
+type Page {
+  id: ID!
+  title: String!
+}
+
+type Query {
+  "One page."
+  page(id: ID!): Page
+}
+
+type Mutation {
+  "Create a page."
+  createPage(
+    "The title"
+    title: String!
+    "The page's text, in Markdown"
+    markdown: String!
+  ): Page!
+  "Change a page; what is left out stays."
+  updatePage(id: ID!, title: String, markdown: String, version: Int): Page!
+}

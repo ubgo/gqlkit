@@ -5,6 +5,7 @@ package cmdlist
 import (
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/describe/describerun"
 )
 
 // ProjectQuery is the GraphQL that "projects get" sends.
@@ -24,6 +25,9 @@ func (c *cli) projectQuery() *cobra.Command {
 	flags := cmd.Flags()
 	_ = flags // a command may have none
 	argID := commands.Value[string](flags, "id", "(required)")
+	describerun.Mark(cmd, describerun.Operation{Name: "project", Kind: "query", Args: []describerun.Arg{
+		{Name: "id", Type: "ID!", Flag: "id", Required: true},
+	}})
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: ProjectQuery, Variables: map[string]any{}}
 		if flags.Changed("id") {

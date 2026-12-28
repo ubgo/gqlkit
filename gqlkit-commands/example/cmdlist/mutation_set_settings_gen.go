@@ -5,6 +5,7 @@ package cmdlist
 import (
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/describe/describerun"
 )
 
 // SetSettingsMutation is the GraphQL that "settings set" sends.
@@ -25,6 +26,12 @@ func (c *cli) setSettingsMutation() *cobra.Command {
 	argSettings := commands.Value[string](flags, "settings-json", "(JSON, or @file) (required)")
 	argRatio := commands.Value[float64](flags, "ratio", "")
 	argMatrix := commands.Value[string](flags, "matrix-json", "(JSON, or @file)")
+	describerun.Mark(cmd, describerun.Operation{Name: "setSettings", Kind: "mutation", Args: []describerun.Arg{
+		{Name: "projectId", Type: "ID!", Flag: "project-id", Required: true},
+		{Name: "settings", Type: "JSON!", Flag: "settings-json", File: "@path", Stdin: "@/dev/stdin", Required: true},
+		{Name: "ratio", Type: "Float", Flag: "ratio"},
+		{Name: "matrix", Type: "[[Int!]!]", Flag: "matrix-json", File: "@path", Stdin: "@/dev/stdin"},
+	}})
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: SetSettingsMutation, Variables: map[string]any{}}
 		if flags.Changed("project-id") {

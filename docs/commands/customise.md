@@ -241,7 +241,7 @@ An operation or argument has one annotation of a name: a second one replaces the
 
 ## Write an extension
 
-An extension is templates and hooks in a package, with a small Go package for what the generated code calls. The six in [contrib](contrib.md) are written this way, so yours can do whatever they do. [confirm](../../gqlkit-commands/contrib/confirm) is a good one to copy.
+An extension is templates and hooks in a package, with a small Go package for what the generated code calls. The eight in [contrib](contrib.md) are written this way, so yours can do whatever they do. [confirm](../../gqlkit-commands/contrib/confirm) is a good one to copy.
 
 ```go
 type extension struct{ cligen.DefaultExtension }
@@ -259,7 +259,7 @@ Extensions do not know about each other. Their hooks run in the order the extens
 
 ## Who answers for what
 
-The rule is ent's. The default templates, and the six extensions used as their page says, are tested: a question is asked before anything is sent, a value typed at a hidden prompt is not shown, `--all` reads every page.
+The rule is ent's. The default templates, and the eight extensions used as their page says, are tested: a question is asked before anything is sent, a value typed at a hidden prompt is not shown, `--all` reads every page.
 
 A generated command does what an HTTP client does: it turns the flags into a request, sends it, and prints the server's answer and errors as they came. What a server may say, and to whom, is the server's to decide: the library does not look for secrets in an answer or in an error, and hides nothing in them.
 

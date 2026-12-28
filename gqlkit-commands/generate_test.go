@@ -11,11 +11,13 @@ import (
 	"testing"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/confirm"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/describe"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/dryrun"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/fill"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/secret"
 	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/table"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/textfile"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/cligen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/templater"
 	"github.com/vektah/gqlparser/v2"
@@ -47,7 +49,7 @@ type Boats { rows: [Boat!]! page: Total! }
 type Query { boat(id: ID!, ids: [Int!]): Boat fleet(list: List): Boats! ping(port: String): String! }
 type Mutation { sink(id: ID!, port: String, key: String): Boat! }`
 
-var allExtensions = cligen.Extensions(confirm.Extension(), secret.Extension(), table.Extension(), fill.Extension(), paging.Extension(), dryrun.Extension())
+var allExtensions = cligen.Extensions(confirm.Extension(), secret.Extension(), table.Extension(), fill.Extension(), paging.Extension(), dryrun.Extension(), textfile.Extension(), describe.Extension())
 
 func renderSDL(t *testing.T, sdl string, opts ...cligen.Option) (cligen.Files, error) {
 	t.Helper()
@@ -268,6 +270,11 @@ func TestRefused(t *testing.T) {
 		{"confirm: a name that is no argument", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(confirm.Ask("Run {idd}?")) }), allExtensions}, `{idd}`},
 		{"confirm on an argument", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Arg("id").Annotate(confirm.Ask("Run?")) }), allExtensions}, "annotate the operation"},
 		{"secret on an operation", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(secret.Stdin()) }), allExtensions}, "annotate the argument"},
+		{"textfile on an operation", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(textfile.File()) }), allExtensions}, "annotate the text argument"},
+		{"textfile on a number", portSDL, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("boat").Arg("ids").Annotate(textfile.File()) }), allExtensions}, "annotate a text argument"},
+		{"textfile on JSON", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("pages").Arg("list").Annotate(textfile.File()) }), allExtensions}, "annotate a text argument"},
+		{"textfile on a secret", portSDL, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("sink").Arg("key").Annotate(textfile.File(), secret.Stdin()) }), allExtensions}, "keep one"},
+		{"textfile on a filled argument", portSDL, []cligen.Option{edit(func(g *cligen.Graph) { g.Op("sink").Arg("key").Annotate(textfile.File(), fill.With("Key")) }), allExtensions}, "keep one"},
 		{"fill on an operation", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Annotate(fill.With("ID")) }), allExtensions}, "annotate the argument"},
 		{"table on an argument", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("run").Arg("id").Annotate(table.Columns("id")) }), allExtensions}, "annotate the operation"},
 		{"paging on an argument", sdl, []cligen.Option{noHelp, edit(func(g *cligen.Graph) { g.Op("pages").Arg("list").Annotate(paging.All(1)) }), allExtensions}, "annotate the operation"},

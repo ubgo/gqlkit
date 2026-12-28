@@ -6,6 +6,15 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 
 ## [Unreleased]
 
+## [0.1.4] — 2026-12-28
+
+Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.5, as 0.1.3 does. Nothing changes for a program that adds neither extension.
+
+### Added
+- `contrib/textfile`: `textfile.File()` on a text argument lets its flag take `@path` for the text of a file and `-` (also `@-`, `@/dev/stdin`) for all of stdin, beside the text itself; `@@` stands for a leading `@`. A long text, such as Markdown, need not stand on the command line. A file or stdin is sent byte for byte; a missing file, empty stdin and a text that is not UTF-8 are wrong use (exit 2) and nothing is sent. A command written by hand reads a flag the same way with `textfilerun.Read`.
+- `contrib/describe`: the command `describe`, which prints every command as JSON, or one command or group with `describe pages create`: path, help, the GraphQL operation, every flag (name, type, default, GraphQL argument and type, required, the schema's default, enum values, which take @file or stdin, secret) and the confirm and dry-run markers, with the root's flags and the exit codes. Sorted, so it is the same each run. A program or an AI agent learns the command line as data. `describerun.Mark` describes what a command written by hand sends. `describe` (as `describe --json`) was removed in 0.1.3; this is its opt-in successor, with another shape.
+- The `example` program has both.
+
 ## [0.1.3] — 2026-12-27
 
 Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.5, the release with `pkg/cligen`. Everything but the name of the module is new; code written for 0.1.2 does not compile against it.

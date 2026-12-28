@@ -5,6 +5,7 @@ package cmdlist
 import (
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/describe/describerun"
 )
 
 // cli is what the generated commands run with.
@@ -15,6 +16,7 @@ type cli struct {
 // AddTo adds the generated commands to root.
 func AddTo(root *cobra.Command, app *commands.App) {
 	c := &cli{app: app}
+	describerun.Add(root, c.app)
 	commands.Add(root, "ping", c.pingQuery())
 	commands.Add(root, "projects list", c.projectsQuery())
 	commands.Add(root, "projects get", c.projectQuery())

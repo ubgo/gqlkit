@@ -82,7 +82,7 @@ func main() {
 }
 ```
 
-Run `go mod tidy` now, commit `cmdlist`, and run `go run ./gen` again when the schema changes. This is the whole of [`gqlkit-commands/example`](../../gqlkit-commands/example).
+Run `go mod tidy` now, commit `cmdlist`, and run `go run ./gen` again when the schema changes. This is [`gqlkit-commands/example`](../../gqlkit-commands/example), which adds two extensions for scripts and AI agents: [describe](contrib.md#describe) and [textfile](contrib.md#textfile).
 
 A test that fails when the generated code is out of date:
 

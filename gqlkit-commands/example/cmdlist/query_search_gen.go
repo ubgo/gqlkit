@@ -5,6 +5,8 @@ package cmdlist
 import (
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/describe/describerun"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/textfile/textfilerun"
 )
 
 // SearchQuery is the GraphQL that "search list" sends.
@@ -23,11 +25,18 @@ func (c *cli) searchQuery() *cobra.Command {
 	}
 	flags := cmd.Flags()
 	_ = flags // a command may have none
-	argText := commands.Value[string](flags, "text", "(required)")
+	argText := commands.Value[string](flags, "text", "(required) (text, @file, or - for stdin)")
+	describerun.Mark(cmd, describerun.Operation{Name: "search", Kind: "query", Args: []describerun.Arg{
+		{Name: "text", Type: "String!", Flag: "text", File: "@path", Stdin: "-", Required: true},
+	}})
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: SearchQuery, Variables: map[string]any{}}
 		if flags.Changed("text") {
-			request.Variables["text"] = *argText
+			value, err := textfilerun.Read(c.app, "text", *argText)
+			if err != nil {
+				return err
+			}
+			request.Variables["text"] = value
 		}
 		body, err := c.app.Send(cmd, request)
 		if err != nil {

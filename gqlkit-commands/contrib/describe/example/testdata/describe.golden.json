@@ -1,0 +1,194 @@
+{
+  "name": "acme",
+  "flags": [
+    {
+      "name": "profile",
+      "type": "string",
+      "default": "default",
+      "help": "the profile to sign in with"
+    }
+  ],
+  "commands": [
+    {
+      "path": "pages create",
+      "short": "Create a page.",
+      "operation": "createPage",
+      "kind": "mutation",
+      "dryRun": true,
+      "flags": [
+        {
+          "name": "dry-run",
+          "type": "bool",
+          "help": "print the request, send nothing"
+        },
+        {
+          "name": "markdown",
+          "type": "string",
+          "help": "The page's text, in Markdown (required) (text, @file, or - for stdin)",
+          "argument": "markdown",
+          "graphqlType": "String!",
+          "required": true,
+          "file": "@path",
+          "stdin": "-"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "help": "The title (required)",
+          "argument": "title",
+          "graphqlType": "String!",
+          "required": true
+        }
+      ]
+    },
+    {
+      "path": "pages delete",
+      "short": "Delete a page.",
+      "operation": "deletePage",
+      "kind": "mutation",
+      "confirm": true,
+      "dryRun": true,
+      "flags": [
+        {
+          "name": "dry-run",
+          "type": "bool",
+          "help": "print the request, send nothing"
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "help": "(required)",
+          "argument": "id",
+          "graphqlType": "ID!",
+          "required": true
+        },
+        {
+          "name": "yes",
+          "shorthand": "y",
+          "type": "bool",
+          "help": "answer yes to the question"
+        }
+      ]
+    },
+    {
+      "path": "pages get",
+      "short": "One page.",
+      "operation": "page",
+      "kind": "query",
+      "dryRun": true,
+      "flags": [
+        {
+          "name": "dry-run",
+          "type": "bool",
+          "help": "print the request, send nothing"
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "help": "(required)",
+          "argument": "id",
+          "graphqlType": "ID!",
+          "required": true
+        }
+      ]
+    },
+    {
+      "path": "pages list",
+      "short": "The pages, by title.",
+      "long": "The pages, by title.\n\nArchived ones are left out.",
+      "operation": "pages",
+      "kind": "query",
+      "dryRun": true,
+      "flags": [
+        {
+          "name": "dry-run",
+          "type": "bool",
+          "help": "print the request, send nothing"
+        },
+        {
+          "name": "ids",
+          "type": "string,...",
+          "argument": "ids",
+          "graphqlType": "[ID!]"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "help": "(APP|GROUP)",
+          "argument": "kind",
+          "graphqlType": "Kind",
+          "enum": [
+            "APP",
+            "GROUP"
+          ]
+        },
+        {
+          "name": "limit",
+          "type": "int",
+          "help": "(left out: 20)",
+          "argument": "limit",
+          "graphqlType": "Int",
+          "schemaDefault": "20"
+        },
+        {
+          "name": "query-json",
+          "type": "string",
+          "help": "(JSON, or @file)",
+          "argument": "query",
+          "graphqlType": "PageQuery",
+          "file": "@path",
+          "stdin": "@/dev/stdin"
+        }
+      ]
+    },
+    {
+      "path": "pins set",
+      "short": "Set the pin of a page.",
+      "operation": "setPin",
+      "kind": "mutation",
+      "dryRun": true,
+      "flags": [
+        {
+          "name": "dry-run",
+          "type": "bool",
+          "help": "print the request, send nothing"
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "help": "(required)",
+          "argument": "id",
+          "graphqlType": "ID!",
+          "required": true
+        },
+        {
+          "name": "pin-stdin",
+          "type": "bool",
+          "help": "(required) (read from stdin, or asked for on a terminal)",
+          "argument": "pin",
+          "graphqlType": "String!",
+          "required": true,
+          "stdin": "--pin-stdin",
+          "secret": true
+        }
+      ]
+    },
+    {
+      "path": "version",
+      "short": "Print the version",
+      "flags": [
+        {
+          "name": "short",
+          "type": "bool",
+          "help": "only the number"
+        }
+      ]
+    }
+  ],
+  "exitCodes": {
+    "error": 1,
+    "not_found": 5,
+    "unavailable": 1,
+    "usage": 2
+  }
+}
