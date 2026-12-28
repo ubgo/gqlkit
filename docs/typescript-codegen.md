@@ -91,10 +91,11 @@ The system is implemented in the Go package `gqlkit/pkg/clientgents`. It reads a
 | `config.go` | `Config` / `ClientConfig` structs, JSONC loading and validation |
 | `ts_type_map.go` | `TSTypeMap`, `TSBinding` (with codec fields), list and `\| null` rendering helpers |
 | `nullmode.go` | `NullMode` (`null`, `null-undefined`) for nullable output positions, and its overrides |
+| `typed_ids.go` | `TypedIDsConfig`: which positions carry which id type, and its checks against the schema |
 | `codec.go` | Scalar codec wiring: which fields and arguments reach a decoder or encoder |
 | `member_names.go` | `memberNamer`: `_` suffix for schema names that clash with generated class members |
 | `constants.go` | Import-path helpers (`dirImport`, `siblingImport`) that add the `.js` suffix |
-| `scalar_gen.go` | Scalar type aliases, the shared type resolver (`fieldTSType`, `namedTSType`), import collectors |
+| `scalar_gen.go` | Scalar type aliases, the shared type resolver (`fieldTSType`, `leafTSType`, `namedTSType`), import collectors |
 | `enum_gen.go` | Enum generation |
 | `types_gen.go` | Interface generation for Object/Interface types, aliases for unions |
 | `input_types_gen.go` | Interface generation for InputObject types |
@@ -185,10 +186,13 @@ type ClientConfig struct {
     Bindings          ConfigTSBindings    `json:"bindings"`
     Nullable          NullMode            `json:"nullable,omitempty"`          // "null" (default) or "null-undefined"
     NullableOverrides map[string]NullMode `json:"nullableOverrides,omitempty"` // per type ("Todo") or field ("Todo.priority")
+    TypedIDs          *TypedIDsConfig     `json:"typedIds,omitempty"`          // a type per kind of id
 }
 ```
 
 `nullable` controls how nullable output positions are typed: `T | null` by default, or `T | null | undefined` for code written against older SDKs. A field key in `nullableOverrides` beats a type key, which beats `nullable`; keys are checked against the schema in `New`. List elements stay `| null`, and inputs and arguments are unaffected.
+
+`typedIds` is resolved in `New` against the schema (`resolveTypedIDs`): each position's named type node (`*ast.Type`) is mapped to its id type, so the type resolver (`leafTSType`) and the import collectors find it from the node alone. See [config.jsonc, Step 6](./cli/config.md#step-6-give-ids-their-own-types-in-typescript-optional) for the keys.
 
 ### Scalar Bindings
 

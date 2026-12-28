@@ -6,6 +6,11 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 
 ## [Unreleased]
 
+## [0.14.6] — 2026-12-28
+
+### Added
+- `gqlkit generate-ts`: ids with their own types. GraphQL has one `ID` scalar, so every id in the SDK was a `string` and passing a user's id where a todo's belongs compiled. `"typedIds"` in config.jsonc declares a type per kind of id (`TodoId`) and the fields and arguments that carry it; the compiler then refuses another kind's id and a plain string, while an id still goes anywhere a string does. `scalars/index.ts` exports each type with a constructor of the same name, `TodoId("...")`, for a value that enters from outside the API. `"strict": true` fails generation while an `ID` position is in no list, so an id added to the schema later cannot stay a plain string unnoticed. Without the setting the output is what it was. Guide: [config.jsonc, Step 6](../docs/cli/config.md#step-6-give-ids-their-own-types-in-typescript-optional).
+
 ## [0.14.5] — 2026-12-27
 
 ### Added

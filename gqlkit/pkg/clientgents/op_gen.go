@@ -336,6 +336,11 @@ func (g *Generator) classifyTypeImport(t *ast.Type, scalars, enums, inputs map[s
 		return
 	}
 
+	if id := g.typedID(t); id != "" {
+		scalars[id] = true
+		return
+	}
+
 	name := t.NamedType
 	def := g.schema.Types[name]
 	if def == nil {
