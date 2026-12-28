@@ -1,0 +1,13 @@
+{{ define "arg/flag/TextFile" }}
+	{{ .GoName }} := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Value[string](flags, {{ go .Flag }}, {{ go (trimSpace (print .FlagHelp " (text, @file, or - for stdin)")) }})
+{{ end }}
+
+{{ define "arg/value/TextFile" }}
+	if flags.Changed({{ go .Flag }}) {
+		value, err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/textfile/textfilerun" }}.Read(c.app, {{ go .Flag }}, *{{ .GoName }})
+		if err != nil {
+			return err
+		}
+		request.Variables[{{ go .Name }}] = value
+	}
+{{ end }}

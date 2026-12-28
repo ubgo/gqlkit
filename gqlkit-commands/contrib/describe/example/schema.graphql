@@ -1,0 +1,34 @@
+enum Kind {
+  APP
+  GROUP
+}
+
+input PageQuery {
+  search: String
+  kind: Kind
+}
+
+type Page {
+  id: ID!
+  title: String!
+}
+
+type Query {
+  """
+  The pages, by title.
+
+  Archived ones are left out.
+  """
+  pages(kind: Kind, limit: Int = 20, ids: [ID!], query: PageQuery): [Page!]!
+  "One page."
+  page(id: ID!): Page
+}
+
+type Mutation {
+  "Create a page."
+  createPage("The title" title: String!, "The page's text, in Markdown" markdown: String!): Page!
+  "Delete a page."
+  deletePage(id: ID!): Boolean!
+  "Set the pin of a page."
+  setPin(id: ID!, pin: String!): Boolean!
+}

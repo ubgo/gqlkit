@@ -1,6 +1,6 @@
 # Extensions
 
-Six extensions come with gqlkit. Each is a package of its own, [made of what every project has](customise.md#write-an-extension); a program that does not add one has none of its code. Each has a runnable example beside it.
+Eight extensions come with gqlkit. Each is a package of its own, [made of what every project has](customise.md#write-an-extension); a program that does not add one has none of its code. Each has a runnable example beside it.
 
 - [confirm](#confirm): ask before a command runs
 - [dryrun](#dryrun): `--dry-run`
@@ -8,6 +8,8 @@ Six extensions come with gqlkit. Each is a package of its own, [made of what eve
 - [table](#table): `-o table`
 - [fill](#fill): an argument filled by your Go function
 - [paging](#paging): `--all`
+- [textfile](#textfile): a text from a file or stdin
+- [describe](#describe): every command as JSON, for programs and AI agents
 
 An extension is added once, and annotated where it applies. When the first one goes into the generator program, run `go mod tidy` before you generate: what it needs may not be in your go.mod yet.
 
@@ -28,7 +30,7 @@ err := cligen.Generate(config,
 )
 ```
 
-With templates of your own beside them, [you test the result](customise.md#who-answers-for-what). An argument whose flag has the name of an extension's (`yes`, `dry-run`, `output`, `json`, `all`, and `value-stdin` for a secret `value`) makes the program panic when it starts: give it another `Flag` in a hook. The same goes for a persistent flag of the root with such a name, or with the letter `-y` (confirm) or `-o` (table).
+With templates of your own beside them, [you test the result](customise.md#who-answers-for-what). An argument whose flag has the name of an extension's (`yes`, `dry-run`, `output`, `json`, `all`, and `value-stdin` for a secret `value`) makes the program panic when it starts: give it another `Flag` in a hook. The same goes for a persistent flag of the root with such a name, or with the letter `-y` (confirm) or `-o` (table), and for a command of the schema called `describe` beside [describe](#describe).
 
 ## confirm
 
@@ -166,3 +168,61 @@ $ acme projects list --all | jq -r '.data.projects.rows[].id'
 ```
 
 `jq` reads them in turn. With [`-o table`](#table) and `table.Rows("rows", "id", "name")` it is one table of all the rows. An `offset` or `limit` beside `--all` is refused. What else the person gives in the argument stays. A default the schema has for the argument does not count with `--all`, since the argument is sent then: give what you need of it. The query has to ask for `rows` and `page { total }`: where the answer has plain fields beside them, or `rows` needs an argument, say so with `op.Select("rows { id } page { total }")`. An operation without such an argument, such an answer or such a query is an error when generating. When the server gives no `total`, `--all` is an error too, after what came was printed; so is a `total` below the rows that came, or one that falls while the pages are read. A list that grows meanwhile is read to its new end. It prints when the last page is there: Ctrl-C before that prints nothing. Where the argument is required, `--all` stands in for it.
+
+## textfile
+
+[Example](../../gqlkit-commands/contrib/textfile/example)
+
+```go
+g.Op("createPage").Arg("markdown").Annotate(textfile.File())
+
+cligen.Extensions(textfile.Extension())
+```
+
+```console
+$ acme pages create --title Home --markdown '# Home'
+$ acme pages create --title Home --markdown @home.md
+$ generate-page | acme pages create --title Home --markdown -
+$ acme pages create --title @@home --markdown @home.md   # the title is "@home"
+```
+
+The flag keeps its name and takes the text itself, `@path` for the text of a file, or `-` for all of stdin (`@-` and `@/dev/stdin` too). A text that really begins with `@` is written with one more: `@@home` sends `@home`, `@@` sends `@`. An `@` or `-` anywhere else is part of the text. A text that is exactly `-` is given through a file or stdin. A file or stdin is sent byte for byte, its last line end too. The help of the flag says `(text, @file, or - for stdin)`.
+
+Empty stdin is refused, since the program before the pipe may have failed and an empty page would replace the old one; an empty text is `--markdown ""`, or an empty file. Stdin holds one value a run: of two flags given `-`, the second finds it empty. A file that cannot be read, `@` without a path, and a text that is not UTF-8 are wrong use: exit 2, and nothing is sent. Annotate a text argument (`String`, `ID`, an enum or a scalar sent as text); a number, a list, JSON (which takes `@file` already), an operation, and an argument with [secret](#secret) or [fill](#fill) end the generation with an error. A command written by hand reads a flag the same way with `textfilerun.Read(app, "markdown", value)`.
+
+## describe
+
+[Example](../../gqlkit-commands/contrib/describe/example)
+
+```go
+cligen.Extensions(describe.Extension()) // every command, no annotation
+```
+
+`AddTo` adds the command `describe`, which prints every command of the program as JSON: a program or an AI agent learns the command line as data, not from the help.
+
+```console
+$ acme describe | jq -r '.commands[].path'
+pages create
+pages delete
+...
+version
+$ acme describe pages create   # one command; "describe pages" gives the commands of the group
+{"name":"acme","flags":[{"name":"profile","type":"string","default":"default","help":"the profile to sign in with"}],"commands":[{"path":"pages create","short":"Create a page.","operation":"createPage","kind":"mutation","dryRun":true,"flags":[{"name":"dry-run","type":"bool","help":"print the request, send nothing"},{"name":"markdown","type":"string","help":"The page's text, in Markdown (required) (text, @file, or - for stdin)","argument":"markdown","graphqlType":"String!","required":true,"file":"@path","stdin":"-"},{"name":"title","type":"string","help":"The title (required)","argument":"title","graphqlType":"String!","required":true}]}],"exitCodes":{"error":1,"not_found":5,"unavailable":1,"usage":2}}
+```
+
+The output is the same each run: commands sorted by path, flags by name. It is one line in a pipe and indented on a terminal, as the other output.
+
+- `name`, `flags`: the root command and its persistent flags, which every command takes.
+- `commands`: each command that runs, those of the program's own too; groups, hidden commands, `help`, `completion` and `describe` are left out. `path` are its words below the root, `short` and `long` its help, `operation` and `kind` the GraphQL root field and `query` or `mutation`. `confirm`: it asks before it runs ([confirm](#confirm), `-y` answers). `dryRun`: it takes `--dry-run` ([dryrun](#dryrun)). `filled`: the arguments [fill](#fill) gives, without a flag.
+- A flag: `name`, `shorthand`, `type` (pflag's word: `string`, `int`, `bool`, `string,...` for a list), `default` (the flag's own), `help`. A flag of an argument adds `argument`, `graphqlType`, `required` (the server refuses the request without it), `schemaDefault` (what the server takes without it), `enum`, `file` (`@path`: it reads a file), `stdin` (how it reads stdin: `-` of [textfile](#textfile), `@/dev/stdin` of a JSON flag, or the flag itself, `--pin-stdin` of [secret](#secret)) and `secret`.
+- `exitCodes`: the exit code of each error code, those of `App.ExitCodes` included.
+
+Words that name no command are wrong use (exit 2). describe reads the annotations of the extensions that come with gqlkit by their names, and `--dry-run` from the command; an extension of your own is seen in its flags. A command written by hand is listed with its flags; to say what it sends, mark it:
+
+```go
+describerun.Mark(cmd, describerun.Operation{Name: "exportPage", Kind: "query", Args: []describerun.Arg{
+	{Name: "id", Type: "ID!", Flag: "id", Required: true},
+}})
+```
+
+The Go types are `describerun.Description`, for a program that reads the output, and `describerun.Describe(root, app)` gives it without the command.

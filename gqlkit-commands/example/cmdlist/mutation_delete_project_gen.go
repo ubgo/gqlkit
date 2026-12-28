@@ -5,6 +5,7 @@ package cmdlist
 import (
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/describe/describerun"
 )
 
 // DeleteProjectMutation is the GraphQL that "projects delete" sends.
@@ -22,6 +23,9 @@ func (c *cli) deleteProjectMutation() *cobra.Command {
 	flags := cmd.Flags()
 	_ = flags // a command may have none
 	argID := commands.Value[string](flags, "id", "(required)")
+	describerun.Mark(cmd, describerun.Operation{Name: "deleteProject", Kind: "mutation", Args: []describerun.Arg{
+		{Name: "id", Type: "ID!", Flag: "id", Required: true},
+	}})
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: DeleteProjectMutation, Variables: map[string]any{}}
 		if flags.Changed("id") {

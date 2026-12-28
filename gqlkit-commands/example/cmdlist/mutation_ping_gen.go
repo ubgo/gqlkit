@@ -5,6 +5,7 @@ package cmdlist
 import (
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/describe/describerun"
 )
 
 // PingMutation is the GraphQL that "ping-write" sends.
@@ -22,6 +23,7 @@ func (c *cli) pingMutation() *cobra.Command {
 	flags := cmd.Flags()
 	_ = flags // a command may have none
 
+	describerun.Mark(cmd, describerun.Operation{Name: "ping", Kind: "mutation", Args: []describerun.Arg{}})
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: PingMutation, Variables: map[string]any{}}
 		body, err := c.app.Send(cmd, request)

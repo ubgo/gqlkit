@@ -1,7 +1,10 @@
-// Command example is the smallest command line cligen makes: the schema's
-// queries and mutations, and nothing of its own.
+// Command example is a small command line cligen makes: the schema's
+// queries and mutations, describe for agents, and a search text that may come
+// from a file or stdin.
 //
 //	ACME_URL=http://localhost:8080/graphql go run . projects list --kind APP
+//	ACME_URL=http://localhost:8080/graphql go run . search list --text @query.txt
+//	go run . describe
 package main
 
 import (

@@ -1,0 +1,25 @@
+{{/* AddTo adds the command describe to the root, once. */}}
+{{ define "cli/setup/describe" }}{{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/describe/describerun" }}.Add(root, c.app){{ end }}
+
+{{/* What the command sends, for describe. The extensions that come with
+gqlkit are read by the names of their annotations: confirm (Confirm), secret
+(SecretStdin), textfile (TextFile), fill (Fill). dryrun is read from the flag
+--dry-run when describe runs. */}}
+{{ define "command/flags/additional/describe" }}
+{{- $run := import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/describe/describerun" -}}
+	{{ $run }}.Mark(cmd, {{ $run }}.Operation{Name: {{ go .Name }}, Kind: {{ go .Kind }}
+	{{- if .Annotations.Confirm }}, Confirm: true{{ end }}, Args: []{{ $run }}.Arg{
+	{{- range .Args }}
+		{Name: {{ go .Name }}, Type: {{ go .Type }}
+		{{- if .Annotations.Fill }}, Filled: true
+		{{- else if .Annotations.SecretStdin }}, Flag: {{ go (print .Flag "-stdin") }}, Secret: true, Stdin: {{ go (print "--" .Flag "-stdin") }}
+		{{- else if .Annotations.TextFile }}, Flag: {{ go .Flag }}, File: "@path", Stdin: "-"
+		{{- else if .IsJSON }}, Flag: {{ go .Flag }}, File: "@path", Stdin: "@/dev/stdin"
+		{{- else }}, Flag: {{ go .Flag }}
+		{{- end }}
+		{{- if .Required }}, Required: true{{ end }}
+		{{- with .Default }}, Default: {{ go . }}{{ end }}
+		{{- with .Enum }}, Enum: {{ go . }}{{ end }}},
+	{{- end }}
+	}})
+{{- end }}

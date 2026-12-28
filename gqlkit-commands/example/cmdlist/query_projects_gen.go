@@ -5,6 +5,7 @@ package cmdlist
 import (
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/describe/describerun"
 )
 
 // ProjectsQuery is the GraphQL that "projects list" sends.
@@ -31,6 +32,13 @@ Archived ones are left out.`,
 	argOrder := commands.Values[string](flags, "order", "(NAME|CREATED)")
 	argLimit := commands.Value[int](flags, "limit", "(left out: 20)")
 	argSince := commands.Value[string](flags, "since", "")
+	describerun.Mark(cmd, describerun.Operation{Name: "projects", Kind: "query", Args: []describerun.Arg{
+		{Name: "kind", Type: "Kind", Flag: "kind", Enum: []string{"APP", "GROUP"}},
+		{Name: "ids", Type: "[ID!]", Flag: "ids"},
+		{Name: "order", Type: "[Order!]", Flag: "order", Enum: []string{"NAME", "CREATED"}},
+		{Name: "limit", Type: "Int", Flag: "limit", Default: "20"},
+		{Name: "since", Type: "Time", Flag: "since"},
+	}})
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: ProjectsQuery, Variables: map[string]any{}}
 		if flags.Changed("kind") {

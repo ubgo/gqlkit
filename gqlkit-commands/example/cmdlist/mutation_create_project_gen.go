@@ -5,6 +5,7 @@ package cmdlist
 import (
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+	"github.com/ubgo/gqlkit/gqlkit-commands/contrib/describe/describerun"
 )
 
 // CreateProjectMutation is the GraphQL that "projects create" sends.
@@ -25,6 +26,10 @@ func (c *cli) createProjectMutation() *cobra.Command {
 	_ = flags // a command may have none
 	argInput := commands.Value[string](flags, "input-json", "The new project. (JSON, or @file) (required)")
 	argDryUp := commands.Value[bool](flags, "dry-up", "")
+	describerun.Mark(cmd, describerun.Operation{Name: "createProject", Kind: "mutation", Args: []describerun.Arg{
+		{Name: "input", Type: "ProjectInput!", Flag: "input-json", File: "@path", Stdin: "@/dev/stdin", Required: true},
+		{Name: "dryUp", Type: "Boolean", Flag: "dry-up"},
+	}})
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		request := commands.Request{Document: CreateProjectMutation, Variables: map[string]any{}}
 		if flags.Changed("input-json") {

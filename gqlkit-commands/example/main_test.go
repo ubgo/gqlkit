@@ -145,3 +145,56 @@ func TestServerCodes(t *testing.T) {
 		}
 	}
 }
+
+// TestSearchText: the search text is the flag, a file (@path) or stdin (-).
+func TestSearchText(t *testing.T) {
+	s := fake.New(t, map[string]func(map[string]any) string{"search": fake.Data(`{"search":[]}`)})
+	file := filepath.Join(t.TempDir(), "query.txt")
+	if err := os.WriteFile(file, []byte("shop\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		stdin string
+		text  string
+		code  int
+		sent  any
+	}{
+		{"", "shop", 0, "shop"},
+		{"", "@" + file, 0, "shop\n"},
+		{"from stdin", "-", 0, "from stdin"},
+		{"", "@@shop", 0, "@shop"},
+		{"", "@" + file + ".missing", 2, nil},
+	} {
+		s.Requests = nil
+		r := s.Run(run, false, c.stdin, "search", "list", "--text", c.text)
+		var sent any
+		if len(s.Requests) > 0 {
+			sent = s.Requests[0].Variables["text"]
+		}
+		if r.Code != c.code || sent != c.sent {
+			t.Errorf("--text %s: exit %d, sent %q: %s", c.text, r.Code, sent, r.Err)
+		}
+	}
+}
+
+// TestDescribe: every command is described, with what it sends.
+func TestDescribe(t *testing.T) {
+	r := fake.New(t, nil).Run(run, false, "", "describe")
+	var d struct {
+		Commands []struct {
+			Path, Operation string
+			Flags           []struct{ Name, Stdin string }
+		}
+	}
+	if err := json.Unmarshal([]byte(r.Out), &d); err != nil || r.Code != 0 {
+		t.Fatalf("exit %d %v: %s", r.Code, err, r.Out)
+	}
+	var got []string
+	for _, c := range d.Commands {
+		got = append(got, c.Path+"="+c.Operation)
+	}
+	want := "ping=ping ping-write=ping projects create=createProject projects delete=deleteProject projects get=project projects list=projects report=report search list=search settings set=setSettings"
+	if strings.Join(got, " ") != want {
+		t.Errorf("%s", strings.Join(got, " "))
+	}
+}
